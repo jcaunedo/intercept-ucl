@@ -1,6 +1,7 @@
+import * as React from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MessageCircleMoreIcon, VideoIcon } from "lucide-react";
-import { expect, fn } from "storybook/test";
+import { expect, fn, waitFor } from "storybook/test";
 
 import { Button } from "@/components/buttons/button";
 import samplePhoto3 from "@/components/data-display/avatar/images/sample-photo-3.png";
@@ -66,6 +67,51 @@ export const Default: Story = {
 		await expect(canvas.getByRole("button", { name: "2 active alerts" })).toHaveAttribute("data-severity", "critical");
 		canvas.getByRole("button", { name: "2 active alerts" }).click();
 		await expect(args.onViewAlerts).toHaveBeenCalled();
+	},
+};
+
+/**
+ * Minimized, as in Figma (`1746:4051`): for a header that has stuck to the top while the page scrolls (Patient details). A
+ * 48px photo, the name at 24px with " - F, 59" at 20px, the MRN and location line at 14px, no tags, and the columns
+ * without their labels: "NEWS2: 10 High" with its change, the clinical status, the alerts button. 12px top and bottom.
+ */
+export const Minimized: Story = {
+	args: { variant: "minimized" },
+	play: async ({ canvas, canvasElement }) => {
+		await expect(canvasElement.querySelector("[data-slot='patient-header']")).toHaveAttribute("data-variant", "minimized");
+		await expect(canvas.getByRole("heading", { level: 1, name: "Miller, Sarah" })).toBeInTheDocument();
+		// The labels close but still name their columns; the score's name moves in front of it, hidden from screen readers.
+		await expect(canvas.getByRole("group", { name: "NEWS2" })).toHaveTextContent(/NEWS2: 10High/);
+		await expect(canvas.getByRole("group", { name: "Clinical status" })).toBeInTheDocument();
+		// The tags are out of reach.
+		await expect(canvas.queryByText("Ventilated")?.closest("[inert]")).not.toBeNull();
+		await expect(canvas.getByRole("button", { name: "2 active alerts" })).toBeInTheDocument();
+	},
+};
+
+/** Default ↔ Minimized, as a page switches it on scroll: every change animates in place (Motion). */
+export const MinimizeTransition: Story = {
+	render: function Render(args) {
+		const [minimized, setMinimized] = React.useState(false);
+		return (
+			<div className='flex flex-col gap-4'>
+				<PatientHeader {...args} variant={minimized ? "minimized" : "default"} className='border-b border-border' />
+				<div className='px-6'>
+					<Button variant='outline' size='sm' onClick={() => setMinimized((value) => !value)}>
+						{minimized ? "Show default" : "Minimize"}
+					</Button>
+				</div>
+			</div>
+		);
+	},
+	play: async ({ canvas, canvasElement }) => {
+		const header = canvasElement.querySelector<HTMLElement>("[data-slot='patient-header']")!;
+		const tall = header.offsetHeight;
+		canvas.getByRole("button", { name: "Minimize" }).click();
+		await waitFor(() => expect(header).toHaveAttribute("data-variant", "minimized"));
+		await waitFor(() => expect(header.offsetHeight).toBeLessThan(tall - 40));
+		canvas.getByRole("button", { name: "Show default" }).click();
+		await waitFor(() => expect(header.offsetHeight).toBe(tall));
 	},
 };
 
@@ -190,6 +236,8 @@ export const AllVariants: Story = {
 			<PatientHeader {...args} {...TotalOnly.args} />
 			<PatientHeader {...args} {...Minimal.args} />
 			<PatientHeader {...args} {...WithActions.args} />
+			<PatientHeader {...args} variant='minimized' />
+			<PatientHeader {...args} {...NoAlerts.args} variant='minimized' />
 		</div>
 	),
 };

@@ -1,5 +1,6 @@
 import * as React from "react";
 import { BellRingIcon, MapPinIcon, MinusIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
+import { motion, type Variants } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
 import {
@@ -12,6 +13,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage, type AvatarFallbackProps } from "@/components/data-display/avatar";
 import { Typography } from "@/components/typography/typography";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
+import { exitTransition, standardTransition, useMotionPreference } from "@/lib/motion";
 import { formatRelativeDate } from "@/lib/relative-date";
 import { cn } from "@/lib/utils";
 
@@ -67,6 +69,12 @@ type PatientHeaderProps = Omit<React.ComponentProps<"div">, "children"> &
 		tone?: AvatarFallbackProps["tone"];
 		/** More facts after the location, e.g. "ICU day 3", "64 kg". Intercept Live passes none since Nov 11, 2026. */
 		details?: string[];
+		/**
+		 * `default`: the full header. `minimized`: the same patient on less room, for a header that has stuck to the top
+		 * while the page scrolls: a smaller avatar, name and details line, no tags, and the columns without their labels
+		 * ("NEWS2: 10 High"). Switching animates in place (Motion; near-instant under reduced motion).
+		 */
+		variant?: PatientHeaderVariant;
 		/** Heading level for the name. Defaults to `h1`: the bar heads the patient's page. */
 		headingLevel?: "h1" | "h2";
 		/** More of the bar's right side, after its columns. */
@@ -74,6 +82,18 @@ type PatientHeaderProps = Omit<React.ComponentProps<"div">, "children"> &
 		/** @deprecated Ignored since Nov 9, 2026: the header no longer has "View breakdown". */
 		onViewScore?: () => void;
 	};
+
+type PatientHeaderVariant = "default" | "minimized";
+
+/**
+ * What changes size between the two variants, in px, so Motion can animate between them: the bar's top and bottom
+ * padding, the avatar, the name's line (3xl 30/36 → 2xl 24/32), sex and age after it (24 → 20) and the MRN and location
+ * line (base 16/24 → sm 14/20). intercept.ds `patient-header` Default `1191:3147` and Minimized `1746:4051`.
+ */
+const patientHeaderSizes = {
+	default: { padding: 16, avatar: 56, name: 30, nameLine: 36, demographics: 24, details: 16, detailsLine: 24 },
+	minimized: { padding: 12, avatar: 48, name: 24, nameLine: 32, demographics: 20, details: 14, detailsLine: 20 },
+} as const satisfies Record<PatientHeaderVariant, Record<string, number>>;
 
 type PatientHeaderAlertSeverity = "critical" | "high" | "medium" | "low";
 
@@ -107,16 +127,69 @@ const clinicalStatusLabels: Record<PatientHeaderClinicalStatusValue, string> = {
 	"insufficient-data": "Insufficient data",
 };
 
-/** One of the right side's columns, after a rule: its label, then its value and the line under it, centered. */
-function PatientHeaderColumn({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
+/**
+ * A part that closes in place in the minimized header (the tags, the columns' labels): its height and opacity, with the
+ * room around it inside (so the gap closes too), clipped while it moves and while closed. Stays in the DOM, so a label
+ * still names its column for screen readers.
+ */
+function PatientHeaderCollapse({
+	open,
+	className,
+	children,
+	...props
+}: { open: boolean; className?: string; children: React.ReactNode } & Pick<React.ComponentProps<"div">, "inert" | "aria-hidden">) {
+	const { resolve } = useMotionPreference();
+	const ref = React.useRef<HTMLDivElement>(null);
+	// Expand's motion (`expandVariants`): the height on the standard curve both ways, the content fading out on the exit
+	// timing. Built here so reduced motion swaps every transition for a near-instant one.
+	const variants: Variants = {
+		open: { height: "auto", opacity: 1, transition: resolve(standardTransition) },
+		closed: { height: 0, opacity: 0, transition: resolve({ ...standardTransition, opacity: exitTransition }) },
+	};
+	return (
+		<motion.div
+			ref={ref}
+			initial={false}
+			animate={open ? "open" : "closed"}
+			variants={variants}
+			// Clipped only while moving or closed, so the open tags' focus rings aren't cut.
+			onAnimationStart={() => ref.current?.style.setProperty("overflow", "hidden")}
+			onAnimationComplete={() => {
+				if (open) ref.current?.style.removeProperty("overflow");
+			}}
+			style={open ? undefined : { overflow: "hidden" }}
+			className={className}
+			{...props}
+		>
+			{children}
+		</motion.div>
+	);
+}
+
+/**
+ * One of the right side's columns, after a rule: its label, then its value and the line under it, centered. In the
+ * minimized header the label closes (still read by screen readers).
+ */
+function PatientHeaderColumn({
+	label,
+	minimized,
+	children,
+}: {
+	label: React.ReactNode;
+	minimized: boolean;
+	children: React.ReactNode;
+}) {
 	const labelId = React.useId();
 	return (
 		<>
 			<span aria-hidden='true' className='w-px shrink-0 self-stretch bg-border' />
-			<div role='group' aria-labelledby={labelId} className='flex min-w-0 flex-1 flex-col justify-center gap-2'>
-				<p id={labelId} className='text-sm text-foreground'>
-					{label}
-				</p>
+			<div role='group' aria-labelledby={labelId} className='flex min-w-0 flex-1 flex-col justify-center'>
+				<PatientHeaderCollapse open={!minimized}>
+					{/* 8px to the value, inside the part that closes, so the gap closes with it. */}
+					<p id={labelId} className='pb-2 text-sm text-foreground'>
+						{label}
+					</p>
+				</PatientHeaderCollapse>
 				<div className='flex min-w-0 flex-col items-start'>{children}</div>
 			</div>
 		</>
@@ -128,9 +201,10 @@ function PatientHeaderColumn({ label, children }: { label: React.ReactNode; chil
  * account number and the location after a pin; under them the tags, from the left edge (one line that scrolls
  * sideways). On the right, as wide as the patient's side, columns after rules: the early-warning score with its change,
  * the clinical status with when it was assessed, and the alerts ("2 active alerts" in red, "No active alerts" in
- * outline, with `onViewAlerts`), each shown with its data; then any `actions`.
+ * outline, with `onViewAlerts`), each shown with its data; then any `actions`. `variant="minimized"` is the same on
+ * less room (a smaller avatar and type, no tags, no column labels), animating between the two.
  *
- * Figma: [intercept.ds › Patient Header](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1191-3147)
+ * Figma: [intercept.ds › patient-header](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1746-4050)
  */
 function PatientHeader({
 	lastName,
@@ -160,10 +234,16 @@ function PatientHeader({
 	tone,
 	details = [],
 	headingLevel = "h1",
+	variant = "default",
 	actions,
 	className,
 	...props
 }: PatientHeaderProps) {
+	const minimized = variant === "minimized";
+	const sizes = patientHeaderSizes[variant];
+	const { resolve } = useMotionPreference();
+	// Every size change on the standard curve, together; near-instant under reduced motion.
+	const sizeTransition = resolve(standardTransition);
 	// "Miller, Sarah - F, 59": sex and age after the name, regular.
 	const demographics = [sex, age].filter((part) => part !== undefined && part !== "").join(", ");
 	// "{hospital} · {unit} · {room} - {bed}", then any details.
@@ -190,141 +270,195 @@ function PatientHeader({
 	const hasColumns = Boolean(acuity || trajectory || clinicalStatus || onViewAlerts || actions);
 
 	return (
-		<div data-slot='patient-header' className={cn("flex flex-wrap items-center gap-4 py-4 pr-10 pl-6", className)} {...props}>
-			{/* Both halves start from the same 36rem, so side by side they share the row equally; narrower than both, the
+		<div data-slot='patient-header' data-variant={variant} className={className} {...props}>
+			{/* The bar's top and bottom padding animate between the variants (16 → 12px), so it's on an inner row. Both
+			    halves start from the same 36rem, so side by side they share the row equally; narrower than both, the
 			    columns wrap to a row of their own under the patient. Breakpoint specifics are still to come. */}
-			<div className='flex min-w-0 flex-1 basis-[36rem] flex-col gap-2'>
-				<div className='flex min-w-0 items-center gap-4'>
-					{/* 56px, above Avatar's sizes, and Avatar's circle; the initials keep Avatar's proportion (11px at 32px). */}
-					<Avatar aria-hidden='true' className='size-14'>
-						{photo ? <AvatarImage src={photo} alt='' /> : null}
-						<AvatarFallback tone={tone} className='text-[19px]'>
-							{initials}
-						</AvatarFallback>
-					</Avatar>
+			<motion.div
+				initial={false}
+				animate={{ paddingTop: sizes.padding, paddingBottom: sizes.padding }}
+				transition={sizeTransition}
+				className='flex flex-wrap items-center gap-4 pr-10 pl-6'
+			>
+				<div className='flex min-w-0 flex-1 basis-[36rem] flex-col'>
+					<div className='flex min-w-0 items-center gap-4'>
+						{/* 56px (48px minimized), above Avatar's sizes, and Avatar's circle; the initials keep Avatar's proportion
+						    (11px at 32px), as a share of the avatar's width so they shrink with it. */}
+						<motion.div
+							aria-hidden='true'
+							initial={false}
+							animate={{ width: sizes.avatar, height: sizes.avatar }}
+							transition={sizeTransition}
+							className='@container shrink-0'
+						>
+							<Avatar className='size-full'>
+								{photo ? <AvatarImage src={photo} alt='' /> : null}
+								<AvatarFallback tone={tone} className='text-[34cqw]'>
+									{initials}
+								</AvatarFallback>
+							</Avatar>
+						</motion.div>
 
-					<div className='flex min-w-0 flex-1 flex-col'>
-						{/* Sex and age follow the name on its line, outside the heading, so the page is still named by the
-						    patient alone (PRD PD-OD-01). */}
-						<p className='min-w-0 font-display text-3xl break-words text-foreground'>
-							<Typography as={headingLevel} size='3xl' weight='bold' className='inline'>
-								{lastName}, {firstName}
-							</Typography>
-							{/* 24px regular, on the name's baseline (inline text shares it). */}
-							{demographics ? <span className='text-2xl'> - {demographics}</span> : null}
-						</p>
-						{/* One line, 12px between its parts, wrapping part by part when the room runs out. */}
-						<div className='flex min-w-0 flex-wrap items-center gap-x-3 text-base font-medium text-foreground'>
-							{mrn || account ? (
-								<p>
-									{mrn ? (
-										<>
-											<span className='text-muted-foreground'>MRN</span> {mrn}
-										</>
-									) : null}
-									{mrn && account ? " · " : null}
-									{account ? (
-										<>
-											<span className='text-muted-foreground'>ACCT</span> {account}
-										</>
-									) : null}
-								</p>
-							) : null}
-							{location ? (
-								<p className='flex min-w-0 items-center gap-1'>
-									<MapPinIcon aria-hidden='true' className='size-4.5 shrink-0 text-icon-muted' />
-									<span className='sr-only'>Location: </span>
-									{location}
-								</p>
-							) : null}
+						<div className='flex min-w-0 flex-1 flex-col'>
+							{/* Sex and age follow the name on its line, outside the heading, so the page is still named by the
+							    patient alone (PRD PD-OD-01). */}
+							{/* 3xl 30/36 (2xl 24/32 minimized); the heading takes the line's size, which Motion animates. */}
+							<motion.p
+								initial={false}
+								animate={{ fontSize: sizes.name, lineHeight: `${sizes.nameLine}px` }}
+								transition={sizeTransition}
+								className='min-w-0 font-display break-words text-foreground'
+							>
+								<Typography as={headingLevel} size='3xl' weight='bold' className='inline text-[length:inherit] leading-[inherit]'>
+									{lastName}, {firstName}
+								</Typography>
+								{/* 24px regular (20px minimized), on the name's baseline (inline text shares it). */}
+								{demographics ? (
+									<motion.span initial={false} animate={{ fontSize: sizes.demographics }} transition={sizeTransition}>
+										{" "}
+										- {demographics}
+									</motion.span>
+								) : null}
+							</motion.p>
+							{/* One line, 12px between its parts, wrapping part by part when the room runs out: 16/24 medium (14/20
+							    minimized). */}
+							<motion.div
+								initial={false}
+								animate={{ fontSize: sizes.details, lineHeight: `${sizes.detailsLine}px` }}
+								transition={sizeTransition}
+								className='flex min-w-0 flex-wrap items-center gap-x-3 font-medium text-foreground'
+							>
+								{mrn || account ? (
+									<p>
+										{mrn ? (
+											<>
+												<span className='text-muted-foreground'>MRN</span> {mrn}
+											</>
+										) : null}
+										{mrn && account ? " · " : null}
+										{account ? (
+											<>
+												<span className='text-muted-foreground'>ACCT</span> {account}
+											</>
+										) : null}
+									</p>
+								) : null}
+								{location ? (
+									<p className='flex min-w-0 items-center gap-1'>
+										<MapPinIcon aria-hidden='true' className='size-4.5 shrink-0 text-icon-muted' />
+										<span className='sr-only'>Location: </span>
+										{location}
+									</p>
+								) : null}
+							</motion.div>
 						</div>
 					</div>
+
+					{/* The cards' tag row, 8px under the avatar, from the left edge: 32px outline tags on one line that scrolls
+					    sideways, each flag opening its popover. Minimized, the row closes and is out of reach (`inert`). */}
+					{tags.length ? (
+						<PatientHeaderCollapse open={!minimized} inert={minimized} aria-hidden={minimized || undefined}>
+							<div className='pt-2'>
+								<PatientCardTags tags={tags} name={`${firstName} ${lastName}`} />
+							</div>
+						</PatientHeaderCollapse>
+					) : null}
 				</div>
 
-				{/* The cards' tag row, from the left edge under the avatar: 32px outline tags on one line that scrolls
-				    sideways, each flag opening its popover. */}
-				{tags.length ? <PatientCardTags tags={tags} name={`${firstName} ${lastName}`} /> : null}
-			</div>
-
-			{hasColumns ? (
-				// As wide as the patient's side, as tall as the bar's content: the columns' rules run its full height.
-				<div data-slot='patient-header-columns' className='flex min-w-0 flex-1 basis-[36rem] items-stretch gap-4 self-stretch'>
-					{acuity || trajectory ? (
-						<PatientHeaderColumn label={acuity?.label ?? "Score"}>
-							{acuity ? (
-								<p className='flex items-baseline gap-2 text-xl/[30px] text-foreground'>
-									<span className='font-semibold tabular-nums'>{acuity.score ?? "--"}</span>
-									{/* The level keeps the cards' colors, so it reads the same everywhere. */}
-									{acuityLevel ? (
-										<span className={patientCardAcuityLevels[acuityLevel].className}>
-											{patientCardAcuityLevels[acuityLevel].label}
+				{hasColumns ? (
+					// As wide as the patient's side, as tall as the bar's content: the columns' rules run its full height.
+					<div data-slot='patient-header-columns' className='flex min-w-0 flex-1 basis-[36rem] items-stretch gap-4 self-stretch'>
+						{acuity || trajectory ? (
+							<PatientHeaderColumn label={acuity?.label ?? "Score"} minimized={minimized}>
+								{acuity ? (
+									<p className='flex items-baseline gap-2 text-xl/[30px] text-foreground'>
+										<span className='font-semibold tabular-nums'>
+											{/* Minimized, the score's name moves in front of it ("NEWS2: 10") as its label closes,
+											    sliding open from nothing. Hidden from screen readers: the label still names the column. */}
+											<motion.span
+												aria-hidden='true'
+												initial={false}
+												animate={minimized ? { width: "auto", opacity: 1 } : { width: 0, opacity: 0 }}
+												transition={sizeTransition}
+												className='inline-block overflow-hidden align-top whitespace-pre'
+											>
+												{`${acuity.label ?? "Score"}: `}
+											</motion.span>
+											{acuity.score ?? "--"}
 										</span>
-									) : null}
-								</p>
-							) : null}
-							{changeText ? (
-								<p
+										{/* The level keeps the cards' colors, so it reads the same everywhere. */}
+										{acuityLevel ? (
+											<span className={patientCardAcuityLevels[acuityLevel].className}>
+												{patientCardAcuityLevels[acuityLevel].label}
+											</span>
+										) : null}
+									</p>
+								) : null}
+								{changeText ? (
+									<p
+										className={cn(
+											"flex items-center gap-1 text-sm font-medium",
+											direction ? scoreTrendClassName({ ...trajectory, trend: direction }) : "text-muted-foreground",
+										)}
+									>
+										<TrendIcon aria-hidden='true' className='size-4 shrink-0' />
+										{changeText}
+									</p>
+								) : null}
+							</PatientHeaderColumn>
+						) : null}
+						{clinicalStatus ? (
+							<PatientHeaderColumn label='Clinical status' minimized={minimized}>
+								<p className='text-xl/[30px] font-semibold text-foreground'>{clinicalStatusLabels[clinicalStatus.status]}</p>
+								{clinicalStatus.assessedAt && now !== null ? (
+									<p className='text-sm text-muted-foreground'>
+										Last assessed{" "}
+										<time dateTime={clinicalStatus.assessedAt} title={formatRelativeDate(clinicalStatus.assessedAt, now).title}>
+											{formatRelativeDate(clinicalStatus.assessedAt, now).label.replace(/^Just now$/, "just now")}
+										</time>
+									</p>
+								) : null}
+							</PatientHeaderColumn>
+						) : null}
+						{onViewAlerts ? (
+							<PatientHeaderColumn
+								minimized={minimized}
+								label={
+									<>
+										Alerts
+										{/* On its own line under the label; the space keeps the two apart for screen readers. */}
+										{recentAlerts ? (
+											<span className='block text-muted-foreground'>
+												{" "}
+												{recentAlerts.count} {recentAlerts.count === 1 ? "alert" : "alerts"} in last {recentAlerts.period}
+											</span>
+										) : null}
+									</>
+								}
+							>
+								{/* While an alert is open, the highest open severity's color, as the cards' alert bar shows it (Critical
+								    red, High orange, Medium amber, Low blue); the outline look with none, pressed on `accent` while its
+								    panel is open. */}
+								<Button
+									variant={topSeverity ? "destructive" : "outline"}
+									size='sm'
+									aria-expanded={alertsOpen}
+									onClick={onViewAlerts}
+									data-severity={topSeverity}
 									className={cn(
-										"flex items-center gap-1 text-sm font-medium",
-										direction ? scoreTrendClassName({ ...trajectory, trend: direction }) : "text-muted-foreground",
+										topSeverity && alertButtonSeverityClassNames[topSeverity],
+										!topSeverity && alertsOpen && "bg-accent",
 									)}
 								>
-									<TrendIcon aria-hidden='true' className='size-4 shrink-0' />
-									{changeText}
-								</p>
-							) : null}
-						</PatientHeaderColumn>
-					) : null}
-					{clinicalStatus ? (
-						<PatientHeaderColumn label='Clinical status'>
-							<p className='text-xl/[30px] font-semibold text-foreground'>{clinicalStatusLabels[clinicalStatus.status]}</p>
-							{clinicalStatus.assessedAt && now !== null ? (
-								<p className='text-sm text-muted-foreground'>
-									Last assessed{" "}
-									<time dateTime={clinicalStatus.assessedAt} title={formatRelativeDate(clinicalStatus.assessedAt, now).title}>
-										{formatRelativeDate(clinicalStatus.assessedAt, now).label.replace(/^Just now$/, "just now")}
-									</time>
-								</p>
-							) : null}
-						</PatientHeaderColumn>
-					) : null}
-					{onViewAlerts ? (
-						<PatientHeaderColumn
-							label={
-								<>
-									Alerts
-									{/* On its own line under the label; the space keeps the two apart for screen readers. */}
-									{recentAlerts ? (
-										<span className='block text-muted-foreground'>
-											{" "}
-											{recentAlerts.count} {recentAlerts.count === 1 ? "alert" : "alerts"} in last {recentAlerts.period}
-										</span>
-									) : null}
-								</>
-							}
-						>
-							{/* While an alert is open, the highest open severity's color, as the cards' alert bar shows it (Critical
-							    red, High orange, Medium amber, Low blue); the outline look with none, pressed on `accent` while its
-							    panel is open. */}
-							<Button
-								variant={topSeverity ? "destructive" : "outline"}
-								size='sm'
-								aria-expanded={alertsOpen}
-								onClick={onViewAlerts}
-								data-severity={topSeverity}
-								className={cn(
-									topSeverity && alertButtonSeverityClassNames[topSeverity],
-									!topSeverity && alertsOpen && "bg-accent",
-								)}
-							>
-								<BellRingIcon aria-hidden='true' />
-								{openAlerts > 0 ? `${openAlerts} active ${openAlerts === 1 ? "alert" : "alerts"}` : "No active alerts"}
-							</Button>
-						</PatientHeaderColumn>
-					) : null}
-					{actions ? <div className='flex shrink-0 items-center gap-4'>{actions}</div> : null}
-				</div>
-			) : null}
+									<BellRingIcon aria-hidden='true' />
+									{openAlerts > 0 ? `${openAlerts} active ${openAlerts === 1 ? "alert" : "alerts"}` : "No active alerts"}
+								</Button>
+							</PatientHeaderColumn>
+						) : null}
+						{actions ? <div className='flex shrink-0 items-center gap-4'>{actions}</div> : null}
+					</div>
+				) : null}
+			</motion.div>
 		</div>
 	);
 }
@@ -335,4 +469,5 @@ export {
 	type PatientHeaderClinicalStatus,
 	type PatientHeaderClinicalStatusValue,
 	type PatientHeaderProps,
+	type PatientHeaderVariant,
 };

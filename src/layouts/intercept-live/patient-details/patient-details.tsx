@@ -863,36 +863,40 @@ const patientName = (patient: Pick<PatientDetailsPatient, "lastName" | "firstNam
 const appHeaderHeight = { default: 60, compact: 52 } as const;
 
 /**
- * The Patient Header and the tabs on scroll (PRD Patient details PD-016, Nov 25, 2026, user's calls). The Patient Header
- * sticks to the top of the canvas: right under the app header while it shows, at the very top once the app header has
- * slid away (scrolling down), moving between the two with it. The tabs stick under the Patient Header and behave as the
- * app header does: they slide up behind it while the page scrolls down and come back on any scroll up (`hidden`, the
- * shell's `appHeaderHidden`). Gives the page's CSS variables, so the tabs, what sticks under them (the Notes list, a
- * note's header) and the sections' scroll margins follow: `--patient-header-top` (where the Patient Header sticks),
- * `--patient-header-height` (its height, measured: it wraps on narrow screens), `--patient-sticky-bottom` (where what
- * sticks under them goes: the tabs' bottom, or the Patient Header's while they're hidden) and `--patient-sticky-height`
- * (both heights, for scroll margins). `stuck` is true once the page has scrolled the Patient Header to its sticky
- * place, for the shadow.
+ * How much the page must be able to scroll, when the Patient Header sticks, for it to minimize: two of its height
+ * changes (Default → Minimized is 60px shorter without tags). On a page shorter than that, minimizing would leave too
+ * little to scroll, pulling the header back out of its sticky place and growing it again, over and over.
+ */
+const minimizeScrollRoom = 120;
+
+/**
+ * The Patient Header and the tabs on scroll (PRD Patient details PD-016, Nov 25 and Nov 30, 2026, user's calls). The
+ * Patient Header and the tabs under it stick to the top of the canvas as one row: right under the app header while it
+ * shows, at the very top once the app header has slid away (scrolling down), moving between the two with it. The tabs
+ * never leave. Once stuck, the Patient Header minimizes (`minimized`; intercept.ds `patient-header` Minimized), and grows
+ * back at the top of the page. Gives the page's CSS variables, so what sticks under the row (the Notes list, a note's
+ * header) and the sections' scroll margins follow: `--patient-header-top` (where the row sticks),
+ * `--patient-sticky-bottom` (its bottom, where what sticks under it goes) and `--patient-sticky-height` (its height,
+ * measured: it wraps on narrow screens and changes as the header minimizes, for scroll margins). `stuck` is true once the
+ * page has scrolled the row to its sticky place, for the shadow.
  */
 function useStickyPatientHeader() {
 	const navigation = usePatientNavigation();
 	const hidden = navigation?.appHeaderHidden ?? false;
 	const top = hidden ? 0 : navigation?.compact ? appHeaderHeight.compact : appHeaderHeight.default;
-	const headerRef = React.useRef<HTMLDivElement>(null);
-	const tabsRef = React.useRef<HTMLDivElement>(null);
-	// A 0px marker where the Patient Header sits in the flow: once it's above the sticky line, the header is stuck.
+	const stickyRef = React.useRef<HTMLDivElement>(null);
+	// A 0px marker where the row sits in the flow: once it's above the sticky line, the row is stuck.
 	const markerRef = React.useRef<HTMLDivElement>(null);
-	const [heights, setHeights] = React.useState({ header: 0, tabs: 0 });
+	const [height, setHeight] = React.useState(0);
 	const [stuck, setStuck] = React.useState(false);
+	const [minimized, setMinimized] = React.useState(false);
 
 	React.useLayoutEffect(() => {
-		const header = headerRef.current;
-		const tabs = tabsRef.current;
-		if (!header || !tabs) return;
-		const measure = () => setHeights({ header: header.offsetHeight, tabs: tabs.offsetHeight });
+		const sticky = stickyRef.current;
+		if (!sticky) return;
+		const measure = () => setHeight(sticky.offsetHeight);
 		const observer = new ResizeObserver(measure);
-		observer.observe(header);
-		observer.observe(tabs);
+		observer.observe(sticky);
 		measure();
 		return () => observer.disconnect();
 	}, []);
@@ -905,7 +909,11 @@ function useStickyPatientHeader() {
 		const measure = () => {
 			const viewTop = page ? 0 : scroller.getBoundingClientRect().top;
 			const scrolled = page ? window.scrollY : scroller.scrollTop;
-			setStuck(scrolled > 0 && marker.getBoundingClientRect().top - viewTop < top);
+			const nowStuck = scrolled > 0 && marker.getBoundingClientRect().top - viewTop < top;
+			const room = page ? document.documentElement.scrollHeight - window.innerHeight : scroller.scrollHeight - scroller.clientHeight;
+			setStuck(nowStuck);
+			// Decided when it sticks and kept while stuck, so the room the header gives back can't undo it.
+			setMinimized((was) => nowStuck && (was || room > minimizeScrollRoom));
 		};
 		measure();
 		const target = page ? window : scroller;
@@ -915,11 +923,10 @@ function useStickyPatientHeader() {
 
 	const style = {
 		"--patient-header-top": `${top}px`,
-		"--patient-header-height": `${heights.header}px`,
-		"--patient-sticky-bottom": `${top + heights.header + (hidden ? 0 : heights.tabs)}px`,
-		"--patient-sticky-height": `${heights.header + heights.tabs}px`,
+		"--patient-sticky-bottom": `${top + height}px`,
+		"--patient-sticky-height": `${height}px`,
 	} as React.CSSProperties;
-	return { headerRef, tabsRef, markerRef, stuck, hidden, style, reveal: navigation?.revealAppHeader };
+	return { stickyRef, markerRef, stuck, minimized, style };
 }
 
 function PatientDetails(props: PatientDetailsProps) {
@@ -1103,7 +1110,9 @@ function PatientDetailsContent({
 		// Fall risk's button (the app's, TagsPopoverActionsProvider) opens this patient's fall prevention pathway in the
 		// page's Pathway panel, in place, rather than opening the page again (Nov 10, 2026, user's call).
 		<TagsPopoverActionsProvider resolve={fallPathwayInPlace}>
-		<main data-patient-id={patient.id} className='flex flex-1 flex-col' style={stickyHeader.style}>
+		{/* No scroll anchoring: the sticky row shrinking as the Patient Header minimizes would otherwise scroll the page
+		    back by as much, unsticking it and growing it again; the content glides up under it instead. */}
+		<main data-patient-id={patient.id} className='flex flex-1 flex-col [overflow-anchor:none]' style={stickyHeader.style}>
 			<p aria-live='polite' className='sr-only'>
 				{announcement}
 			</p>
@@ -1149,23 +1158,23 @@ function PatientDetailsContent({
 				onValueChange={(value) => setSection(value as SectionId)}
 				className='flex flex-1 flex-col gap-0'
 			>
-				{/* The Patient Header (16px below the app header and above the tabs: its own padding, intercept.ds `1191:3147`)
-				    sticks to the top of the canvas (`useStickyPatientHeader`; PRD PD-016, Nov 25, 2026, user's calls): under the
-				    app header, or at the very top while the app header has slid away, moving with it on the app header's curve
-				    (300ms, standardTransition's; instant under reduced motion). Inside Tabs, so it can stick for the whole page
-				    beside the tabs. Stuck with the tabs hidden, it takes the shadow the app header has elsewhere and a 1px
-				    `border` rule along its bottom, drawn over its edge (`after:`, no room taken); with the tabs showing, those
-				    are theirs. Above the page's own raised layers and the tabs (z-15), under the app header (z-20). */}
+				{/* The Patient Header (16px below the app header: its own padding, intercept.ds `patient-header` `1746:4050`) and
+				    the tabs under it stick to the top of the canvas as one row (`useStickyPatientHeader`; PRD PD-016, Nov 25
+				    and Nov 30, 2026, user's calls): under the app header, or at the very top while the app header has slid away,
+				    moving with it on the app header's curve (300ms, standardTransition's; instant under reduced motion). The
+				    tabs stay. Once stuck, the Patient Header minimizes, animating in place (Motion, in PatientHeader), and the
+				    row takes the shadow the app header has elsewhere. Inside Tabs, so it can stick for the whole page beside the
+				    tab panels. Above the page's own raised layers (z-15), under the app header (z-20). */}
 				<div ref={stickyHeader.markerRef} aria-hidden='true' />
 				<div
-					ref={stickyHeader.headerRef}
+					ref={stickyHeader.stickyRef}
 					className={cn(
 						"sticky top-(--patient-header-top) z-15 bg-background transition-[top,box-shadow] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none",
-						"after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border after:transition-opacity after:duration-300 motion-reduce:after:transition-none",
-						stickyHeader.stuck && stickyHeader.hidden ? "shadow-sm after:opacity-100" : "shadow-none after:opacity-0",
+						stickyHeader.stuck ? "shadow-sm" : "shadow-none",
 					)}
 				>
 					<PatientHeader
+						variant={stickyHeader.minimized ? "minimized" : "default"}
 						lastName={patient.lastName}
 						firstName={patient.firstName}
 						photo={record?.photo}
@@ -1189,19 +1198,6 @@ function PatientDetailsContent({
 						onViewAlerts={() => setAlertsOpen((open) => !open)}
 						alertsOpen={alertsOpen}
 					/>
-				</div>
-				{/* The tabs stick under the Patient Header and behave as the app header does (Nov 25, 2026, user's call): they
-				    slide up behind it while the page scrolls down and come back on any scroll up, on the same curve. Tabbing
-				    into them while hidden brings them (and the app header) back. Stuck and showing, they take the shadow. */}
-				<div
-					ref={stickyHeader.tabsRef}
-					onFocusCapture={stickyHeader.reveal}
-					className={cn(
-						"sticky top-[calc(var(--patient-header-top)+var(--patient-header-height))] z-14 bg-background transition-[top,translate,box-shadow] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none",
-						stickyHeader.hidden && "-translate-y-full",
-						stickyHeader.stuck && !stickyHeader.hidden ? "shadow-sm" : "shadow-none",
-					)}
-				>
 					{/* The tabs, then the patient's Live feed at the right end, as on Monitoring: the newest line, a chevron, the
 					    panel it opens (Nov 11, 2026, user's call: it left the Patient Header). */}
 					<div className='flex items-center justify-between gap-4 border-y border-border px-4'>

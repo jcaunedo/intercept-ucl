@@ -465,56 +465,55 @@ export const BackToCensus: Story = {
 };
 
 /**
- * Scrolling (PRD Patient details PD-016): scrolling down slides the app header and the tabs up out of view, and the
- * Patient Header sticks to the top of the canvas with the shadow the app header has on other pages and a bottom rule.
- * Scrolling up, from anywhere, brings the app header back with the Patient Header right under it and the tabs under
- * that, the tabs then taking the shadow; scrolling down again hides them again.
+ * Scrolling (PRD Patient details PD-016): scrolling down slides the app header up out of view, and the Patient Header
+ * and the tabs stick to the top of the canvas as one row, with the shadow the app header has on other pages; the
+ * Patient Header minimizes (smaller, no tags, no column labels). Scrolling up, from anywhere, brings the app header back
+ * with the row right under it, still minimized; scrolling down again hides the app header again. Back at the top, the
+ * Patient Header is full size again and the shadow goes.
  */
 export const ScrollHidesAppHeader: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await canvas.findByRole("heading", { level: 1, name: "Miller, Sarah" });
 		const appHeader = canvasElement.querySelector<HTMLElement>("[data-slot='app-header']")!;
-		const patientHeader = canvasElement.querySelector<HTMLElement>("[data-slot='patient-header']")!.parentElement!;
-		const tabs = canvas.getByRole("tablist", { name: "Patient sections" }).parentElement!.parentElement!;
-		const scroller = scrollContainerOf(patientHeader);
+		const patientHeader = canvasElement.querySelector<HTMLElement>("[data-slot='patient-header']")!;
+		const row = patientHeader.parentElement!;
+		const tabs = canvas.getByRole("tablist", { name: "Patient sections" });
+		const scroller = scrollContainerOf(row);
 		const offset = (element: HTMLElement) =>
 			element.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
 		const scrollTo = async (top: number) => {
 			scroller.scrollTop = top;
 			scroller.dispatchEvent(new Event("scroll"));
 		};
+		await expect(patientHeader).toHaveAttribute("data-variant", "default");
 
-		// Down: the app header and the tabs leave; the Patient Header sticks at the top with the shadow and the rule.
+		// Down: the app header leaves; the row sticks at the top with the shadow, the tabs under the minimized header.
 		await scrollTo(200);
 		await scrollTo(400);
 		await waitFor(() => expect(appHeader.getBoundingClientRect().bottom).toBeLessThanOrEqual(scroller.getBoundingClientRect().top + 1));
-		await waitFor(() => expect(Math.abs(offset(patientHeader))).toBeLessThan(1));
-		await waitFor(() =>
-			expect(tabs.getBoundingClientRect().bottom).toBeLessThanOrEqual(patientHeader.getBoundingClientRect().bottom + 1),
-		);
-		await expect(patientHeader).toHaveClass("shadow-sm", "after:opacity-100");
+		await waitFor(() => expect(Math.abs(offset(row))).toBeLessThan(1));
+		await waitFor(() => expect(patientHeader).toHaveAttribute("data-variant", "minimized"));
+		await waitFor(() => expect(tabs).toBeVisible());
+		await waitFor(() => expect(Math.abs(tabs.getBoundingClientRect().top - patientHeader.getBoundingClientRect().bottom)).toBeLessThan(2));
+		await expect(row).toHaveClass("shadow-sm");
 		await expect(appHeader).toHaveClass("shadow-none");
 
-		// Up: all three come back, stacked; the tabs take the shadow.
+		// Up: the app header comes back, the row right under it, still minimized.
 		await scrollTo(350);
 		await waitFor(() => expect(Math.abs(offset(appHeader))).toBeLessThan(1));
-		await waitFor(() => expect(Math.abs(offset(patientHeader) - appHeader.offsetHeight)).toBeLessThan(1));
-		await waitFor(() =>
-			expect(Math.abs(offset(tabs) - appHeader.offsetHeight - patientHeader.offsetHeight)).toBeLessThan(1),
-		);
-		await expect(tabs).toHaveClass("shadow-sm");
-		await expect(patientHeader).toHaveClass("shadow-none", "after:opacity-0");
+		await waitFor(() => expect(Math.abs(offset(row) - appHeader.offsetHeight)).toBeLessThan(1));
+		await expect(patientHeader).toHaveAttribute("data-variant", "minimized");
+		await expect(row).toHaveClass("shadow-sm");
 
-		// Down again: hidden again.
+		// Down again: the app header hides again; the row stays at the top.
 		await scrollTo(500);
-		await waitFor(() => expect(Math.abs(offset(patientHeader))).toBeLessThan(1));
-		await expect(tabs).toHaveClass("-translate-y-full");
+		await waitFor(() => expect(Math.abs(offset(row))).toBeLessThan(1));
 
-		// Back at the top: everything in its place, no shadow.
+		// Back at the top: everything in its place, full size, no shadow.
 		await scrollTo(0);
-		await waitFor(() => expect(patientHeader).toHaveClass("shadow-none", "after:opacity-0"));
-		await expect(tabs).toHaveClass("shadow-none");
+		await waitFor(() => expect(row).toHaveClass("shadow-none"));
+		await waitFor(() => expect(patientHeader).toHaveAttribute("data-variant", "default"));
 		await waitFor(() => expect(Math.abs(offset(appHeader))).toBeLessThan(1));
 	},
 };
