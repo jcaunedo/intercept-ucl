@@ -8,7 +8,8 @@ import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { formatRelativeDate } from "@/lib/relative-date";
 
 import { usePatientNavigation } from "../patient-navigation";
-import type { PatientBrief, PatientDetailsProps, PatientLab, PatientRecord } from "./patient-details";
+import { labTileNote, recordLabTiles, TileGrid } from "./lab-tile-grid";
+import type { PatientBrief, PatientDetailsProps, PatientFinding, PatientLab, PatientRecord } from "./patient-details";
 import {
 	CardLink,
 	CardList,
@@ -200,7 +201,18 @@ function formatAge(at: string, now: number) {
  * `onOpenTrend` the tile is a button that opens the lab's trend in Lab trends (Nov 25, 2026, user's call), the same on
  * both tabs.
  */
-function KeyLabTile({ lab, onOpenTrend, pressed }: { lab: PatientLab; onOpenTrend?: () => void; pressed?: boolean }) {
+function KeyLabTile({
+	lab,
+	onOpenTrend,
+	pressed,
+	note,
+}: {
+	lab: PatientLab;
+	onOpenTrend?: () => void;
+	pressed?: boolean;
+	/** The bottom line when there's no previous result (the Labs tab: "No earlier result"). */
+	note?: string;
+}) {
 	return (
 		<LabTile
 			className='flex-1'
@@ -213,12 +225,10 @@ function KeyLabTile({ lab, onOpenTrend, pressed }: { lab: PatientLab; onOpenTren
 			resultedAt={lab.resultedAt}
 			previous={lab.previous}
 			collectedAt={lab.collectedAt}
+			note={note}
 		/>
 	);
 }
-
-/** The key-lab grid's columns, as the room allows: two, three, four, then six to a row. */
-const keyLabsGrid = "grid grid-cols-2 gap-2 @min-[36rem]:grid-cols-3 @min-[60rem]:grid-cols-4 @min-[80rem]:grid-cols-6";
 
 /**
  * The clinical findings across the top (PRD PD-025; Intercept-Live `242:11805`, Nov 9, 2026: "primarily reserved for
@@ -236,53 +246,58 @@ function ClinicalFindings({
 	/** Opens a key lab's trend on the Labs tab; only labs Lab trends can chart get it. */
 	onOpenLabTrend?: (test: string) => void;
 }) {
-	const labs = record?.labs ?? [];
+	// The Labs tab's grid and tiles (Nov 30, 2026, user's call: "have it in Overview tab as well"): the key labs, then this
+	// patient's findings, then the other results, six to the first row and Show more for the rest.
+	const { key: labs, others } = React.useMemo(() => recordLabTiles(record), [record]);
 	const trendable = React.useMemo(
 		() => (record?.chart ? trendableTests(record.chart, record.labTrends) : new Set<string>()),
 		[record?.chart, record?.labTrends],
 	);
 	const findings = record?.findings ?? [];
-	if (!labs.length && !findings.length)
+	if (!labs.length && !findings.length && !others.length)
 		return <NoData>{record?.labs ? "No labs resulted in the last 72 hours." : "No lab data for this patient."}</NoData>;
+	const labTile = (lab: PatientLab) => (
+		<li key={`lab-${lab.name}`} className='flex'>
+			<KeyLabTile
+				lab={lab}
+				onOpenTrend={onOpenLabTrend && trendable.has(lab.name) ? () => onOpenLabTrend(lab.name) : undefined}
+				note={labTileNote(lab)}
+			/>
+		</li>
+	);
+	const findingTile = (finding: PatientFinding) => {
+		const stale =
+			finding.chartedAt && finding.staleAfterMinutes !== undefined && now !== null
+				? now - Date.parse(finding.chartedAt) > finding.staleAfterMinutes * MINUTE
+				: false;
+		const context = finding.since ? `Since ${formatTime(finding.since)}` : finding.context;
+		return (
+			<li key={`finding-${finding.name}`} className='flex'>
+				<LabTile
+					className='flex-1'
+					name={finding.name}
+					value={finding.value}
+					unit={finding.unit}
+					previous={finding.previous}
+					meta={
+						stale && finding.chartedAt && now !== null ? (
+							<span className='text-severity-critical-prominent'>{formatAge(finding.chartedAt, now)}</span>
+						) : (
+							context
+						)
+					}
+					note={finding.note}
+				/>
+			</li>
+		);
+	};
 	return (
-		<section aria-label='Clinical findings'>
-			<ul className={keyLabsGrid}>
-				{labs.map((lab) => (
-					<li key={`lab-${lab.name}`} className='flex'>
-						<KeyLabTile
-							lab={lab}
-							onOpenTrend={onOpenLabTrend && trendable.has(lab.name) ? () => onOpenLabTrend(lab.name) : undefined}
-						/>
-					</li>
-				))}
-				{findings.map((finding) => {
-					const stale =
-						finding.chartedAt && finding.staleAfterMinutes !== undefined && now !== null
-							? now - Date.parse(finding.chartedAt) > finding.staleAfterMinutes * MINUTE
-							: false;
-					const context = finding.since ? `Since ${formatTime(finding.since)}` : finding.context;
-					return (
-						<li key={`finding-${finding.name}`} className='flex'>
-							<LabTile
-								className='flex-1'
-								name={finding.name}
-								value={finding.value}
-								unit={finding.unit}
-								previous={finding.previous}
-								meta={
-									stale && finding.chartedAt && now !== null ? (
-										<span className='text-severity-critical-prominent'>{formatAge(finding.chartedAt, now)}</span>
-									) : (
-										context
-									)
-								}
-								note={finding.note}
-							/>
-						</li>
-					);
-				})}
-			</ul>
-		</section>
+		<TileGrid
+			label='Clinical findings'
+			moreLabel='More findings'
+			pinned={labs.length + findings.length}
+			items={[...labs.map(labTile), ...findings.map(findingTile), ...others.map(labTile)]}
+		/>
 	);
 }
 
@@ -745,4 +760,4 @@ function PatientOverview({
 	);
 }
 
-export { KeyLabTile, keyLabsGrid, PatientBriefBanner, PatientOverview, type OverviewLinkedSection };
+export { KeyLabTile, PatientBriefBanner, PatientOverview, type OverviewLinkedSection };

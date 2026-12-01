@@ -8,7 +8,7 @@ import { sampleCameraByPatient } from "./sample-camera";
 import { sampleChartByPatient } from "./sample-chart";
 import { sampleEmrByPatient } from "./sample-epic";
 import { withGlucose } from "./sample-glucose";
-import { sampleLabTrendsByPatient } from "./sample-lab-trends";
+import { sampleLabTrendsByPatient, withTimelineLabs } from "./sample-lab-trends";
 import { sampleLabsBriefByPatient } from "./sample-labs-brief";
 import { sampleMedicationsByPatient } from "./sample-medications";
 import { sampleNotesByPatient } from "./sample-notes";
@@ -63,7 +63,8 @@ const samplePatientRecords: PatientRecord[] = samplePatientBaseRecords.map((reco
 	alertHistory: sampleAlertHistoryByPatient[record.id],
 	chart: sampleChartByPatient[record.id],
 	labsBrief: sampleLabsBriefByPatient[record.id],
-	labTrends: sampleLabTrendsByPatient[record.id],
+	// The Timeline sample's lab results join the history, so the Labs tab and the Timeline show the same results.
+	labTrends: withTimelineLabs(sampleLabTrendsByPatient[record.id], sampleTimelineByPatient[record.id], sampleChartByPatient[record.id]),
 	medications: sampleMedicationsByPatient[record.id],
 	orders: sampleOrdersByPatient[record.id],
 	emr: sampleEmrByPatient[record.id],

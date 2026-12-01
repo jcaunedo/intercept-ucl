@@ -17,6 +17,7 @@ import { sampleScenario4Medications } from "../patient-details/sample-data/sampl
 import { sampleScenario4Notes } from "../patient-details/sample-data/sample-notes";
 import { sampleScenario4Orders } from "../patient-details/sample-data/sample-orders";
 import { sampleScenario4Timeline } from "../patient-details/sample-data/sample-timeline";
+import { withLabHistory } from "../patient-details/sample-data/sample-lab-trends";
 import { sampleScenario4Vitals } from "../patient-details/sample-data/sample-vitals";
 import { sampleEhrByHospital } from "./sample-ehr";
 import type { ScenarioBeat, ScenarioDefinition } from "./sample-scenario-1";
@@ -51,19 +52,20 @@ function kesslerRecord(stage: "alert" | Scenario4RecordStage, noted = false): Pa
 	const record: PatientRecord = stage === "alert" ? base : { ...base, ...sampleScenario4RecordAt(stage) };
 	// The APP's admission note, with its structured social need, is signed at 07:30 (step 5).
 	const notes = sampleScenario4Notes(noted ? "noted" : "admission");
-	return {
+	return withLabHistory({
 		...record,
 		...withGlucose("p24", {
 			vitals: sampleScenario4Vitals(stage === "closed" ? "closed" : "alert"),
-			timeline: sampleScenario4Timeline(stage === "closed" ? "closed" : "alert"),
+			timeline: sampleScenario4Timeline(stage),
 		}),
-		chart: sampleScenario4Chart(base),
+		// The stage's results (a repeat gas, the 6 h labs), so Labs and the Timeline agree at every stage.
+		chart: sampleScenario4Chart(record),
 		medications: sampleScenario4Medications(stage),
 		orders: sampleScenario4Orders(),
 		emr: sampleScenarioEmr(record, census, notes),
 		notes: { emr: sampleEhrByHospital[census.hospital ?? ""] ?? "TruBridge", notes },
 		camera: sampleScenario4Camera(),
-	};
+	});
 }
 
 /* -------------------------------------------------------------------------- */

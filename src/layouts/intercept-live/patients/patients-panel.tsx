@@ -189,7 +189,7 @@ function FilterGroupMenu({
 			<DropdownMenuTrigger asChild>
 				<Button variant='outline' aria-label={`${group.title}: ${label}`} className='font-semibold'>
 					{label}
-					<ChevronDownIcon aria-hidden='true' className='text-icon-muted' />
+					<ChevronDownIcon aria-hidden='true' data-icon='inline-end' className='text-icon-muted' />
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align='start' className='min-w-56'>

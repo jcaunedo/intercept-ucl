@@ -889,7 +889,7 @@ const baseRecords: PatientRecord[] = [
 			lab("WBC", "9.6", "K/µL", 320, undefined, ["13.8", 1760]),
 			lab("Glucose", "164", "mg/dL", 320, "high", ["248", 1760]),
 			lab("Creatinine", "0.9", "mg/dL", 320, undefined, ["1.0", 1760]),
-			lab("CRP", "4.2", "mg/dL", 320, "high", ["9.1", 1760]),
+			lab("CRP", "42", "mg/L", 320, "high", ["91", 1760]),
 		],
 		careTeam: [
 			...hospitalStaff("Chadron Memorial", ["Kayla Brandt", "KB", 5, "online"], ["Tom Weller", "TW", 8, "away"]),

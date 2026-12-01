@@ -1,373 +1,232 @@
 import * as React from "react";
 
-import { Badge, type BadgeProps } from "@/components/data-display/badge";
-import { labTileFlags } from "@/components/data-display/lab-tile";
+import { formatLabTime, LabResultsTable, useLabResultsTableColumns } from "@/components/data-display/lab-results-table";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
-import { FilterBarChip } from "@/components/forms/filter-bar";
+import { Button } from "@/components/buttons/button";
+import { Switch } from "@/components/forms/switch";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
-import { formatDayLabel } from "@/lib/relative-date";
+import { scrollContainerOf } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import type { PatientLab } from "../patient-details";
-import { KeyLabTile, keyLabsGrid } from "../patient-overview";
-import { formatTime, formatWhen, freshness, NoData, SectionGroup } from "../section-parts";
-import { SourceLabel } from "../../shared/source-label";
+import { labTileNote, labTiles, TileGrid } from "../lab-tile-grid";
+import { KeyLabTile } from "../patient-overview";
+import { NoData } from "../section-parts";
+import { type ChartCulture, type ChartResult, type ChartResultPanel, type ChartSectionProps } from "./chart-section";
 import {
-	emrLabel,
-	type ChartCulture,
-	type ChartResult,
-	type ChartResultFlag,
-	type ChartResultPanel,
-	type ChartSectionProps,
-} from "./chart-section";
-import { LabTrends, trendableTests, type LabTrendsRequest, type PatientLabTrends } from "./lab-trends";
+	LabTrends,
+	trendableTests,
+	type LabTrendsRequest,
+	type PatientLabTrends,
+} from "./lab-trends";
 
-// The Labs tab (PRD Patient details §7, PD-040–PD-042; Intercept-Live `320:9153`, Nov 25, 2026): the labs' AI summary
-// and the key labs across the top (the Overview's banner and tiles, `patient-overview.tsx`), then Lab trends
-// (`lab-trends.tsx`), then the results by panel and microbiology, from the hospital's record, read only. The results are
-// the record's `chart`, the same the Chart tab reads (`chart-section.tsx` has the data shapes).
+// The Labs tab (PRD Patient details — Labs; Intercept-Live `320:9153`, Nov 25, 2026): the labs' AI summary and the key
+// labs across the top (the Overview's banner and tiles, `patient-overview.tsx`), then Lab trends (`lab-trends.tsx`),
+// then the results by panel and microbiology, from the hospital's record, read only, under Abnormal tests only
+// (Intercept-Live `359:12541`, Nov 30, 2026). The results are the record's `chart`, the same the Chart tab reads
+// (`chart-section.tsx` has the data shapes).
 
 /* -------------------------------------------------------------------------- */
 /* Product content                                                            */
 /* -------------------------------------------------------------------------- */
 
-// A result's flag, colored as the Overview's lab tiles and the Messages snapshot color it (LabTile's `labTileFlags`), so a
-// flag looks the same wherever a lab shows. The table has room for the word, so Critical stays spelled out (PD-040).
-const resultFlags: Record<ChartResultFlag, { letter: string; label: string; className: string }> = {
-	high: labTileFlags.high,
-	low: labTileFlags.low,
-	critical: { ...labTileFlags.critical, letter: "Critical" },
+// A culture's status in words, as the results grid's Status column (no badge; user's call, Nov 30, 2026).
+const cultureStatuses: Record<ChartCulture["status"], string> = {
+	pending: "Pending",
+	"no-growth": "No growth to date",
+	preliminary: "Preliminary",
+	final: "Final",
 };
 
-const cultureStatuses: Record<ChartCulture["status"], { label: string; variant: BadgeProps["variant"] }> = {
-	pending: { label: "Pending", variant: "secondary" },
-	"no-growth": { label: "No growth to date", variant: "secondary" },
-	preliminary: { label: "Preliminary", variant: "amber" },
-	final: { label: "Final", variant: "outline" },
-};
+const susceptibilityLabels = {
+	S: "Susceptible",
+	I: "Intermediate",
+	R: "Resistant",
+} as const;
 
-const susceptibilityLabels = { S: "Susceptible", I: "Intermediate", R: "Resistant" } as const;
+/** "a", "a and b", "a, b and c". */
+const listInWords = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
+
+/**
+ * A culture's latest report as one paragraph (Nov 30, 2026, user's call: "more description, as a paragraph", no tags or
+ * bold): the organism, the summary, then the susceptibilities in words, by result: "Susceptible to Vancomycin and
+ * Linezolid. Resistant to Oxacillin."
+ */
+function cultureReport(culture: ChartCulture) {
+	const sentences = [culture.organism ? `${culture.organism}.` : "", culture.summary];
+	for (const result of ["S", "I", "R"] as const) {
+		const drugs = (culture.susceptibilities ?? []).filter((item) => item.result === result).map((item) => item.antibiotic);
+		if (drugs.length) sentences.push(`${susceptibilityLabels[result]} to ${listInWords(drugs)}.`);
+	}
+	return sentences.filter(Boolean).join(" ");
+}
 
 const hasResult = (result: ChartResult) => {
 	const status = result.status ?? "resulted";
 	return result.value !== undefined && status !== "pending" && status !== "none";
 };
 
-/** Waiting on the lab: collected and not resulted. "No result in 24 h" isn't pending, nothing was sent. */
-const isPending = (result: ChartResult) => !hasResult(result) && result.status !== "none";
+/** What Abnormal tests only keeps: a resulted value the lab flagged (H, L or Critical). */
+const isAbnormal = (result: ChartResult) => hasResult(result) && !!result.flag;
 
-/**
- * Not known to be normal: flagged, pending, or no result in the window. What "Abnormal only" keeps, since a result that
- * hasn't come back can't be ruled normal.
- */
-const needsAttention = (result: ChartResult) => !!result.flag || !hasResult(result);
+/** A culture Abnormal tests only keeps: one that grew an organism. */
+const hasGrowth = (culture: ChartCulture) => !!culture.organism;
 
-/** "Today" → "11:06 AM", "Yesterday 10:21 AM", else "Nov 22, 10:21 AM": a lab's day is what tells two draws apart. */
-function formatResultTime(iso: string, now: number | null) {
-	if (now === null) return formatWhen(iso, now);
-	const day = formatDayLabel(iso, now);
-	if (day === "Today") return formatTime(iso);
-	if (day === "Yesterday") return `Yesterday ${formatTime(iso)}`;
-	return formatWhen(iso, now);
-}
-
-/**
- * The hospital's reference range as numbers: "0.5–2.0", "Under 0.25" (no low side), "Over 60" (no high side). Words
- * ("Negative", "None") give none, so a change there is never called better or worse.
- */
-function parseRange(range: string | undefined): { low?: number; high?: number } | undefined {
-	if (!range) return undefined;
-	const between = range.match(/^\s*(-?\d+(?:\.\d+)?)\s*[–-]\s*(-?\d+(?:\.\d+)?)\s*$/);
-	if (between) return { low: Number(between[1]), high: Number(between[2]) };
-	const under = range.match(/^\s*under\s+(\d+(?:\.\d+)?)\s*$/i);
-	if (under) return { high: Number(under[1]) };
-	const over = range.match(/^\s*over\s+(\d+(?:\.\d+)?)\s*$/i);
-	if (over) return { low: Number(over[1]) };
-	return undefined;
-}
-
-/** How far a value is outside its range; 0 inside it. */
-function distanceFromRange(value: number, range: { low?: number; high?: number }) {
-	if (range.low !== undefined && value < range.low) return range.low - value;
-	if (range.high !== undefined && value > range.high) return value - range.high;
-	return 0;
-}
-
-const decimalsOf = (value: string) => value.match(/\.(\d+)/)?.[1].length ?? 0;
-
-/**
- * The change since the previous result: its arrow, the difference with its sign ("+1.9", "−0.5", in the values'
- * precision), and whether it moved further out of range (worse). Nothing without a previous value or a number.
- */
-function resultChange(result: ChartResult) {
-	if (!result.previous || !hasResult(result)) return undefined;
-	const current = Number.parseFloat(result.value!);
-	const before = Number.parseFloat(result.previous.value);
-	if (Number.isNaN(current) || Number.isNaN(before)) return undefined;
-	const decimals = Math.max(decimalsOf(result.value!), decimalsOf(result.previous.value));
-	const delta = Number((current - before).toFixed(decimals));
-	const range = parseRange(result.range);
-	const worse = !!range && distanceFromRange(current, range) > distanceFromRange(before, range);
-	return {
-		arrow: delta > 0 ? "▲" : delta < 0 ? "▼" : undefined,
-		words: delta > 0 ? "Up" : delta < 0 ? "Down" : "No change",
-		delta: delta === 0 ? "No change" : `${delta > 0 ? "+" : "−"}${Math.abs(delta).toFixed(decimals)}`,
-		worse,
-	};
-}
-
-/** The time most of a panel's results came back: a panel is usually drawn and resulted together. */
-function panelResultedAt(panel: ChartResultPanel) {
-	const counts = new Map<string, number>();
-	for (const result of panel.results) {
-		if (hasResult(result) && result.resultedAt) counts.set(result.resultedAt, (counts.get(result.resultedAt) ?? 0) + 1);
-	}
-	let most: string | undefined;
-	for (const [at, count] of counts) if (!most || count > counts.get(most)!) most = at;
-	return most;
-}
 
 /* -------------------------------------------------------------------------- */
 /* Results                                                                    */
 /* -------------------------------------------------------------------------- */
 
+const ruled = "border-l border-border";
+
 /**
- * "11 abnormal · 1 critical · 1 pending" over the table, and the Abnormal only chip, which leaves out the results within
- * range (flagged, pending and missing ones stay). No chip when everything is in range.
+ * Every panel in one UCL LabResultsTable (intercept.ds `labs-results-grid`, Nov 30, 2026): Test (its range on the
+ * right), Result, Previous, Change, Collected and Status. Read only (Nov 30, 2026, user's call): no row selects or
+ * charts anything, and there's no row menu; tests reach Lab trends from its legend, Show test and the key lab tiles.
  */
-function ResultsSummary({
-	panels,
-	abnormalOnly,
-	onAbnormalOnlyChange,
-}: {
-	panels: ChartResultPanel[];
-	abnormalOnly: boolean;
-	onAbnormalOnlyChange: (abnormalOnly: boolean) => void;
-}) {
-	const results = panels.flatMap((panel) => panel.results);
-	const abnormal = results.filter((result) => hasResult(result) && result.flag).length;
-	const critical = results.filter((result) => hasResult(result) && result.flag === "critical").length;
-	const pending = results.filter(isPending).length;
-	const hideable = results.some((result) => !needsAttention(result));
+function ResultsTable({ panels }: { panels: ChartResultPanel[] }) {
+	// Each panel under a grid section (Intercept-Live `359:12541`, Nov 30, 2026, user's call), the compact 24px band that
+	// replaced the 14px titles taken out earlier the same day.
 	return (
-		<div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
-			{abnormal && hideable ? (
-				<FilterBarChip pressed={abnormalOnly} onPressedChange={onAbnormalOnlyChange}>
-					Abnormal only
-				</FilterBarChip>
-			) : null}
-			<p className='text-sm text-muted-foreground'>
-				{abnormal ? (
-					<>
-						<span className='font-semibold text-foreground'>{abnormal}</span> abnormal
-					</>
-				) : (
-					"All results in range"
-				)}
-				{critical ? (
-					<>
-						{" · "}
-						<span className={cn("font-semibold", resultFlags.critical.className)}>{critical} critical</span>
-					</>
-				) : null}
-				{pending ? ` · ${pending} pending` : null}
-			</p>
+		<LabResultsTable
+			groups={panels}
+			caption='Results by group: result, previous result, change, collection time and status'
+		/>
+	);
+}
+
+/**
+ * The cultures as a UCL Table on the results grid's columns (Nov 30, 2026, user's call: "make these cols align, the same
+ * as table above"; "Report will be where Results is"): Specimen under Test, the Report across Result, Previous and
+ * Change, then Collected and Status under theirs, dropping the same columns at the same widths
+ * (`useLabResultsTableColumns`). The grid's header, edges, rules and type; the status in words, as the grid's (user's
+ * call: no badge), cells middle-aligned as the grid's rows. The latest report is one plain paragraph (`cultureReport`).
+ */
+function CulturesTable({ cultures, now }: { cultures: ChartCulture[]; now: number | null }) {
+	const ref = React.useRef<HTMLDivElement>(null);
+	const columns = useLabResultsTableColumns(ref);
+	const reportSpan = 1 + (columns.previous ? 1 : 0) + (columns.change ? 1 : 0);
+	return (
+		<div ref={ref} className='min-w-0'>
+			<Table size='sm' className='table-fixed [--table-edge:0.75rem] [--table-head-h:2.125rem] [--table-head-py:0]'>
+				<TableCaption className='sr-only'>Cultures: latest report, when collected and status</TableCaption>
+				<TableHeader variant='flat'>
+					<TableRow className='hover:bg-transparent'>
+						<TableHead scope='col' className={columns.testClassName}>
+							Specimen
+						</TableHead>
+						<TableHead scope='col' colSpan={reportSpan} className={cn("font-medium", ruled)}>
+							Report
+						</TableHead>
+						{columns.collected ? (
+							<TableHead scope='col' className={cn("font-medium", ruled)}>
+								Collected
+							</TableHead>
+						) : null}
+						{columns.status ? (
+							<TableHead scope='col' className={cn("font-medium", ruled)}>
+								Status
+							</TableHead>
+						) : null}
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{cultures.map((culture) => (
+						<TableRow key={`${culture.specimen}-${culture.collectedAt}`} className='hover:bg-transparent'>
+							<TableCell className='whitespace-normal'>{culture.specimen}</TableCell>
+							{/* The report wraps: it's the one long column. */}
+							<TableCell colSpan={reportSpan} className={cn("whitespace-normal", ruled)}>
+								{cultureReport(culture)}
+							</TableCell>
+							{columns.collected ? (
+								<TableCell className={cn("whitespace-normal tabular-nums", ruled)}>
+									<span className='flex flex-col'>
+										<span>{formatLabTime(culture.collectedAt, now)}</span>
+										{culture.updatedAt ? (
+											<span className='text-xs text-muted-foreground'>Updated {formatLabTime(culture.updatedAt, now)}</span>
+										) : null}
+									</span>
+								</TableCell>
+							) : null}
+							{columns.status ? <TableCell className={ruled}>{cultureStatuses[culture.status]}</TableCell> : null}
+						</TableRow>
+					))}
+				</TableBody>
+			</Table>
 		</div>
 	);
 }
 
 /**
- * Every panel in one table, so the columns line up across panels; each panel is a row group headed by its name and the
- * time it resulted. Test, Result and Range keep fixed widths, so a value sits next to its range on any screen, and Change
- * takes the rest. Range and Change hide on a narrow column; the flag never does. A UCL Table (Nov 13, 2026, user's call).
+ * Results (Intercept-Live `359:12541`, Nov 30, 2026, user's calls): **Abnormal tests only** on the left, then every panel
+ * in one grid, each under its grid section, then the cultures. The switch keeps flagged results and cultures that grew
+ * an organism; a panel it empties drops out. No search or group chips (`356:1513` had them; the update took them out),
+ * no heading, source or counts. Off when the tab opens.
  */
-function ResultsTable({ panels, now }: { panels: ChartResultPanel[]; now: number | null }) {
-	return (
-		<Table size='md'>
-			<TableCaption className='sr-only'>Results by panel, newest first</TableCaption>
-			<TableHeader variant='flat'>
-				<TableRow className='hover:bg-transparent'>
-					<TableHead scope='col' className='w-48'>
-						Test
-					</TableHead>
-					<TableHead scope='col' className='w-60'>
-						Result
-					</TableHead>
-					<TableHead scope='col' className='hidden w-32 @min-[40rem]:table-cell'>
-						Range
-					</TableHead>
-					<TableHead scope='col' className='hidden @min-[48rem]:table-cell'>
-						Change
-					</TableHead>
-				</TableRow>
-			</TableHeader>
-			{panels.map((panel) => {
-				const resultedAt = panelResultedAt(panel);
-				return (
-					<TableBody key={panel.name}>
-						<TableRow className='hover:bg-transparent'>
-							<TableHead scope='rowgroup' colSpan={4} className='h-auto pt-5 pb-1.5'>
-								{panel.name}
-								{resultedAt ? (
-									<span className='text-xs font-normal text-muted-foreground'>
-										{" · "}Resulted {formatResultTime(resultedAt, now)}
-									</span>
-								) : null}
-							</TableHead>
-						</TableRow>
-						{panel.results.map((result) => (
-							<ResultRow key={result.name} result={result} panelResultedAt={resultedAt} now={now} />
-						))}
-					</TableBody>
-				);
-			})}
-		</Table>
-	);
-}
-
-function ResultRow({
-	result,
-	panelResultedAt,
-	now,
-}: {
-	result: ChartResult;
-	/** The panel's time, in its heading; the row names its own only when it differs (a repeat lactate, a correction). */
-	panelResultedAt?: string;
-	now: number | null;
-}) {
-	const flag = result.flag ? resultFlags[result.flag] : undefined;
-	const change = resultChange(result);
-	const status = result.status ?? "resulted";
-	const ownTime = result.resultedAt && result.resultedAt !== panelResultedAt ? result.resultedAt : undefined;
-	// Each note on its own line, so a time never breaks across two.
-	const notes = [
-		status === "corrected" ? `Corrected${result.original ? ` · first reported ${result.original}` : ""}` : undefined,
-		ownTime ? `Resulted ${formatResultTime(ownTime, now)}` : undefined,
-	].filter((note) => note !== undefined);
+function Results({ panels, cultures, now }: { panels: ChartResultPanel[]; cultures: ChartCulture[]; now: number | null }) {
+	const [abnormalOnly, setAbnormalOnly] = React.useState(false);
+	// The page stays where it is when the switch changes what's shown (Nov 30, 2026, user's call: "keep scroll position").
+	// Fewer rows make the page shorter, and the browser would pull the scroll position up to the new end, moving the switch
+	// from under the pointer. So the scroll position is noted on the click, and after the change, before paint, a spacer
+	// under the tables takes up exactly what the page would lack to keep it (none when it doesn't lack any).
+	const sectionRef = React.useRef<HTMLElement>(null);
+	const spacerRef = React.useRef<HTMLDivElement>(null);
+	const keptScroll = React.useRef<number | null>(null);
+	const toggleAbnormal = (on: boolean) => {
+		if (sectionRef.current) keptScroll.current = scrollContainerOf(sectionRef.current).scrollTop;
+		setAbnormalOnly(on);
+	};
+	React.useLayoutEffect(() => {
+		const kept = keptScroll.current;
+		const section = sectionRef.current;
+		const spacer = spacerRef.current;
+		keptScroll.current = null;
+		if (kept === null || !section || !spacer) return;
+		const scroller = scrollContainerOf(section);
+		// A page shorter than the window reports no scroll range at all (never a negative one), so the first measure can
+		// fall short: top the spacer up until the kept position fits (twice at most in practice).
+		let height = 0;
+		spacer.style.height = "0px";
+		for (let i = 0; i < 4; i++) {
+			const lacking = kept - (scroller.scrollHeight - scroller.clientHeight);
+			if (lacking <= 0) break;
+			height += lacking;
+			spacer.style.height = `${height}px`;
+		}
+		scroller.scrollTop = kept;
+	}, [abnormalOnly]);
+	const shownPanels = abnormalOnly
+		? panels.map((panel) => ({ ...panel, results: panel.results.filter(isAbnormal) })).filter((panel) => panel.results.length)
+		: panels;
+	const shownCultures = abnormalOnly ? cultures.filter(hasGrowth) : cultures;
 
 	return (
-		<TableRow>
-			<TableCell>{result.name}</TableCell>
-			<TableCell>
-				{hasResult(result) ? (
-					<span className='flex flex-wrap items-baseline gap-x-1.5'>
-						<span className={cn("font-semibold tabular-nums", result.flag === "critical" ? "text-severity-critical" : "text-foreground")}>
-							{result.value}
-						</span>
-						{result.unit ? <span className='text-xs text-muted-foreground'>{result.unit}</span> : null}
-						{flag ? (
-							<span className={cn("text-xs font-bold", flag.className)}>
-								<span aria-hidden='true'>{flag.letter}</span>
-								<span className='sr-only'>{flag.label}</span>
-							</span>
-						) : null}
-						{notes.map((note) => (
-							<span key={note} className='w-full text-xs whitespace-normal text-muted-foreground'>
-								{note}
-							</span>
-						))}
-					</span>
-				) : (
-					<span className='text-muted-foreground'>
-						--
-						<span className='ml-1.5 text-xs'>
-							{status === "none"
-								? "No result in 24 h"
-								: result.collectedAt
-									? `Pending · collected ${formatTime(result.collectedAt)}`
-									: "Pending"}
-						</span>
-					</span>
-				)}
-			</TableCell>
-			<TableCell className='hidden text-muted-foreground tabular-nums @min-[40rem]:table-cell'>{result.range ?? "--"}</TableCell>
-			{/* "▲ +1.9 from 2.2 · 6:11 AM": the arrow and difference in the flag's color when the value moved further out of
-			    range, muted otherwise (back toward range, or within it), as LabTile colors its previous line. */}
-			<TableCell className='hidden text-muted-foreground tabular-nums @min-[48rem]:table-cell'>
-				{result.previous ? (
-					<>
-						{change ? (
-							<span className={cn(change.worse && "font-semibold", change.worse && flag?.className)}>
-								{change.arrow ? <span aria-hidden='true'>{change.arrow} </span> : null}
-								<span className='sr-only'>{change.words} </span>
-								{change.delta}
-								{change.worse ? <span className='sr-only'>, further out of range</span> : null}
-							</span>
-						) : null}
-						<span className='text-xs'>
-							{change ? " from " : "Was "}
-							{result.previous.value} · {formatResultTime(result.previous.at, now)}
-						</span>
-					</>
-				) : (
-					"--"
-				)}
-			</TableCell>
-		</TableRow>
-	);
-}
-
-/**
- * The cultures as a UCL Table (Nov 13, 2026, user's call): the specimen, its status, the latest report (the organism,
- * the summary and, once final, the susceptibilities) and when it was collected and updated.
- */
-function CulturesTable({ cultures, now }: { cultures: ChartCulture[]; now: number | null }) {
-	return (
-		<Table size='md'>
-			<TableCaption className='sr-only'>Cultures: status, latest report and when collected</TableCaption>
-			<TableHeader variant='flat'>
-				<TableRow className='hover:bg-transparent'>
-					<TableHead scope='col'>Specimen</TableHead>
-					<TableHead scope='col'>Status</TableHead>
-					<TableHead scope='col'>Report</TableHead>
-					<TableHead scope='col'>Collected</TableHead>
-				</TableRow>
-			</TableHeader>
-			<TableBody>
-				{cultures.map((culture) => {
-					const status = cultureStatuses[culture.status];
-					return (
-						<TableRow key={`${culture.specimen}-${culture.collectedAt}`}>
-							<TableCell>{culture.specimen}</TableCell>
-							<TableCell>
-								<Badge variant={status.variant} size='xs'>
-									{status.label}
-								</Badge>
-							</TableCell>
-							{/* The report wraps: it's the one long column. */}
-							<TableCell className='min-w-[18rem] whitespace-normal'>
-								<span className='flex flex-col gap-1.5'>
-									<span>
-										{culture.organism ? <span className='font-semibold'>{culture.organism}. </span> : null}
-										{culture.summary}
-									</span>
-									{culture.susceptibilities?.length ? (
-										<ul className='flex flex-wrap gap-1.5' aria-label='Susceptibilities'>
-											{culture.susceptibilities.map((item) => (
-												<li key={item.antibiotic}>
-													<Badge variant={item.result === "R" ? "red" : "outline"} size='xs'>
-														{item.antibiotic} <span aria-hidden='true'>{item.result}</span>
-														<span className='sr-only'>{susceptibilityLabels[item.result]}</span>
-													</Badge>
-												</li>
-											))}
-										</ul>
-									) : null}
-								</span>
-							</TableCell>
-							<TableCell className='tabular-nums'>
-								<span className='flex flex-col'>
-									<span>{formatWhen(culture.collectedAt, now)}</span>
-									{culture.updatedAt ? (
-										<span className='text-xs text-muted-foreground'>Updated {formatWhen(culture.updatedAt, now)}</span>
-									) : null}
-								</span>
-							</TableCell>
-						</TableRow>
-					);
-				})}
-			</TableBody>
-		</Table>
+		<section ref={sectionRef} aria-label='Results' className='flex min-w-0 flex-col gap-4'>
+			{/* Small (`357:8887`): Figma's 28.8 × 16 track is the default switch scaled to 80%; `sm` is UCL's 28 × 16. */}
+			<div className='flex items-center'>
+				<Switch size='sm' label='Abnormal tests only' checked={abnormalOnly} onCheckedChange={toggleAbnormal} />
+			</div>
+			{shownPanels.length || shownCultures.length ? (
+				<div className='flex min-w-0 flex-col gap-6'>
+					{shownPanels.length ? <ResultsTable panels={shownPanels} /> : null}
+					{shownCultures.length ? (
+						// Its own header row (Specimen, Status…) sets it apart; named for screen readers.
+						<section aria-label='Microbiology' className='min-w-0'>
+							<CulturesTable cultures={shownCultures} now={now} />
+						</section>
+					) : null}
+				</div>
+			) : (
+				<div className='flex flex-col items-center gap-1 rounded-card border border-dashed border-border px-4 py-8 text-center'>
+					<p className='text-sm text-muted-foreground'>No abnormal results: everything resulted is within range.</p>
+					<Button variant='link' size='xs' className='text-sm' onClick={() => toggleAbnormal(false)}>
+						Show all results
+					</Button>
+				</div>
+			)}
+			{/* Holds the page's length after a change (above); empty otherwise. The section's gap doesn't apply to it. */}
+			<div ref={spacerRef} aria-hidden='true' className='-mt-4 shrink-0' />
+		</section>
 	);
 }
 
@@ -376,8 +235,8 @@ function CulturesTable({ cultures, now }: { cultures: ChartCulture[]; now: numbe
 /* -------------------------------------------------------------------------- */
 
 /**
- * The Labs tab (Nov 11, 2026, user's call: Labs and Chart are their own tabs): results by panel, then microbiology,
- * from the hospital's record, read only.
+ * The Labs tab (Nov 11, 2026, user's call: Labs and Chart are their own tabs): the summary, key labs and Lab trends, then
+ * the results by panel and microbiology from the hospital's record, read only, under one filter bar.
  */
 type LabsSectionProps = ChartSectionProps & {
 	/** The labs' AI summary across the top (a PatientBriefBanner). */
@@ -403,62 +262,32 @@ function LabsSection({ chart, summary, keyLabs, trends, encounterStart, trendReq
 		if (trendRequest) setRequest(trendRequest);
 	}, [trendRequest?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 	const trendable = React.useMemo(() => trendableTests(chart, trends), [chart, trends]);
-	// Each card names the record as the tab does, "EMR", whatever its system (`chart.source`, e.g. Meditech; Nov 11, 2026,
-	// user's call), so every hospital's page reads the same.
-	const source = freshness(emrLabel, chart.updatedAt, now);
-	// Abnormal only: each panel keeps its flagged, pending and missing results; a panel left with none drops out.
-	const [abnormalOnly, setAbnormalOnly] = React.useState(false);
-	const panels = abnormalOnly
-		? chart.panels
-				.map((panel) => ({ ...panel, results: panel.results.filter(needsAttention) }))
-				.filter((panel) => panel.results.length)
-		: chart.panels;
 
+	// The key labs, then the other results, six to the first row (the shared grid, as on the Overview).
+	const { key: keyTiles, others: otherTiles } = React.useMemo(() => labTiles(keyLabs ?? [], chart.panels, trends), [keyLabs, chart.panels, trends]);
+	const tile = (lab: PatientLab) => (
+		<li key={lab.name} className='flex'>
+			<KeyLabTile
+				lab={lab}
+				pressed={focused.includes(lab.name)}
+				onOpenTrend={trendable.has(lab.name) ? () => setRequest({ test: lab.name, action: "toggle", id: Date.now() }) : undefined}
+				note={labTileNote(lab)}
+			/>
+		</li>
+	);
 	return (
+		// The summary, the key labs and Lab trends 16px apart, then the results 24px under them (Intercept-Live `359:12541`).
 		<div className='flex min-w-0 flex-col gap-6 @container'>
-			{/* The summary and the key labs 16px apart; Lab trends' controls 24px under them and 24px over its card, as
-			    every filter bar sits on Intercept Live's pages. */}
 			<div className='flex flex-col gap-4'>
 				{summary}
-				{keyLabs?.length ? (
-					<section aria-label='Key labs'>
-						<ul className={keyLabsGrid}>
-							{keyLabs.map((lab) => (
-								<li key={lab.name} className='flex'>
-									<KeyLabTile
-										lab={lab}
-										pressed={focused.includes(lab.name)}
-										onOpenTrend={
-											trendable.has(lab.name) ? () => setRequest({ test: lab.name, action: "toggle", id: Date.now() }) : undefined
-										}
-									/>
-								</li>
-							))}
-						</ul>
-					</section>
-				) : null}
+				<TileGrid label='Key labs' pinned={keyTiles.length} items={[...keyTiles, ...otherTiles].map(tile)} />
+				<LabTrends chart={chart} trends={trends} encounterStart={encounterStart} request={request} onFocusChange={setFocused} />
 			</div>
-			<LabTrends
-				chart={chart}
-				trends={trends}
-				encounterStart={encounterStart}
-				source={<SourceLabel>{source}</SourceLabel>}
-				request={request}
-				onFocusChange={setFocused}
-			/>
-			<SectionGroup title='Results' meta={<SourceLabel>{source}</SourceLabel>}>
-				{chart.panels.length ? (
-					<>
-						<ResultsSummary panels={chart.panels} abnormalOnly={abnormalOnly} onAbnormalOnlyChange={setAbnormalOnly} />
-						<ResultsTable panels={panels} now={now} />
-					</>
-				) : (
-					<NoData>No results in the last 72 hours.</NoData>
-				)}
-			</SectionGroup>
-			<SectionGroup title='Microbiology' meta={<SourceLabel>{emrLabel}</SourceLabel>}>
-				{chart.cultures.length ? <CulturesTable cultures={chart.cultures} now={now} /> : <NoData>No cultures in the last 72 hours.</NoData>}
-			</SectionGroup>
+			{chart.panels.length || chart.cultures.length ? (
+				<Results panels={chart.panels} cultures={chart.cultures} now={now} />
+			) : (
+				<NoData>No results or cultures in the last 72 hours.</NoData>
+			)}
 		</div>
 	);
 }

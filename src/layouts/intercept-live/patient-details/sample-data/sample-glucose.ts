@@ -103,7 +103,8 @@ function withGlucose(
 	const lane: TimelineLane = {
 		id: "glucose",
 		group: "labs",
-		label: "Glucose",
+		// Named apart from the lab's Glucose, which the Labs tab's results give the Timeline (Nov 30, 2026).
+		label: "Fingerstick glucose",
 		unit: "mg/dL",
 		kind: "dots",
 		color: "lab-2",

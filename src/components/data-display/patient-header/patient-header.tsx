@@ -13,7 +13,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage, type AvatarFallbackProps } from "@/components/data-display/avatar";
 import { Typography } from "@/components/typography/typography";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
-import { exitTransition, standardTransition, useMotionPreference } from "@/lib/motion";
+import { exitTransition, motionDuration, standardTransition, useMotionPreference } from "@/lib/motion";
 import { formatRelativeDate } from "@/lib/relative-date";
 import { cn } from "@/lib/utils";
 
@@ -86,13 +86,20 @@ type PatientHeaderProps = Omit<React.ComponentProps<"div">, "children"> &
 type PatientHeaderVariant = "default" | "minimized";
 
 /**
+ * The switch between the variants (Nov 30, 2026, user's call: "faster, quicker" on scroll): the standard curve at
+ * `motionDuration.fast` (160ms) instead of `normal` (300ms), so the header settles while the page is still moving.
+ */
+const variantTransition = { ...standardTransition, duration: motionDuration.fast };
+
+/**
  * What changes size between the two variants, in px, so Motion can animate between them: the bar's top and bottom
- * padding, the avatar, the name's line (3xl 30/36 → 2xl 24/32), sex and age after it (24 → 20) and the MRN and location
+ * padding, the avatar, the name's line (3xl 30/36 → 2xl 24/32), sex and age after it (24/32 → 20/24, shorter than the
+ * name's line so they never grow it) and the MRN and location
  * line (base 16/24 → sm 14/20). intercept.ds `patient-header` Default `1191:3147` and Minimized `1746:4051`.
  */
 const patientHeaderSizes = {
-	default: { padding: 16, avatar: 56, name: 30, nameLine: 36, demographics: 24, details: 16, detailsLine: 24 },
-	minimized: { padding: 12, avatar: 48, name: 24, nameLine: 32, demographics: 20, details: 14, detailsLine: 20 },
+	default: { padding: 16, avatar: 56, name: 30, nameLine: 36, demographics: 24, demographicsLine: 32, details: 16, detailsLine: 24 },
+	minimized: { padding: 12, avatar: 48, name: 24, nameLine: 32, demographics: 20, demographicsLine: 24, details: 14, detailsLine: 20 },
 } as const satisfies Record<PatientHeaderVariant, Record<string, number>>;
 
 type PatientHeaderAlertSeverity = "critical" | "high" | "medium" | "low";
@@ -140,11 +147,11 @@ function PatientHeaderCollapse({
 }: { open: boolean; className?: string; children: React.ReactNode } & Pick<React.ComponentProps<"div">, "inert" | "aria-hidden">) {
 	const { resolve } = useMotionPreference();
 	const ref = React.useRef<HTMLDivElement>(null);
-	// Expand's motion (`expandVariants`): the height on the standard curve both ways, the content fading out on the exit
-	// timing. Built here so reduced motion swaps every transition for a near-instant one.
+	// Expand's motion (`expandVariants`), at the variants' quicker pace: the height on the standard curve both ways in
+	// 160ms, the content fading out faster still (`instant`, 120ms) so it's gone before the room closes. Built here so reduced motion swaps every transition for a near-instant one.
 	const variants: Variants = {
-		open: { height: "auto", opacity: 1, transition: resolve(standardTransition) },
-		closed: { height: 0, opacity: 0, transition: resolve({ ...standardTransition, opacity: exitTransition }) },
+		open: { height: "auto", opacity: 1, transition: resolve(variantTransition) },
+		closed: { height: 0, opacity: 0, transition: resolve({ ...variantTransition, opacity: { ...exitTransition, duration: motionDuration.instant } }) },
 	};
 	return (
 		<motion.div
@@ -242,8 +249,8 @@ function PatientHeader({
 	const minimized = variant === "minimized";
 	const sizes = patientHeaderSizes[variant];
 	const { resolve } = useMotionPreference();
-	// Every size change on the standard curve, together; near-instant under reduced motion.
-	const sizeTransition = resolve(standardTransition);
+	// Every size change together, at `variantTransition`'s 160ms; near-instant under reduced motion.
+	const sizeTransition = resolve(variantTransition);
 	// "Miller, Sarah - F, 59": sex and age after the name, regular.
 	const demographics = [sex, age].filter((part) => part !== undefined && part !== "").join(", ");
 	// "{hospital} · {unit} · {room} - {bed}", then any details.
@@ -314,7 +321,11 @@ function PatientHeader({
 								</Typography>
 								{/* 24px regular (20px minimized), on the name's baseline (inline text shares it). */}
 								{demographics ? (
-									<motion.span initial={false} animate={{ fontSize: sizes.demographics }} transition={sizeTransition}>
+									<motion.span
+										initial={false}
+										animate={{ fontSize: sizes.demographics, lineHeight: `${sizes.demographicsLine}px` }}
+										transition={sizeTransition}
+									>
 										{" "}
 										- {demographics}
 									</motion.span>

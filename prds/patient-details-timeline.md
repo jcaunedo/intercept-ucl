@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Nov 25, 2026
-Latest update: the acceptance criteria and open questions are numbered PDT-AC-01 and PDT-OD-01 on, each one moved from Patient details noting its old ID, so they can be cited without clashing with other tabs. Why: each tab gets its own ID prefix (user's call).
-Recent updates: Created the same day from Patient details §6, so each tab has its own PRD.
+Last updated: Nov 30, 2026
+Latest update: high and low limits read apart at a glance: a high limit's dashed line and H flag in the high color (orange), a low limit's and L flag in the low color (blue), as the Labs tab colors its flags; the legend says High limit and Low limit. Why: two red dashed lines didn't say which was which (user's call). The grid is now UCL's TimelineGrid (`data-display/timeline-grid`), the tab's own code moved unchanged.
+Recent updates: earlier on Nov 30 the Labs lanes became the Labs tab's results, every test with a numeric result at the same values and times, and the fingerstick lane was named "Fingerstick glucose". On Nov 25 the acceptance criteria and open questions were numbered PDT-AC-01 and PDT-OD-01 on, and the PRD was created from Patient details §6.
 Scope: The Timeline tab of Patient details in Intercept Live (`TimelineSection`, src/layouts/intercept-live/patient-details/sections/timeline-section.tsx): monitor, pump, ventilator, oxygen, other support and lab lanes and the events between them on one time axis, the Previous and Now columns, the time windows, scrolling through time, the crosshair, the filter bar and the table view. Moved out of PRD Patient details §6 (PD-030 to PD-032).
 Purpose: One place for what the Timeline shows and does, so "what is it now" and "what changed, and why" stay answered on one tab and its decisions aren't reopened.
 -->
@@ -18,10 +18,10 @@ Purpose: One place for what the Timeline shows and does, so "what is it now" and
 **Location:** Intercept Live › a patient's page (Patient details), the **Timeline** tab, right after Overview. An older link to the Vitals tab opens it. Medications' **Pump values** opens it too  
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Description:** The patient's vitals, infusions, ventilator and oxygen settings, labs and events on one time axis, with each lane's value earlier and now, so cause and effect line up.  
-**Source:** `src/layouts/intercept-live/patient-details/sections/timeline-section.tsx` (`TimelineSection`); its events from the activity log and the patient's alerts (`withActivityEvents` in `patient-details/activity.tsx`, `withAlertEvents` in `shared/live-feed-entries.ts`); rendered by `patient-details.tsx` (`sectionContent`); the latest-value tiles for a record without a timeline in `sections/vitals-section.tsx` (`LatestVitals`)  
+**Source:** `src/layouts/intercept-live/patient-details/sections/timeline-section.tsx` (`TimelineSection`: the filter bar, window, table view and legend) around UCL's `TimelineGrid` (`src/components/data-display/timeline-grid/`, intercept.ds `timeline-grid` `1751:17332`: the lanes, events lane, crosshair, Previous and Now); its events from the activity log and the patient's alerts (`withActivityEvents` in `patient-details/activity.tsx`, `withAlertEvents` in `shared/live-feed-entries.ts`); rendered by `patient-details.tsx` (`sectionContent`); the latest-value tiles for a record without a timeline in `sections/vitals-section.tsx` (`LatestVitals`)  
 **Figma:** Intercept-Live › Timeline (`311:8791`); Timeline option 2 (`316:16920`); the compared mockups A (`310:7329`) and B (`310:7992`), and the screen as built then (`307:7009`)  
 **Status:** Draft — built in the prototype, pending clinical and product validation  
-**Last updated:** November 25, 2026
+**Last updated:** November 30, 2026
 
 ---
 
@@ -37,7 +37,7 @@ When a patient changes, the clinician needs to see why: did MAP fall after the p
 
 Why the merge: the Vitals tab's trends and flowsheet repeated the Timeline's monitor lanes and table; what only Vitals had was the latest-value row. One tab serves both "what is it now" and "what changed, and why". An older link to the Vitals tab opens the Timeline.
 
-✅ **Resolved:** **blood glucose** is there too (the clinical advisor's request): ~~a tile with the latest value, where it came from~~ its Previous and Now values (the result's time under each), where it came from (a fingerstick by the bedside nurse, or the lab) and how old it is, outside 70–180 mg/dL marked, and a Glucose lane among the labs with each value printed. Checks follow the patient's care: hourly on an insulin infusion, every 6 h in the ICU or for a diabetic, every 12 h on the floor. 🙋 **Open question:** the target range per patient (the prototype uses 70–180 mg/dL for everyone; insulin protocols often target 140–180).
+✅ **Resolved:** **blood glucose** is there too (the clinical advisor's request): ~~a tile with the latest value, where it came from~~ its Previous and Now values (the result's time under each), where it came from (a fingerstick by the bedside nurse, or the lab) and how old it is, outside 70–180 mg/dL marked, and ~~a Glucose lane among the labs~~ a **Fingerstick glucose** lane after the lab lanes, with each value printed (the lab's Glucose is its own lane, from the Labs tab's results). Checks follow the patient's care: hourly on an insulin infusion, every 6 h in the ICU or for a diabetic, every 12 h on the floor. 🙋 **Open question:** the target range per patient (the prototype uses 70–180 mg/dL for everyone; insulin protocols often target 140–180).
 
 ## PD-030 — One time axis
 
@@ -48,15 +48,18 @@ Lanes share one time axis so cause and effect line up:
 | **Monitor** | HR, SpO₂, BP (systolic–diastolic band with MAP), RR, temperature |
 | **Pump** | Each continuous infusion's rate |
 | **Ventilator** | FiO₂, PEEP, mode changes |
-| **Labs** | Lactate, creatinine and others, as dots with their values |
+| **Labs** | ~~Lactate, creatinine and others, as dots with their values~~ Every test with a numeric result on the Labs tab, in the Results table's order, as dots with their values; then Fingerstick glucose |
 | **Events** | Alerts, interventions, notes signed, ADT events, camera sessions |
 
 - ✅ **Resolved:** the chart reads as a table ([Intercept-Live › Timeline](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=311-8791)): a head row with "Last 12 h" and one column per tick interval, named by its start ("10 PM", the date over a new day's first), then the **Events** lane, then each group's lanes under its heading (Monitoring, Pump, Ventilator, Oxygen, Other support, Labs), each lane's name and unit on its left and its Previous and Now values on its right.
 - ✅ **Resolved:** each lane's plot agrees with the values beside it. A monitor reading the bedside monitor streams (HR, SpO₂, MAP, RR) runs on to now and ends at the live value Now shows; a pump rate or ventilator setting holds until it changes, so it runs to now as Now reads it, and ends where a record says it stopped; a charted or lab value ends at its last reading (Now marks it stale when it's old).
+- **Labs lanes are the Labs tab's results.** A lane for every test the Labs tab's Results has a numeric result for, in the same order; each result plotted where Lab trends plots it (when it was collected, else when it resulted), from the same results: the earlier ones Lab trends holds, then the previous and the latest. The reference range is the lab's (Spec §7.11), drawn as the lane's dashed limits. A result is never on one tab and not the other, and never with another value or time. A Labs lane from another source (the bedside nurse's fingerstick glucose) comes after them, named apart.
+- ✅ **Resolved:** the Timeline's lab lanes come from the Labs tab's results, every test with a numeric result; they were one or two hand-picked labs per patient, with values and times of their own.
 - What's new since the clinician last looked is shaded, from that moment to now (PD-023, [patient-details-overview.md](patient-details-overview.md)), and the legend names it "Since you last looked".
 - Limits show as a band from configuration; out-of-limit stretches get a neutral wash, not a severity color (MON-073).
 - A medication can be overlaid on any trend (Spec §8.7: "the lactate trend with the antibiotic timeline overlaid").
 - The clinician can add, hide and reorder lanes; the defaults are restored with one action.
+- ✅ **Resolved:** **a high limit and a low limit look different.** Each is a dashed line across the lane, a high limit in the high color (orange) and a low limit in the low color (blue), and a value outside them is flagged H in orange or L in blue in Previous and Now, as the Labs tab colors its flags. The letter says the side without color; the color says it at a glance. ~~Both limits as red dashed lines; H and L in the text color.~~
 - ⚠️ **Discrepancy:** limits are drawn as dashed lines, with no out-of-limit wash; a value outside its limits is marked H or L in Previous and Now. No medication overlay is built, and lanes can only be narrowed with the filter bar (chips and search), not added, reordered or restored.
 
 ## Previous and Now
@@ -104,7 +107,7 @@ A crosshair reads every lane at one moment, from the pointer over the chart or t
 
 ## Events
 
-✅ **Resolved:** **events are markers you can tell apart without color**: a letter on its kind's color, **C** care event, **D** drip change, **V** ventilator change, **L** lab result, **N** note; an **alert** is Monitoring's alert badge, the bell in its severity's color (Critical, High, Medium, Low; green at its resolution, when it was resolved). ~~The All events menu is their key.~~ ✅ **Resolved:** the legend under the chart is their key, listing the kinds the patient's timeline has, then Limit, Since you last looked (when shown) and "Gaps in a line mean no data."
+✅ **Resolved:** **events are markers you can tell apart without color**: a letter on its kind's color, **C** care event, **D** drip change, **V** ventilator change, **L** lab result, **N** note; an **alert** is Monitoring's alert badge, the bell in its severity's color (Critical, High, Medium, Low; green at its resolution, when it was resolved). ~~The All events menu is their key.~~ ✅ **Resolved:** the legend under the chart is their key, listing the kinds the patient's timeline has, then ~~Limit~~ High limit and Low limit, Since you last looked (when shown) and "Gaps in a line mean no data."
 
 - Each marker names itself in a tooltip ("4:02 AM · Lab result: Lactate 4.1"); markers that would overlap sit side by side, and ~~past two events in a run the rest fold into a count ("3") listing them~~ ✅ **Resolved:** when more than two would overlap, they become one **cluster**, a neutral marker showing how many events it holds ("4"), its tooltip listing them. Alerts never fold.
 - **An open alert's bell opens the alert** in the alert modal; a resolved alert's doesn't, as in the Live feed.
@@ -171,6 +174,7 @@ The page's rules are in [patient-details.md](patient-details.md), "18. Accessibi
 | PDT-AC-07 | Events show as C, D, V, L, N markers or a severity bell, named in a tooltip; more than two overlapping non-alert events become one cluster with their count; an open alert's bell opens the alert, a resolved one's doesn't. |
 | PDT-AC-08 | The table view shows the same lanes, window and events as the chart. |
 | PDT-AC-09 | An older link to the Vitals tab opens the Timeline. |
+| PDT-AC-10 | The Labs lanes hold every test with a numeric result on the Labs tab, in the Results table's order, with the same values at the same times as Lab trends; the fingerstick glucose lane, when there is one, is named "Fingerstick glucose". |
 
 ℹ️ Page-wide criteria (gaps, stale and missing values, provenance on demand, keyboard and reduced motion: PD-AC-08, PD-AC-09, PD-AC-17) are in [patient-details.md](patient-details.md), "20. Acceptance criteria".
 

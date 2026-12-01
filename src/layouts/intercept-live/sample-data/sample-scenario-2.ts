@@ -32,6 +32,7 @@ import {
   sampleScenario2ResolvedTimeline,
   sampleScenario2Timeline,
 } from "../patient-details/sample-data/sample-timeline";
+import { withLabHistory } from "../patient-details/sample-data/sample-lab-trends";
 import {
   sampleScenario2ResolvedVitals,
   sampleScenario2Vitals,
@@ -65,20 +66,21 @@ function reynoldsRecord(stage: "alert" | "resolved"): PatientRecord {
   const record: PatientRecord =
     stage === "alert" ? base : { ...base, ...sampleScenario2ResolvedRecord() };
   const notes = sampleScenario2Notes();
-  return {
+  return withLabHistory({
     ...record,
     ...withGlucose("p21", {
       vitals: stage === "alert" ? sampleScenario2Vitals() : sampleScenario2ResolvedVitals(),
       timeline: stage === "alert" ? sampleScenario2Timeline() : sampleScenario2ResolvedTimeline(),
       admittedAt: base.admittedAt,
     }),
-    chart: sampleScenario2Chart(base),
+    // The stage's results (a repeat gas, the 6 h labs), so Labs and the Timeline agree at every stage.
+    chart: sampleScenario2Chart(record),
     medications: sampleScenario2Medications(),
     orders: sampleScenario2Orders(),
     emr: sampleScenarioEmr(record, census, notes),
     notes: { emr: sampleEhrByHospital[census.hospital ?? ""] ?? "Epic", notes },
     camera: sampleScenario2Camera(),
-  };
+  });
 }
 
 /** Adds photos to the alert's low-bandwidth connection, as they arrive. Without one, nothing. */

@@ -31,6 +31,7 @@
 	--color-on-foreground: var(--on-foreground);
 	--color-foreground-subtle: var(--foreground-subtle);
 	--color-background-subtle: var(--background-subtle);
+	--color-background-soft: var(--background-soft);
 	--color-background-defined: var(--background-defined);
 	--color-card-subtle: var(--card-subtle);
 	--color-card-muted: var(--card-muted);
@@ -78,6 +79,7 @@
 	--color-success: var(--success);
 	--color-success-subtle: var(--success-subtle);
 	--color-success-muted: var(--success-muted);
+	--color-success-prominent: var(--success-prominent);
 	--color-success-glow: var(--success-glow);
 	--color-success-halo: var(--success-halo);
 	--color-warning: var(--warning);
@@ -510,6 +512,7 @@
 	--on-foreground: var(--white);
 	--foreground-subtle: var(--gray-400);
 	--background-subtle: var(--gray-50);
+	--background-soft: oklch(0.984 0.001 197.14); /* colors/background/soft: #f9fafa, a raw value in intercept.ds (no primitive) */
 	--background-defined: var(--gray-200);
 	--card-subtle: var(--gray-50);
 	--card-muted: var(--gray-100);
@@ -558,6 +561,9 @@
 	--success: var(--success-600);
 	--success-subtle: var(--success-50);
 	--success-muted: var(--success-100);
+	/* Small text in success's color, AA (4.5:1) on the light fills, as the severities' `-prominent` steps (Nov 30, 2026:
+	   LabTile's change line back in range). `success` itself is about 3:1 there. Code only, not in Figma yet. */
+	--success-prominent: oklch(0.5 0.13 149); /* #187736 */
 	--warning: var(--warning-500);
 	--warning-subtle: var(--amber-50);
 	--warning-muted: var(--amber-100);
@@ -723,6 +729,7 @@
 
 	--on-foreground: var(--graphite-950);
 	--background-subtle: var(--graphite-900);
+	--background-soft: var(--gray-900); /* colors/background/soft → palettes/gray/900 */
 	--background-defined: var(--graphite-700);
 	--card-subtle: var(--graphite-900);
 	--card-muted: var(--graphite-800);
@@ -767,6 +774,7 @@
 	--success: var(--success-500);
 	--success-subtle: var(--success-950);
 	--success-muted: var(--success-900);
+	--success-prominent: oklch(0.82 0.12 149); /* #8bda99 */
 	--warning: var(--warning-400);
 	--warning-subtle: var(--warning-950);
 	--warning-muted: var(--warning-900);

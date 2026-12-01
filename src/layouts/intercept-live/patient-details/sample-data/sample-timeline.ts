@@ -1219,10 +1219,12 @@ const sampleScenario3Timeline = (stage: "alert" | "resolved") => medinaTimeline(
  * alert sits 44 min back and each hour of the protocol 3 min after the last, so the drip stops (hour 14) 2 min ago; the
  * labels give the scenario's times. The hourly checks and insulin rates are the protocol's (`sample-scenario-4.ts`).
  */
-function kesslerTimeline(stage: "alert" | "closed"): PatientTimeline {
+function kesslerTimeline(stage: "alert" | "dextrose" | "closed"): PatientTimeline {
 	const closed = stage === "closed";
-	// Where the alert sits, and so where everything before it sits.
-	const zero = closed ? 44 : 0;
+	// Where the alert sits, and so where everything before it sits. At `dextrose` the arrival's Timeline with the alert 4
+	// min back, as his record has it (`kesslerAlertBack`: stages 2 min apart), so his arrival labs sit where the Labs tab
+	// has them; the hour 5 and 6 checks are the record's (its chart), not this Timeline's.
+	const zero = closed ? 44 : stage === "dextrose" ? 4 : 0;
 	const before = (minutes: number) => zero + minutes;
 	/** Minutes back to the protocol's hour `h` (23:00 is hour 0). */
 	const hour = (h: number) => (14 - h) * 3 + 2;
@@ -1281,7 +1283,7 @@ function kesslerTimeline(stage: "alert" | "closed"): PatientTimeline {
 	});
 }
 
-const sampleScenario4Timeline = (stage: "alert" | "closed") => kesslerTimeline(stage);
+const sampleScenario4Timeline = (stage: "alert" | "dextrose" | "closed") => kesslerTimeline(stage);
 
 /**
  * Walter Pierce (Regional West, Scenario 5): ventilated for a COPD exacerbation, intubated 50 h ago. Over the last day

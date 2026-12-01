@@ -800,6 +800,17 @@ function InterceptLive({
 		setHeaderCompact(y > 0);
 		const last = lastScrollY.current;
 		lastScrollY.current = y;
+		// A move the browser made, not the user (Nov 30, 2026, user's report: the header flickered after a filter changed
+		// the page): when the page gets shorter (the Patient Header minimizing, a filter emptying a table), the browser pulls
+		// the scroll position up to its new end. Counted as a scroll up, that brought the app header back, which grew the
+		// Patient Header, and so on. A move up that lands exactly at the end is that clamp (the user scrolling up from the end
+		// moves away from it), so it leaves the app header as it is.
+		const canvas = canvasRef.current;
+		const atEnd = canvas ? y >= canvas.scrollHeight - canvas.clientHeight - 1 : false;
+		if (y < last && atEnd) {
+			if (!patientWasOpen.current) pageScroll.current = y;
+			return;
+		}
 		scrolledUp.current = y < last ? scrolledUp.current + (last - y) : 0;
 		if (y <= appHeaderHideAfter) setHeaderScrollHidden(false);
 		else if (y > last) setHeaderScrollHidden(true);

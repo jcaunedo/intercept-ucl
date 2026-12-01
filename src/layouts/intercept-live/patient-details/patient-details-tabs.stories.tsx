@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { TooltipProvider } from "@/components/overlays/tooltip";
 
@@ -80,9 +80,23 @@ export const Labs: Story = {
 		const canvas = within(canvasElement);
 		await expect(await canvas.findByRole("region", { name: "AI labs summary" })).toBeVisible();
 		await expect(within(canvas.getByRole("region", { name: "Key labs" })).getByText("Lactate")).toBeVisible();
+		// Six tiles fill the first row; Show more opens the rest, Show less closes them.
+		const keyLabs = within(canvas.getByRole("region", { name: "Key labs" }));
+		await userEvent.click(keyLabs.getByRole("button", { name: /^Show more/ }));
+		// It opens from nothing (the Expand motion pattern), so wait for it to be shown.
+		const more = await keyLabs.findByRole("list", { name: "More labs" });
+		await waitFor(() => expect(more).toBeVisible());
+		await userEvent.click(keyLabs.getByRole("button", { name: "Show less" }));
+		await waitFor(() => expect(keyLabs.queryByRole("list", { name: "More labs" })).toBeNull());
 		await expect(canvas.getByRole("heading", { name: "Lab trends" })).toBeVisible();
-		// The tests are a legend under the chart, each a toggle.
+		// The tests are a legend under the chart, each a toggle. No Show test, mode switch or Expand: the mode shows under the
+		// legend, a Shift hint in actual values, "Back to actual values" while comparing in relative change.
 		const legend = within(canvas.getByRole("list", { name: "Tests on the chart" }));
+		const actual = () => expect(canvas.getByText(/and click tests to compare their trends/)).toBeVisible();
+		const relative = () => expect(canvas.getByRole("button", { name: "Back to actual values" })).toBeVisible();
+		await expect(canvas.queryByRole("button", { name: "Show test" })).toBeNull();
+		await expect(canvas.queryByRole("button", { name: "Expand lab trends" })).toBeNull();
+		await expect(canvas.getByRole("button", { name: "30d" })).toBeVisible();
 		await expect(legend.getByRole("button", { name: "Lactate", pressed: true })).toBeVisible();
 		// The key lab tiles are toggles, several at once; the last one off puts back the chart from before.
 		const creatinine = canvas.getByRole("button", { name: "Creatinine, view trend" });
@@ -90,12 +104,12 @@ export const Labs: Story = {
 		await userEvent.click(creatinine);
 		await expect(creatinine).toHaveAttribute("aria-pressed", "true");
 		await expect(legend.getByRole("button", { name: "Lactate", pressed: false })).toBeVisible();
-		await expect(canvas.getByRole("button", { name: "Actual values" })).toHaveAttribute("aria-pressed", "true");
+		await actual();
 		await userEvent.click(lactate);
 		await expect(lactate).toHaveAttribute("aria-pressed", "true");
 		await expect(legend.getByRole("button", { name: "Creatinine", pressed: true })).toBeVisible();
 		await expect(legend.getByRole("button", { name: "Lactate", pressed: true })).toBeVisible();
-		await expect(canvas.getByRole("button", { name: "Relative change" })).toHaveAttribute("aria-pressed", "true");
+		await relative();
 		await userEvent.click(creatinine);
 		await expect(creatinine).toHaveAttribute("aria-pressed", "false");
 		await expect(legend.getByRole("button", { name: "Creatinine", pressed: false })).toBeVisible();
@@ -103,32 +117,58 @@ export const Labs: Story = {
 		await expect(lactate).toHaveAttribute("aria-pressed", "false");
 		await expect(legend.getByRole("button", { name: "WBC", pressed: true })).toBeVisible();
 		await expect(legend.getByRole("button", { name: "Procalcitonin", pressed: true })).toBeVisible();
-		// Lactate, WBC and procalcitonin have different units, so the chart opens in Relative change; Actual values keeps
-		// the first test alone.
-		await expect(canvas.getByRole("button", { name: "Relative change" })).toHaveAttribute("aria-pressed", "true");
-		await userEvent.click(canvas.getByRole("button", { name: "Actual values" }));
-		await expect(canvas.getByRole("button", { name: "Actual values" })).toHaveAttribute("aria-pressed", "true");
+		// Lactate, WBC and procalcitonin have different units, so the chart opens in relative change. Back to actual values
+		// draws one unit and scale: the others stay selected, muted in the legend.
+		await relative();
+		await userEvent.click(canvas.getByRole("button", { name: "Back to actual values" }));
+		await actual();
+		await expect(legend.getByRole("button", { name: "Lactate", pressed: true })).toBeVisible();
 		await expect(legend.getByRole("button", { name: "WBC", pressed: false })).toBeVisible();
-		// A test with another unit takes the chart alone; the mode stays Actual values.
+		// A muted, selected test charts in place of the others when clicked; Lactate stays selected.
 		await userEvent.click(legend.getByRole("button", { name: "WBC" }));
+		await expect(legend.getByRole("button", { name: "WBC", pressed: true })).toBeVisible();
 		await expect(legend.getByRole("button", { name: "Lactate", pressed: false })).toBeVisible();
-		await expect(canvas.getByRole("button", { name: "Actual values" })).toHaveAttribute("aria-pressed", "true");
+		// A plain click on another test charts it; the chart stays in actual values.
+		await userEvent.click(legend.getByRole("button", { name: "Creatinine" }));
+		await expect(legend.getByRole("button", { name: "Creatinine", pressed: true })).toBeVisible();
+		await actual();
+		// Shift+click compares: the chart switches to relative change and draws every selected test. One user-event
+		// session, so the held Shift reaches the click.
+		const user = userEvent.setup();
+		await user.keyboard("{Shift>}");
+		await user.click(legend.getByRole("button", { name: "Hemoglobin" }));
+		await user.keyboard("{/Shift}");
+		await relative();
+		for (const name of ["Lactate", "WBC", "Procalcitonin", "Creatinine", "Hemoglobin"])
+			await expect(legend.getByRole("button", { name, pressed: true })).toBeVisible();
 		// A key lab tile charts its test alone.
 		await userEvent.click(creatinine);
 		await expect(await legend.findByRole("button", { name: "Creatinine", pressed: true })).toBeVisible();
 		await expect(legend.getByRole("button", { name: "Lactate", pressed: false })).toBeVisible();
 		await userEvent.click(legend.getByRole("button", { name: "Lactate" }));
 		await expect(legend.getByRole("button", { name: "Lactate", pressed: true })).toBeVisible();
-		// Add test picks any other test, which joins the legend.
-		await userEvent.click(legend.getByRole("button", { name: "Add test" }));
-		const all = within(await within(document.body).findByRole("region", { name: "All tests" }));
-		await userEvent.click(all.getByRole("checkbox", { name: /Hemoglobin/ }));
-		await userEvent.keyboard("{Escape}");
-		await expect(await legend.findByRole("button", { name: "Hemoglobin", pressed: true })).toBeVisible();
-		await userEvent.click(legend.getByRole("button", { name: "Back to the suggested tests" }));
-		await expect(legend.queryByRole("button", { name: "Hemoglobin" })).toBeNull();
-		await expect(canvas.getByRole("heading", { name: "Results" })).toBeVisible();
-		await expect(canvas.getByRole("heading", { name: "Microbiology" })).toBeVisible();
+		// No "Back to the suggested tests" and no "Selected, on another scale" line (user's call).
+		await expect(legend.queryByRole("button", { name: "Back to the suggested tests" })).toBeNull();
+		await expect(canvas.queryByText(/^Selected, on another scale/)).toBeNull();
+		// Results: Abnormal tests only over read-only tables (no row is a button, no row menu).
+		const results = within(canvas.getByRole("region", { name: "Results" }));
+		const grid = () => within(results.getAllByRole("table")[0]);
+		await expect(grid().getByRole("cell", { name: /Lactate/ })).toBeVisible();
+		await expect(grid().queryAllByRole("button")).toHaveLength(0);
+		// Each panel under its grid section (a 24px band); the cultures are their own region.
+		await expect(results.queryByRole("heading")).toBeNull();
+		await expect(within(results.getAllByRole("table")[0]).getByRole("rowheader", { name: "Chemistry" })).toBeVisible();
+		await expect(results.getByRole("region", { name: "Microbiology" })).toBeVisible();
+		const rows = () => grid().getAllByRole("row").filter((row) => row.querySelector("td"));
+		const allRows = rows().length;
+		// Abnormal tests only keeps the flagged results.
+		await userEvent.click(results.getByRole("switch", { name: "Abnormal tests only" }));
+		await waitFor(() => expect(rows().length).toBeLessThan(allRows));
+		for (const row of rows()) await expect(row.textContent).toMatch(/High|Low|Critical/);
+		await userEvent.click(results.getByRole("switch", { name: "Abnormal tests only" }));
+		// No search or group chips: every panel is in the grid, each under its grid section.
+		await expect(results.queryByRole("searchbox")).toBeNull();
+		await expect(within(results.getAllByRole("table")[0]).getByRole("rowheader", { name: "Hematology" })).toBeVisible();
 	},
 };
 

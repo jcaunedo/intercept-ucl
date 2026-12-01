@@ -90,7 +90,7 @@ import { NotesSection, type PatientNotes } from "./sections/notes-section";
 import { noteContextFrom } from "./sections/note-chart";
 import { OrdersSection, type PatientOrders } from "./sections/orders-section";
 import { SepsisSection, type SepsisCase } from "./sections/sepsis-section";
-import { TimelineSection, type PatientTimeline } from "./sections/timeline-section";
+import { TimelineSection, withLabLanes, type PatientTimeline } from "./sections/timeline-section";
 import type { CareTransition, TransitionDecision } from "./sections/transition-section";
 import { LatestVitals, type PatientVitals } from "./sections/vitals-section";
 
@@ -217,7 +217,8 @@ type PatientLab = {
 	/** Outside the hospital's reference range. Shown as words and a letter, not color alone (PRD PD-040). */
 	flag?: "high" | "low" | "critical";
 	resultedAt?: string;
-	previous?: { value: string; at: string };
+	/** The result before this one, with the lab's flag for it when it had one (an in-range result after a flagged one is "back in range"). */
+	previous?: { value: string; at: string; flag?: "high" | "low" | "critical" };
 	/** Collected but not resulted: shows "Pending · collected 13:10". */
 	collectedAt?: string;
 };
@@ -715,10 +716,14 @@ function sectionContent(
 		case "timeline":
 			// The activity log and the patient's alerts on the events lane, so each decision lines up with the vitals. The
 			// latest values are the Timeline's Previous and Now columns (Nov 24, 2026, Figma `311:8791`), live from the
-			// monitor; the tiles stay only for a record with vitals and no timeline.
+			// monitor; the tiles stay only for a record with vitals and no timeline. The lab lanes are the Labs tab's results
+			// (`withLabLanes`), so the two tabs never disagree.
 			return record?.timeline ? (
 				<TimelineSection
-					timeline={withAlertEvents(withActivityEvents(record.timeline, record.activity), timelineAlerts)}
+					timeline={withAlertEvents(
+						withActivityEvents(withLabLanes(record.timeline, record.chart, record.labTrends), record.activity),
+						timelineAlerts,
+					)}
 					lastViewedAt={record.brief?.lastViewedAt}
 					liveVitals={monitor?.vitals}
 					onOpenAlert={onOpenAlert}
@@ -863,18 +868,28 @@ const patientName = (patient: Pick<PatientDetailsPatient, "lastName" | "firstNam
 const appHeaderHeight = { default: 60, compact: 52 } as const;
 
 /**
- * How much the page must be able to scroll, when the Patient Header sticks, for it to minimize: two of its height
+ * How much the page must be able to scroll past where the Patient Header sticks for it to minimize: two of its height
  * changes (Default → Minimized is 60px shorter without tags). On a page shorter than that, minimizing would leave too
- * little to scroll, pulling the header back out of its sticky place and growing it again, over and over.
+ * little to scroll, pulling the header back out of its sticky place and growing it again, over and over. Measured from
+ * the sticking point, not the top (Nov 30, 2026): a filter that shortens the page could leave room from the top but
+ * not past the header.
  */
 const minimizeScrollRoom = 120;
+
+/**
+ * How far above its sticking point the page must scroll back for a minimized Patient Header to grow again: the height it
+ * gave up (Default → Minimized, 60px). Without it, small moves at the sticking point (a trackpad near the end of a short
+ * page) un-stuck and re-stuck it on every move, flicking between the two (Nov 30, 2026, user's report).
+ */
+const minimizeRelease = 60;
 
 /**
  * The Patient Header and the tabs on scroll (PRD Patient details PD-016, Nov 25 and Nov 30, 2026, user's calls). The
  * Patient Header and the tabs under it stick to the top of the canvas as one row: right under the app header while it
  * shows, at the very top once the app header has slid away (scrolling down), moving between the two with it. The tabs
- * never leave. Once stuck, the Patient Header minimizes (`minimized`; intercept.ds `patient-header` Minimized), and grows
- * back at the top of the page. Gives the page's CSS variables, so what sticks under the row (the Notes list, a note's
+ * never leave. Once stuck **and** the app header has slid away, the Patient Header minimizes (`minimized`; intercept.ds
+ * `patient-header` Minimized; Nov 30, 2026, user's call: never while the app header and its breadcrumb show), and grows
+ * back when the app header comes back or at the top of the page. Gives the page's CSS variables, so what sticks under the row (the Notes list, a note's
  * header) and the sections' scroll margins follow: `--patient-header-top` (where the row sticks),
  * `--patient-sticky-bottom` (its bottom, where what sticks under it goes) and `--patient-sticky-height` (its height,
  * measured: it wraps on narrow screens and changes as the header minimizes, for scroll margins). `stuck` is true once the
@@ -910,16 +925,23 @@ function useStickyPatientHeader() {
 			const viewTop = page ? 0 : scroller.getBoundingClientRect().top;
 			const scrolled = page ? window.scrollY : scroller.scrollTop;
 			const nowStuck = scrolled > 0 && marker.getBoundingClientRect().top - viewTop < top;
-			const room = page ? document.documentElement.scrollHeight - window.innerHeight : scroller.scrollHeight - scroller.clientHeight;
+			const maxScroll = page ? document.documentElement.scrollHeight - window.innerHeight : scroller.scrollHeight - scroller.clientHeight;
+			// Where the row sticks, as a scroll position: the marker's place in the page, less the sticky line.
+			const stickAt = marker.getBoundingClientRect().top - viewTop + scrolled - top;
+			const room = maxScroll - stickAt;
 			setStuck(nowStuck);
-			// Decided when it sticks and kept while stuck, so the room the header gives back can't undo it.
-			setMinimized((was) => nowStuck && (was || room > minimizeScrollRoom));
+			// Only while the app header is hidden (it slides away scrolling down): with it showing, the header stays full size.
+			// It minimizes once stuck with room to scroll past, and stays minimized until the page is back more than the height
+			// it gave up above where it stuck, so neither the room it gives back nor small moves undo it.
+			setMinimized((was) =>
+				hidden && scrolled > 0 && (was ? scrolled > stickAt - minimizeRelease : nowStuck && room > minimizeScrollRoom),
+			);
 		};
 		measure();
 		const target = page ? window : scroller;
 		target.addEventListener("scroll", measure, { passive: true });
 		return () => target.removeEventListener("scroll", measure);
-	}, [top]);
+	}, [top, hidden]);
 
 	const style = {
 		"--patient-header-top": `${top}px`,
@@ -1377,12 +1399,14 @@ function patientDetailsView(
 	const act = (action: PatientAction) => () => onAction?.(patientId, action);
 	const pathwayDetails = patientPathwayDetails(patientId, alertDetails, alerts);
 
-	// The list the patient was opened from, as the source page shows it (PRD PD-015). Patients none of the sources has
-	// are left out.
-	// Each with their avatar and score line as on their card (Nov 16, 2026, user's call).
+	// The census list (PRD Census list CNL-001, Nov 30, 2026, user's call: "Census should show all Census always, with
+	// current one selected"): every patient in hospital, whatever page the patient was opened from. The source page's
+	// patients come first, in its order (the clinician's working order), then the rest of the census; the patient on
+	// screen is marked in it. Each with their avatar and score line as on their card (Nov 16, 2026, user's call).
 	const tones = appTones ?? avatarTones([...patients, ...monitoringPatients]);
-	const patientList = stepper.list
-		?.map((id) => find(id))
+	const censusIds = [...new Set([...(stepper.list ?? []), patientId, ...patients.map((item) => item.id), ...monitoringPatients.map((item) => item.id)])];
+	const patientList = censusIds
+		.map((id) => find(id))
 		.filter((item): item is NonNullable<typeof item> => Boolean(item))
 		.map((item) => ({
 			id: item.id,

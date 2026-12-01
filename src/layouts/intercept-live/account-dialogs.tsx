@@ -13,6 +13,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/overlays/dialog";
+import { KeyboardKey } from "./shared/keyboard-key";
 
 // What the account menu opens (PRD Account menu): Keyboard shortcuts, the check before signing out on shift, and the
 // signed-out screen.
@@ -51,13 +52,8 @@ const shortcutGroups: { title: string; shortcuts: { keys: string[]; action: stri
 	},
 ];
 
-function Key({ children }: { children: React.ReactNode }) {
-	return (
-		<kbd className='inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-border bg-background-subtle px-1.5 font-sans text-xs font-medium'>
-			{children}
-		</kbd>
-	);
-}
+/** A key, as the app shows one everywhere (`shared/keyboard-key.tsx`). */
+const Key = KeyboardKey;
 
 /** Keyboard shortcuts: every shortcut the app has, by where it works. */
 function KeyboardShortcutsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {

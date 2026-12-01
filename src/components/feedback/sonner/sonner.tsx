@@ -507,9 +507,6 @@ function useDraggableNotice(shown: boolean, resetKey: React.Key | undefined, mar
 // outline's hover fill (`accent`) is translucent in light mode, so it goes over the background as a layer instead of
 // replacing it, and the page never shows through.
 const floatingHover = "hover:bg-background hover:bg-linear-to-b hover:from-accent hover:to-accent";
-// Button trims the padding on an icon's side assuming the icon leads; Don't show's chevron trails, so the trim goes to
-// the right: the label 12px from the edge, the chevron 8px (less the outline's 1px border).
-const trailingIcon = "has-[>svg]:pl-[11px] has-[>svg]:pr-[7px]";
 
 /**
  * The row over the stack, right-aligned with it. With any toast, Don't show (a menu of how long: closes every toast on
@@ -652,9 +649,10 @@ function ToasterActions({
 					) : any && !untilReload ? (
 						<DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
 							<DropdownMenuTrigger asChild>
-								<Button variant='outline' size='sm' className={cn(floatingHover, trailingIcon)}>
+								<Button variant='outline' size='sm' className={floatingHover}>
 									{muteLabel}
-									<ChevronDownIcon aria-hidden='true' />
+									{/* Trailing: Button gives the right the icon's inset, the left the label's. */}
+									<ChevronDownIcon aria-hidden='true' data-icon='inline-end' />
 								</Button>
 							</DropdownMenuTrigger>
 							{/* Over the toasts, like the row. */}

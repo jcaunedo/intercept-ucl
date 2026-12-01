@@ -6,7 +6,8 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 16, 2026
 Created by: Julio Caunedo
-Last updated: Nov 19, 2026
+Last updated: Nov 30, 2026
+Latest update: the list always shows the whole census, whatever page the patient was opened from: the source page's patients first in its order, then everyone else in hospital, the patient on screen marked (CNL-001, CNL-012). Why: opened from a filtered page or a link, it showed one patient (user's call: "Census should show all Census always, with current one selected").
 Scope: The census list on a patient's page (UCL CensusList, in Intercept Live's census-list-panel.tsx): the patients it shows, its title, how it's opened and how picking a patient works. Taken out of PRD Patient details PD-015, which keeps Previous / next. Sources: documents/Intercept Live — Left Nav Spec.md ("Census column"), the System Specification §5.1, PRD Patients, PRD Monitoring.
 Purpose: Gives the census list its own rules, now that it's its own component and only shows the census.
 -->
@@ -19,13 +20,13 @@ Purpose: Gives the census list its own rules, now that it's its own component an
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** November 19, 2026
+**Last updated:** November 30, 2026
 
 ---
 
 ## 1. Overview
 
-The census list lets a clinician on a patient's page jump to another patient without going back to the page they came from. It lists **the census**, the patients in hospital now, in the order of the page the clinician came from, with the patient on screen marked.
+The census list lets a clinician on a patient's page jump to another patient without going back to the page they came from. It lists **the census**, all the patients in hospital now, the ones of the page the clinician came from first, in its order, with the patient on screen marked.
 
 The Left Nav Spec calls it the "Census column": "a list of the clinician's patients that opens from the third header icon, for jumping between patients without leaving the chart."
 
@@ -37,7 +38,7 @@ The Left Nav Spec calls it the "Census column": "a list of the clinician's patie
 |---|---|
 | **Stay in the chart** | Move to the next patient without leaving the patient's page (Spec §5.1 "sub-second patient pivots", PD-05). |
 | **Only the census** | Only patients in hospital now: no one discharged or transferred out, whatever page the clinician came from. |
-| **Keep the clinician's order** | The order and filters of the page they came from, so the list matches what they were working down. |
+| **Keep the clinician's order** | ~~The order and filters of the page they came from~~ The patients of the page they came from first, in its order, so the list starts with what they were working down; then the rest of the census. |
 | **Accessible** | Every row is a button, the patient on screen is announced, the whole list works by keyboard (UX-09). |
 
 ### 1.2 Source documents
@@ -61,7 +62,7 @@ The Left Nav Spec calls it the "Census column": "a list of the clinician's patie
 | Use case | Story |
 |---|---|
 | **Work down the list** | On Margaret Hayes's page, the clinician opens the list and picks the next patient; the page switches, the list stays open on the new patient. |
-| **From Patients** | Opened on a patient reached from Patients, the list shows only those of Patients' list who are in hospital. |
+| **From Patients** | Opened on a patient reached from Patients, the list shows Patients' list first (those in hospital), then the rest of the census. |
 
 ## 3. Anatomy
 
@@ -78,9 +79,10 @@ The panel around it (sliding in, resizing, ×, the title bar) is the shell's sid
 
 ### CNL-001 — Only the census
 
-The list shows the patients in hospital now, never anyone discharged or transferred out. Opened from Monitoring it's Monitoring's list (already the census); opened from Patients, it's Patients' list without those no longer in hospital; opened from an alert, a toast, the live feed or the chat, it's the list of the page underneath, filtered the same way.
+The list shows ~~the patients in hospital now~~ **every patient in hospital now**, whatever page the patient was opened from (a filtered Monitoring, Patients, an alert, a toast, the live feed, the chat, a link), never anyone discharged or transferred out. The source page's filters don't apply to it.
 
 - ✅ **Resolved:** the list only shows the census, from any page.
+- ✅ **Resolved:** the list always shows the whole census, with the patient on screen selected, not only the source page's patients (opened from a filtered page or a link, it showed one).
 - ✅ **Resolved:** the filter is in the component (`inHospital: false` leaves a patient out), so a page that passes its whole list still shows only the census.
 - ⚠️ **Gap:** the prototype has no patients out of hospital yet (PRD Patients CEN-OD-09), so nothing is left out today.
 - ⚠️ **Decision needed:** a patient opened from Patients who isn't in hospital isn't in the list: does the list button still show on their page (with the census), or is it hidden (CNL-OD-02)?
@@ -102,7 +104,9 @@ The list starts right under the title bar: no line saying which page it comes fr
 
 ### CNL-012 — Order
 
-The order and filters of the source page, as it showed them when the patient opened (taken once, so the list doesn't reorder under the clinician). A patient that list leaves out comes first (PD-015's "Always there").
+~~The order and filters of the source page, as it showed them when the patient opened (taken once, so the list doesn't reorder under the clinician). A patient that list leaves out comes first (PD-015's "Always there").~~
+
+The source page's patients first, in its order as it showed them when the patient opened (taken once, so the list doesn't reorder under the clinician), then the patient on screen if that list left them out, then the rest of the census in the census's order.
 
 ### CNL-013 — Row
 
@@ -134,7 +138,7 @@ When PD-015's Previous / next buttons (↑/↓, J/K) are built, they step throug
 
 | State | What it shows |
 |---|---|
-| **Default** | The census in the source page's order, the patient on screen marked |
+| **Default** | The whole census, the source page's patients first in its order, the patient on screen marked |
 | **Patient on screen not in the census** | The census, nothing marked (CNL-OD-02) |
 | **Empty** | "No patients in hospital" |
 | **Read-only** (no selection handler) | The rows as text, not buttons; for use outside a patient's page |
@@ -150,7 +154,7 @@ When PD-015's Previous / next buttons (↑/↓, J/K) are built, they step throug
 
 | ID | Criterion |
 |---|---|
-| CNL-AC-01 | Opened from Monitoring, the list shows Monitoring's patients in its order, titled Census, with no line under the title (CNL-001, CNL-010, CNL-011). |
+| CNL-AC-01 | Opened from Monitoring, the list shows every patient in hospital, Monitoring's patients first in its order, titled Census, with no line under the title (CNL-001, CNL-010, CNL-011, CNL-012). |
 | CNL-AC-02 | A patient with `inHospital: false` never appears (CNL-001). |
 | CNL-AC-03 | The patient on screen is marked and in view; picking another switches the page and keeps the list open with the new one marked (CNL-020, CNL-021). |
 | CNL-AC-04 | Opening the list closes Ask Intercept Live, and the reverse (CNL-030). |

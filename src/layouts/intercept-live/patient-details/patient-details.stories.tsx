@@ -286,7 +286,7 @@ export const BriefOpensAsk: Story = {
 
 /**
  * An Overview key lab opens its trend (Nov 25, 2026, user's call): clicking Sarah's Creatinine tile opens the Labs tab
- * with Creatinine alone on Lab trends, in Actual values.
+ * with Creatinine alone on Lab trends, in actual values (the Shift hint under the legend, not Back to actual values).
  */
 export const LabTileOpensTrend: Story = {
 	play: async ({ canvasElement }) => {
@@ -296,7 +296,7 @@ export const LabTileOpensTrend: Story = {
 		const legend = within(await canvas.findByRole("list", { name: "Tests on the chart" }));
 		await expect(await legend.findByRole("button", { name: "Creatinine", pressed: true })).toBeVisible();
 		await expect(legend.getByRole("button", { name: "Lactate", pressed: false })).toBeVisible();
-		await expect(canvas.getByRole("button", { name: "Actual values" })).toHaveAttribute("aria-pressed", "true");
+		await expect(canvas.getByText(/and click tests to compare their trends/)).toBeVisible();
 	},
 };
 
@@ -499,16 +499,18 @@ export const ScrollHidesAppHeader: Story = {
 		await expect(row).toHaveClass("shadow-sm");
 		await expect(appHeader).toHaveClass("shadow-none");
 
-		// Up: the app header comes back, the row right under it, still minimized.
+		// Up: the app header comes back, the row right under it, and the Patient Header full size again: it's minimized
+		// only while the app header is out of view.
 		await scrollTo(350);
 		await waitFor(() => expect(Math.abs(offset(appHeader))).toBeLessThan(1));
 		await waitFor(() => expect(Math.abs(offset(row) - appHeader.offsetHeight)).toBeLessThan(1));
-		await expect(patientHeader).toHaveAttribute("data-variant", "minimized");
+		await waitFor(() => expect(patientHeader).toHaveAttribute("data-variant", "default"));
 		await expect(row).toHaveClass("shadow-sm");
 
-		// Down again: the app header hides again; the row stays at the top.
+		// Down again: the app header hides again; the row stays at the top, minimized.
 		await scrollTo(500);
 		await waitFor(() => expect(Math.abs(offset(row))).toBeLessThan(1));
+		await waitFor(() => expect(patientHeader).toHaveAttribute("data-variant", "minimized"));
 
 		// Back at the top: everything in its place, full size, no shadow.
 		await scrollTo(0);

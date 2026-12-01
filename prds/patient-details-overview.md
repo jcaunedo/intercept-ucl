@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Nov 25, 2026
-Latest update: the acceptance criteria and open questions are numbered PDO-AC-01 and PDO-OD-01 on, each one moved from Patient details noting its old ID, so they can be cited without clashing with other tabs. Why: each tab gets its own ID prefix (user's call).
-Recent updates: Created the same day from Patient details §5, so each tab has its own PRD.
+Last updated: Nov 30, 2026
+Latest update: the clinical findings row is the Labs tab's lab grid: key labs and findings always, the other results filling the row of six, Show more for the rest; back-in-range labs are green (line and tint), and an earlier result from another day names its day (PD-025). Why: the same tiles read the same on both tabs (user's calls).
+Recent updates: on Nov 25, the acceptance criteria and open questions were numbered PDO-AC-01 and PDO-OD-01 on, each moved from Patient details noting its old ID; the PRD was created the same day from Patient details §5.
 Scope: The Overview tab of Patient details in Intercept Live (`PatientOverview`, src/layouts/intercept-live/patient-details/patient-overview.tsx): the AI clinical summary, the clinical findings, and the cards under them (Live monitoring, Care plan, Up next, Medications, Oxygen and infusions, Recent orders, Encounter, Referrals), plus how the page tracks what was done and decided (Care plan and activity). Moved out of PRD Patient details §5 (PD-020 to PD-026).
 Purpose: One place for what the Overview shows and does, so the default view of a patient stays "what matters now" and its decisions aren't reopened.
 -->
@@ -21,7 +21,7 @@ Purpose: One place for what the Overview shows and does, so the default view of 
 **Source:** `src/layouts/intercept-live/patient-details/patient-overview.tsx` (`PatientOverview`, `PatientBriefBanner`, `KeyLabTile`); the cards' parts in `patient-details/section-parts.tsx`; the Care plan card in `sections/care-plan-section.tsx` (`CarePlanCard`); rendered by `patient-details.tsx`  
 **Figma:** Intercept-Live "Overview" (`149:4464`); clinical findings (`242:11805`); the cards (`242:12310` and its neighbors: Live monitoring `239:11253`, Up next `239:11497`, Oxygen and infusions `252:10474`, Recent orders `252:10517`, Referrals `242:11802`); the brief is intercept.ds AI Clinical Summary Banner (`1467:13678`); a lab tile is intercept.ds `lab-tile` (`1405:43`)  
 **Status:** Draft — built in the prototype, pending clinical and product validation  
-**Last updated:** November 25, 2026
+**Last updated:** November 30, 2026
 
 ---
 
@@ -81,11 +81,17 @@ A short summary of the last 24 hours written by the Conversational Clinical Data
 
 The latest value of the labs that matter for this patient (by default lactate, creatinine, potassium, hemoglobin, WBC, the last ABG), each with its result time, previous value and direction. Pending labs show "Pending · collected 13:10". The full list is in Labs ([patient-details.md](patient-details.md), "Labs").
 
-✅ **Resolved:** each lab tile says how much the result changed, not only which way: "▲ +0.5 · Was 2.2 at 2:43 AM", the amount at the results' own precision. The arrow and the amount take the lab's flag color (amber High, blue Low, red Critical) and stay grey on an in-range lab, so color always means out of range; when either result isn't a number ("<0.5", "Positive"), the line shows only "Was …".
+✅ **Resolved:** each lab tile says how much the result changed, not only which way: "▲ +0.5 · Was 2.2 at 2:43 AM", the amount at the results' own precision. The arrow and the amount take the lab's flag color (amber High, blue Low, red Critical) ~~and stay grey on an in-range lab, so color always means out of range~~; on an in-range lab they're **green**, on a green-tinted tile, when the result before was flagged (back in range: improving) and grey when it was in range too, so red, amber or blue always means out of range and green always means back in range; when either result isn't a number ("<0.5", "Positive"), the line shows only "Was …".
 
 ✅ **Resolved:** (Nov 9, 2026, user's call, following Intercept-Live `149:4464`, annotated "section primarily reserved for contextual clinical findings") the row is the Overview's **clinical findings**: the key labs, then what matters for this patient's situation as tiles of the same kind: a vital watched against a rule ("SBP 128 · Nitro stops < 110"), the breathing support and since when ("BiPAP 10/5 · 40% · Since 8:03 AM"), a charted temperature ("Charted · Normal"). A charted value older than its limit says how old it is in red ("2 h old"), so a stale number never reads as current (PD-120). ⚠️ **Decision needed:** who picks each patient's findings (the care plan, a rule per condition, or the clinician) and each one's staleness limit; the prototype's samples set them by hand.
 
 ✅ **Resolved:** a key lab tile opens that lab's trend: the page switches to the Labs tab, where Lab trends charts that test alone and scrolls to it ([patient-details.md](patient-details.md), "Labs"). Only labs Lab trends can chart (a numeric result) open; any other lab, and every finding that isn't a lab, stays a plain tile. The same tile on the Labs tab opens the same trend, so a key lab behaves the same on both tabs.
+
+The row shows the key labs, then the findings, then the patient's other results (flagged first), as the Labs tab does: the key labs and findings always, the other results filling the last row of six, and **Show more (n)** / **Show less** at the bottom left for the rest. Each tile's change line names the day of the earlier result when it isn't today ("Was 133 yesterday at 5:08 AM").
+
+✅ **Resolved:** the Overview shows the Labs tab's lab tile grid (the same code), with its findings after the key labs; findings are never behind Show more.
+
+✅ **Resolved:** an in-range result after a flagged one shows its change in green (improving, back in range); in range before and now, grey. A flagged result keeps its flag color whichever way it moved.
 
 ### PD-021 — Live monitor
 

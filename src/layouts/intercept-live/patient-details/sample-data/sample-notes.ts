@@ -364,7 +364,7 @@ const notesSpecs: Record<string, NotesSpec> = {
 		history: "65-year-old woman with hypothyroidism, 2 days of left lower abdominal pain and fever. CT showed perforated sigmoid diverticulitis. Hartmann's procedure in the operating room.",
 		admitPlan: "Admit to SICU after surgery. Piperacillin-tazobactam, fluids, pain control without codeine (allergy).",
 		nursing: ["Off oxygen since 07:00, SpO₂ 96% on room air. Colostomy pink, small output. Walked to the chair twice. Contact isolation for MRSA in the wound.", 60],
-		yesterday: "Post-op day 2, improving. WBC 14.0. Wound swab grew MRSA: contact isolation, add vancomycin. Advance diet as tolerated.",
+		yesterday: "Post-op day 2, improving. WBC 16.8, down from 17.6. Wound swab grew MRSA: contact isolation, add vancomycin. Advance diet as tolerated.",
 		events: "Off oxygen this morning. WBC 12.1 from 16.8, lactate normal.",
 		apPlan: "Fluids down to 100 mL/h. Clear diet. Plan transfer to the surgical floor tomorrow.",
 		plan: "Ready for the floor tomorrow if WBC keeps falling. Ask Dr. Grant's surgical team about vancomycin's end date.",

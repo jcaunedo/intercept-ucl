@@ -18,6 +18,7 @@ import {
 } from "../patient-details/sample-data/sample-notes";
 import { sampleScenario5LindaOrders, sampleScenario5WalterOrders } from "../patient-details/sample-data/sample-orders";
 import { sampleScenario5LindaTimeline, sampleScenario5WalterTimeline } from "../patient-details/sample-data/sample-timeline";
+import { withLabHistory } from "../patient-details/sample-data/sample-lab-trends";
 import { sampleScenario5LindaVitals, sampleScenario5WalterVitals } from "../patient-details/sample-data/sample-vitals";
 import { sampleEhrByHospital } from "./sample-ehr";
 
@@ -58,7 +59,7 @@ function pierceRecord(stage: "base" | "desat" | "stabilized", { drafted = false 
 	const notes = sampleScenario5WalterNotes({ drafted });
 	if (stage === "base") return { ...record, notes: { ...base.notes, emr: base.notes?.emr ?? "Epic", notes } };
 	const vitals = sampleScenario5WalterVitals(stage);
-	return {
+	return withLabHistory({
 		...record,
 		...withGlucose("p30", {
 			vitals,
@@ -70,7 +71,7 @@ function pierceRecord(stage: "base" | "desat" | "stabilized", { drafted = false 
 		orders: sampleScenario5WalterOrders(stage),
 		notes: { emr: base.notes?.emr ?? "Epic", writeBack: base.notes?.writeBack, notes },
 		camera: sampleScenario5WalterCamera(stage),
-	};
+	});
 }
 
 /**
@@ -83,7 +84,7 @@ function shawRecord(stage: "alert" | "lysed" | "transferred", { drafted = false 
 	const base = sampleScenario5LindaBaseRecord();
 	const record: PatientRecord = stage === "alert" ? base : { ...base, ...sampleScenario5LindaRecordAt(stage) };
 	const notes = sampleScenario5LindaNotes(stage, { drafted });
-	return {
+	return withLabHistory({
 		...record,
 		...withGlucose("p31", { vitals: sampleScenario5LindaVitals(stage), timeline: sampleScenario5LindaTimeline(stage) }),
 		chart: sampleScenario5LindaChart(record, stage),
@@ -92,7 +93,7 @@ function shawRecord(stage: "alert" | "lysed" | "transferred", { drafted = false 
 		emr: sampleScenarioEmr(record, census, notes),
 		notes: { emr: sampleEhrByHospital[census.hospital ?? ""] ?? "Meditech", writeBack: true, notes },
 		camera: sampleScenario5LindaCamera(),
-	};
+	});
 }
 
 export { pierceRecord, sampleScenario5DocumentationMinutes, sampleScenario5Staff, shawRecord };

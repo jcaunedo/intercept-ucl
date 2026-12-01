@@ -1,25 +1,22 @@
 import * as React from "react";
-import { Maximize2Icon, PlusIcon } from "lucide-react";
 
 import { Button } from "@/components/buttons/button";
 import { labTileFlags } from "@/components/data-display/lab-tile";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
 import { Checkbox } from "@/components/forms/checkbox";
-import { SearchInput } from "@/components/forms/search-input";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/overlays/dialog";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/overlays/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/overlays/tooltip";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { cn } from "@/lib/utils";
 
-import { SegmentedToggle, type ToggleOption } from "../../monitoring/view-controls";
+import { SegmentedToggle } from "../../monitoring/view-controls";
+import { KeyboardKey } from "../../shared/keyboard-key";
 import { formatDateTime, formatTime } from "../section-parts";
 import type { ChartResult, ChartResultFlag, PatientChart } from "./chart-section";
 
 // Lab trends (PRD Patient details — Labs; Intercept-Live `320:9153`, Nov 25, 2026; an exploration until then, its
 // artifact in explorations/index.md): one card under the Labs tab's key labs, the chart of the picked tests, in Actual
 // values or Relative change, and under it a legend of the suggested tests, each a toggle that shows or hides its line
-// (shadcn's chart legend), with Add test for any other test.
+// (shadcn's chart legend), every test with a numeric result in it; Shift+click compares tests in other units.
 //
 // Data integrity: only resulted numeric values are points (pending, cancelled and qualitative results never are); a
 // point's flag is the lab's own, never worked out here; relative change is measured from a test's first result in the
@@ -33,12 +30,15 @@ type PatientLabTrends = {
 	baselines?: Record<string, LabTrendBaseline>;
 	events?: LabTrendEvent[];
 };
-/** `show` charts the test alone in Actual values (Overview lab tile); `add` adds it (Results table's View trend). */
 /**
  * `show` charts the test alone (an Overview key lab), `toggle` adds or removes it from the tiles' view (a Labs key lab;
- * the last one off puts back what was shown before), `add` adds it.
+ * the last one off puts back what was shown before), `add` adds it, `pick` does what clicking the test in the legend
+ * does (a Results row): a drawn test is unselected, a selected one on another scale is charted, any other is selected.
  */
-type LabTrendsRequest = { test: string; action: "show" | "toggle" | "add"; id: number };
+type LabTrendsRequest = { test: string; action: "show" | "toggle" | "add" | "pick"; id: number };
+
+/** One test Lab trends has selected: its line's color and dash, and whether the chart draws it now (Actual values draws one unit). */
+type LabTrendsSelection = { name: string; style: SeriesStyle; drawn: boolean };
 
 /** Which tests follow which kind of problem, for the first pick. ⚠️ Proposed, for clinical review. */
 const labTrendProfiles: { id: string; label: string; match: RegExp; tests: string[] }[] = [
@@ -80,13 +80,15 @@ const labTrendProfiles: { id: string; label: string; match: RegExp; tests: strin
 	{ id: "diabetes", label: "diabetes", match: /diabetes/i, tests: ["Glucose"] },
 ];
 
-const maxSelected = 6;
+// Ten at most on the chart (Nov 30, 2026, user's call; six before).
+const maxSelected = 10;
 const defaultCount = 3;
-type TrendWindowId = "24h" | "48h" | "7d" | "encounter";
+type TrendWindowId = "24h" | "48h" | "7d" | "30d" | "encounter";
 const trendWindows: { id: TrendWindowId; label: string; minutes?: number }[] = [
 	{ id: "24h", label: "24h", minutes: 24 * 60 },
 	{ id: "48h", label: "48h", minutes: 48 * 60 },
 	{ id: "7d", label: "7d", minutes: 7 * 24 * 60 },
+	{ id: "30d", label: "30d", minutes: 30 * 24 * 60 },
 	{ id: "encounter", label: "Encounter" },
 ];
 type TrendMode = "actual" | "relative";
@@ -98,6 +100,12 @@ const seriesStyles: { color: string; dash?: string }[] = [
 	{ color: "text-chart-4", dash: "7 4" },
 	{ color: "text-chart-2", dash: "7 4" },
 	{ color: "text-foreground", dash: "2 3" },
+	// Seven to ten (Nov 30, 2026, with ten at most): the chart's five colors again, each with a dash it doesn't have
+	// above, so every line is still its own color and dash.
+	{ color: "text-chart-1", dash: "7 4" },
+	{ color: "text-chart-3", dash: "2 3" },
+	{ color: "text-chart-5", dash: "7 4" },
+	{ color: "text-chart-4", dash: "2 3" },
 ];
 const MINUTE = 60_000;
 
@@ -464,7 +472,8 @@ function TrendPlot({
 										y={y(tick)}
 										dy='0.32em'
 										textAnchor='end'
-										className='fill-muted-foreground text-[11px] tabular-nums'
+										// The scale's numbers in `foreground` (Nov 30, 2026, user's call), as the time axis's days.
+										className='fill-foreground text-[11px] tabular-nums'
 									>
 										{mode === "relative" ? formatPercent(tick) : tickLabel(tick, domain.step)}
 									</text>
@@ -597,7 +606,8 @@ function TrendPlot({
 												<tspan className='font-semibold'>
 													{item.test.name.length > 13 ? `${item.test.name.slice(0, 12)}…` : item.test.name}
 												</tspan>{" "}
-												<tspan className='fill-muted-foreground tabular-nums'>
+												{/* The value in the text color, regular beside the semibold name (Nov 30, 2026, user's call; muted before). */}
+												<tspan className='tabular-nums'>
 													{mode === "relative" ? formatPercent(last.y) : last.text}
 												</tspan>
 											</text>
@@ -736,205 +746,38 @@ function PointDetails({
 	);
 }
 
-function TestRow({
-	test,
-	checked,
-	disabled,
-	style,
-	inRange,
-	highlighted,
-	onCheckedChange,
-	onHighlight,
-}: {
-	test: LabTest;
-	checked: boolean;
-	disabled: boolean;
-	style?: SeriesStyle;
-	inRange: number;
-	highlighted: boolean;
-	onCheckedChange: (checked: boolean) => void;
-	onHighlight: (on: boolean) => void;
-}) {
-	const id = React.useId();
-	const last = test.points.at(-1)!;
-	const pending = test.latest.value === undefined && test.latest.status === "pending";
-	const flag = last.flag ? labTileFlags[last.flag] : undefined;
-	const change = changeFrom(last, test.points.at(-2));
-	return (
-		<li data-test={test.name}>
-			<label
-				htmlFor={id}
-				onPointerEnter={() => onHighlight(true)}
-				onPointerLeave={() => onHighlight(false)}
-				onFocus={() => onHighlight(true)}
-				onBlur={() => onHighlight(false)}
-				className={cn(
-					"flex items-start gap-2.5 rounded-lg px-2 py-1.5 transition-colors",
-					disabled ? "opacity-50" : "cursor-pointer hover:bg-accent",
-					highlighted && checked && "bg-accent",
-				)}
-				title={disabled ? `Up to ${maxSelected} tests on the chart` : undefined}
-			>
-				<Checkbox
-					id={id}
-					checked={checked}
-					disabled={disabled}
-					onCheckedChange={(value) => onCheckedChange(value === true)}
-					className='mt-0.5'
-				/>
-				<span className='flex min-w-0 flex-1 flex-col'>
-					<span className='flex items-baseline gap-2'>
-						<span className='flex min-w-0 flex-1 items-center gap-1.5 text-sm font-medium text-foreground'>
-							{checked && style ? <SeriesSwatch style={style} className='self-center' /> : null}
-							<span className='truncate'>{test.name}</span>
-						</span>
-						<span className='flex shrink-0 items-baseline gap-1'>
-							<span
-								className={cn(
-									"text-sm font-semibold tabular-nums",
-									last.flag === "critical" ? "text-severity-critical" : "text-foreground",
-								)}
-							>
-								{last.text}
-							</span>
-							{test.unit ? <span className='text-xs text-muted-foreground'>{test.unit}</span> : null}
-							{flag ? (
-								<span className={cn("text-xs font-bold", flag.className)}>
-									<span aria-hidden='true'>{flag.letter}</span>
-									<span className='sr-only'>{flag.label}</span>
-								</span>
-							) : null}
-						</span>
-					</span>
-					<span className='flex items-baseline gap-2 text-xs text-muted-foreground'>
-						<span className='flex-1 truncate'>
-							{change ? (
-								<>
-									{change.arrow ? <span aria-hidden='true'>{change.arrow} </span> : null}
-									<span className='sr-only'>{change.words} </span>
-									<span className='font-bold text-foreground tabular-nums'>{change.amount}</span>
-									{` from ${change.before.text}`}
-								</>
-							) : (
-								"One result"
-							)}
-						</span>
-						<span className='shrink-0'>
-							{pending
-								? `Pending${test.latest.collectedAt ? ` · ${formatTime(test.latest.collectedAt)}` : ""}`
-								: inRange === 0
-									? "None in range"
-									: `${inRange} in range`}
-						</span>
-					</span>
-				</span>
-			</label>
-		</li>
-	);
-}
-
-function TestPicker({
-	tests,
-	suggested,
-	reason,
-	selected,
-	styleOf,
-	inRangeOf,
-	highlighted,
-	notice,
-	onToggle,
-	onHighlight,
-	className,
-}: {
-	className?: string;
-	tests: LabTest[];
-	suggested: string[];
-	reason: string;
-	selected: string[];
-	styleOf: (name: string) => SeriesStyle | undefined;
-	inRangeOf: (test: LabTest) => number;
-	highlighted: string | null;
-	notice?: string;
-	onToggle: (name: string, on: boolean) => void;
-	onHighlight: (name: string | null) => void;
-}) {
-	const [search, setSearch] = React.useState("");
-	const query = search.trim().toLowerCase();
-	const full = selected.length >= maxSelected;
-	const row = (test: LabTest) => (
-		<TestRow
-			key={test.name}
-			test={test}
-			checked={selected.includes(test.name)}
-			disabled={full && !selected.includes(test.name)}
-			style={styleOf(test.name)}
-			inRange={inRangeOf(test)}
-			highlighted={highlighted === test.name}
-			onCheckedChange={(on) => onToggle(test.name, on)}
-			onHighlight={(on) => onHighlight(on ? test.name : null)}
-		/>
-	);
-	const suggestedTests = suggested.map((name) => tests.find((test) => test.name === name)).filter((test): test is LabTest => Boolean(test));
-	const others = tests.filter((test) => !suggested.includes(test.name));
-	const panels = [...new Set(others.map((test) => test.panel))];
-	const matches = tests.filter((test) => test.name.toLowerCase().includes(query) || test.panel.toLowerCase().includes(query));
-	return (
-		<section aria-label='All tests' className={cn("flex min-h-0 min-w-0 flex-1 flex-col gap-2", className)}>
-			<div className='flex items-baseline justify-between gap-2 px-1'>
-				<h3 className='text-sm font-semibold text-foreground'>Tests</h3>
-				<p className='text-right text-xs text-muted-foreground' aria-live='polite'>
-					{notice ?? `${selected.length} of ${maxSelected} on the chart`}
-				</p>
-			</div>
-			<SearchInput collapsible={false} expandedWidth='100%' placeholder='Search tests' value={search} onValueChange={setSearch} />
-			<div className='-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto scrollbar-soft'>
-				{query ? (
-					matches.length ? (
-						<ul aria-label='Matching tests'>{matches.map(row)}</ul>
-					) : (
-						<p className='px-3 py-2 text-sm text-muted-foreground'>No test matches “{search.trim()}”.</p>
-					)
-				) : (
-					<>
-						{suggestedTests.length ? (
-							<section aria-label={reason}>
-								<h4 className='px-3 pb-0.5 text-xs font-semibold text-muted-foreground'>{reason}</h4>
-								<ul>{suggestedTests.map(row)}</ul>
-							</section>
-						) : null}
-						{panels.map((panel) => (
-							<section key={panel} aria-label={panel}>
-								<h4 className='px-3 pb-0.5 text-xs font-semibold text-muted-foreground'>{panel}</h4>
-								<ul>{others.filter((test) => test.panel === panel).map(row)}</ul>
-							</section>
-						))}
-					</>
-				)}
-			</div>
-		</section>
-	);
-}
-
 /**
- * The tests under the chart, as shadcn's chart legend: each suggested test (and any added) is a toggle, its line's
- * color and dash while shown, muted while hidden. Hovering one highlights its line. Six at most are shown.
+ * The tests under the chart, as shadcn's chart legend: every test with a numeric result (Nov 30, 2026, user's call: "show
+ * all tests here by default"), the suggested ones first, each a toggle, its line's color and dash while drawn, muted
+ * otherwise. Hovering one highlights its line. Ten at most are selected. A selected
+ * test Actual values doesn't draw (another unit or scale) is muted too (Nov 30, 2026, user's call), and clicking it
+ * charts it instead (`onShow`) rather than unselecting it.
  */
 function TestLegend({
 	names,
 	selected,
+	drawn,
 	styleOf,
 	highlighted,
 	notice,
 	onToggle,
+	onShow,
+	onCompare,
 	onHighlight,
 	children,
 }: {
 	names: string[];
 	selected: string[];
+	/** The selected tests the chart draws (in Actual values, one unit and scale). */
+	drawn: string[];
 	styleOf: (name: string) => SeriesStyle | undefined;
 	highlighted: string | null;
 	notice?: string;
 	onToggle: (name: string, on: boolean) => void;
+	/** Charts a selected test the chart doesn't draw, in place of what it draws. */
+	onShow: (name: string) => void;
+	/** Shift+click: picks the test and switches to Relative change, to compare it with tests in other units. */
+	onCompare?: (name: string) => void;
 	onHighlight: (name: string | null) => void;
 	children?: React.ReactNode;
 }) {
@@ -943,16 +786,27 @@ function TestLegend({
 		<div className='flex flex-col items-center gap-1'>
 			<ul aria-label='Tests on the chart' className='flex flex-wrap items-center justify-center gap-1'>
 				{names.map((name) => {
-					const on = selected.includes(name);
+					const on = drawn.includes(name);
+					const waiting = !on && selected.includes(name);
 					const style = styleOf(name);
 					return (
 						<li key={name}>
 							<button
 								type='button'
 								aria-pressed={on}
-								disabled={full && !on}
-								title={full && !on ? `Up to ${maxSelected} tests on the chart` : undefined}
-								onClick={() => onToggle(name, !on)}
+								disabled={full && !selected.includes(name)}
+								title={
+									waiting
+										? "On another scale: click to chart it, Shift+click to compare"
+										: full && !on
+											? `Up to ${maxSelected} tests at once`
+											: !on && onCompare
+												? "Shift+click to compare with the tests shown"
+												: undefined
+								}
+								onClick={(event) =>
+									event.shiftKey && onCompare ? onCompare(name) : waiting ? onShow(name) : onToggle(name, !on)
+								}
 								onPointerEnter={() => on && onHighlight(name)}
 								onPointerLeave={() => onHighlight(null)}
 								onFocus={() => on && onHighlight(name)}
@@ -978,69 +832,6 @@ function TestLegend({
 	);
 }
 
-function MeasurementsTable({ tests, start, end }: { tests: LabTest[]; start: number; end: number }) {
-	const rows = tests
-		.flatMap((test) => test.points.map((point, index) => ({ test, point, index })))
-		.filter(({ point }) => point.at >= start && point.at <= end)
-		.sort((a, b) => b.point.at - a.point.at);
-	return (
-		<Table size='sm'>
-			<TableCaption className='sr-only'>Every result on the chart, newest first</TableCaption>
-			<TableHeader variant='flat'>
-				<TableRow className='hover:bg-transparent'>
-					<TableHead scope='col'>Collected</TableHead>
-					<TableHead scope='col'>Test</TableHead>
-					<TableHead scope='col'>Result</TableHead>
-					<TableHead scope='col'>Change</TableHead>
-					<TableHead scope='col'>Resulted</TableHead>
-				</TableRow>
-			</TableHeader>
-			<TableBody>
-				{rows.map(({ test, point, index }) => {
-					const flag = point.flag ? labTileFlags[point.flag] : undefined;
-					const change = changeFrom(point, test.points[index - 1]);
-					return (
-						<TableRow key={`${test.name}-${index}`}>
-							<TableCell className='tabular-nums'>{point.collectedAt ? formatDateTime(point.collectedAt) : "--"}</TableCell>
-							<TableCell>{test.name}</TableCell>
-							<TableCell>
-								<span className='flex items-baseline gap-1.5'>
-									<span
-										className={cn("font-semibold tabular-nums", point.flag === "critical" ? "text-severity-critical" : "text-foreground")}
-									>
-										{point.text}
-									</span>
-									{test.unit ? <span className='text-xs text-muted-foreground'>{test.unit}</span> : null}
-									{flag ? (
-										<span className={cn("text-xs font-bold", flag.className)}>
-											<span aria-hidden='true'>{flag.letter}</span>
-											<span className='sr-only'>{flag.label}</span>
-										</span>
-									) : null}
-								</span>
-							</TableCell>
-							<TableCell className='text-muted-foreground tabular-nums'>
-								{change ? (
-									<>
-										{change.arrow ? <span aria-hidden='true'>{change.arrow} </span> : null}
-										<span className='sr-only'>{change.words} </span>
-										{change.amount}
-									</>
-								) : (
-									"--"
-								)}
-							</TableCell>
-							<TableCell className='text-muted-foreground tabular-nums'>
-								{point.resultedAt ? formatDateTime(point.resultedAt) : "--"}
-							</TableCell>
-						</TableRow>
-					);
-				})}
-			</TableBody>
-		</Table>
-	);
-}
-
 type LabTrendsProps = {
 	chart: PatientChart;
 	trends?: PatientLabTrends;
@@ -1049,22 +840,15 @@ type LabTrendsProps = {
 	request?: LabTrendsRequest;
 	/** The tests the key lab tiles put on the chart (`show` / `toggle`), until the last is off or a change by hand (`[]`). */
 	onFocusChange?: (tests: string[]) => void;
+	/** The selected tests, in the order picked, each time they change: the Results table marks its rows with them. */
+	onSelectionChange?: (selection: LabTrendsSelection[]) => void;
 };
-const modeOptions = (any: boolean): ToggleOption<TrendMode>[] => [
-	{ id: "actual", label: "Actual values", disabled: !any },
-	{ id: "relative", label: "Relative change", disabled: !any },
-];
-const layoutOptions: ToggleOption<"single" | "separate">[] = [
-	{ id: "single", label: "Single chart" },
-	{ id: "separate", label: "Separate charts" },
-];
-
 /**
- * Lab trends: one chart of the picked tests over a time range, in Actual values (one unit and scale) or Relative change
- * (otherwise), beside the tests that drive it. Expand: the same tests, range and mode, larger, with separate charts on
- * request and every result in a table.
+ * Lab trends: one chart of the picked tests over a time range, in actual values (one unit and scale) or relative change
+ * (to compare tests in other units: Shift+click in the legend; "Back to actual values" under it returns), beside the
+ * legend of every test that drives it. No Show test, mode switch or Expand since Nov 30, 2026 (user's call).
  */
-function LabTrends({ chart, trends, encounterStart, source, request, onFocusChange }: LabTrendsProps) {
+function LabTrends({ chart, trends, encounterStart, source, request, onFocusChange, onSelectionChange }: LabTrendsProps) {
 	const minute = useCurrentMinute();
 	const now = minute ?? Date.now();
 	const titleId = React.useId();
@@ -1075,6 +859,12 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 		.map((problem) => problem.name)
 		.join("|");
 	const suggestion = React.useMemo(() => suggestTests(conditionsKey ? conditionsKey.split("|") : [], tests), [conditionsKey, tests]);
+	// The legend lists every test with a numeric result: the suggested ones first (the chart opens on them), then the rest
+	// in panel order, muted until picked. So a test picked from Show test or a key lab tile is already in it, in its place.
+	const legendNames = React.useMemo(
+		() => [...suggestion.names, ...tests.map((test) => test.name).filter((name) => !suggestion.names.includes(name))],
+		[suggestion, tests],
+	);
 	const initial = React.useMemo(() => defaultSelection(suggestion.names, tests), [suggestion, tests]);
 	const initialSlots = () => Object.fromEntries(initial.map((name, index) => [name, index]));
 	const [slots, setSlots] = React.useState<Record<string, number>>(initialSlots);
@@ -1089,16 +879,22 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 	const initialMode = (): TrendMode =>
 		compatible(initial.map((name) => byName.get(name)).filter((test): test is LabTest => Boolean(test))) ? "actual" : "relative";
 	const [mode, setMode] = React.useState<TrendMode>(initialMode);
-	const [expanded, setExpanded] = React.useState(false);
-	const [layout, setLayout] = React.useState<"single" | "separate">("single");
 	const [highlighted, setHighlighted] = React.useState<string | null>(null);
 	const [hover, setHover] = React.useState<Hover | null>(null);
 	const [notice, setNotice] = React.useState<string>();
-	// Tests added from Add test (or a key lab tile) stay in the legend, after the suggested ones, until reset.
+	// Tests added from Show test (or a key lab tile) stay in the legend, after the suggested ones, until reset.
 	const [added, setAdded] = React.useState<string[]>([]);
-	const [adding, setAdding] = React.useState(false);
+	// The test picked last. The checkboxes are the selection, whatever the mode (Nov 30, 2026, user's call): Actual values
+	// draws this one and the picked tests that share its unit, Relative change every picked test.
+	const [latest, setLatest] = React.useState<string | null>(null);
 	// The key lab tiles' view: the tests they put on the chart, and what it showed before, put back when the last is off.
-	type Snapshot = { slots: Record<string, number>; mode: TrendMode; windowId: TrendWindowId; added: string[] };
+	type Snapshot = {
+		slots: Record<string, number>;
+		mode: TrendMode;
+		windowId: TrendWindowId;
+		added: string[];
+		latest: string | null;
+	};
 	const [focus, setFocus] = React.useState<{ tests: string[]; before: Snapshot } | null>(null);
 	const focusKey = focus?.tests.join("|") ?? "";
 	React.useEffect(() => onFocusChange?.(focusKey ? focusKey.split("|") : []), [focusKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1108,36 +904,47 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 	const timeWindow = trendWindows.find((item) => item.id === windowId)!;
 	const start = timeWindow.minutes ? now - timeWindow.minutes * MINUTE : Math.min(encounter, now - 60 * MINUTE);
 	const picked = selected.map((name) => byName.get(name)).filter((test): test is LabTest => Boolean(test));
-	const inRangeOf = (test: LabTest) => test.points.filter((point) => point.at >= start && point.at <= now).length;
-	const series = picked.map((test) => seriesFor(test, styleOf(test.name)!, mode, start, now));
+	// What the chart draws: in Actual values one unit, the latest pick's (the first pick without one), so the other
+	// picked tests stay checked but undrawn, named under the chart; in Relative change every picked test.
+	const anchor = picked.find((test) => test.name === latest) ?? picked[0];
+	const drawn = mode === "actual" && anchor ? picked.filter((test) => compatible([anchor, test])) : picked;
+	const series = drawn.map((test) => seriesFor(test, styleOf(test.name)!, mode, start, now));
 	const notShown = series.filter((item) => item.missing);
 	// A highlighted test that left the chart dims nothing.
 	const shownHighlight = highlighted && selected.includes(highlighted) ? highlighted : null;
-	const changed = added.length > 0 || selected.join("|") !== initial.join("|");
+	// The selection, out to the Results table, whenever a test, its color or whether it's drawn changes.
+	const drawnNames = new Set(drawn.map((test) => test.name));
+	const selectionKey = selected.map((name) => `${name}:${slots[name]}:${drawnNames.has(name) ? 1 : 0}`).join("|");
+	React.useEffect(
+		() => onSelectionChange?.(selected.map((name) => ({ name, style: seriesStyles[slots[name]], drawn: drawnNames.has(name) }))),
+		[selectionKey], // eslint-disable-line react-hooks/exhaustive-deps
+	);
 	// Clinical events, the reference range and the baseline always show (Nov 25, 2026, user's call): no chips to hide them.
 	const events = trends?.events ?? [];
-	// In Actual values the chart holds one unit: a test that doesn't share it takes the chart alone. Relative change
-	// takes any mix, up to six.
-	const add = (name: string) =>
-		setSlots((current) => {
-			if (name in current) return current;
-			const shown = Object.keys(current)
-				.map((key) => byName.get(key))
-				.filter((test): test is LabTest => Boolean(test));
-			if (mode === "actual" && !compatible([...shown, byName.get(name)!])) return { [name]: 0 };
-			if (shown.length >= maxSelected) return current;
-			const used = new Set(Object.values(current));
-			return { ...current, [name]: seriesStyles.findIndex((_, index) => !used.has(index)) };
-		});
-	// Choosing Actual values keeps the first test on the chart and those that share its unit.
+	// A checkbox or a legend toggle picks the test, up to ten, whatever the mode; in Actual values it becomes the unit
+	// the chart draws.
+	const add = (name: string) => {
+		if (name in slots || picked.length >= maxSelected) return;
+		const used = new Set(Object.values(slots));
+		setSlots({ ...slots, [name]: seriesStyles.findIndex((_, index) => !used.has(index)) });
+		setLatest(name);
+	};
+	// Shift+click in the legend (Nov 30, 2026, user's call): the test joins the chart (if it isn't on it) and the chart
+	// switches to Relative change, so tests in different units are compared at once. Already picked, it just switches.
+	const compare = (name: string) => {
+		setNotice(undefined);
+		setFocus(null);
+		if (!(name in slots)) {
+			if (picked.length >= maxSelected) return;
+			add(name);
+			remember(name);
+		}
+		setMode("relative");
+	};
+	// The mode only changes what's drawn; the picks stay.
 	const chooseMode = (next: TrendMode) => {
 		setNotice(undefined);
 		setFocus(null);
-		if (next === "actual" && !compatible(picked)) {
-			const kept: LabTest[] = [];
-			for (const test of picked) if (compatible([...kept, test])) kept.push(test);
-			setSlots(Object.fromEntries(kept.map((test) => [test.name, slots[test.name]])));
-		}
 		setMode(next);
 	};
 	const toggle = (name: string, on: boolean) => {
@@ -1146,16 +953,34 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 		if (on) {
 			add(name);
 			remember(name);
-		} else
+		} else {
 			setSlots((current) => {
 				const { [name]: _removed, ...rest } = current;
 				return rest;
 			});
+			if (latest === name) setLatest(null);
+		}
 	};
+
 	React.useEffect(() => {
 		if (!request || !byName.has(request.test)) return;
+		// A Results row: the legend's click, by hand, so it lets go of the key lab tiles (`toggle` does).
+		if (request.action === "pick") {
+			if (!(request.test in slots)) {
+				if (selected.length >= maxSelected) {
+					setFocus(null);
+					setNotice(`${maxSelected} at most: turn one off to add ${request.test}`);
+				} else toggle(request.test, true);
+			} else if (drawnNames.has(request.test)) toggle(request.test, false);
+			else {
+				setNotice(undefined);
+				setFocus(null);
+				setLatest(request.test);
+			}
+			return;
+		}
 		const test = byName.get(request.test)!;
-		const before: Snapshot = focus?.before ?? { slots, mode, windowId, added };
+		const before: Snapshot = focus?.before ?? { slots, mode, windowId, added, latest };
 		if (request.action === "toggle" || request.action === "show") {
 			setNotice(undefined);
 			const current = request.action === "show" ? [] : (focus?.tests ?? []);
@@ -1166,6 +991,7 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 				setMode(before.mode);
 				setWindowId(before.windowId);
 				setAdded(before.added);
+				setLatest(before.latest);
 				setFocus(null);
 				setHighlighted(null);
 				return;
@@ -1194,13 +1020,14 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 				);
 				setWindowId(holding?.id ?? "encounter");
 			}
+			setLatest(request.test);
 			setFocus({ tests: next, before });
 			setHighlighted(null);
 			return;
 		}
 		remember(request.test);
 		if (!(request.test in slots)) {
-			if (selected.length >= maxSelected && !(mode === "actual" && !compatible([...picked, test]))) setNotice(`${maxSelected} at most: remove one to add ${request.test}`);
+			if (selected.length >= maxSelected) setNotice(`${maxSelected} at most: remove one to add ${request.test}`);
 			else {
 				add(request.test);
 				setNotice(`${request.test} added`);
@@ -1217,30 +1044,18 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 			onValueChange={setWindowId}
 		/>
 	);
-	const modeBar = (separate: boolean) => (
-		<div className='flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2'>
-			{separate ? (
-				<p className='text-sm text-muted-foreground'>Actual values, one chart per test</p>
-			) : (
-				<SegmentedToggle
-					label='Visualization'
-					options={modeOptions(picked.length > 0)}
-					value={picked.length ? mode : null}
-					onValueChange={chooseMode}
-				/>
-			)}
-		</div>
-	);
 	const heading = (
 		<div className='flex min-h-9 flex-wrap items-baseline gap-x-3 gap-y-1'>
-			<h2 id={titleId} className='text-base font-semibold text-foreground'>
+			<h2 id={titleId} className='text-lg font-bold text-foreground'>
 				Lab trends
 			</h2>
 			{source ? <p className='flex items-center gap-1.5 text-xs text-muted-foreground'>{source}</p> : null}
 		</div>
 	);
 	const caption = (
-		<div className='text-xs text-muted-foreground empty:hidden'>
+		<div className='text-center text-xs text-muted-foreground empty:hidden'>
+			{/* No "Selected, on another scale: …" line (Nov 30, 2026, user's call): a selected test actual values can't draw
+			    is muted in the legend, its tooltip says why, and the Shift hint under it says how to compare. */}
 			{notShown.length ? (
 				<p>
 					Not shown:{" "}
@@ -1293,7 +1108,7 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 					onHighlight={setHighlighted}
 					hover={hover}
 					onHover={setHover}
-					label={`${picked.map((test) => test.name).join(", ")} over time, ${mode === "relative" ? "relative change" : `actual values${picked[0]?.unit ? ` in ${picked[0].unit}` : ""}`}`}
+					label={`${drawn.map((test) => test.name).join(", ")} over time, ${mode === "relative" ? "relative change" : `actual values${drawn[0]?.unit ? ` in ${drawn[0].unit}` : ""}`}`}
 				/>
 			)
 		) : (
@@ -1304,116 +1119,67 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 				Select laboratory tests to compare their trends over time.
 			</p>
 		);
-	const picker = (className?: string) => (
-		<TestPicker
-			className={className}
-			tests={tests}
-			suggested={suggestion.names}
-			reason={suggestion.reason}
-			selected={selected}
-			styleOf={styleOf}
-			inRangeOf={inRangeOf}
-			highlighted={shownHighlight}
-			notice={notice}
-			onToggle={toggle}
-			onHighlight={setHighlighted}
-		/>
-	);
 	const legend = (
 		<TestLegend
-			names={[...suggestion.names, ...added]}
+			names={legendNames}
 			selected={selected}
+			drawn={drawn.map((test) => test.name)}
 			styleOf={styleOf}
 			highlighted={shownHighlight}
 			notice={notice}
 			onToggle={toggle}
+			onCompare={compare}
+			onShow={(name) => {
+				setNotice(undefined);
+				setFocus(null);
+				setLatest(name);
+			}}
 			onHighlight={setHighlighted}
 		>
-			<li>
-				<Popover open={adding} onOpenChange={setAdding}>
-					<PopoverTrigger asChild>
-						<Button variant='ghost' size='xs' className='text-sm text-muted-foreground'>
-							<PlusIcon aria-hidden='true' />
-							Add test
-						</Button>
-					</PopoverTrigger>
-					<PopoverContent side='top' className='h-[28rem] w-90 p-4'>
-						{picker()}
-					</PopoverContent>
-				</Popover>
-			</li>
-			{changed ? (
-				<li>
-					<Button
-						variant='link'
-						size='xs'
-						className='text-sm'
-						onClick={() => {
-							setNotice(undefined);
-							setAdded([]);
-							setSlots(initialSlots());
-							setMode(initialMode());
-							setFocus(null);
-						}}
-					>
-						Back to the suggested tests
-					</Button>
-				</li>
-			) : null}
 		</TestLegend>
 	);
 
 	return (
-		<section aria-labelledby={titleId} className='flex min-w-0 scroll-mt-[calc(var(--patient-sticky-height,0px)+5rem)] flex-col gap-6 @container'>
+		<section aria-labelledby={titleId} className='flex min-w-0 scroll-mt-[calc(var(--patient-sticky-height,0px)+5rem)] flex-col gap-4 @container'>
 			{tests.length ? (
-				<>
-					{/* The controls above the card, 24px from it, as the Timeline's time window sits above its chart: the mode on
-					    the left, the range and Expand on the right. The heading opens the card (user's call, Nov 25, 2026). */}
-					<div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-2'>
-						{modeBar(false)}
-						<div className='flex items-center gap-2'>
-							{rangeControl}
-							<Button variant='outline' size='icon-md' aria-label='Expand lab trends' onClick={() => setExpanded(true)}>
-								<Maximize2Icon aria-hidden='true' />
-							</Button>
+				// One card (Intercept-Live `359:12541`, Nov 30, 2026): the title with the time range on its right, then the chart
+				// across the card's width, the legend of tests 16px under it with its caption 4px under that, and 8px lower the
+				// way to compare: a hint while the chart is in actual values, the way back while it compares in relative change.
+				// No Show test, mode switch or Expand (user's call): every test is in the legend, Shift+click compares.
+				<div className='flex min-w-0 flex-col gap-4 rounded-card border border-border bg-background p-4 shadow-sm'>
+					<div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2'>
+						{heading}
+						{rangeControl}
+					</div>
+					<div className='flex min-w-0 flex-col gap-4'>
+						{chartArea(240, false)}
+						<div className='flex min-w-0 flex-col gap-2'>
+							{/* The caption 4px under the legend (Nov 30, 2026, user's call: "reduce gap"). */}
+							<div className='flex min-w-0 flex-col gap-1'>
+								{legend}
+								{caption}
+							</div>
+							{mode === "relative" && picked.length ? (
+								<div className='flex justify-center'>
+									{/* 14px (Nov 30, 2026, user's call), as the legend's names and the Shift hint. */}
+									<Button variant='link' size='xs' className='text-sm' onClick={() => chooseMode("actual")}>
+										Back to actual values
+									</Button>
+								</div>
+							) : (
+								<p className='flex flex-wrap items-center justify-center gap-1 text-center text-sm text-muted-foreground'>
+									Hold <KeyboardKey size='sm'>Shift</KeyboardKey> and click tests to compare their trends
+								</p>
+							)}
 						</div>
 					</div>
-					{/* One card: the heading, the chart across its width, the legend of tests under it (user's call, Nov 25, 2026;
-					    Figma `320:9153` had the tests in a column on the right). */}
-					<div className='flex min-w-0 flex-col gap-2 rounded-card border border-border bg-background p-4'>
-						{heading}
-						{chartArea(240, false)}
-						{legend}
-						{caption}
-					</div>
-				</>
+				</div>
 			) : (
 				<>
 					{heading}
 					<p className='text-sm text-muted-foreground'>No numeric results to chart yet.</p>
 				</>
 			)}
-			<Dialog open={expanded} onOpenChange={setExpanded}>
-				<DialogContent className='w-[min(1280px,calc(100vw-48px))] max-w-none'>
-					<DialogHeader>
-						<DialogTitle>Lab trends</DialogTitle>
-						<DialogDescription>{picked.length ? picked.map((test) => test.name).join(", ") : "No tests picked"}</DialogDescription>
-					</DialogHeader>
-					<div className='flex min-w-0 flex-col gap-4 px-6 pb-6 @container'>
-						<div className='flex flex-wrap items-center justify-between gap-2'>
-							<SegmentedToggle label='Layout' options={layoutOptions} value={layout} onValueChange={setLayout} />
-							{rangeControl}
-						</div>
-						<div className='flex min-w-0 flex-col gap-2'>
-							{modeBar(layout === "separate")}
-							{chartArea(400, layout === "separate")}
-							{legend}
-							{layout === "single" ? caption : null}
-						</div>
-						{picked.length ? <MeasurementsTable tests={picked} start={start} end={now} /> : null}
-					</div>
-				</DialogContent>
-			</Dialog>
 		</section>
 	);
 }
@@ -1421,8 +1187,14 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 export {
 	LabTrends,
 	labTrendProfiles,
+	labTests,
+	maxSelected as labTrendsMax,
 	parseRange,
+	SeriesSwatch,
 	trendableTests,
+	type LabTest,
+	type LabTrendsSelection,
+	type SeriesStyle,
 	type LabTrendBaseline,
 	type LabTrendEvent,
 	type LabTrendPoint,

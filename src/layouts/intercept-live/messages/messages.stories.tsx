@@ -207,7 +207,8 @@ export const AddCommand: Story = {
 		const dialog = within(await screen.findByRole("dialog", { name: "Add command" }));
 		await expect(dialog.getByLabelText("Command")).toHaveValue("sitrep");
 		await userEvent.click(dialog.getByRole("button", { name: "Add command" }));
-		await expect(dialog.getByText("Write the message it sends.")).toBeVisible();
+		// The dialog fades in (Motion, from opacity 0), so wait for the error to show rather than check on the first frame.
+		await waitFor(() => expect(dialog.getByText("Write the message it sends.")).toBeVisible());
 		await userEvent.type(dialog.getByLabelText("Description"), "Ask for a situation update");
 		await userEvent.type(dialog.getByLabelText("Message"), "Can you give me a quick update on {{first name}?");
 		await userEvent.click(dialog.getByRole("button", { name: "Add command" }));

@@ -24,7 +24,7 @@ const meta = {
 		children: (
 			<Button variant='outline'>
 				Joanna Smith
-				<ChevronDownIcon aria-hidden='true' />
+				<ChevronDownIcon aria-hidden='true' data-icon='inline-end' />
 			</Button>
 		),
 		user: { name: "Joanna Smith", initials: "JS", src: samplePhoto3, tone: 1, role: "Intensivist" },

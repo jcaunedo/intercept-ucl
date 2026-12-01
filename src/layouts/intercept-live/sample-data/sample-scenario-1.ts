@@ -9,6 +9,8 @@ import type { PatientActivity } from "../patient-details/activity";
 import type { PatientRecord } from "../patient-details/patient-details";
 import { sampleScenario1Record, sampleScenario1ResolvedRecord } from "../patient-details/sample-data/sample-patient-records";
 import { sampleScenario1ResolvedTimeline, sampleScenario1Timeline } from "../patient-details/sample-data/sample-timeline";
+import { sampleChartByPatient } from "../patient-details/sample-data/sample-chart";
+import { sampleLabTrendsByPatient, withTimelineLabs } from "../patient-details/sample-data/sample-lab-trends";
 import { sampleScenario1ResolvedVitals, sampleScenario1Vitals } from "../patient-details/sample-data/sample-vitals";
 import type { AlertNotice } from "../shared/alert-toasts";
 import { withGlucose } from "../patient-details/sample-data/sample-glucose";
@@ -96,6 +98,8 @@ const scenario1Beats: ScenarioBeat[] = [
 				p15: {
 					...sampleScenario1Record(),
 					...withGlucose("p15", { vitals: sampleScenario1Vitals(), timeline: sampleScenario1Timeline() }),
+					// The Timeline's lab results in her lab history, so the Labs tab shows them too.
+					labTrends: withTimelineLabs(sampleLabTrendsByPatient.p15, sampleScenario1Timeline(), sampleChartByPatient.p15),
 				},
 			},
 			fire: [
@@ -132,6 +136,8 @@ const scenario1Beats: ScenarioBeat[] = [
 				p15: {
 					...sampleScenario1ResolvedRecord(),
 					...withGlucose("p15", { vitals: sampleScenario1ResolvedVitals(), timeline: sampleScenario1ResolvedTimeline() }),
+					// The Timeline's lab results in her lab history, so the Labs tab shows them too.
+					labTrends: withTimelineLabs(sampleLabTrendsByPatient.p15, sampleScenario1ResolvedTimeline(), sampleChartByPatient.p15),
 				},
 			},
 			resolve: {

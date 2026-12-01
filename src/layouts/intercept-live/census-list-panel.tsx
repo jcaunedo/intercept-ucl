@@ -4,8 +4,8 @@ import { cn } from "@/lib/utils";
 import { SidePanel } from "./side-panel";
 
 // The census list (PRD Census list; the patient switcher, PRD Patient details PD-015): on a patient's page, the census, the patients in
-// hospital now (Nov 16, 2026, user's call: it only shows the census), in the order and filters of the page the user
-// came from (Monitoring's, or Patients' without those no longer in hospital), opened from the app header's list button.
+// hospital now (Nov 16, 2026, user's call: it only shows the census), all of them whatever page the user came from
+// (Nov 30, 2026, user's call), that page's patients first in its order, opened from the app header's list button.
 // Picking a patient switches the page to them and keeps the list open, so the user can work down it. Ahead of Figma:
 // intercept.ds draws the button, not the panel.
 
@@ -33,7 +33,7 @@ function CensusListPanel({
 	carded: boolean;
 	width: number;
 	onWidthChange: (width: number) => void;
-	/** The source page's list, in its order; only those in hospital show. */
+	/** The census, the source page's patients first in its order; only those in hospital show. */
 	patients: CensusListEntry[];
 	currentId: string;
 	onSelectPatient: (patientId: string) => void;

@@ -13,9 +13,9 @@ const brandVariant =
 	"bg-primary text-primary-foreground hover:bg-[color-mix(in_srgb,var(--primary)_80%,black)] disabled:bg-disabled";
 
 // The md sizes, shared with their deprecated aliases (`default`, `icon`) so the two never drift apart: 14px to the
-// label's side and 10px to an icon's, 6px between them (the outline variant's 1px border is inside those, see
-// compoundVariants).
-const mdSize = "h-9 gap-1.5 rounded-button-md px-3.5 font-semibold has-[>svg]:pl-2.5";
+// label's side and 10px to an icon's, leading or trailing, 6px between them (the outline variant's 1px border is inside
+// those, see compoundVariants).
+const mdSize = "h-9 gap-1.5 rounded-button-md px-3.5 font-semibold has-[>svg]:pl-2.5 has-[>[data-icon=inline-end]]:pr-2.5 has-[>[data-icon=inline-end]:first-child]:pl-3.5";
 const iconMdSize = "size-9 rounded-button-md [&_svg:not([class*='size-'])]:size-4.5";
 
 const buttonVariants = cva(
@@ -53,14 +53,16 @@ const buttonVariants = cva(
 			},
 			// The control size scale (SIZE-SCALE.md): xs 24, sm 32, md 36, lg 40, and an icon-only square at each height.
 			// UCL names its 36px step `md` where shadcn says `default`. A button with an icon child gets less padding on
-			// the icon's side, which these assume is the left.
+			// the icon's side. An icon leads unless it's marked `data-icon='inline-end'` (shadcn's convention; Nov 30, 2026),
+			// e.g. a dropdown's chevron after the label: that side gets the icon's inset, and with no leading icon the left
+			// keeps the label's padding. CSS can't tell a bare label's text node apart, so the mark is what says "trailing".
 			size: {
 				// Radii follow archielabs.ds `radius/button/*`: 8px at 24px, 12px from 32px up (`radius/3`).
 				xs: "h-6 gap-1 rounded-lg px-2 text-xs [&_svg:not([class*='size-'])]:size-3",
-				sm: "h-8 gap-[5px] rounded-button-md px-3 font-semibold has-[>svg]:pl-2",
+				sm: "h-8 gap-[5px] rounded-button-md px-3 font-semibold has-[>svg]:pl-2 has-[>[data-icon=inline-end]]:pr-2 has-[>[data-icon=inline-end]:first-child]:pl-3",
 				md: mdSize,
 				// A 16px label at 40px, with more room around a leading icon.
-				lg: "h-10 gap-2 rounded-button-md px-4.5 text-base font-semibold has-[>svg]:pl-4",
+				lg: "h-10 gap-2 rounded-button-md px-4.5 text-base font-semibold has-[>svg]:pl-4 has-[>[data-icon=inline-end]]:pr-4 has-[>[data-icon=inline-end]:first-child]:pl-4.5",
 				"icon-xs": "size-6 rounded-lg [&_svg:not([class*='size-'])]:size-3",
 				"icon-sm": "size-8 rounded-button-md",
 				"icon-md": iconMdSize,
@@ -80,9 +82,9 @@ const buttonVariants = cva(
 		compoundVariants: [
 			// The outline border takes 1px of the padding, so its label and icon land where the other variants' do.
 			{ variant: "outline", size: "xs", className: "px-[7px]" },
-			{ variant: "outline", size: "sm", className: "px-[11px] has-[>svg]:pl-[7px]" },
-			{ variant: "outline", size: ["md", "default"], className: "px-[13px] has-[>svg]:pl-[9px]" },
-			{ variant: "outline", size: "lg", className: "px-[17px] has-[>svg]:pl-[15px]" },
+			{ variant: "outline", size: "sm", className: "px-[11px] has-[>svg]:pl-[7px] has-[>[data-icon=inline-end]]:pr-[7px] has-[>[data-icon=inline-end]:first-child]:pl-[11px]" },
+			{ variant: "outline", size: ["md", "default"], className: "px-[13px] has-[>svg]:pl-[9px] has-[>[data-icon=inline-end]]:pr-[9px] has-[>[data-icon=inline-end]:first-child]:pl-[13px]" },
+			{ variant: "outline", size: "lg", className: "px-[17px] has-[>svg]:pl-[15px] has-[>[data-icon=inline-end]]:pr-[15px] has-[>[data-icon=inline-end]:first-child]:pl-[17px]" },
 			{ variant: "outline", size: ["icon-xs", "icon-sm", "icon-md", "icon-lg", "icon"], className: "hover:border-input" },
 			// Loading: the spinner 16px from each side at 24px, 19px at 32px and 28px from 36px up.
 			{ loading: true, size: "xs", className: "px-4 has-[>svg]:px-4" },

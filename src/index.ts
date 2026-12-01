@@ -149,7 +149,25 @@ export {
 	type MessageHeaderProps,
 } from "@/components/data-display/message-header";
 export { Counter, counterVariants, type CounterProps } from "@/components/data-display/counter";
+export { GridSection, gridSectionVariants, type GridSectionProps } from "@/components/data-display/grid-section";
 export { LabTile, labTileFlags, labTileVariants, type LabTileFlag, type LabTileProps } from "@/components/data-display/lab-tile";
+export {
+	formatLabResult,
+	formatLabTime,
+	LabResultsTable,
+	labResultChange,
+	labResultsTableColumns,
+	useLabResultsTableColumns,
+	parseLabRange,
+	type LabResult,
+	type LabResultChange,
+	type LabResultFlag,
+	type LabResultGroup,
+	type LabResultsTableAction,
+	type LabResultsTableProps,
+	type LabResultsTableRow,
+	type LabResultStatus,
+} from "@/components/data-display/lab-results-table";
 export {
 	Table,
 	TableBody,
@@ -174,6 +192,21 @@ export {
 	type LiveFeedProps,
 	type LiveFeedSeverity,
 } from "@/components/data-display/live-feed";
+export {
+	TimelineGrid,
+	TimelineEventMarker,
+	timelineEventKinds,
+	timelineLaneGroups,
+	type PatientTimeline,
+	type TimelineAlertSeverity,
+	type TimelineEvent,
+	type TimelineEventKind,
+	type TimelineGridProps,
+	type TimelineLane,
+	type TimelineLaneColor,
+	type TimelineLaneGroup,
+	type TimelinePoint,
+} from "@/components/data-display/timeline-grid";
 export { HospitalSectionHeader, type HospitalSectionHeaderProps } from "@/components/data-display/hospital-section-header";
 export { PatientHeader, type PatientHeaderAlertCounts, type PatientHeaderClinicalStatus, type PatientHeaderClinicalStatusValue, type PatientHeaderProps, type PatientHeaderVariant } from "@/components/data-display/patient-header";
 export { Logo, LogoSymbol, type LogoProps, type LogoSymbolProps } from "@/components/data-display/logo";

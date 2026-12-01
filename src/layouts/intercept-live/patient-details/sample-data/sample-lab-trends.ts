@@ -1,4 +1,6 @@
+import type { PatientRecord } from "../patient-details";
 import type { PatientChart } from "../sections/chart-section";
+import type { PatientTimeline } from "../sections/timeline-section";
 import type { LabTrendBaseline, LabTrendEvent, LabTrendPoint, PatientLabTrends } from "../sections/lab-trends";
 import { sampleChartByPatient } from "./sample-chart";
 import { samplePatientBaseRecords } from "./sample-patient-records";
@@ -116,6 +118,40 @@ const at = (minutes: number, value: string, note?: string): LabTrendPoint => ({
 	note,
 });
 
+/** A result by when it came back, minutes ago (as the Timeline and notes say it), drawn 40 minutes before. */
+const resulted = (minutes: number, value: string): LabTrendPoint => at(minutes + 40, value);
+
+/**
+ * Earlier results the Timeline and notes quote, by hand (Nov 30, 2026: the generated draws didn't hold them, so a
+ * "Lactate 3.1 resulted" in the Timeline had no point on Lab trends). Each replaces the generated draws from its first
+ * point on; the generated ones before it stay. Keep these in step with `sample-timeline.ts` and `sample-notes.ts`.
+ */
+const writtenHistory: Record<string, Record<string, LabTrendPoint[]>> = {
+	// Septic shock from a UTI: lactate 4.6 in the ED (the admission note), 3.1 resulted yesterday (Timeline), then her
+	// chart's 2.4 and 1.6.
+	p3: { Lactate: [at(6930, "4.6"), resulted(1380, "3.1")] },
+	// Post-op leukocytosis coming down: 18.9 the day of surgery, 17.6, then her chart's 16.8 (yesterday's note) and 12.1.
+	p7: { WBC: [at(4560, "18.9"), at(3120, "17.6")] },
+	// Upper GI bleed: hemoglobin 7.2 in the ED (the admission note), 7.9 after two units (Timeline), then his chart's 7.6
+	// and 8.4.
+	p8: { Hemoglobin: [at(1960, "7.2"), resulted(1300, "7.9")] },
+	// Stroke with swelling: sodium 134 when 3% saline started, 136 (Timeline), then her chart's 138 and 141.
+	p12: { Sodium: [resulted(1200, "134"), resulted(840, "136")] },
+	// Upper GI bleed under observation: hemoglobin 10.9 on arrival (the admission note), then her chart's 10.4 and 10.6.
+	p28: { Hemoglobin: [at(940, "10.9")] },
+};
+
+/** The generated draws with a patient's written results in place of those from the first written one on. */
+function withWritten(history: Record<string, LabTrendPoint[]>, written: Record<string, LabTrendPoint[]> | undefined) {
+	if (!written) return history;
+	const merged = { ...history };
+	for (const [name, points] of Object.entries(written)) {
+		const first = Math.min(...points.map((point) => Date.parse(point.at)));
+		merged[name] = [...(history[name] ?? []).filter((point) => Date.parse(point.at) < first), ...points];
+	}
+	return merged;
+}
+
 /** Sarah Miller's sepsis story, by hand (her chart holds the previous and latest results). */
 const millerTrends: PatientLabTrends = {
 	history: {
@@ -158,7 +194,7 @@ const sampleLabTrendsByPatient: Record<string, PatientLabTrends> = Object.fromEn
 			const baseline = creatinineBaseline(problems, sex);
 			const events: LabTrendEvent[] = admittedAt ? [{ id: `${record.id}-admitted`, at: admittedAt, label: "Admitted" }] : [];
 			const trends: PatientLabTrends = {
-				history: withFlags(generatedHistory(chart, admittedHoursAgo), chart),
+				history: withFlags(withWritten(generatedHistory(chart, admittedHoursAgo), writtenHistory[record.id]), chart),
 				baselines: baseline ? { Creatinine: baseline } : undefined,
 				events,
 			};
@@ -166,4 +202,72 @@ const sampleLabTrendsByPatient: Record<string, PatientLabTrends> = Object.fromEn
 		}),
 );
 
-export { sampleLabTrendsByPatient };
+/**
+ * The results a patient's Timeline sample tells (`sample-timeline.ts`'s lab lanes, the scenarios' stages included) in
+ * Lab trends' history (Nov 30, 2026, user's call: data consistent within the patient). The Labs tab and the Timeline's
+ * lab lanes both draw from the chart and this history, so a result the Timeline's story holds shows on both. A point the
+ * chart already holds (its previous or latest result: same value within 90 min) is left to it; the others replace the
+ * history's draws from the first of them on, as `withWritten` does. The sample Timeline's lab points are at their result time:
+ * collected the chart's turnaround for the test before (none in the scenarios, 40 minutes otherwise, a blood gas none).
+ */
+function withTimelineLabs(
+	trends: PatientLabTrends | undefined,
+	timeline: PatientTimeline | undefined,
+	chart: PatientChart | undefined,
+): PatientLabTrends | undefined {
+	if (!timeline || !chart) return trends;
+	const near = (a: string | undefined, b: number) => a !== undefined && Math.abs(Date.parse(a) - b) <= 90 * MINUTE;
+	const written: Record<string, LabTrendPoint[]> = {};
+	for (const panel of chart.panels) {
+		for (const result of panel.results) {
+			const lane = timeline.lanes.find((item) => item.group === "labs" && item.source === "Lab" && item.label === result.name);
+			if (!lane) continue;
+			// The chart's own turnaround for the test (none in the scenarios, which play in minutes), else 40 minutes, a
+			// blood gas none.
+			const own =
+				result.collectedAt && result.resultedAt ? (Date.parse(result.resultedAt) - Date.parse(result.collectedAt)) / MINUTE : undefined;
+			const turnaround = own ?? (panel.name === "Blood gases" ? 0 : 40);
+			// The precision the lab reports in: the chart's value, the lane's, or the point's own, whichever has the most.
+			const decimals = (value: number) =>
+				Math.max(lane.decimals ?? 0, decimalsOf(result.value ?? result.previous?.value ?? ""), decimalsOf(String(value)));
+			const held = (value: number, at: number) =>
+				(toNumber(result.previous?.value) === value && near(result.previous?.at, at)) ||
+				(toNumber(result.value) === value && (near(result.resultedAt, at) || near(result.collectedAt, at)));
+			const existing = trends?.history?.[result.name] ?? [];
+			// A story point the history already holds (same value within 90 min) is that draw, kept as it is.
+			const matched = new Set<LabTrendPoint>();
+			const fresh = lane.points.flatMap((point) => {
+				if (point.value === null) return [];
+				const at = Date.parse(point.at);
+				if (held(point.value, at)) return [];
+				const same = existing.find((item) => toNumber(item.value) === point.value && (near(item.at, at) || near(item.resultedAt, at)));
+				if (same) {
+					matched.add(same);
+					return [];
+				}
+				return [{ at: new Date(at - turnaround * MINUTE).toISOString(), resultedAt: point.at, value: point.value.toFixed(decimals(point.value)) }];
+			});
+			if (!fresh.length) continue;
+			// From the story's first point on, the story's draws only; before it, the history's, but none within an hour of
+			// a story point (two draws minutes apart with different values would read as a repeat that never happened).
+			const story = [...fresh, ...matched];
+			const first = Math.min(...story.map((point) => Date.parse(point.at)));
+			const kept = existing.filter(
+				(item) =>
+					matched.has(item) ||
+					(Date.parse(item.at) < first && !fresh.some((point) => Math.abs(Date.parse(point.at) - Date.parse(item.at)) < 60 * MINUTE)),
+			);
+			written[result.name] = [...kept, ...fresh].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+		}
+	}
+	if (!Object.keys(written).length) return trends;
+	return { ...trends, history: withFlags({ ...trends?.history, ...written }, chart) };
+}
+
+/** A record with its Timeline's lab results in its lab history (`withTimelineLabs`), for a scenario's stage. */
+const withLabHistory = (record: PatientRecord): PatientRecord => ({
+	...record,
+	labTrends: withTimelineLabs(record.labTrends, record.timeline, record.chart),
+});
+
+export { sampleLabTrendsByPatient, withLabHistory, withTimelineLabs };

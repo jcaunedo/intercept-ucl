@@ -18,6 +18,7 @@ import { sampleScenario3Notes } from "../patient-details/sample-data/sample-note
 import { sampleScenario3Orders } from "../patient-details/sample-data/sample-orders";
 import type { SepsisBundleElement, SepsisCase } from "../patient-details/sections/sepsis-section";
 import { sampleScenario3Timeline } from "../patient-details/sample-data/sample-timeline";
+import { withLabHistory } from "../patient-details/sample-data/sample-lab-trends";
 import { sampleScenario3Vitals } from "../patient-details/sample-data/sample-vitals";
 import { sampleEhrByHospital } from "./sample-ehr";
 import type { ScenarioBeat, ScenarioDefinition } from "./sample-scenario-1";
@@ -49,19 +50,20 @@ function medinaRecord(stage: "alert" | "6h" | "resolved"): PatientRecord {
 	const base = sampleScenario3BaseRecord();
 	const record: PatientRecord = stage === "alert" ? base : { ...base, ...sampleScenario3RecordAt(stage) };
 	const notes = sampleScenario3Notes();
-	return {
+	return withLabHistory({
 		...record,
 		...withGlucose("p23", {
 			vitals: sampleScenario3Vitals(stage === "resolved" ? "resolved" : "alert"),
 			timeline: sampleScenario3Timeline(stage === "resolved" ? "resolved" : "alert"),
 		}),
-		chart: sampleScenario3Chart(base),
+		// The stage's results (a repeat gas, the 6 h labs), so Labs and the Timeline agree at every stage.
+		chart: sampleScenario3Chart(record),
 		medications: sampleScenario3Medications(stage === "resolved" ? "resolved" : "alert"),
 		orders: sampleScenario3Orders(),
 		emr: sampleScenarioEmr(record, census, notes),
 		notes: { emr: sampleEhrByHospital[census.hospital ?? ""] ?? "Meditech", notes },
 		camera: sampleScenario3Camera(),
-	};
+	});
 }
 
 /* -------------------------------------------------------------------------- */

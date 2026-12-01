@@ -1,0 +1,635 @@
+import * as React from "react";
+import { CopyIcon, EllipsisIcon, MoveRightIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
+
+import { Button } from "@/components/buttons/button";
+import { GridSection } from "@/components/data-display/grid-section";
+import { labTileFlags } from "@/components/data-display/lab-tile";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/overlays/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/overlays/tooltip";
+import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
+import { formatDayLabel } from "@/lib/relative-date";
+import { cn } from "@/lib/utils";
+
+/* -------------------------------------------------------------------------- */
+/* Data                                                                       */
+/* -------------------------------------------------------------------------- */
+
+type LabResultFlag = "high" | "low" | "critical";
+
+/**
+ * `resulted`: final. `pending`: collected, not resulted. `corrected`: changed after it resulted (`original` keeps what
+ * was first reported). `none`: no result in the window, which reads "No result in 24 h" rather than looking normal.
+ */
+type LabResultStatus = "resulted" | "pending" | "corrected" | "none";
+
+/** One test's latest result, as the hospital's lab reported it. */
+type LabResult = {
+	/** The test, e.g. "Lactate". */
+	name: string;
+	/** As written by the lab, e.g. "4.1" or "Negative". None while pending. */
+	value?: string;
+	unit?: string;
+	/** The lab's own reference range, preformatted ("0.5–2.0", "Under 0.5"). Never made up. */
+	range?: string;
+	/** The lab's flag: never worked out here. */
+	flag?: LabResultFlag;
+	/** `resulted` when left out. */
+	status?: LabResultStatus;
+	/** When the specimen was collected, ISO 8601. */
+	collectedAt?: string;
+	/** When it resulted, ISO 8601: shown as "Resulted …" only when the record has no collection time. */
+	resultedAt?: string;
+	/** The result before this one, with the lab's flag for it. */
+	previous?: { value: string; at: string; flag?: LabResultFlag };
+	/** A corrected result's first value. */
+	original?: string;
+};
+
+/** A panel of results (Chemistry, Hematology…), headed by its name. */
+type LabResultGroup = { name: string; results: LabResult[] };
+
+/** An item in a row's "…" menu, before Copy result. */
+type LabResultsTableAction = {
+	label: string;
+	icon?: React.ReactNode;
+	onSelect?: () => void;
+	disabled?: boolean;
+};
+
+/** What the page adds to a row: what a click on it does, whether it's on, and its menu. */
+type LabResultsTableRow = {
+	/** The row is one toggle (a click anywhere on it), e.g. the test on a chart. */
+	onToggle?: () => void;
+	/** The toggle is on: the row takes Table's selected fill, `aria-pressed`. */
+	pressed?: boolean;
+	/** The toggle's accessible name, read after the test's name ("Lactate, on Lab trends"). */
+	toggleLabel?: string;
+	/** Shown on hover over the row, e.g. "Show on Lab trends". */
+	toggleHint?: string;
+	/** The toggle can't be used now (e.g. the chart is full). */
+	toggleDisabled?: boolean;
+	/** A 16px mark before the test's name, e.g. the test's line on the chart. `group-hover/row:` reveals it on hover. */
+	marker?: React.ReactNode;
+	/** The "…" menu's items, before Copy result. */
+	actions?: LabResultsTableAction[];
+};
+
+/* -------------------------------------------------------------------------- */
+/* Rules                                                                      */
+/* -------------------------------------------------------------------------- */
+
+// A flag reads as a word here (the table has room), in the color LabTile gives it, so a lab's flag looks the same
+// wherever it shows (PRD Patient details PD-040). Color is never the only signal: the word is always there.
+const flagWords: Record<LabResultFlag, string> = {
+	high: "High",
+	low: "Low",
+	critical: "Critical",
+};
+
+// A flagged result's cell takes its flag's tint, as a flagged LabTile does (intercept.ds `labs-results-grid`, Nov 30,
+// 2026), so an abnormal value stands out down the column. Its text keeps LabTile's `-prominent` colors, AA on the tints.
+const flagTints: Record<LabResultFlag, string> = {
+	high: "bg-severity-high-subtle",
+	low: "bg-severity-low-subtle",
+	critical: "bg-severity-critical-subtle",
+};
+
+const statusWords: Record<LabResultStatus, string> = {
+	resulted: "Final",
+	pending: "Pending",
+	corrected: "Corrected",
+	none: "--",
+};
+
+const hasResult = (result: LabResult) => {
+	const status = result.status ?? "resulted";
+	return result.value !== undefined && status !== "pending" && status !== "none";
+};
+
+const decimalsOf = (value: string) => value.match(/\.(\d+)/)?.[1].length ?? 0;
+/** "1,240" → 1240; words ("Negative") → NaN. */
+const toNumber = (value: string) => (/^\s*-?[\d,]*\.?\d+\s*$/.test(value) ? Number.parseFloat(value.replace(/,/g, "")) : Number.NaN);
+
+/** The lab's range as numbers: "a–b", "Under x" / "< x", "Over x" / "> x"; a range in words ("Negative") is none. */
+function parseLabRange(range: string | undefined): { low?: number; high?: number } | undefined {
+	if (!range) return undefined;
+	const between = range.match(/^\s*(-?\d+(?:\.\d+)?)\s*[–-]\s*(-?\d+(?:\.\d+)?)\s*$/);
+	if (between) return { low: Number(between[1]), high: Number(between[2]) };
+	const under = range.match(/^\s*(?:under|<)\s*(\d+(?:\.\d+)?)\s*$/i);
+	if (under) return { high: Number(under[1]) };
+	const over = range.match(/^\s*(?:over|>)\s*(\d+(?:\.\d+)?)\s*$/i);
+	if (over) return { low: Number(over[1]) };
+	return undefined;
+}
+
+/** How far a value is outside its range; 0 inside it. */
+function distanceFromRange(value: number, range: { low?: number; high?: number }) {
+	if (range.low !== undefined && value < range.low) return range.low - value;
+	if (range.high !== undefined && value > range.high) return value - range.high;
+	return 0;
+}
+
+type LabResultChange =
+	| { comparable: false }
+	| {
+			comparable: true;
+			direction: "up" | "down" | "none";
+			/** "+3", "−1.4", "0", at the results' precision. */
+			signed: string;
+			/** Moved further outside the lab's range: the flag's color. */
+			worse: boolean;
+			/** Moved into or toward the range from outside it: green. */
+			better: boolean;
+	  };
+
+/**
+ * The change from the previous result. Its color comes only from the lab's own reference range, the one clinical
+ * context the table has: a rise or a fall alone is never called better or worse, and a range in words never marks one.
+ * Nothing without a previous result.
+ */
+function labResultChange(result: LabResult): LabResultChange | undefined {
+	if (!result.previous || !hasResult(result)) return undefined;
+	const current = toNumber(result.value!);
+	const before = toNumber(result.previous.value);
+	if (Number.isNaN(current) || Number.isNaN(before)) return { comparable: false };
+	const decimals = Math.max(decimalsOf(result.value!), decimalsOf(result.previous.value));
+	const delta = Number((current - before).toFixed(decimals));
+	const amount = Math.abs(delta).toFixed(decimals);
+	const range = parseLabRange(result.range);
+	const now = range ? distanceFromRange(current, range) : 0;
+	const then = range ? distanceFromRange(before, range) : 0;
+	return {
+		comparable: true,
+		direction: delta > 0 ? "up" : delta < 0 ? "down" : "none",
+		signed: delta === 0 ? "0" : `${delta > 0 ? "+" : "−"}${amount}`,
+		worse: !!range && now > then,
+		better: !!range && now < then,
+	};
+}
+
+const formatTime = (iso: string) =>
+	new Intl.DateTimeFormat("en-US", {
+		hour: "numeric",
+		minute: "2-digit",
+	}).format(new Date(iso));
+
+/**
+ * A lab's time: "45 min ago" within the hour, then "Today, 7:12 AM", "Yesterday, 6:28 AM", "Nov 22, 9:21 AM". Its day
+ * is what tells two draws apart. Without the clock (the server's render), the time alone.
+ */
+function formatLabTime(iso: string, now: number | null) {
+	if (now === null) return formatTime(iso);
+	const minutes = Math.floor((now - new Date(iso).getTime()) / 60_000);
+	if (minutes >= 0 && minutes < 1) return "Just now";
+	if (minutes >= 1 && minutes < 60) return `${minutes} min ago`;
+	const day = formatDayLabel(iso, now);
+	if (day === "Today" || day === "Yesterday") return `${day}, ${formatTime(iso)}`;
+	return `${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(iso))}, ${formatTime(iso)}`;
+}
+
+/** The result as one line, for Copy result: "Lactate 4.1 mmol/L (High), collected Today, 7:12 AM". */
+function formatLabResult(result: LabResult, now: number | null = Date.now()) {
+	const status = result.status ?? "resulted";
+	const value = hasResult(result)
+		? `${result.value}${result.unit ? ` ${result.unit}` : ""}${result.flag ? ` (${flagWords[result.flag]})` : ""}`
+		: status === "none"
+			? "no result in 24 h"
+			: "pending";
+	const range = result.range ? `, range ${result.range}${result.unit ? ` ${result.unit}` : ""}` : "";
+	const collected = result.collectedAt ? `, collected ${formatLabTime(result.collectedAt, now)}` : "";
+	return `${result.name} ${value}${range}${collected}`;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Cells                                                                      */
+/* -------------------------------------------------------------------------- */
+
+// Every column after the first has a rule on its left; the "…" column doesn't.
+const ruled = "border-l border-border";
+// Headings after the first are medium; Test keeps Table's semibold (intercept.ds `lab-results-grid-header`, Nov 30, 2026).
+const headRuled = `${ruled} font-medium`;
+
+/** Previous: its value, then when it was taken, right-aligned. */
+function PreviousCell({ result, now }: { result: LabResult; now: number | null }) {
+	if (!result.previous) return <span className='text-muted-foreground'>--</span>;
+	const { value, at, flag } = result.previous;
+	return (
+		<span className='flex items-center justify-between gap-3'>
+			<span className='font-medium tabular-nums'>
+				{value}
+				{flag ? <span className='sr-only'> ({flagWords[flag]})</span> : null}
+			</span>
+			<span className='truncate text-muted-foreground'>{formatLabTime(at, now)}</span>
+		</span>
+	);
+}
+
+/**
+ * Change: a trend icon and the signed amount. Green when the value moved into or toward its range, in the result's
+ * flag color when it moved further out, muted otherwise; "—" with nothing to compare.
+ */
+function ChangeCell({ result }: { result: LabResult }) {
+	const change = labResultChange(result);
+	if (!change || !change.comparable) {
+		return (
+			<span className='text-muted-foreground'>
+				<span aria-hidden='true'>—</span>
+				<span className='sr-only'>{change ? "Not comparable" : "No earlier result"}</span>
+			</span>
+		);
+	}
+	const Icon = change.direction === "up" ? TrendingUpIcon : change.direction === "down" ? TrendingDownIcon : MoveRightIcon;
+	const tone = change.worse
+		? result.flag
+			? labTileFlags[result.flag].className
+			: "text-severity-high-prominent"
+		: change.better
+			? "text-success-prominent"
+			: "text-icon-subtle";
+	const words = change.direction === "up" ? "Up" : change.direction === "down" ? "Down" : "No change";
+	return (
+		<span className='flex items-center gap-2'>
+			<Icon aria-hidden='true' className={cn("size-3.5 shrink-0", tone)} />
+			<span aria-hidden='true' className='tabular-nums'>
+				{change.signed}
+			</span>
+			<span className='sr-only'>
+				{words}
+				{change.direction === "none" ? "" : ` ${change.signed.slice(1)}`}
+				{change.worse ? ", further out of range" : change.better ? ", toward range" : ""}
+			</span>
+		</span>
+	);
+}
+
+/** When the specimen was collected; a record without it says when it resulted, in so many words; with neither, "--". */
+function CollectedCell({ result, now }: { result: LabResult; now: number | null }) {
+	if (result.collectedAt) return <>{formatLabTime(result.collectedAt, now)}</>;
+	if (hasResult(result) && result.resultedAt) {
+		return (
+			<span className='text-muted-foreground'>
+				Resulted {formatLabTime(result.resultedAt, now)}
+				<span className='sr-only'>, collection time not recorded</span>
+			</span>
+		);
+	}
+	return <span className='text-muted-foreground'>--</span>;
+}
+
+/** Status: Final, Pending, Corrected (what was first reported in its tooltip, on hover or focus). */
+function StatusCell({ result }: { result: LabResult }) {
+	const status = result.status ?? "resulted";
+	if (status === "none") return <span className='text-muted-foreground'>--</span>;
+	if (status !== "corrected" || !result.original) return <>{statusWords[status]}</>;
+	return (
+		<Tooltip>
+			<TooltipTrigger asChild>
+				{/* Above the row's hit area, so hover and focus reach it. */}
+				<span
+					tabIndex={0}
+					className='relative z-10 -mx-1 rounded-sm px-1 underline decoration-border-defined decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring'
+				>
+					{statusWords.corrected}
+					<span className='sr-only'>, first reported {result.original}</span>
+				</span>
+			</TooltipTrigger>
+			<TooltipContent side='top'>First reported {result.original}</TooltipContent>
+		</Tooltip>
+	);
+}
+
+/* -------------------------------------------------------------------------- */
+/* LabResultsTable                                                            */
+/* -------------------------------------------------------------------------- */
+
+type OptionalColumn = "collected" | "change" | "status" | "previous";
+
+// The container width (px) each optional column needs, so a narrow column drops Previous first, then Status, Change and
+// Collected; the test, its result and the menu always show. Picked in JS, not with CSS, so a panel's heading row spans
+// exactly the columns shown (a hidden cell still counts in `colSpan`, and a fixed table turns the extra into columns).
+const columnMinWidths: Record<OptionalColumn, number> = { collected: 480, change: 576, status: 768, previous: 960 };
+/** Test is Figma's 300px from 1024px wide, 30% of the table from 768px, 40% under it (its range needs the room). */
+const testWidth = (width: number | null) => (width === null || width >= 1024 ? "w-75" : width >= 768 ? "w-[30%]" : "w-[40%]");
+
+/** The element's width, following its resizes; `null` until measured (the server's render shows every column). */
+function useWidth(ref: React.RefObject<HTMLElement | null>) {
+	const [width, setWidth] = React.useState<number | null>(null);
+	React.useLayoutEffect(() => {
+		const element = ref.current;
+		if (!element || typeof ResizeObserver === "undefined") return;
+		setWidth(element.getBoundingClientRect().width);
+		const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [ref]);
+	return width;
+}
+
+/** Which optional columns show at a width, and the Test column's width class. `null` (not measured yet): all of them. */
+function labResultsTableColumns(width: number | null) {
+	const shows = (column: OptionalColumn) => width === null || width >= columnMinWidths[column];
+	return {
+		previous: shows("previous"),
+		change: shows("change"),
+		collected: shows("collected"),
+		status: shows("status"),
+		/** The Test column's width class. */
+		testClassName: testWidth(width),
+	};
+}
+
+/**
+ * LabResultsTable's columns for an element's width, following its resizes: for a table that lines up under the grid
+ * (Intercept Live's Microbiology), so both drop the same columns at the same widths.
+ */
+function useLabResultsTableColumns(ref: React.RefObject<HTMLElement | null>) {
+	return labResultsTableColumns(useWidth(ref));
+}
+
+type LabResultsTableProps = Omit<React.ComponentProps<"div">, "children"> & {
+	/** The results, by panel, in the order to show. Each panel is a row group headed by its name. */
+	groups: LabResultGroup[];
+	/** What the page adds to each row: its toggle, mark and menu. */
+	rowOf?: (result: LabResult, group: LabResultGroup) => LabResultsTableRow | undefined;
+	/**
+	 * With it, the "…" menu ends with Copy result, which puts the result on the clipboard as one line, then calls it (e.g.
+	 * to show a toast). The "…" column shows only with it or a row's `actions`: without either the table is read only.
+	 */
+	onCopyResult?: (text: string, result: LabResult) => void;
+	/**
+	 * A GridSection over each group with its name (default `true`; intercept.ds `labs-results-grid-with-sections`). `false` runs the groups together, e.g. when a filter
+	 * outside the table already names them (the Labs tab's chips).
+	 */
+	groupHeadings?: boolean;
+	/** Read by screen readers over the table. */
+	caption?: string;
+	/** The "…" button's name, before the test's: "More actions, Lactate". */
+	moreLabel?: string;
+	copyLabel?: string;
+};
+
+/**
+ * Lab results as a grid: Test (its range on the right), Result (its flag in words), Previous (and when), Change, Collected
+ * and Status, then a "…" menu per row when the page gives it items (`rowOf`'s `actions`, `onCopyResult`); without them it's
+ * read only. Columns after the first have rules between them; Previous, Status, then Change and Collected hide on a
+ * narrow container, never the test or its result. Times update each minute.
+ *
+ * Figma: [intercept.ds › labs-results-grid](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1757-17347)
+ */
+function LabResultsTable({
+	groups,
+	rowOf,
+	onCopyResult,
+	groupHeadings = true,
+	caption = "Lab results by group",
+	moreLabel = "More actions",
+	copyLabel = "Copy result",
+	className,
+	...props
+}: LabResultsTableProps) {
+	const now = useCurrentMinute();
+	const rows = groups.map((group) => group.results.map((result) => rowOf?.(result, group)));
+	// The mark's slot is kept on every row once one row has a mark or a toggle, so every name starts at the same place.
+	const markers = rows.some((group) => group.some((row) => !!row?.marker || !!row?.onToggle));
+	const ref = React.useRef<HTMLDivElement>(null);
+	const width = useWidth(ref);
+	const { testClassName, ...visible } = labResultsTableColumns(width);
+	// The "…" column, Figma's, shows only when some row has something in its menu.
+	const menu = !!onCopyResult || rows.some((group) => group.some((row) => !!row?.actions?.length));
+	const columns = 2 + (menu ? 1 : 0) + Object.values(visible).filter(Boolean).length;
+
+	const copy = (result: LabResult) => {
+		const text = formatLabResult(result, now);
+		void navigator.clipboard?.writeText(text).then(
+			() => onCopyResult?.(text, result),
+			() => undefined,
+		);
+	};
+
+	return (
+		<div ref={ref} data-slot='lab-results-table' className={cn("min-w-0", className)} {...props}>
+			<TooltipProvider>
+				{/* Cells 12px from the row's edges; the header 34px, rows 40px. */}
+				<Table size='sm' className='table-fixed [--table-edge:0.75rem] [--table-head-h:2.125rem] [--table-head-py:0]'>
+					<TableCaption className='sr-only'>{caption}</TableCaption>
+					<TableHeader variant='flat'>
+						<TableRow className='hover:bg-transparent'>
+							<TableHead scope='col' className={testClassName}>
+								Test
+							</TableHead>
+							<TableHead scope='col' className={headRuled}>
+								Result
+							</TableHead>
+							{visible.previous ? (
+								<TableHead scope='col' className={headRuled}>
+									Previous
+								</TableHead>
+							) : null}
+							{visible.change ? (
+								<TableHead scope='col' className={headRuled}>
+									Change
+								</TableHead>
+							) : null}
+							{visible.collected ? (
+								<TableHead scope='col' className={headRuled}>
+									Collected
+								</TableHead>
+							) : null}
+							{visible.status ? (
+								<TableHead scope='col' className={headRuled}>
+									Status
+								</TableHead>
+							) : null}
+							{menu ? (
+								<TableHead scope='col' className='w-11 pl-2 last:pr-2'>
+									<span className='sr-only'>Actions</span>
+								</TableHead>
+							) : null}
+						</TableRow>
+					</TableHeader>
+					{groups.map((group, g) => (
+						<TableBody key={group.name}>
+							{groupHeadings && group.name ? (
+								// A grid section (intercept.ds `labs-results-grid-with-sections` `1760:1555`): a 24px band with the
+								// group's name, across every column.
+								<TableRow className='hover:bg-transparent'>
+									<GridSection asChild>
+										<th scope='rowgroup' colSpan={columns}>
+											{group.name}
+										</th>
+									</GridSection>
+								</TableRow>
+							) : null}
+							{group.results.map((result, r) => (
+								<LabResultRow
+									key={result.name}
+									result={result}
+									row={rows[g][r]}
+									now={now}
+									markers={markers}
+									visible={visible}
+									moreLabel={moreLabel}
+									copyLabel={copyLabel}
+									onCopy={onCopyResult ? () => copy(result) : undefined}
+									menu={menu}
+								/>
+							))}
+						</TableBody>
+					))}
+				</Table>
+			</TooltipProvider>
+		</div>
+	);
+}
+
+function LabResultRow({
+	result,
+	row,
+	now,
+	markers,
+	visible,
+	moreLabel,
+	copyLabel,
+	onCopy,
+	menu,
+}: {
+	result: LabResult;
+	row?: LabResultsTableRow;
+	now: number | null;
+	markers: boolean;
+	visible: Record<OptionalColumn, boolean>;
+	moreLabel: string;
+	copyLabel: string;
+	onCopy?: () => void;
+	menu: boolean;
+}) {
+	const flag = result.flag ? labTileFlags[result.flag] : undefined;
+	const status = result.status ?? "resulted";
+	const toggle = row?.onToggle;
+	const interactive = !!toggle && !row?.toggleDisabled;
+	const range = result.range ? `${result.range}${result.unit ? ` ${result.unit}` : ""}` : undefined;
+
+	return (
+		<TableRow
+			data-state={row?.pressed ? "selected" : undefined}
+			className={cn("group/row relative", interactive ? "cursor-pointer" : "hover:bg-transparent")}
+		>
+			<TableCell>
+				<span className='flex items-center justify-between gap-3'>
+					<span className='flex max-w-full shrink-0 items-center gap-2'>
+						{markers ? <span className='flex w-4 shrink-0 justify-center'>{row?.marker}</span> : null}
+						{toggle ? (
+							// Its hit area covers the row (`after:inset-0`), so a click anywhere on it toggles; the menu and
+							// Status's details sit above it.
+							<button
+								type='button'
+								aria-pressed={!!row?.pressed}
+								aria-label={row?.toggleLabel ? `${result.name}, ${row.toggleLabel}` : result.name}
+								disabled={row?.toggleDisabled}
+								title={row?.toggleHint}
+								onClick={toggle}
+								className="cursor-pointer truncate text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset disabled:cursor-default"
+							>
+								{result.name}
+							</button>
+						) : (
+							<span className='truncate'>{result.name}</span>
+						)}
+					</span>
+					{range ? (
+						<span className='min-w-0 truncate text-xs font-normal text-muted-foreground tabular-nums'>
+							<span className='sr-only'>Range </span>
+							{range}
+						</span>
+					) : null}
+				</span>
+			</TableCell>
+			<TableCell className={cn(ruled, hasResult(result) && result.flag && flagTints[result.flag])}>
+				{hasResult(result) ? (
+					<span className={cn("flex items-center justify-between gap-3", flag?.className)}>
+						{/* A flagged value semibold, in range medium (intercept.ds `labs-results-grid`, Nov 30, 2026); the flag word regular. */}
+						<span className={cn("tabular-nums", result.flag ? "font-semibold" : "font-medium")}>
+							{result.value}
+							{result.unit ? ` ${result.unit}` : null}
+						</span>
+						{result.flag ? <span>{flagWords[result.flag]}</span> : null}
+					</span>
+				) : (
+					<span className='text-muted-foreground'>{status === "none" ? "No result in 24 h" : "Pending"}</span>
+				)}
+			</TableCell>
+			{visible.previous ? (
+				<TableCell className={ruled}>
+					<PreviousCell result={result} now={now} />
+				</TableCell>
+			) : null}
+			{visible.change ? (
+				<TableCell className={ruled}>
+					<ChangeCell result={result} />
+				</TableCell>
+			) : null}
+			{visible.collected ? (
+				<TableCell className={cn("truncate tabular-nums", ruled)}>
+					<CollectedCell result={result} now={now} />
+				</TableCell>
+			) : null}
+			{visible.status ? (
+				<TableCell className={ruled}>
+					<StatusCell result={result} />
+				</TableCell>
+			) : null}
+			{menu ? (
+				<TableCell className='pl-2 last:pr-2'>
+					{row?.actions?.length || onCopy ? (
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
+								<Button
+									variant='ghost'
+									size='icon-xs'
+									aria-label={`${moreLabel}, ${result.name}`}
+									className='relative z-10 size-7 rounded-input text-icon-subtle [&_svg:not([class*="size-"])]:size-3.5'
+								>
+									<EllipsisIcon />
+								</Button>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align='end'>
+								{row?.actions?.map((action) => (
+									<DropdownMenuItem key={action.label} disabled={action.disabled} onSelect={action.onSelect}>
+										{action.icon}
+										{action.label}
+									</DropdownMenuItem>
+								))}
+								{row?.actions?.length && onCopy ? <DropdownMenuSeparator /> : null}
+								{onCopy ? (
+									<DropdownMenuItem onSelect={onCopy}>
+										<CopyIcon />
+										{copyLabel}
+									</DropdownMenuItem>
+								) : null}
+							</DropdownMenuContent>
+						</DropdownMenu>
+					) : null}
+				</TableCell>
+			) : null}
+		</TableRow>
+	);
+}
+
+export {
+	labResultsTableColumns,
+	useLabResultsTableColumns,
+	formatLabResult,
+	formatLabTime,
+	LabResultsTable,
+	labResultChange,
+	parseLabRange,
+	type LabResult,
+	type LabResultChange,
+	type LabResultFlag,
+	type LabResultGroup,
+	type LabResultsTableAction,
+	type LabResultsTableProps,
+	type LabResultsTableRow,
+	type LabResultStatus,
+};

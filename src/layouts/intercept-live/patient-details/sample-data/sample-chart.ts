@@ -12,6 +12,13 @@ import { sampleEhrByHospital, sampleEhrFor } from "../../sample-data/sample-ehr"
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 const hoursAgo = (hours: number) => minutesAgo(hours * 60);
+/**
+ * When a resulted sample was collected: `turnaround` minutes before it resulted, 40 by default, the turnaround Lab
+ * trends' history uses (`sample-lab-trends.ts`), so a test's latest point sits with its earlier draws. The scenarios
+ * pass 0: their nights play in minutes, so 40 would put a stage's result before the checks the story had just shown.
+ */
+const collectedBefore = (resultedAt: string | undefined, turnaround: number) =>
+	resultedAt ? new Date(Date.parse(resultedAt) - turnaround * 60_000).toISOString() : undefined;
 /** "Oct 26": the day `hours` ago, for problem onsets. */
 const dayAgo = (hours: number) =>
 	new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(Date.now() - hours * 3_600_000);
@@ -173,7 +180,7 @@ const abgValues = (values: string) =>
 		return { name, value };
 	});
 
-function buildChart(record: PatientRecord, spec: ChartSpec): PatientChart {
+function buildChart(record: PatientRecord, spec: ChartSpec, turnaround = 40): PatientChart {
 	const patient = samplePatients.find((item) => item.id === record.id);
 	const sex = spec.sex ?? (patient?.sex === "M" ? "M" : "F");
 	const rangeOf = (name: string) => {
@@ -198,12 +205,14 @@ function buildChart(record: PatientRecord, spec: ChartSpec): PatientChart {
 			flag: lab.flag,
 			status: lab.value === undefined ? ("pending" as const) : undefined,
 			resultedAt: lab.resultedAt,
-			collectedAt: lab.collectedAt,
+			// A pending lab's collection time is the record's; a resulted one's is worked back from when it resulted.
+			collectedAt: lab.collectedAt ?? collectedBefore(lab.resultedAt, turnaround),
 			previous: withFlag(lab.previous, rangeOf(lab.name)),
 			panel: references[lab.name]?.panel ?? "Other",
 		})),
 		...spec.extras.map(([name, value, options = {}]) => {
 			const range = rangeOf(name);
+			const resultedAt = value === null ? undefined : options.minutes === undefined ? morning : minutesAgo(options.minutes);
 			return {
 				name,
 				value: value ?? undefined,
@@ -212,7 +221,8 @@ function buildChart(record: PatientRecord, spec: ChartSpec): PatientChart {
 				flag: value !== null && range ? flagFor(value, range) : undefined,
 				status: options.status,
 				original: options.original,
-				resultedAt: value === null ? undefined : options.minutes === undefined ? morning : minutesAgo(options.minutes),
+				resultedAt,
+				collectedAt: collectedBefore(resultedAt, turnaround),
 				previous: options.previous ? withFlag({ value: options.previous[0], at: minutesAgo(options.previous[1]) }, range) : undefined,
 				panel: references[name]?.panel ?? "Other",
 			};
@@ -232,6 +242,7 @@ function buildChart(record: PatientRecord, spec: ChartSpec): PatientChart {
 				range,
 				flag: range ? flagFor(value, range) : undefined,
 				resultedAt: abg.collectedAt,
+				collectedAt: abg.collectedAt,
 				previous: previous && spec.abgBefore ? withFlag({ value: previous.value, at: hoursAgo(spec.abgBefore[1]) }, range) : undefined,
 				panel: "Blood gases",
 			});
@@ -920,7 +931,7 @@ const reynoldsChart: ChartSpec = {
 };
 
 /** Dale Reynolds's chart, from his record at Scenario 2's first beat. */
-const sampleScenario2Chart = (record: PatientRecord) => buildChart(record, reynoldsChart);
+const sampleScenario2Chart = (record: PatientRecord) => buildChart(record, reynoldsChart, 0);
 
 // Rosa Medina (Scenario 3, `p23`): type 2 diabetes on insulin (metformin stopped when her eGFR fell under 30) and CKD
 // stage 4, followed in Sidney's nephrology clinic. Built when the scenario's first beat plays, from her record then: the
@@ -972,7 +983,7 @@ const medinaChart: ChartSpec = {
 };
 
 /** Rosa Medina's chart, from her record at Scenario 3's first beat. */
-const sampleScenario3Chart = (record: PatientRecord) => buildChart(record, medinaChart);
+const sampleScenario3Chart = (record: PatientRecord) => buildChart(record, medinaChart, 0);
 
 // Tyler Kessler (Scenario 4, `p24`): type 1 diabetes since age 11, uninsured since Medicaid ended at redetermination in
 // August. Built when the scenario's first beat plays, from his record then: the first draw (venous gas, BMP, CBC,
@@ -1008,7 +1019,7 @@ const kesslerChart: ChartSpec = {
 };
 
 /** Tyler Kessler's chart, from his record at Scenario 4's first beat. */
-const sampleScenario4Chart = (record: PatientRecord) => buildChart(record, kesslerChart);
+const sampleScenario4Chart = (record: PatientRecord) => buildChart(record, kesslerChart, 0);
 
 // Linda Shaw (Scenario 5, `p31`): atrial fibrillation off apixaban for 4 months because of cost, uncontrolled
 // hypertension. Built when the scenario plays, from her record then: the stroke code's labs and CT head before the alert
@@ -1061,10 +1072,10 @@ const shawChart = (stage: "alert" | "lysed" | "transferred"): ChartSpec => ({
 });
 
 /** Linda Shaw's chart at a stage of Scenario 5, from her record then. */
-const sampleScenario5LindaChart = (record: PatientRecord, stage: "alert" | "lysed" | "transferred") => buildChart(record, shawChart(stage));
+const sampleScenario5LindaChart = (record: PatientRecord, stage: "alert" | "lysed" | "transferred") => buildChart(record, shawChart(stage), 0);
 
 /** Walter Pierce's chart from his record at a stage of Scenario 5 (his base chart is in `sampleChartByPatient`). */
-const sampleScenario5WalterChart = (record: PatientRecord) => buildChart(record, pierceChart);
+const sampleScenario5WalterChart = (record: PatientRecord) => buildChart(record, pierceChart, 0);
 
 export {
 	sampleChartByPatient,

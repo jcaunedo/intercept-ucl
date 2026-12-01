@@ -204,7 +204,7 @@ function CardLink({ children, ...props }: Omit<React.ComponentProps<typeof Butto
 	return (
 		<Button variant='ghost' size='sm' className='text-link hover:text-link' {...props}>
 			{children}
-			<ArrowUpRightIcon aria-hidden='true' />
+			<ArrowUpRightIcon aria-hidden='true' data-icon='inline-end' />
 		</Button>
 	);
 }
