@@ -1,8 +1,7 @@
-/* Tokens synced from the archielabs.ds Figma file, "intercept" (:root) and
+/* Tokens synced from the intercept.ds Figma file, "intercept" (:root) and
    "intercept-dark" (.dark) modes. DESIGN.md → "Figma → theme.css token map"
    lists the Figma variable behind every token and the decisions behind the
-   mapping. Same structure as archie-ucl, which syncs the "Archie" modes of the
-   same file. */
+   mapping. Same token names as archie-ucl, from when both synced archielabs.ds. */
 
 @theme inline {
 	/* shadcn roles */
@@ -602,7 +601,7 @@
 	--shadow-color-sm: oklch(0 0 0 / 5%);
 	--shadow-color-md: oklch(0 0 0 / 10%);
 	--shadow-color-lg: oklch(0 0 0 / 25%);
-	/* The scrim behind a modal surface, e.g. a Sheet or Dialog (archielabs.ds `components/overlay`, #0b1222 at 40%). */
+	/* The scrim behind a modal surface, e.g. a Sheet or Dialog (intercept.ds `components/overlay`, #0b1222 at 40%). */
 	--overlay: oklch(0.185 0.035 265.25 / 40%);
 
 	/* Badge tones (badge/<tone>/background, /foreground): 50 fill, 700 label. */
@@ -628,7 +627,7 @@
 	--badge-amber: var(--flamingo-100);
 	--badge-amber-foreground: var(--flamingo-700);
 
-	/* An Inbox row's unread dot (archielabs.ds components › inbox-unread, palettes/sky/500). One mode in Figma, so the
+	/* An Inbox row's unread dot (intercept.ds components › inbox-unread, palettes/sky/500). One mode in Figma, so the
 	   same in dark mode. */
 	--inbox-unread: var(--sky-500);
 

@@ -9,7 +9,7 @@ The terms used in UCL, Storybook and the design system Figma files. Product, cli
 | Term | Definition | Source |
 | --- | --- | --- |
 | **archie-ucl / bethere-ucl** | Sibling UCL libraries. Forms, Overlays and Typography were ported from archie-ucl; the Sidebar's behavior and motion come from bethere-ucl. | DESIGN.md |
-| **archielabs.ds** | The shared Figma file that is the **foundations** source: variables (tokens), text styles, effect and color styles, icons. Holds a mode per brand. | CLAUDE.md "Figma" |
+| **archielabs.ds** | The shared, multi-brand Figma file the **foundations** (variables, text and effect styles, icons) came from until Nov 23, 2026. Retired for this project on Dec 1, 2026: intercept.ds holds the same foundations under the same names. | CLAUDE.md "Figma" |
 | **`asChild`** | Prop that renders a component's styles on its child element (e.g. a Button as a link), through Radix `Slot`. | CLAUDE.md |
 | **Category (component)** | The folder a component lives in: `buttons`, `forms`, `cards`, `data-display`, `feedback`, `icons`, `overlays`, `navigation`, `typography`. | CLAUDE.md |
 | **Component** | A reusable UI building block in `src/components/<category>/<name>/`, exported from the package. | CLAUDE.md |
@@ -17,8 +17,8 @@ The terms used in UCL, Storybook and the design system Figma files. Product, cli
 | **Data field** | One named value a component displays, from the patient data model (e.g. `hospitalCode`, `unitCode`, `bed`). Listed in the PRD next to the requirement that uses it. Not a "data point", which is one measurement over time (see Observation). | PRD PC-013, PC-014 |
 | **Field placeholder** | The `{…}` text in a Figma component that stands in for a data field's value, e.g. `{hospital-code}` · `{unit-code}` · Bed `{bed}`. Uses the data field's words in kebab-case (`{hospital-code}` ↔ `hospitalCode`). Don't call it a token, variable or slot; those already mean something else here. | PRD PC-014 |
 | **Filter bar** | The row above a list (Census, Monitoring) that narrows and arranges it: filters on the left (search, My patients, quick views), controls on the right (view toggles, sort, Filters). `FilterBar` in code, "Filter Bar" in Figma. Its contents are set by the page. | DESIGN.md "FilterBar" |
-| **Figma mode** | A variable mode in archielabs.ds. Intercept uses `intercept` (light) and `intercept-dark` (dark, `.dark` in `theme.css`). | CLAUDE.md, DESIGN.md |
-| **intercept.ds** | The Figma file that is the **components** source. Every UCL component is built from its set there. Where it disagrees with archielabs.ds, `theme.css` (archielabs.ds) wins. | CLAUDE.md "Figma" |
+| **Figma mode** | A variable mode in intercept.ds's `semantic` collection. Intercept uses `intercept` (light) and `intercept-dark` (dark, `.dark` in `theme.css`). | CLAUDE.md, DESIGN.md |
+| **intercept.ds** | The project's only Figma file (Dec 1, 2026): the **foundations** (variables, text and effect styles, icons) and every UCL component's set. `theme.css` follows its variables. | CLAUDE.md "Figma" |
 | **Layout** | A full-page reference composition in `src/layouts/<app>/<name>/`, previewed in Storybook and not exported from the package. | CLAUDE.md |
 | **Motion patterns** | The named motion vocabulary: **Lift** (hoverable surfaces), **Press** (direct interaction), **Reveal** (content appearing), **Expand** (region opening in place), **Connect** (shared element), **Flow** (group entering), **Glide** (directional navigation), **Dismiss** (removal), **Confirm** (light success), **Pending** (work in progress), **Live** (an ongoing status, e.g. the Online dot). Values live in `src/lib/motion/`. | MOTION.md |
 | **Primitive (component)** | A low-level shadcn/Radix component (Input, Select, Checkbox) that composed components build on. | CLAUDE.md |
