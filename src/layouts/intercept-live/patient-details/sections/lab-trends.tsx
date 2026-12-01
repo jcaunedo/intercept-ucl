@@ -91,6 +91,32 @@ const trendWindows: { id: TrendWindowId; label: string; minutes?: number }[] = [
 	{ id: "30d", label: "30d", minutes: 30 * 24 * 60 },
 	{ id: "encounter", label: "Encounter" },
 ];
+/**
+ * The range is the clinician's preference (Dec 1, 2026, user's call): the last one they picked stays when they open
+ * another patient and after a reload; 24h until they pick one. Kept in the browser here; an app keeps it with the
+ * user's other preferences. Storage can be missing or blocked (a private window), so every read and write is guarded.
+ */
+const trendWindowKey = "intercept-live.lab-trends.range";
+const defaultTrendWindow: TrendWindowId = "24h";
+/** The last pick in this page, so moving between patients keeps it even where storage is blocked. */
+let pickedTrendWindow: TrendWindowId | undefined;
+function storedTrendWindow(): TrendWindowId {
+	if (pickedTrendWindow) return pickedTrendWindow;
+	try {
+		const stored = typeof window === "undefined" ? null : window.localStorage.getItem(trendWindowKey);
+		return trendWindows.find((item) => item.id === stored)?.id ?? defaultTrendWindow;
+	} catch {
+		return defaultTrendWindow;
+	}
+}
+function storeTrendWindow(id: TrendWindowId) {
+	pickedTrendWindow = id;
+	try {
+		window.localStorage.setItem(trendWindowKey, id);
+	} catch {
+		// Not kept past a reload: the pick still holds across patients until then.
+	}
+}
 type TrendMode = "actual" | "relative";
 /** By the slot a test took when picked: categorical colors (never severity), plus a dash so color isn't the only cue. */
 const seriesStyles: { color: string; dash?: string }[] = [
@@ -873,8 +899,9 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 	const encounter = encounterStart
 		? Date.parse(encounterStart)
 		: Math.min(...tests.flatMap((test) => test.points.map((point) => point.at)), now);
-	// The range opens on 24h, whatever the length of the stay (Dec 1, 2026, user's call; Encounter or 7d before).
-	const [windowId, setWindowId] = React.useState<TrendWindowId>("24h");
+	// The range opens on the clinician's last pick, for every patient; 24h before they pick one (Dec 1, 2026, user's call;
+	// Encounter or 7d by the length of the stay before). A key lab tile's own range is temporary and isn't kept.
+	const [windowId, setWindowId] = React.useState<TrendWindowId>(storedTrendWindow);
 	// The mode is the user's (Nov 25, 2026, user's call): Actual values when the first pick shares a unit, Relative
 	// change otherwise, then whatever they choose; picking a test never switches it.
 	const initialMode = (): TrendMode =>
@@ -1042,7 +1069,10 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 			label='Time range'
 			options={trendWindows.map(({ id, label }) => ({ id, label }))}
 			value={windowId}
-			onValueChange={setWindowId}
+			onValueChange={(id) => {
+				setWindowId(id);
+				storeTrendWindow(id);
+			}}
 		/>
 	);
 	const heading = (
