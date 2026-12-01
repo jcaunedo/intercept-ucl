@@ -873,7 +873,8 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 	const encounter = encounterStart
 		? Date.parse(encounterStart)
 		: Math.min(...tests.flatMap((test) => test.points.map((point) => point.at)), now);
-	const [windowId, setWindowId] = React.useState<TrendWindowId>(() => (now - encounter <= 7 * 24 * 60 * MINUTE ? "encounter" : "7d"));
+	// The range opens on 24h, whatever the length of the stay (Dec 1, 2026, user's call; Encounter or 7d before).
+	const [windowId, setWindowId] = React.useState<TrendWindowId>("24h");
 	// The mode is the user's (Nov 25, 2026, user's call): Actual values when the first pick shares a unit, Relative
 	// change otherwise, then whatever they choose; picking a test never switches it.
 	const initialMode = (): TrendMode =>

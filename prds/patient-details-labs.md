@@ -7,7 +7,7 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 Created: Nov 25, 2026
 Created by: Julio Caunedo
 Last updated: Dec 1, 2026
-Latest update: the Change column's trend icon has a tooltip that says what its color means (Further out of range, Back in range, Toward range, Within range, No change, Not rated), with the test's range, the Results' Status gained Preliminary (a value the lab may still change, shown like a final one) and Cancelled (no value, the lab's reason on hover), and Ask Intercept Live answers the labs summary's question in conversation (how the labs are behaving) instead of listing the key labs' values. Why: grey and colored arrows sat side by side with nothing saying why, real lab feeds send both statuses, and the answer only repeated the tiles and tables.
+Latest update: Lab trends' range opens on 24h for every patient (was Encounter for a stay up to seven days, 7d for a longer one), the Change column's trend icon has a tooltip that says what its color means (Further out of range, Back in range, Toward range, Within range, No change, Not rated), with the test's range, the Results' Status gained Preliminary (a value the lab may still change, shown like a final one) and Cancelled (no value, the lab's reason on hover), and Ask Intercept Live answers the labs summary's question in conversation (how the labs are behaving) instead of listing the key labs' values. Why: grey and colored arrows sat side by side with nothing saying why, real lab feeds send both statuses, and the answer only repeated the tiles and tables.
 Recent updates: on Nov 30, Lab trends lost Show test, the Actual values / Relative change switch, Expand, Back to the suggested tests and the "Selected, on another scale" line: the time range (now with 30d) is the card's only control, Shift+click in the legend compares in Relative change (a 14px hint under the legend says so, Shift drawn as a key), and Back to actual values returns. Microbiology now lines up with the results' columns (the Report where Result is) and its status is plain words. Why: a simpler card, every test already in the legend (Intercept-Live `359:12541`), and the two tables read as one.
 Scope: The Labs tab of Patient details in Intercept Live (`LabsSection`, `LabTrends`): the Labs summary, the key labs, Lab trends, the results by panel (PD-040) and microbiology (PD-041). Moved out of PRD Patient details §7.
 Purpose: One place for what the Labs tab shows and does, so its order, Lab trends and the results' rules aren't reopened, and the page PRD keeps only the page.
@@ -114,7 +114,9 @@ The chart shows the picked tests in one of two modes:
 - In Actual values too, turning a test on adds it to the picks; the chart draws the latest pick's unit, the rest stay picked.
 - Clinical events always show on the chart, with no control to hide them.
 - In Actual values, the reference range and the baseline always show too, with no control to hide them.
-- Time range: **24h · 48h · 7d · 30d · Encounter**.
+- Time range: **24h · 48h · 7d · 30d · Encounter**. It opens on **24h**, whatever the length of the stay.
+
+✅ **Resolved:** the range opens on 24h, the latest day of results, for every patient.
 - Only resulted numeric values are points; pending, cancelled and qualitative results never are. A point's flag is the lab's own, never worked out by Intercept. Relative change never starts from zero (or a negative value): a test whose first result can't be measured from is left off and named under the chart ("Not shown: …").
 - Hovering a point, or stepping through the results with the arrow keys, shows its value, unit and flag, when it was collected, its change from the previous result, its change from the start in Relative change, the reference range, and a correction's note.
 
@@ -146,7 +148,7 @@ Expand is gone, with its separate charts and its table of results.
 ⚠️ **Discrepancy:** built in the prototype and not yet decided (PDL-OD-05):
 
 - The first pick is the three suggested tests, those with more than one result first; with no problem that suggests tests, the tests flagged now, furthest out of range first, under "Flagged now".
-- The range opens on **Encounter** for a stay of up to seven days, on **7d** for a longer one.
+- ~~The range opens on **Encounter** for a stay of up to seven days, on **7d** for a longer one.~~ It opens on **24h** (see "Time range" above).
 - Nothing picked: "Select laboratory tests to compare their trends over time." No numeric result at all: "No numeric results to chart yet."
 
 
@@ -292,7 +294,7 @@ A key lab tile and a Results row open their test's trend in Lab trends (see "Key
 | PDL-OD-02 | Ten at most. |
 | PDL-OD-03 | 🙋 Where a test's baseline comes from (the patient's documented baseline, an outpatient value, the admission value). |
 | PDL-OD-04 | 🙋 Which clinical events belong on a lab chart. |
-| PDL-OD-05 | 🙋 Whether the prototype's Lab trends details become rules: three tests at first (or the flagged ones), the range opening on Encounter or 7d, and the picker's counts. |
+| PDL-OD-05 | 🙋 Whether the prototype's Lab trends details become rules: three tests at first (or the flagged ones) and the picker's counts. The range opening on 24h is decided. |
 | PDL-OD-06 | 🙋 Whether positive cultures join the key labs automatically (PD-041). A result row doesn't offer its trend: the tables are read only. |
 
 ## Out of scope
