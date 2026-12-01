@@ -88,7 +88,9 @@ export const Default: Story = {
 		await expect(canvas.getByText("Allergy: Penicillin")).toBeVisible();
 		// The allergy tag opens the allergy list: reaction, severity and whether it's confirmed.
 		await userEvent.click(canvas.getByRole("button", { name: /Allergy: Penicillin/ }));
-		await expect(await within(document.body).findByText("Hives and lip swelling, moderate · confirmed")).toBeVisible();
+		// The popover fades in, so wait for it.
+		const allergy = await within(document.body).findByText("Hives and lip swelling, moderate · confirmed");
+		await waitFor(() => expect(allergy).toBeVisible());
 		await userEvent.keyboard("{Escape}");
 
 		// Actions are reported to the app. The patient's actions are in the app header's "…" menu.

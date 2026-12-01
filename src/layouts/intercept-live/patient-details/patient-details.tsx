@@ -80,13 +80,13 @@ import { patientFeedEntries, withAlertEvents } from "../shared/live-feed-entries
 import { AlertsSection } from "./sections/alerts-section";
 import { CameraSection, type PatientCamera } from "./sections/camera-section";
 import { CarePlanSection, type OverviewPathway } from "./sections/care-plan-section";
-import { ChartSection, type PatientChart } from "./sections/chart-section";
+import { ChartSection, chartWithRecord, type PatientChart } from "./sections/chart-section";
 import { DischargeSection } from "./sections/discharge-section";
 import { EpicSection, type PatientEmr } from "./sections/epic-section";
 import { LabsSection } from "./sections/labs-section";
 import type { LabTrendsRequest, PatientLabTrends } from "./sections/lab-trends";
 import { MedicationsSection, type PatientMedications } from "./sections/medications-section";
-import { NotesSection, type PatientNotes } from "./sections/notes-section";
+import { NotesSection, type NotesRequest, type PatientNotes } from "./sections/notes-section";
 import { noteContextFrom } from "./sections/note-chart";
 import { OrdersSection, type PatientOrders } from "./sections/orders-section";
 import { SepsisSection, type SepsisCase } from "./sections/sepsis-section";
@@ -502,7 +502,7 @@ const pendingSections: { id: Exclude<SectionId, "overview">; label: string; icon
 		label: "Chart",
 		icon: BookOpenIcon,
 		title: "Nothing in the chart yet",
-		description: "Problems, history, allergies, home medications and imaging reports from the hospital's record will appear here.",
+		description: "The reason for admission, problems, history, allergies, home medications and imaging reports from the hospital's record will appear here.",
 	},
 	{
 		id: "care-plan",
@@ -669,6 +669,8 @@ function sectionContent(
 		onOpenAlert,
 		timelineValuesSide,
 		labTrendRequest,
+		noteRequest,
+		onShowNote,
 	}: Pick<PatientDetailsProps, "patient" | "record" | "monitor" | "onAction" | "onDischargeDecision" | "onTransitionDecision"> & {
 		onShowSection: (id: SectionId) => void;
 		/** Every alert the patient had (live, left and history), for the Timeline's events lane. */
@@ -681,6 +683,10 @@ function sectionContent(
 		carePlanPathways: OverviewPathway[];
 		/** The lab an Overview tile asked Lab trends to chart. */
 		labTrendRequest?: LabTrendsRequest;
+		/** The note another tab asked the Notes tab to open (the Chart's "View functional assessment"). */
+		noteRequest?: NotesRequest;
+		/** Opens the Notes tab on a note. Without it, the Notes tab opens on its newest note. */
+		onShowNote?: (noteId: string) => void;
 	},
 ): React.ReactNode {
 	switch (id) {
@@ -708,7 +714,19 @@ function sectionContent(
 				/>
 			) : null;
 		case "chart":
-			return record?.chart ? <ChartSection chart={record.chart} /> : null;
+			// The code status, precautions and care plan statuses come from the rest of the record, so the tab never
+			// contradicts the header, the orders or the Care Plan tab. "View admission note" is the "…" menu's Admission note.
+			return record?.chart ? (
+				<ChartSection
+					chart={chartWithRecord(record.chart, record)}
+					patientId={patient.id}
+					onOpenAdmissionNote={onAction ? () => onAction("admission-note") : undefined}
+					onShowMedications={() => onShowSection("medications")}
+					onOpenNote={onShowNote ?? (() => onShowSection("notes"))}
+					onShowOrders={() => onShowSection("orders")}
+					onShowRecord={() => onShowSection("emr")}
+				/>
+			) : null;
 		case "care-plan":
 			return record?.planOfCare || record?.carePlan || carePlanPathways.length ? (
 				<CarePlanSection record={record} pathways={carePlanPathways} />
@@ -758,6 +776,7 @@ function sectionContent(
 			return record?.notes ? (
 				<NotesSection
 					notes={record.notes}
+					request={noteRequest}
 					context={noteContextFrom(record, monitor?.vitals)}
 					onNewNote={() => onAction?.("new-note")}
 				/>
@@ -992,6 +1011,12 @@ function PatientDetailsContent({
 	const openLabTrend = (test: string) => {
 		setLabTrendRequest({ patientId: patient.id, request: { test, action: "show", id: Date.now() } });
 		setSection("labs");
+	};
+	// The Chart's "View functional assessment" opens the Notes tab on that note, for this patient only.
+	const [noteRequest, setNoteRequest] = React.useState<{ patientId: string; request: NotesRequest }>();
+	const openNote = (noteId: string) => {
+		setNoteRequest({ patientId: patient.id, request: { noteId, id: Date.now() } });
+		setSection("notes");
 	};
 	// The panels open on the right, in the address too (`panels`: video, alerts, messages, pathway). Alerts, Messages and
 	// Pathway are the patient's consult session's; the call's panel is PatientConsultPanels' own, which reports it.
@@ -1263,6 +1288,8 @@ function PatientDetailsContent({
 						onOpenAlert: navigation ? (alertId) => navigation.openAlert(patient.id, alertId) : undefined,
 						timelineValuesSide: timelineOption2 ? "left" : "right",
 						labTrendRequest: labTrendRequest?.patientId === patient.id ? labTrendRequest.request : undefined,
+						noteRequest: noteRequest?.patientId === patient.id ? noteRequest.request : undefined,
+						onShowNote: openNote,
 					});
 					// Keyed by patient, so a section's local state (an open form, an accepted recommendation) never
 					// carries over to the next patient. Block, not flex: the sections are size containers, which a flex

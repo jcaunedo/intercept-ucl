@@ -150,6 +150,12 @@ export {
 } from "@/components/data-display/message-header";
 export { Counter, counterVariants, type CounterProps } from "@/components/data-display/counter";
 export { GridSection, gridSectionVariants, type GridSectionProps } from "@/components/data-display/grid-section";
+export {
+	ImagingRow,
+	type ImagingReportHistoryEntry,
+	type ImagingReportPart,
+	type ImagingRowProps,
+} from "@/components/data-display/imaging-row";
 export { LabTile, labTileFlags, labTileVariants, type LabTileFlag, type LabTileProps } from "@/components/data-display/lab-tile";
 export {
 	formatLabResult,

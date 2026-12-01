@@ -172,8 +172,87 @@ export const Labs: Story = {
 	},
 };
 
-/** Chart: problems, allergies, history, home medications and imaging, from the hospital's record. */
-export const Chart: Story = { args: { section: "chart" } };
+/**
+ * Chart: the hospital's record beyond the labs (Intercept-Live `368:20876`), James Anderson's (`p6`), the layout's
+ * patient: the reason for admission, the problem list as a table with each problem's history, a card per part of the
+ * history, and safety and background beside them. Each card's "+" adds an entry for the session, marked as added in
+ * Intercept.
+ */
+export const Chart: Story = {
+	args: { ...patientTab("p6"), section: "chart" },
+	play: async ({ canvasElement, args }) => {
+		const canvas = within(canvasElement);
+		const body = within(canvasElement.ownerDocument.body);
+		await expect(await canvas.findByText("Left hip fracture following a fall at home.")).toBeVisible();
+		await expect(canvas.getByText(/^Admitted .+ · Postoperative day \d$/)).toBeVisible();
+		// The problem table: clinical status from the record, care plan status from the plan of care.
+		const delirium = canvas.getByRole("row", { name: /Postoperative delirium/ });
+		await expect(within(delirium).getByText("Recurrence")).toBeVisible();
+		await expect(within(delirium).getByText("Not progressing")).toBeVisible();
+		// Its history: when it was noted, then each change of status.
+		await userEvent.click(within(delirium).getByRole("button", { name: "History of Postoperative delirium" }));
+		// The popover fades in, so wait for it.
+		const history = within(await body.findByRole("dialog"));
+		await waitFor(() => expect(history.getByText("Noted")).toBeVisible());
+		await expect(history.getByText("Resolved")).toBeVisible();
+		await userEvent.keyboard("{Escape}");
+		// Medical history: each condition with when it was diagnosed and its details; Status only when one isn't active.
+		const medical = within(canvas.getByRole("region", { name: "Medical history" }));
+		await expect(medical.getByRole("columnheader", { name: "Diagnosed" })).toBeVisible();
+		await expect(within(medical.getByRole("row", { name: /Parkinson's disease/ })).getByText("2017")).toBeVisible();
+		await expect(medical.queryByRole("columnheader", { name: "Status" })).toBeNull();
+		await userEvent.click(medical.getByRole("button", { name: "View full history" }));
+		await expect(args.onShowSection).toHaveBeenCalledWith("emr");
+		// Code status and precautions agree with the header and the orders.
+		await expect(canvas.getByText("Full code")).toBeVisible();
+		await expect(canvas.getByText(/^Fall precautions/)).toBeVisible();
+		// Home medications name the hospital's decision, never a bare "Continued".
+		const homeMedications = within(canvas.getByRole("region", { name: "Home medications" }));
+		await expect(homeMedications.getByText("2 medications")).toBeVisible();
+		await expect(homeMedications.getAllByText("In hospital: Continued")).toHaveLength(2);
+		await expect(homeMedications.getByText("· Oral at bedtime")).toBeVisible();
+		await userEvent.click(homeMedications.getByRole("button", { name: "View all medications" }));
+		await expect(args.onShowSection).toHaveBeenCalledWith("medications");
+		// The functional baseline says when and by whom it was assessed, and opens that assessment's note.
+		const baseline = within(canvas.getByRole("region", { name: "Functional baseline" }));
+		await expect(baseline.getByText(/^Assessed on admission, .+ · Lucy Hart, RN$/)).toBeVisible();
+		await expect(baseline.getByText("Medication management")).toBeVisible();
+		await expect(baseline.getByText("Assisted by his son")).toBeVisible();
+		await userEvent.click(baseline.getByRole("button", { name: "View functional assessment" }));
+		await expect(args.onShowSection).toHaveBeenCalledWith("notes");
+		// "+" adds an entry for the session, never mistaken for the record's.
+		await userEvent.click(canvas.getByRole("button", { name: "Add allergy" }));
+		const dialog = within(await body.findByRole("dialog", { name: "Add allergy" }));
+		await userEvent.click(dialog.getByRole("button", { name: "Add" }));
+		// The dialog fades in, so wait for its message.
+		await waitFor(() => expect(dialog.getByText("Add the substance.")).toBeVisible());
+		await userEvent.type(dialog.getByLabelText("Substance"), "Adhesive tape");
+		await userEvent.click(dialog.getByRole("button", { name: "Add" }));
+		await waitFor(() => expect(body.queryByRole("dialog", { name: "Add allergy" })).toBeNull());
+		const allergies = within(canvas.getByRole("region", { name: "Allergies" }));
+		await expect(allergies.getByText("Adhesive tape")).toBeVisible();
+		await expect(allergies.getByText("Added in Intercept")).toBeVisible();
+		// The admission note opens as the "…" menu's Admission note does.
+		await userEvent.click(canvas.getByRole("button", { name: "View admission note" }));
+		await expect(args.onAction).toHaveBeenCalledWith("admission-note");
+		// A report's bar opens its parts under the impression (ImagingRow), then closes again.
+		const reports = within(canvas.getByRole("region", { name: "Imaging & diagnostic reports" }));
+		const bar = reports.getByRole("button", { name: /Impression: No acute intracranial abnormality/ });
+		await userEvent.click(bar);
+		await expect(bar).toHaveAttribute("aria-expanded", "true");
+		const findings = await reports.findByText(/Gray-white differentiation preserved/);
+		await waitFor(() => expect(findings).toBeVisible());
+		await userEvent.click(bar);
+		await waitFor(() => expect(reports.queryByText(/Gray-white differentiation preserved/)).toBeNull());
+		// The condition is a flag: it opens the problem behind it, with the problem list's columns.
+		const condition = within(canvas.getByRole("region", { name: "Condition-specific information" }));
+		await userEvent.click(condition.getByRole("button", { name: /Hip fracture/ }));
+		const flag = within(await body.findByRole("dialog"));
+		await waitFor(() => expect(flag.getByText("Left hip fracture, after hemiarthroplasty")).toBeVisible());
+		await expect(flag.getByText("Progressing")).toBeVisible();
+		await userEvent.keyboard("{Escape}");
+	},
+};
 
 /** Care Plan: the hospital's plan of care, each problem with its goal, interventions and pathways. */
 export const CarePlan: Story = { args: { section: "care-plan" } };

@@ -1,4 +1,9 @@
+import * as React from "react";
+import { SearchIcon } from "lucide-react";
+
+import { Button } from "@/components/buttons/button";
 import { CensusList, type CensusListPatient } from "@/components/data-display/census-list";
+import { SearchInput } from "@/components/forms/search-input";
 import { cn } from "@/lib/utils";
 
 import { SidePanel } from "./side-panel";
@@ -40,6 +45,21 @@ function CensusListPanel({
 	/** Each patient's page as an address: the rows become links (Cmd/Ctrl+click opens a new tab). */
 	patientHref?: (patientId: string) => string | undefined;
 }) {
+	// Search (Dec 1, 2026, user's call): a ghost search button left of ×, as the header's other controls, opening a field
+	// under the header that narrows the list by name or location. Pressed again, or Escape on an empty field, closes it.
+	const [searchOpen, setSearchOpen] = React.useState(false);
+	const [query, setQuery] = React.useState("");
+	const searchButtonRef = React.useRef<HTMLButtonElement>(null);
+	const closeSearch = () => {
+		setSearchOpen(false);
+		setQuery("");
+		searchButtonRef.current?.focus();
+	};
+	const needle = query.trim().toLowerCase();
+	const shown = needle
+		? patients.filter((patient) => `${patient.name} ${patient.location ?? ""}`.toLowerCase().includes(needle))
+		: patients;
+
 	return (
 		<SidePanel
 			id='patient-list'
@@ -47,6 +67,20 @@ function CensusListPanel({
 			// The census, from any page (Nov 16, 2026, user's call; PRD Patient details PD-015).
 			title='Census'
 			header='bar'
+			action={
+				<Button
+					ref={searchButtonRef}
+					variant='ghost'
+					size='icon-md'
+					aria-label={searchOpen ? "Close search" : "Search census"}
+					aria-expanded={searchOpen}
+					aria-controls='census-search'
+					onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+					className={cn(searchOpen && "bg-accent")}
+				>
+					<SearchIcon aria-hidden='true' />
+				</Button>
+			}
 			open={open}
 			onOpenChange={onOpenChange}
 			width={width}
@@ -58,8 +92,31 @@ function CensusListPanel({
 		>
 			{/* No line under the title (Nov 16, 2026, user's call; PRD Census list CNL-011), so the list starts 12px under the
 			    rule. It scrolls the open patient into view itself; it mounts each time the panel opens. */}
+			{searchOpen ? (
+				<div className='shrink-0 px-3 pt-3'>
+					<SearchInput
+						id='census-search'
+						collapsible={false}
+						autoFocus
+						value={query}
+						onValueChange={setQuery}
+						placeholder='Search census'
+						className='w-full'
+						// Escape clears the field, then closes the search; it never closes the panel.
+						onKeyDown={(event) => {
+							if (event.key !== "Escape") return;
+							event.stopPropagation();
+							if (!query) {
+								event.preventDefault();
+								closeSearch();
+							}
+						}}
+					/>
+				</div>
+			) : null}
 			<CensusList
-				patients={patients}
+				patients={shown}
+				emptyText={needle ? `No patients match "${query.trim()}"` : undefined}
 				currentId={currentId}
 				onSelectPatient={onSelectPatient}
 				patientHref={patientHref}

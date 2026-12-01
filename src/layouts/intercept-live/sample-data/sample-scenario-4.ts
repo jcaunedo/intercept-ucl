@@ -11,7 +11,7 @@ import { sampleScenario4Monitoring, sampleScenario4MonitoringAt } from "../monit
 import type { PatientRecord } from "../patient-details/patient-details";
 import { sampleScenario4BaseRecord, sampleScenario4RecordAt, type Scenario4RecordStage } from "../patient-details/sample-data/sample-patient-records";
 import { sampleScenario4Camera } from "../patient-details/sample-data/sample-camera";
-import { sampleScenario4Chart } from "../patient-details/sample-data/sample-chart";
+import { sampleScenario4Chart, withFunctionalAssessmentNote } from "../patient-details/sample-data/sample-chart";
 import { sampleScenarioEmr } from "../patient-details/sample-data/sample-epic";
 import { sampleScenario4Medications } from "../patient-details/sample-data/sample-medications";
 import { sampleScenario4Notes } from "../patient-details/sample-data/sample-notes";
@@ -63,7 +63,7 @@ function kesslerRecord(stage: "alert" | Scenario4RecordStage, noted = false): Pa
 		medications: sampleScenario4Medications(stage),
 		orders: sampleScenario4Orders(),
 		emr: sampleScenarioEmr(record, census, notes),
-		notes: { emr: sampleEhrByHospital[census.hospital ?? ""] ?? "TruBridge", notes },
+		notes: { emr: sampleEhrByHospital[census.hospital ?? ""] ?? "TruBridge", notes: withFunctionalAssessmentNote(notes, sampleScenario4Chart(record)) },
 		camera: sampleScenario4Camera(),
 	});
 }
@@ -374,7 +374,14 @@ const scenario4Beats: ScenarioBeat[] = [
 		changes: () => ({
 			census: { p24: { tags: sampleScenario4Flags(true) } },
 			monitoring: { p24: { tags: sampleScenario4Flags(true) } },
-			records: { p24: { notes: { emr: "TruBridge", notes: sampleScenario4Notes("noted") } } },
+			records: {
+				p24: {
+					notes: {
+						emr: "TruBridge",
+						notes: withFunctionalAssessmentNote(sampleScenario4Notes("noted"), sampleScenario4Chart(sampleScenario4BaseRecord())),
+					},
+				},
+			},
 			details: { "live-kessler": (detail) => ({ ...detail, tags: sampleScenario4Flags(true) }) },
 			log: [
 				{

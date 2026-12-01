@@ -1,7 +1,20 @@
 import { samplePatients } from "../../sample-data/sample-census";
 import type { PatientRecord } from "../patient-details";
 import { samplePatientBaseRecords } from "./sample-patient-records";
-import type { ChartCulture, ChartHomeMedication, ChartImagingReport, ChartProblem, ChartResult, ChartResultPanel, PatientChart } from "../sections/chart-section";
+import type {
+	ChartCulture,
+	ChartHomeMedication,
+	ChartImagingReport,
+	ChartReportSection,
+	ChartMedicalCondition,
+	ChartProblem,
+	ChartSurgicalProcedure,
+	ChartResult,
+	ChartResultPanel,
+	PatientChart,
+} from "../sections/chart-section";
+import type { PatientNote } from "../sections/notes-section";
+import { sampleChartBackground } from "./sample-chart-background";
 import { sampleEhrByHospital, sampleEhrFor } from "../../sample-data/sample-ehr";
 
 // Synthetic data (PRD Patient details PD-150): every Census patient's record at their hospital. Each chart is built
@@ -19,6 +32,151 @@ const hoursAgo = (hours: number) => minutesAgo(hours * 60);
  */
 const collectedBefore = (resultedAt: string | undefined, turnaround: number) =>
 	resultedAt ? new Date(Date.parse(resultedAt) - turnaround * 60_000).toISOString() : undefined;
+/**
+ * "0.4 mg by mouth at bedtime" → "0.4 mg" and "Oral at bedtime": the amount, then the route and frequency, as the Chart
+ * tab's Home medications show them. An instruction without a leading amount ("Nightly", "160/4.5 mcg inhaled, 2 puffs twice a day")
+ * stays whole.
+ */
+function splitInstruction(instruction: string) {
+	const match = instruction.match(/^([\d.,/]+\s*(?:mg|mcg|g|mL|units?|puffs?|inhalations?))\b[,\s]*(.*)$/);
+	if (!match || !match[2]) return { dose: instruction };
+	const schedule = match[2]
+		.replace(/^by mouth\b/, "oral")
+		.replace(/\bby mouth\b/, "orally")
+		.replace(/\b(SC|subcut|under the skin)\b/, "subcutaneous");
+	return { dose: match[1], schedule: schedule.charAt(0).toUpperCase() + schedule.slice(1) };
+}
+
+/**
+ * When and by whom the functional baseline was taken: the bedside or ED nurse's admission assessment, about 30 min after
+ * admission (20 min after arrival in the emergency department), never in the future. Its note carries the same id.
+ */
+function functionalAssessment(record: PatientRecord, emergencyDepartment?: boolean) {
+	const nurse = record.careTeam?.find((member) => /nurse/i.test(member.role));
+	const after = (emergencyDepartment ? 20 : 30) * 60_000;
+	// On the admission's day ("Assessed on admission, Nov 28"), even for a patient admitted just before midnight.
+	const admitted = new Date(record.admittedAt ?? "");
+	const endOfDay = new Date(admitted.getFullYear(), admitted.getMonth(), admitted.getDate(), 23, 59).getTime();
+	const at = new Date(Math.min(admitted.getTime() + after, endOfDay, Date.now() - 5 * 60_000)).toISOString();
+	return {
+		at,
+		by: nurse ? `${nurse.name}, RN` : undefined,
+		organization: nurse?.organization,
+		setting: emergencyDepartment ? ("emergency" as const) : ("admission" as const),
+		noteId: `${record.id}-functional-assessment`,
+	};
+}
+
+/**
+ * The patient's notes with the admission nursing assessment the Chart's Functional baseline comes from, written from the
+ * same baseline, so the card and the note never disagree. Added once, whatever builds the notes.
+ */
+function withFunctionalAssessmentNote(notes: PatientNote[], chart: PatientChart | undefined): PatientNote[] {
+	const assessment = chart?.functionalAssessment;
+	if (!assessment?.noteId || !chart?.functionalBaseline?.length || notes.some((note) => note.id === assessment.noteId)) return notes;
+	const [name] = (assessment.by ?? "").split(", ");
+	const note: PatientNote = {
+		id: assessment.noteId,
+		type: assessment.setting === "emergency" ? "ED nursing assessment" : "Nursing admission assessment",
+		author: { name: name || "Bedside nurse", role: "RN", organization: assessment.organization },
+		at: assessment.at,
+		origin: "hospital",
+		status: "signed",
+		sections: [
+			{
+				heading: "Functional baseline",
+				text: chart.functionalBaseline.map((fact) => `${fact.label}: ${fact.value}.`).join("\n"),
+			},
+			...(chart.precautions?.length
+				? [{ heading: "Precautions", text: chart.precautions.map((item) => (item.detail ? `${item.name}: ${item.detail}.` : `${item.name}.`)).join("\n") }]
+				: []),
+		],
+	};
+	return [...notes, note];
+}
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const words = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 1);
+
+/**
+ * The medical history as the Chart's table reads it: each condition with when it was diagnosed, its clinical details and
+ * its status. "COPD, mild · no home oxygen" → COPD, details "Mild · No home oxygen". A leading year or age in the details
+ * is the diagnosis ("Stroke · 2024, left-sided weakness"); otherwise it's the onset of the problem the condition is (every
+ * word of the condition in the problem's name), whose clinical status it takes too. Resolved and remitted problems join
+ * it, as history the team no longer manages.
+ */
+function medicalHistory(items: string[], problems: ChartProblem[]): ChartMedicalCondition[] {
+	const conditions = items.map((item): ChartMedicalCondition => {
+		const [full, rawDetail] = item.split(" · ");
+		const [name, ...qualifier] = full.split(", ");
+		const lead = rawDetail?.match(/^(\d{4}|childhood|since age \d+)\b[,;]?\s*(.*)$/i);
+		const detail = [qualifier.join(", "), lead ? lead[2] : rawDetail].filter(Boolean).map((part) => capitalize(part!)).join(" · ");
+		// The problem is this condition when its name starts with it ("COPD, mild" for COPD, not "Dysphagia after stroke"
+		// for Stroke), chronic or past ones first: this stay's acute problems are the illness, not its history.
+		const key = words(name).join(" ");
+		const problem = problems
+			.filter((candidate) => candidate.type === "chronic" || !["active", "recurrence", "relapse"].includes(candidate.status))
+			.find((candidate) => words(candidate.name).join(" ").startsWith(key));
+		return {
+			name,
+			diagnosed: lead ? capitalize(lead[1].replace(/^since /i, "")) : problem?.onset,
+			detail: detail || undefined,
+			status: problem?.status,
+		};
+	});
+	const past = problems
+		.filter((problem) => problem.status === "resolved" || problem.status === "remission" || problem.status === "inactive")
+		.filter((problem) => !conditions.some((condition) => words(problem.name).join(" ").startsWith(words(condition.name).join(" "))))
+		.map((problem): ChartMedicalCondition => ({ name: problem.name, diagnosed: problem.onset, status: problem.status }));
+	return [...conditions, ...past];
+}
+
+/**
+ * The surgical history as the Chart's table reads it: each procedure with its date and details. "Debridement, left thigh ·
+ * yesterday" → Debridement, the date a day back, details "Left thigh · This admission". The operation the stay is about
+ * ("post-op day 2") takes its date and day from `surgeryHours`, the same count as the Reason for admission card; "this
+ * admission" the admission's date; "2 days ago" its date. A year stays a year.
+ */
+function surgicalHistory(
+	items: string[],
+	admittedHours: number,
+	admittedAt: string | undefined,
+	surgeryHours: number | undefined,
+	surgeryDay: number | undefined,
+): ChartSurgicalProcedure[] {
+	return items.map((item) => {
+		const [full, rawWhen = ""] = item.split(" · ");
+		const [name, ...qualifier] = full.split(", ");
+		const [when, ...rest] = rawWhen.split(", ");
+		let date: string | undefined;
+		let stay: string | undefined;
+		const daysAgo = when.match(/^(\d+) days ago$/)?.[1];
+		const hours = when === "yesterday" ? 24 : daysAgo ? Number(daysAgo) * 24 : undefined;
+		if (/^post-op day \d+$/.test(when)) {
+			date = surgeryHours === undefined ? undefined : dayAgo(surgeryHours);
+			stay = surgeryDay === undefined ? capitalize(when) : `Post-op day ${surgeryDay}`;
+		} else if (when === "this admission") {
+			date = admittedAt ? dayAgo(admittedHours) : undefined;
+			stay = "This admission";
+		} else if (hours !== undefined) {
+			date = dayAgo(hours);
+			stay = hours <= admittedHours ? "This admission" : undefined;
+		} else if (when) {
+			date = capitalize(when);
+		}
+		const detail = [...qualifier, stay, ...rest].filter(Boolean).map((part) => capitalize(part!)).join(" · ");
+		return { name, date, detail: detail || undefined };
+	});
+}
+
+/** Whole calendar days from `iso` to today: 0 the same day, 1 the day after. */
+const calendarDaysSince = (iso: string) => {
+	const start = new Date(iso);
+	const today = new Date();
+	return Math.round(
+		(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) / 86_400_000,
+	);
+};
 /** "Oct 26": the day `hours` ago, for problem onsets. */
 const dayAgo = (hours: number) =>
 	new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(Date.now() - hours * 3_600_000);
@@ -103,10 +261,25 @@ const withFlag = (previous: { value: string; at: string } | undefined, range: st
 type ExtraResult = [
 	name: string,
 	value: string | null,
-	options?: { minutes?: number; previous?: [value: string, minutes: number]; status?: ChartResult["status"]; original?: string },
+	options?: {
+		minutes?: number;
+		previous?: [value: string, minutes: number];
+		status?: ChartResult["status"];
+		original?: string;
+		/** Why a cancelled test wasn't run. */
+		reason?: string;
+		/** Minutes ago the specimen was collected, for a pending result (a resulted one's is worked back). */
+		collected?: number;
+	},
 ];
 
 type ChartSpec = {
+	/**
+	 * The reason for admission after "81-year-old male ", with `{on}` where the admission day goes ("on Nov 28", or
+	 * "today"), e.g. "admitted {on} following a mechanical fall…". The age, sex and day come from the patient's card and
+	 * record, so the summary never contradicts them.
+	 */
+	admission: string;
 	/** Onset of each of the record's problems, in its order: hours ago, or a year or month. */
 	onsets: (number | string)[];
 	/** Problems the record's short list leaves out. */
@@ -123,6 +296,8 @@ type ChartSpec = {
 	ranges?: Record<string, string>;
 	/** For a patient not on the Census yet (a scenario's arrival); everyone else's comes from their card. */
 	sex?: "M" | "F";
+	/** The same, for the age. */
+	age?: number;
 	/** The same, for the hospital, whose record system is the chart's source. */
 	hospital?: string;
 	/**
@@ -171,7 +346,20 @@ const report = (
 	findings: string,
 	readBy: string,
 	status: ChartImagingReport["status"] = "final",
-): ChartImagingReport => ({ study, performedAt: hoursAgo(hours), status, impression, findings, readBy });
+): ChartImagingReport => {
+	// Its history: a preliminary report about 25 minutes after the study, then, when final, the signed report later
+	// (half the time since, at most 6 hours after the study), never in the future.
+	const preliminaryHours = hours > 0.5 ? hours - 25 / 60 : hours / 2;
+	const finalHours = Math.max(0.05, hours - Math.max(0.75, Math.min(hours / 2, 6)));
+	const history = [
+		{ label: "Preliminary report", at: hoursAgo(preliminaryHours), by: readBy },
+		...(status === "final" ? [{ label: "Final report", at: hoursAgo(Math.min(finalHours, preliminaryHours - 0.05)), by: readBy }] : []),
+	];
+	return { study, performedAt: hoursAgo(hours), status, impression, findings, readBy, history };
+};
+
+/** A report with its full text in parts (Indication, Comparison, Technique, Findings), as a long CT or an echo has. */
+const withSections = (base: ChartImagingReport, sections: ChartReportSection[]): ChartImagingReport => ({ ...base, sections });
 
 /** "pH 7.29 · PaCO₂ 46 · …" as name and value pairs. */
 const abgValues = (values: string) =>
@@ -221,8 +409,9 @@ function buildChart(record: PatientRecord, spec: ChartSpec, turnaround = 40): Pa
 				flag: value !== null && range ? flagFor(value, range) : undefined,
 				status: options.status,
 				original: options.original,
+				reason: options.reason,
 				resultedAt,
-				collectedAt: collectedBefore(resultedAt, turnaround),
+				collectedAt: options.collected === undefined ? collectedBefore(resultedAt, turnaround) : minutesAgo(options.collected),
 				previous: options.previous ? withFlag({ value: options.previous[0], at: minutesAgo(options.previous[1]) }, range) : undefined,
 				panel: references[name]?.panel ?? "Other",
 			};
@@ -256,17 +445,50 @@ function buildChart(record: PatientRecord, spec: ChartSpec, turnaround = 40): Pa
 		}))
 		.filter((panel) => panel.results.length);
 
+	const background = sampleChartBackground[record.id];
+	// A problem from this stay (an onset in hours) is acute; one with a year or a month is chronic.
+	const problemType = (when: number | string | undefined) => (typeof when === "string" ? ("chronic" as const) : ("acute" as const));
+	// Each problem's history: when it was noted, then any change of clinical status (the background's).
+	const withHistory = (problem: ChartProblem, notedHours?: number): ChartProblem => {
+		const changes = background?.problemChanges?.[problem.name] ?? [];
+		const noted = notedHours === undefined ? [] : [{ at: hoursAgo(notedHours), status: "active" as const, by: problem.notedBy }];
+		const history = [...noted, ...changes.map((change) => ({ at: hoursAgo(change.at), status: change.status, by: change.by ?? problem.notedBy }))];
+		return { ...problem, status: changes.at(-1)?.status ?? problem.status, history: history.length ? history : undefined };
+	};
+	const admittedHours = record.admittedAt ? (Date.now() - Date.parse(record.admittedAt)) / 3_600_000 : 0;
+
 	const problems: ChartProblem[] = [
-		...(record.diagnosis ? [{ name: record.diagnosis, status: "active" as const, onset: dayAgo(record.admittedAt ? (Date.now() - Date.parse(record.admittedAt)) / 3_600_000 : 0), notedBy }] : []),
-		...(record.problems ?? []).map((name, index) => ({
-			name,
-			status: "active" as const,
-			onset: spec.onsets[index] === undefined ? undefined : onset(spec.onsets[index]),
-			notedBy: typeof spec.onsets[index] === "number" ? notedBy : undefined,
-		})),
-		...(spec.moreProblems ?? []).map(([name, when]) => ({ name, status: "active" as const, onset: onset(when), notedBy })),
-		...(spec.resolved ?? []).map(([name, when]) => ({ name, status: "resolved" as const, onset: when })),
+		...(record.diagnosis
+			? [withHistory({ name: record.diagnosis, status: "active", type: "acute", onset: dayAgo(admittedHours), notedBy }, admittedHours)]
+			: []),
+		...(record.problems ?? []).map((name, index) => {
+			const when = spec.onsets[index];
+			return withHistory(
+				{
+					name,
+					status: "active",
+					type: problemType(when),
+					onset: when === undefined ? undefined : onset(when),
+					notedBy: typeof when === "number" ? notedBy : undefined,
+				},
+				typeof when === "number" ? when : undefined,
+			);
+		}),
+		...(spec.moreProblems ?? []).map(([name, when]) =>
+			withHistory({ name, status: "active", type: problemType(when), onset: onset(when), notedBy }, typeof when === "number" ? when : undefined),
+		),
+		...(spec.resolved ?? []).map(([name, when]) => ({ name, status: "resolved" as const, type: "acute" as const, onset: when })),
 	];
+
+	const age = spec.age ?? patient?.age;
+	const admittedDay = record.admittedAt
+		? new Date(record.admittedAt).toDateString() === new Date().toDateString()
+			? "today"
+			: `on ${new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(new Date(record.admittedAt))}`
+		: "today";
+	const admissionReason = `${age ? `${age}-year-old ` : ""}${sex === "M" ? "male" : "female"} ${spec.admission.replace("{on}", admittedDay)}`;
+
+	const surgeryDay = background?.surgeryHours === undefined ? undefined : calendarDaysSince(hoursAgo(background.surgeryHours));
 
 	const updatedAt = results.reduce<string>(
 		(latest, result) => (result.resultedAt && result.resultedAt > latest ? result.resultedAt : latest),
@@ -276,18 +498,29 @@ function buildChart(record: PatientRecord, spec: ChartSpec, turnaround = 40): Pa
 	return {
 		source: spec.hospital ? (sampleEhrByHospital[spec.hospital] ?? "Epic") : sampleEhrFor(record.id),
 		updatedAt,
+		admissionReason: admissionReason.charAt(0).toUpperCase() + admissionReason.slice(1),
+		admissionHeadline: background?.headline,
+		admittedAt: record.admittedAt,
+		surgeryAt: background?.surgeryHours === undefined ? undefined : hoursAgo(background.surgeryHours),
+		inEmergencyDepartment: background?.emergencyDepartment,
 		problems,
-		allergies: (record.allergies ?? []).map((substance) => ({ substance, ...allergyDetails[substance] })),
-		medicalHistory: spec.medical.map((item) => {
-			const [name, detail] = item.split(" · ");
-			return { name, detail };
-		}),
-		surgicalHistory: spec.surgical.map((item) => {
-			const [name, detail] = item.split(" · ");
-			return { name, detail };
-		}),
+		// No list at all is "not recorded"; an empty one is the record's "No known allergies" (as the Patient Header).
+		allergies: record.allergies?.map((substance) => ({ substance, ...allergyDetails[substance] })),
+		medicalHistory: medicalHistory(spec.medical, problems),
+		surgicalHistory: surgicalHistory(spec.surgical, admittedHours, record.admittedAt, background?.surgeryHours, surgeryDay),
 		socialHistory: spec.social,
-		homeMedications: spec.home.map(([name, dose, inpatient]) => ({ name, dose, inpatient })),
+		familyHistory: (background?.family ?? []).map((item) => {
+			const [name, detail] = item.split(" · ");
+			return { name, detail };
+		}),
+		functionalBaseline: (background?.baseline ?? []).map(([label, value]) => ({ label, value })),
+		functionalAssessment: background && record.admittedAt ? functionalAssessment(record, background.emergencyDepartment) : undefined,
+		immunizations: (background?.immunizations ?? []).map(([name, when]) => ({ name, when })),
+		implantedDevices: (background?.devices ?? []).map(([name, detail]) => ({ name, detail })),
+		conditionSpecific: background
+			? { name: background.condition.name, items: background.condition.items.map(([label, value]) => ({ label, value })) }
+			: undefined,
+		homeMedications: spec.home.map(([name, instruction, inpatient]) => ({ name, ...splitInstruction(instruction), inpatient })),
 		panels,
 		cultures: spec.cultures,
 		imaging: spec.imaging,
@@ -311,7 +544,7 @@ const allergyDetails: Record<string, { reaction: string; severity: "mild" | "mod
 
 const sidneyIcu = "Alan Reyes, MD, Radiology";
 const alliance = radiologists["Alliance Community"];
-const sidney = radiologists.Sidney;
+const sidney = radiologists["Sidney Regional"];
 const chadron = radiologists["Chadron Memorial"];
 const bridgeport = radiologists["Bridgeport Valley"];
 const regionalWest = radiologists["Regional West"];
@@ -320,19 +553,21 @@ const day = 1520;
 // Walter Pierce (Regional West, Scenario 5): severe COPD on home oxygen, obesity with sleep apnea, ventilated 2 days.
 // Penicillin allergy, so azithromycin alone for the exacerbation. Respiratory panel negative.
 const pierceChart: ChartSpec = {
+	admission:
+		"admitted {on} with acute on chronic hypercapnic respiratory failure from a COPD exacerbation, intubated on arrival. Remains on mechanical ventilation, steroids and azithromycin, in the setting of severe COPD on home oxygen and obesity with obstructive sleep apnea.",
 	onsets: ["2014", "2009", "2006"],
 	medical: [
 		"COPD, severe (GOLD 3) · FEV₁ 38% predicted, home oxygen 2 L since 2022",
 		"Obesity, BMI 41, with obstructive sleep apnea · CPAP at home, not always worn",
 		"Hypertension",
-		"Two exacerbations in the last year, one intubated (2025)",
+		"COPD exacerbations · two in the last year, one intubated (2025)",
 	],
 	surgical: ["Cholecystectomy · 2011"],
 	social: ["Former smoker, 50 pack-years, quit 2019", "No alcohol", "Lives with his wife in Scottsbluff", "Retired rail yard worker", "Medicare"],
 	home: [
 		["Tiotropium", "18 mcg inhaled daily", "continued"],
-		["Budesonide-formoterol", "160/4.5 mcg, 2 puffs twice a day", "changed"],
-		["Albuterol", "2 puffs every 4 h as needed", "changed"],
+		["Budesonide-formoterol", "160/4.5 mcg inhaled, 2 puffs twice a day", "changed"],
+		["Albuterol", "2 puffs inhaled every 4 h as needed", "changed"],
 		["Home oxygen", "2 L/min by nasal cannula", "held"],
 		["Lisinopril", "20 mg by mouth daily", "held"],
 		["CPAP", "10 cmH₂O at night", "held"],
@@ -363,6 +598,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 	p30: pierceChart,
 	// Sarah Miller: cultures ×2 drawn just before vancomycin and aztreonam went in, 30 min ago.
 	p1: {
+		admission:
+			"admitted {on} from the emergency department with community-acquired pneumonia of the right lower lobe, complicated by septic shock. Intubated shortly after reaching the ICU and remains on mechanical ventilation and norepinephrine, with moderate ARDS and stage 2 acute kidney injury, in the setting of type 2 diabetes, hypertension and mild asthma.",
 		onsets: [30, 26, "2019"],
 		moreProblems: [["Community-acquired pneumonia, right lower lobe", 55], ["Hypokalemia", 2]],
 		resolved: [["Gestational diabetes", "1998"]],
@@ -373,7 +610,7 @@ const chartSpecs: Record<string, ChartSpec> = {
 			["Metformin", "1,000 mg by mouth twice a day", "held"],
 			["Lisinopril", "10 mg by mouth daily", "held"],
 			["Atorvastatin", "20 mg by mouth at bedtime", "continued"],
-			["Albuterol inhaler", "2 puffs as needed for wheeze", "changed"],
+			["Albuterol inhaler", "2 puffs inhaled as needed for wheeze", "changed"],
 		],
 		extras: [
 			["Sodium", "136", { previous: ["138", day] }],
@@ -421,6 +658,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 		],
 	},
 	p2: {
+		admission:
+			"admitted {on} with influenza A pneumonia that progressed within hours to severe ARDS, requiring intubation. Remains on mechanical ventilation with high oxygen and PEEP needs, without vasopressors, in the setting of obesity and hypertension.",
 		onsets: [40, "2012", "2016"],
 		medical: ["Obesity · BMI 34", "Hypertension", "Gout"],
 		surgical: ["Right knee arthroscopy · 2010"],
@@ -441,6 +680,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 		],
 	},
 	p3: {
+		admission:
+			"admitted {on} with septic shock from an E. coli urinary tract infection with bacteremia, requiring intubation and norepinephrine. Improving on targeted antibiotics as norepinephrine is weaned, with stage 2 acute kidney injury on chronic kidney disease stage 3, in the setting of atrial fibrillation and recurrent urinary tract infections.",
 		onsets: [110, "2020", "2019"],
 		medical: ["Atrial fibrillation · on apixaban", "Chronic kidney disease, stage 3", "Recurrent urinary tract infections", "Osteoporosis"],
 		surgical: ["Hysterectomy · 2004", "Right hip replacement · 2021"],
@@ -470,6 +711,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 		],
 	},
 	p4: {
+		admission:
+			"admitted {on} from the cath lab after an NSTEMI treated with PCI to the circumflex, complicated by cardiogenic shock. Remains in the CVICU on dobutamine and norepinephrine, in the setting of ischemic cardiomyopathy with an EF of 25%, chronic kidney disease stage 3 and type 2 diabetes.",
 		onsets: ["2023", "2018", "2009"],
 		medical: ["Coronary artery disease · LAD stent 2019", "Ischemic cardiomyopathy", "Type 2 diabetes", "Hyperlipidemia"],
 		surgical: ["PCI to the circumflex · this admission", "PCI to the LAD · 2019"],
@@ -483,18 +726,51 @@ const chartSpecs: Record<string, ChartSpec> = {
 		extras: [["Sodium", "133"], ["Bicarbonate", "22"], ["Glucose", "176"], ["Platelets", "188"], ["aPTT", "68"]],
 		cultures: [culture("MRSA nares PCR", 74, "final", "Negative.", { updatedHours: 60 })],
 		imaging: [
-			report("Echocardiogram, transthoracic", 30, "EF 20 to 25% with anterior and apical akinesis. Moderate mitral regurgitation.", "Severely reduced left ventricular function. Akinetic anterior wall and apex, no thrombus seen. Moderate functional mitral regurgitation. Right ventricle mildly reduced.", "Kofi Mensah, MD, Cardiology"),
+			withSections(
+				report("Echocardiogram, transthoracic", 30, "EF 20 to 25% with anterior and apical akinesis. Moderate mitral regurgitation.", "Severely reduced left ventricular function. Akinetic anterior wall and apex, no thrombus seen. Moderate functional mitral regurgitation. Right ventricle mildly reduced.", "Kofi Mensah, MD, Cardiology"),
+				[
+					{ heading: "Indication", lines: ["Cardiogenic shock after NSTEMI. Assess left ventricular function and mechanical complications."] },
+					{
+						heading: "Measurements",
+						lines: [
+							"LV end-diastolic diameter: 6.1 cm (normal up to 5.8)",
+							"LV ejection fraction (biplane): 22%",
+							"LV wall thickness: Septum 1.0 cm, posterior wall 1.0 cm",
+							"Left atrium volume index: 42 mL/m² (enlarged)",
+							"TAPSE: 1.5 cm (reduced)",
+							"Mitral E/e′: 18",
+							"RV systolic pressure: 45 mmHg",
+							"IVC: 2.3 cm, under 50% collapse",
+						],
+					},
+					{
+						heading: "Findings",
+						lines: [
+							"Left ventricle: Dilated. Akinetic anterior wall, anterior septum and apex; the other walls hypokinetic. No thrombus with contrast.",
+							"Right ventricle: Normal size, mildly reduced function.",
+							"Atria: Left atrium moderately enlarged. Right atrium normal.",
+							"Mitral valve: Moderate functional regurgitation, central jet. No leaflet prolapse or flail.",
+							"Aortic valve: Trileaflet. No stenosis or regurgitation.",
+							"Tricuspid valve: Mild regurgitation.",
+							"Pericardium: No effusion.",
+							"Septum: Intact. No ventricular septal rupture.",
+						],
+					},
+				],
+			),
 			report("Chest X-ray, portable", 6, "Mild pulmonary vascular congestion. Small bilateral effusions.", "Enlarged cardiac silhouette. Mild vascular congestion. Small bilateral pleural effusions. Right internal jugular line tip in the superior vena cava.", sidney),
 		],
 	},
 	p5: {
+		admission:
+			"admitted {on} with status asthmaticus that didn't respond to treatment in the emergency department. In the MICU on BiPAP and continuous albuterol, with hypercapnia on her last blood gas and low potassium from the albuterol, in the setting of severe persistent asthma and an anxiety disorder.",
 		onsets: ["2005", "2018"],
 		medical: ["Severe persistent asthma · two ICU stays, intubated once in 2019", "Anxiety disorder", "Eczema"],
 		surgical: ["Tonsillectomy · 1971"],
 		social: ["Never smoker", "Vaped occasionally, stopped in June", "Lives with her sister", "Librarian"],
 		home: [
-			["Budesonide-formoterol", "160/4.5, 2 puffs twice a day", "changed"],
-			["Albuterol inhaler", "2 puffs as needed", "changed"],
+			["Budesonide-formoterol", "160/4.5 mcg inhaled, 2 puffs twice a day", "changed"],
+			["Albuterol inhaler", "2 puffs inhaled as needed", "changed"],
 			["Montelukast", "10 mg by mouth at bedtime", "continued"],
 			["Sertraline", "50 mg by mouth daily", "continued"],
 		],
@@ -504,6 +780,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 		imaging: [report("Chest X-ray, portable", 19, "Hyperinflated lungs. No pneumothorax or pneumonia.", "Hyperinflated lungs with flattened diaphragms. No consolidation, effusion or pneumothorax.", sidneyIcu)],
 	},
 	p6: {
+		admission:
+			"admitted {on} following a mechanical fall at home resulting in a displaced left femoral neck fracture. Underwent left hip hemiarthroplasty and remains hospitalized for postoperative management, complicated by delirium and hyponatremia in the setting of Parkinson's disease and baseline mild cognitive impairment.",
 		onsets: [40, 30, "2017"],
 		medical: ["Parkinson's disease", "Benign prostatic hyperplasia", "Mild cognitive impairment"],
 		surgical: ["Left hip hemiarthroplasty · post-op day 2", "Cataract surgery · 2018"],
@@ -512,14 +790,41 @@ const chartSpecs: Record<string, ChartSpec> = {
 			["Carbidopa-levodopa", "25/100 mg by mouth three times a day", "continued"],
 			["Tamsulosin", "0.4 mg by mouth at bedtime", "continued"],
 		],
-		extras: [["Bicarbonate", "24"], ["Glucose", "112"], ["Platelets", "174"], ["Albumin", "3.0"]],
+		extras: [
+			["Bicarbonate", "24"],
+			["Glucose", "112"],
+			["Platelets", "174", { status: "preliminary" }],
+			["Albumin", "3.0", { status: "corrected", original: "2.4 (drawn above an IV line)" }],
+			["Magnesium", null, { status: "cancelled", reason: "Specimen hemolyzed. Redraw requested.", collected: 25 }],
+			["CRP", null, { status: "pending", collected: 25 }],
+		],
 		cultures: [culture("Urine culture", 30, "final", "No growth.", { updatedHours: 8 })],
 		imaging: [
-			report("CT head, without contrast", 10, "No acute intracranial abnormality.", "No hemorrhage, mass or acute infarct. Chronic small-vessel changes and age-appropriate volume loss.", sidney),
+			withSections(
+				report("CT head, without contrast", 10, "No acute intracranial abnormality.", "No hemorrhage, mass or acute infarct. Chronic small-vessel changes and age-appropriate volume loss.", sidney),
+				[
+					{ heading: "Indication", lines: ["81-year-old man with new confusion after hip surgery. Parkinson's disease, mild cognitive impairment."] },
+					{ heading: "Comparison", lines: ["None available."] },
+					{ heading: "Technique", lines: ["Axial images of the head without contrast, with coronal and sagittal reformats."] },
+					{
+						heading: "Findings",
+						lines: [
+							"Brain: No hemorrhage, mass, mass effect or acute territorial infarct. Gray-white differentiation preserved.",
+							"White matter: Patchy low density around the ventricles, consistent with chronic small-vessel disease.",
+							"Ventricles: Mildly prominent, in proportion to the sulci, consistent with age-related volume loss. No hydrocephalus.",
+							"Extra-axial spaces: No subdural or epidural collection.",
+							"Skull and soft tissues: No fracture.",
+							"Sinuses and mastoids: Clear.",
+						],
+					},
+				],
+			),
 			report("X-ray, left hip", 46, "Left hip hemiarthroplasty in good position.", "Cemented left hip hemiarthroplasty, well seated. No periprosthetic fracture.", sidney),
 		],
 	},
 	p7: {
+		admission:
+			"admitted {on} with perforated sigmoid diverticulitis and taken straight to the operating room for a Hartmann's procedure. Recovering in the SICU and now off oxygen, with MRSA in the wound swab managed with contact isolation, in the setting of hypothyroidism.",
 		onsets: [30, "2014"],
 		medical: ["Hypothyroidism", "Diverticulitis · 2022, treated without surgery"],
 		surgical: ["Hartmann's procedure · post-op day 3", "Appendectomy · 1995"],
@@ -539,9 +844,46 @@ const chartSpecs: Record<string, ChartSpec> = {
 			culture("Peritoneal fluid culture", 82, "final", "Mixed enteric flora.", { organism: "Escherichia coli and Bacteroides fragilis", updatedHours: 40 }),
 			culture("Blood cultures ×2 (admission)", 84, "final", "No growth at 5 days.", { updatedHours: 2 }),
 		],
-		imaging: [report("CT abdomen and pelvis, with contrast", 85, "Perforated sigmoid diverticulitis with free air and a pelvic fluid collection.", "Sigmoid wall thickening with surrounding inflammation and extraluminal gas. 4 cm pelvic fluid collection. Free air under the diaphragm.", sidney)],
+		imaging: [
+			withSections(
+				report(
+					"CT abdomen and pelvis, with contrast",
+					85,
+					"1. Perforated sigmoid diverticulitis with free air under the diaphragm and gas beside the sigmoid colon.\n2. 4.1 × 3.2 cm rim-enhancing pelvic collection next to the sigmoid, likely an abscess.\n3. Small amount of free fluid in the pelvis and right paracolic gutter.\n4. No bowel obstruction. No portal venous gas.\n5. Findings called to the surgical team at the time of the study.",
+					"Sigmoid wall thickening with surrounding inflammation and extraluminal gas. 4 cm pelvic fluid collection. Free air under the diaphragm.",
+					sidney,
+				),
+				[
+					{ heading: "Indication", lines: ["65-year-old woman with lower abdominal pain, fever and guarding. History of diverticulitis."] },
+					{ heading: "Comparison", lines: ["CT abdomen and pelvis, 2022: uncomplicated sigmoid diverticulitis."] },
+					{ heading: "Technique", lines: ["Axial images from the lung bases to the pubic symphysis after 100 mL of IV contrast, with coronal and sagittal reformats."] },
+					{
+						heading: "Findings",
+						lines: [
+							"Lung bases: Small left basilar atelectasis. No effusion.",
+							"Liver: Normal size. No focal lesion.",
+							"Gallbladder and bile ducts: Normal. No ductal dilation.",
+							"Pancreas: Normal.",
+							"Spleen: Normal size.",
+							"Adrenal glands: Normal.",
+							"Kidneys and ureters: Normal enhancement. No hydronephrosis or stones.",
+							"Bladder: Partly distended, normal wall.",
+							"Reproductive organs: Uterus and ovaries unremarkable for age.",
+							"Bowel: Sigmoid wall thickening over 12 cm with many diverticula and surrounding fat stranding. Focal wall defect at the mid sigmoid with extraluminal gas bubbles. Small bowel not dilated. Appendix surgically absent.",
+							"Peritoneum: Free air under the diaphragm and along the anterior abdominal wall. 4.1 × 3.2 cm rim-enhancing collection beside the sigmoid. Small amount of free fluid in the pelvis and right paracolic gutter.",
+							"Lymph nodes: Several small reactive mesenteric nodes, none enlarged.",
+							"Vessels: Normal-caliber aorta. Patent portal and mesenteric veins. No portal venous gas.",
+							"Abdominal wall: No hernia.",
+							"Bones: Degenerative changes in the lower lumbar spine. No aggressive bone lesion.",
+						],
+					},
+				],
+			),
+		],
 	},
 	p8: {
+		admission:
+			"admitted {on} with an upper GI bleed from a duodenal ulcer, treated with endoscopic clipping and one unit of blood. Stable since on a pantoprazole drip, in the setting of alcohol use disorder and hypertension.",
 		onsets: ["2015", "2017"],
 		medical: ["Alcohol use disorder", "Hypertension", "Gastroesophageal reflux"],
 		surgical: [],
@@ -555,14 +897,16 @@ const chartSpecs: Record<string, ChartSpec> = {
 		imaging: [report("Upper endoscopy", 22, "Bleeding duodenal ulcer, treated with two clips and epinephrine.", "Duodenal bulb ulcer, 12 mm, with a visible vessel. Two clips placed and epinephrine injected. No active bleeding at the end. Mild gastritis; biopsies taken.", "Rafael Soto, MD, Gastroenterology")],
 	},
 	p9: {
+		admission:
+			"admitted {on} with aspiration pneumonia and moved to the MICU when sepsis and worsening hypoxemia required intubation. Remains on mechanical ventilation, in the setting of dysphagia after a stroke, COPD and atrial fibrillation. Lives in a nursing facility since the stroke.",
 		onsets: ["2012", "2024", "2020"],
 		medical: ["COPD", "Stroke · 2024, left-sided weakness", "Atrial fibrillation", "Hypertension"],
 		surgical: ["Carotid endarterectomy · 2024"],
 		social: ["Former smoker, 40 pack-years", "Lives in a nursing facility since the stroke", "His wife visits daily"],
 		home: [
 			["Apixaban", "5 mg twice a day by feeding tube", "held"],
-			["Tiotropium", "1 inhalation daily", "changed"],
-			["Metoprolol tartrate", "25 mg twice a day", "held"],
+			["Tiotropium", "18 mcg inhaled daily", "changed"],
+			["Metoprolol tartrate", "25 mg twice a day by feeding tube", "held"],
 		],
 		extras: [["Sodium", "140"], ["Bicarbonate", "26"], ["Glucose", "132"], ["Platelets", "214"], ["INR", null, { status: "none", previous: ["1.3", 2880] }]],
 		cultures: [
@@ -573,12 +917,14 @@ const chartSpecs: Record<string, ChartSpec> = {
 		imaging: [report("Chest X-ray, portable", 7, "Right lower lobe consolidation, larger than on admission.", "Endotracheal tube 5 cm above the carina. Right lower lobe consolidation, larger than on admission. Hyperinflated lungs. No pneumothorax.", sidneyIcu)],
 	},
 	p10: {
+		admission:
+			"admitted {on} with a necrotizing soft tissue infection of the left thigh and taken to the operating room for debridement. In the SICU with septic shock on norepinephrine and on CRRT, in the setting of end-stage kidney disease on hemodialysis, type 2 diabetes and peripheral artery disease.",
 		onsets: ["2019", "2004", "2020"],
 		medical: ["End-stage kidney disease · hemodialysis Monday, Wednesday, Friday", "Type 2 diabetes", "Peripheral artery disease", "Hypertension"],
 		surgical: ["Debridement, left thigh · yesterday", "Left arm fistula · 2019", "Right femoral-popliteal bypass · 2021"],
 		social: ["Never smoker", "No alcohol", "Lives with her husband", "Retired"],
 		home: [
-			["Insulin glargine", "20 units at bedtime", "changed"],
+			["Insulin glargine", "20 units SC at bedtime", "changed"],
 			["Sevelamer", "800 mg by mouth with meals", "held"],
 			["Clopidogrel", "75 mg by mouth daily", "continued"],
 		],
@@ -590,6 +936,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 		imaging: [report("CT left thigh, without contrast", 30, "Gas along the fascia of the left thigh, consistent with necrotizing infection.", "Soft tissue gas tracking along the fascial planes of the anterior left thigh with surrounding edema. No drainable collection.", sidneyIcu)],
 	},
 	p11: {
+		admission:
+			"admitted {on} after a seizure at home, with a hypertensive emergency and posterior reversible encephalopathy syndrome (PRES). On a nicardipine drip in the MICU and seizure-free on levetiracetam, with influenza B, in the setting of hypertension and type 2 diabetes.",
 		onsets: [31, "2014"],
 		medical: ["Type 2 diabetes · A1c 7.4% in August", "Hypertension · out of her pills for a week", "Migraine"],
 		surgical: [],
@@ -603,6 +951,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 		imaging: [],
 	},
 	p12: {
+		admission:
+			"admitted {on} with a right MCA ischemic stroke and treated with thrombectomy. In the Neuro ICU with early cerebral swelling on hypertonic saline and with dysphagia, in the setting of atrial fibrillation and hypertension.",
 		onsets: ["2016", 45, "1998"],
 		medical: ["Atrial fibrillation · not anticoagulated after a fall in 2023", "Hypertension", "Osteoarthritis"],
 		surgical: ["Thrombectomy, right MCA · 2 days ago", "Left knee replacement · 2009"],
@@ -619,6 +969,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 		],
 	},
 	p13: {
+		admission:
+			"admitted {on} with an anterior STEMI treated with PCI to the proximal LAD, complicated by cardiogenic shock requiring VA-ECMO. Remains in the CVICU intubated, on ECMO, epinephrine and norepinephrine, with stage 1 acute kidney injury, in the setting of hyperlipidemia.",
 		onsets: [99, 50, "2015"],
 		medical: ["Hyperlipidemia"],
 		surgical: ["PCI to the proximal LAD · this admission", "VA-ECMO cannulation, right femoral · this admission"],
@@ -635,6 +987,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 		],
 	},
 	p14: {
+		admission:
+			"admitted {on} with new-onset atrial fibrillation with a rapid ventricular rate. Rate controlled on diltiazem in the CCU, with low magnesium and thyroid function pending, in the setting of hypertension and obstructive sleep apnea.",
 		onsets: ["2018", "2021"],
 		medical: ["Hypertension", "Obstructive sleep apnea · uses CPAP"],
 		surgical: [],
@@ -652,6 +1006,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 	},
 	// Hayes: her last echo was at Regional West 4 months ago; home furosemide went to IV on admission.
 	p15: {
+		admission:
+			"admitted {on} with acute on chronic heart failure with reduced ejection fraction (EF 25%), breathless and fluid overloaded. On IV furosemide with rising oxygen needs and creatinine, in the setting of chronic kidney disease stage 3, type 2 diabetes and hypertension. Lives alone outside Chadron.",
 		onsets: ["2019", "2011", "2004"],
 		medical: [
 			"Heart failure with reduced ejection fraction · EF 25%, two admissions this year",
@@ -666,7 +1022,7 @@ const chartSpecs: Record<string, ChartSpec> = {
 			["Carvedilol", "6.25 mg by mouth twice a day", "continued"],
 			["Sacubitril-valsartan", "24/26 mg by mouth twice a day", "continued"],
 			["Spironolactone", "12.5 mg by mouth daily", "held"],
-			["Insulin glargine", "16 units at bedtime", "changed"],
+			["Insulin glargine", "16 units SC at bedtime", "changed"],
 			["Atorvastatin", "40 mg by mouth at bedtime", "continued"],
 		],
 		extras: [
@@ -686,6 +1042,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 	},
 	// Erickson: pneumonia on ceftriaxone and azithromycin; sputum grew pneumococcus, sensitive to both.
 	p16: {
+		admission:
+			"admitted {on} with community-acquired pneumonia of the right lower lobe. Improving on antibiotics, without fever and on less oxygen, in the setting of mild COPD.",
 		onsets: ["2016", "2012"],
 		medical: ["COPD, mild · no home oxygen", "Benign prostatic hyperplasia"],
 		surgical: ["Left hip replacement · 2017"],
@@ -711,6 +1069,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 	},
 	// Carlson: cellulitis on cefazolin; blood cultures negative so far.
 	p19: {
+		admission:
+			"admitted {on} with cellulitis of the left lower leg. Improving on IV cefazolin, in the setting of type 2 diabetes on insulin, obesity and chronic venous insufficiency of both legs.",
 		onsets: ["2011", "2014", "2019"],
 		medical: ["Type 2 diabetes · on insulin", "Obesity", "Chronic venous insufficiency, both legs"],
 		surgical: ["Cholecystectomy · 2008"],
@@ -726,6 +1086,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 	},
 	// Hansen: kidney injury from dehydration; lisinopril and metformin held until his creatinine is back.
 	p20: {
+		admission:
+			"admitted {on} with prerenal acute kidney injury from dehydration after three days of gastroenteritis. Improving on IV fluids and eating and drinking again, with lisinopril and metformin on hold, in the setting of hypertension and type 2 diabetes.",
 		onsets: ["2015", "2018"],
 		medical: ["Hypertension", "Type 2 diabetes"],
 		surgical: ["Right knee arthroscopy · 2012"],
@@ -741,6 +1103,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 	},
 	// Ortega: adhesions from a hysterectomy 12 years ago; 20 cm of small bowel resected.
 	p17: {
+		admission:
+			"admitted {on} with an adhesive small bowel obstruction and underwent small bowel resection. Recovering on Med-Surg, with pain limiting her breathing despite a PCA, in the setting of hypertension, osteoarthritis and a prior abdominal hysterectomy.",
 		onsets: ["2010", "2018"],
 		medical: ["Hypertension", "Osteoarthritis, both knees"],
 		surgical: ["Small bowel resection · post-op day 1", "Abdominal hysterectomy · 2013"],
@@ -758,12 +1122,14 @@ const chartSpecs: Record<string, ChartSpec> = {
 	},
 	// Norman: type 1 diabetes since childhood; ran out of insulin for three days.
 	p18: {
+		admission:
+			"admitted {on} with diabetic ketoacidosis after missed insulin doses. Resolving on an insulin drip, with the change to subcutaneous insulin planned, in the setting of type 1 diabetes and hypothyroidism.",
 		onsets: ["1989", "2015"],
 		medical: ["Type 1 diabetes · A1c 9.8%, insulin pump until last year", "Hypothyroidism"],
 		surgical: [],
 		social: ["Never smoker", "Alcohol socially", "Lives alone", "Line cook"],
 		home: [
-			["Insulin glargine", "22 units at bedtime", "held"],
+			["Insulin glargine", "22 units SC at bedtime", "held"],
 			["Insulin lispro", "Carb ratio 1:10 with meals", "held"],
 			["Levothyroxine", "88 mcg by mouth daily", "continued"],
 		],
@@ -773,6 +1139,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 	},
 	// Jensen: slipped on ice outside her home; osteoporosis on alendronate.
 	p22: {
+		admission:
+			"admitted {on} after slipping on ice outside her home, with a right femoral neck fracture. Underwent right hip hemiarthroplasty and is recovering on Med-Surg, standing with physical therapy, with a postoperative drop in hemoglobin, in the setting of osteoporosis and hypertension.",
 		onsets: ["2008", "2019"],
 		medical: ["Hypertension", "Osteoporosis · on alendronate since 2019"],
 		surgical: ["Right hip hemiarthroplasty · post-op day 1", "Cataract surgery, both eyes · 2020"],
@@ -791,6 +1159,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 	},
 	// Peterson: diverticulitis on ceftriaxone and metronidazole; ibuprofen held.
 	p25: {
+		admission:
+			"admitted {on} with acute uncomplicated sigmoid diverticulitis, without an abscess on CT. Improving on IV ceftriaxone and metronidazole and tolerating clear liquids, in the setting of hypertension and hyperlipidemia.",
 		onsets: ["2014", "2016"],
 		medical: ["Hypertension", "Hyperlipidemia", "Diverticulosis · seen on colonoscopy, 2021"],
 		surgical: ["Appendectomy · 1976"],
@@ -808,6 +1178,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 	},
 	// Lambert: influenza A; ceftriaxone until her sputum culture is back. Sulfa allergy.
 	p26: {
+		admission:
+			"admitted {on} with influenza A and viral pneumonia. On oseltamivir and oxygen, drinking with encouragement but eating little, in the setting of hypothyroidism and osteoarthritis. Lives alone.",
 		onsets: ["2009", "2012"],
 		medical: ["Hypothyroidism", "Osteoarthritis, knees and hands"],
 		surgical: ["Left carpal tunnel release · 2004"],
@@ -834,6 +1206,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 	},
 	// Jacobs: rehab after a left knee replacement at Sidney Regional; meloxicam held while he's on aspirin.
 	p27: {
+		admission:
+			"admitted {on} to a swing bed for rehabilitation, transferred from Sidney Regional after a left total knee arthroplasty for osteoarthritis. Walking with a walker and working toward going home, in the setting of hypertension and diet-controlled type 2 diabetes.",
 		onsets: ["2015", "2012", "2019"],
 		medical: ["Osteoarthritis, both knees · the right one next", "Hypertension", "Type 2 diabetes · diet-controlled, A1c 6.4%"],
 		surgical: ["Left total knee replacement · 6 days ago, Sidney Regional", "Right rotator cuff repair · 2011"],
@@ -841,7 +1215,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 		home: [
 			["Losartan", "50 mg by mouth daily", "continued"],
 			["Acetaminophen", "1,000 mg by mouth three times a day", "continued"],
-			["Meloxicam", "7.5 mg by mouth daily", "held"],
+			// Stopped for good: an NSAID on top of his blood clot prevention after the knee replacement.
+			["Meloxicam", "7.5 mg by mouth daily", "stopped"],
 		],
 		extras: [["Platelets", "244"], ["Glucose", "126"], ["Bicarbonate", "26"]],
 		cultures: [],
@@ -851,6 +1226,8 @@ const chartSpecs: Record<string, ChartSpec> = {
 	},
 	// Hughes: a week of ibuprofen for back pain, then black stools; both NSAIDs and amlodipine held.
 	p28: {
+		admission:
+			"admitted {on} to observation with an upper GI bleed, suspected from an NSAID-related ulcer after a week of ibuprofen for back pain. Hemoglobin holding on IV pantoprazole while she waits for an upper endoscopy, in the setting of chronic low back pain and hypertension.",
 		onsets: ["2018", "2015"],
 		medical: ["Chronic low back pain · ibuprofen 800 mg three times a day for the last week", "Hypertension"],
 		surgical: ["Cesarean section · 1994"],
@@ -865,13 +1242,15 @@ const chartSpecs: Record<string, ChartSpec> = {
 	},
 	// Ramirez: asthma since childhood; a cold set this one off.
 	p29: {
+		admission:
+			"seen in Bridgeport Valley's emergency department {on} with a moderate asthma exacerbation after a cold. Improving after nebulizers and prednisone and expected to go home on a prednisone burst, in the setting of moderate persistent asthma and allergic rhinitis.",
 		onsets: ["1998", "2005"],
 		medical: ["Asthma, moderate persistent · one ED visit last year, never intubated", "Allergic rhinitis"],
 		surgical: [],
 		social: ["Never smoker", "No alcohol", "Married, two children; lives in town", "Works at the school district office"],
 		home: [
-			["Budesonide-formoterol", "160/4.5 mcg, 2 puffs twice a day"],
-			["Albuterol inhaler", "2 puffs every 4 h as needed"],
+			["Budesonide-formoterol", "160/4.5 mcg inhaled, 2 puffs twice a day"],
+			["Albuterol inhaler", "2 puffs inhaled every 4 h as needed"],
 			["Cetirizine", "10 mg by mouth daily"],
 		],
 		extras: [["Sodium", "139"], ["Bicarbonate", "23"], ["Creatinine", "0.7"], ["Hemoglobin", "13.4"]],
@@ -889,6 +1268,9 @@ const sampleChartByPatient: Record<string, PatientChart> = Object.fromEntries(
 // Dale Reynolds (Scenario 2, `p21`): severe COPD on home oxygen he often can't afford to refill; uninsured since his
 // seasonal job ended. Built when the scenario's first beat plays, from his record then.
 const reynoldsChart: ChartSpec = {
+	admission:
+		"brought by ambulance to Alliance Community's emergency department {on} through a blizzard, after three days of worsening breathlessness and four days without the home oxygen he couldn't afford. Acute on chronic hypercapnic respiratory failure from a COPD exacerbation, treated with BiPAP, in the setting of severe COPD on home oxygen, 40 pack-years of smoking and secondary polycythemia.",
+	age: 64,
 	sex: "M",
 	hospital: "Alliance Community",
 	onsets: ["2017", "1980", "2021"],
@@ -908,7 +1290,7 @@ const reynoldsChart: ChartSpec = {
 	home: [
 		["Tiotropium", "18 mcg inhaled daily", "continued"],
 		["Fluticasone-salmeterol", "250/50 mcg inhaled twice a day", "continued"],
-		["Albuterol", "2 puffs every 4 h as needed", "changed"],
+		["Albuterol", "2 puffs inhaled every 4 h as needed", "changed"],
 		["Home oxygen", "2 L/min by nasal cannula, at night and walking", "changed"],
 	],
 	extras: [
@@ -940,6 +1322,9 @@ const sampleScenario2Chart = (record: PatientRecord) => buildChart(record, reyno
 // renal ultrasound (no CT contrast at eGFR 22) at about 2 h. Plausible where the scenario is silent: her history's
 // dates, one earlier UTI, sodium, BUN, neutrophils and the September A1c's date.
 const medinaChart: ChartSpec = {
+	admission:
+		"seen in Sidney Regional's emergency department {on}, walking in with her daughter after three days of painful urination and left flank pain, with fevers, rigors and vomiting. Septic shock from left pyelonephritis, in the setting of type 2 diabetes on insulin, chronic kidney disease stage 4 and hypertension.",
+	age: 58,
 	sex: "F",
 	hospital: "Sidney Regional",
 	notedBy: "Jenna Collins, NP",
@@ -990,6 +1375,9 @@ const sampleScenario3Chart = (record: PatientRecord) => buildChart(record, medin
 // lipase, beta-hydroxybutyrate) resulted as the alert fired. No cultures or imaging: no sign of infection. Plausible where
 // the scenario is silent: his history's dates, alcohol and smoking, and lipase 34.
 const kesslerChart: ChartSpec = {
+	admission:
+		"admitted {on} to Med-Surg from the emergency department with severe diabetic ketoacidosis, after two days without his long-acting insulin, which he had been stretching since losing Medicaid in August. Complicated by acute kidney injury from dehydration, in the setting of type 1 diabetes since age 11.",
+	age: 60,
 	sex: "M",
 	hospital: "Bridgeport Valley",
 	notedBy: "Derek Lawson, PA-C",
@@ -1025,6 +1413,14 @@ const sampleScenario4Chart = (record: PatientRecord) => buildChart(record, kessl
 // hypertension. Built when the scenario plays, from her record then: the stroke code's labs and CT head before the alert
 // (`alert`), the CTA once she's thrombolysed (`lysed`, `transferred`).
 const shawChart = (stage: "alert" | "lysed" | "transferred"): ChartSpec => ({
+	admission: [
+		"brought by ambulance to Sidney Regional's emergency department {on} with sudden left-sided weakness and slurred speech after her husband heard her fall: an acute ischemic stroke of the right hemisphere, in the setting of atrial fibrillation off apixaban for 4 months because of the cost, uncontrolled hypertension and hyperlipidemia.",
+		stage === "lysed" ? "Given tenecteplase, with a right M1 occlusion on CTA that needs thrombectomy." : undefined,
+		stage === "transferred" ? "Given tenecteplase and flown to Front Range Comprehensive Stroke Center in Denver for thrombectomy of a right M1 occlusion." : undefined,
+	]
+		.filter(Boolean)
+		.join(" "),
+	age: 66,
 	sex: "F",
 	hospital: "Sidney Regional",
 	notedBy: "Jenna Collins, NP",
@@ -1078,6 +1474,7 @@ const sampleScenario5LindaChart = (record: PatientRecord, stage: "alert" | "lyse
 const sampleScenario5WalterChart = (record: PatientRecord) => buildChart(record, pierceChart, 0);
 
 export {
+	withFunctionalAssessmentNote,
 	sampleChartByPatient,
 	sampleScenario2Chart,
 	sampleScenario3Chart,

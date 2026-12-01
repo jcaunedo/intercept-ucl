@@ -1,3 +1,4 @@
+import { labResultChange, parseLabRange } from "@/components/data-display/lab-results-table";
 import { defaultMonitorLimits, type MonitorVitals } from "@/components/data-display/patient-monitor";
 
 import * as React from "react";
@@ -9,6 +10,7 @@ import type {
 	AskInterceptNotice,
 	AskInterceptResponder,
 } from "../ask-intercept-panel";
+import { isActiveProblem, type ChartResult } from "../patient-details/sections/chart-section";
 import type { CensusPatient } from "../patients/patients-panel";
 import { samplePatients } from "./sample-census";
 import { sampleMonitoringAlerts, sampleMonitoringPatients } from "../monitoring/sample-data/sample-monitoring";
@@ -405,6 +407,159 @@ function labLines(patient: Patient, names?: string[]) {
 	});
 }
 
+/** "hemoglobin", "WBC", "pH", "anti-Xa": a test's name inside a sentence. */
+const labInSentence = (name: string) => (/^[A-Z][a-z]/.test(name) ? name[0].toLowerCase() + name.slice(1) : name);
+const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
+const numberWords = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const countWords = (count: number) => numberWords[count] ?? String(count);
+
+/** "since this morning", "since yesterday evening", "since Nov 28": when the previous result was taken, in words. */
+function sinceWhen(iso: string) {
+	const date = new Date(iso);
+	const hour = date.getHours();
+	const part = hour < 12 ? "morning" : hour < 17 ? "afternoon" : hour < 21 ? "evening" : "night";
+	const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / (24 * 60 * MINUTE));
+	if (days === 0) return part === "night" ? "since earlier tonight" : `since this ${part}`;
+	if (days === 1) return part === "night" ? "since last night" : `since yesterday ${part}`;
+	return `since ${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(date)}`;
+}
+
+/**
+ * How many draws in a row a test has moved the same way as its latest change, from Lab trends' history: 2 or more
+ * reads "the second fall in a row". Fewer than 2 says nothing.
+ */
+function streakOf(patient: Patient, name: string, direction: "up" | "down") {
+	const points = [...(patient.record?.labTrends?.history?.[name] ?? [])]
+		.map((point) => ({ at: Date.parse(point.at), value: Number.parseFloat(point.value) }))
+		.filter((point) => !Number.isNaN(point.value))
+		.sort((a, b) => a.at - b.at);
+	let streak = 0;
+	for (let index = points.length - 1; index > 0; index--) {
+		const moved = points[index].value - points[index - 1].value;
+		if ((direction === "up" && moved > 0) || (direction === "down" && moved < 0)) streak++;
+		else break;
+	}
+	return streak;
+}
+const ordinalWords = ["", "first", "second", "third", "fourth", "fifth", "sixth"];
+
+/**
+ * The labs in conversation (Dec 1, 2026, user's call: "should not be a duplication of the tables' values… a summary
+ * about the patient's labs results, how they are behaving"), for "Summarize what's behind the labs summary": how the
+ * picture reads overall, what's moving away from its range (biggest move first, with how long it's been going), what's
+ * coming back, what's steady, and what isn't final. Better and worse come only from each lab's own range, as the
+ * results' Change column (`labResultChange`); no diagnosis is drawn from them.
+ */
+function labsNarrative(patient: Patient): AskInterceptAnswer {
+	const name = firstName(patient);
+	const results = patient.record?.chart?.panels.flatMap((panel) => panel.results) ?? [];
+	if (!results.length) return { text: `${name} has no lab results in the record yet.`, sources: ["Lab"] };
+	const unitOf = (result: ChartResult) => (result.unit ? ` ${result.unit}` : "");
+	const resulted = results.filter(
+		(result) => result.value !== undefined && result.status !== "pending" && result.status !== "cancelled" && result.status !== "none",
+	);
+	const moves = resulted.flatMap((result) => {
+		const change = labResultChange(result);
+		if (!change?.comparable || !result.previous) return [];
+		const before = Number.parseFloat(result.previous.value);
+		const relative = before ? Math.abs((Number.parseFloat(result.value!) - before) / before) : 0;
+		return [{ result, change, relative }];
+	});
+	const worse = moves.filter((move) => move.change.worse).sort((a, b) => b.relative - a.relative);
+	const better = moves.filter((move) => move.change.better).sort((a, b) => b.relative - a.relative);
+	const moving = new Set([...worse, ...better].map((move) => move.result.name));
+	const flaggedAlone = resulted.filter((result) => result.flag && !moving.has(result.name) && !result.previous);
+	const flaggedSteady = resulted.filter((result) => result.flag && !moving.has(result.name) && result.previous);
+	const inRange = resulted.filter((result) => !result.flag && !moving.has(result.name) && parseLabRange(result.range));
+
+	const paragraphs: string[] = [];
+
+	// The picture in one sentence.
+	if (worse.length && better.length) {
+		paragraphs.push(`${name}'s labs are a mixed picture: ${countWords(worse.length)} moving away from their range, ${countWords(better.length)} coming back toward it.`);
+	} else if (worse.length >= 4) {
+		paragraphs.push(`${name}'s labs are moving the wrong way across the board: ${countWords(worse.length)} results drifted further from their range since the last draw.`);
+	} else if (worse.length) {
+		const few = `${countWords(worse.length)} ${worse.length === 1 ? "result is" : "results are"} heading the wrong way`;
+		paragraphs.push(inRange.length >= worse.length ? `${name}'s labs are mostly steady, but ${few}.` : `${name}'s labs need a look: ${few}.`);
+	} else if (better.length) {
+		paragraphs.push(`${name}'s labs are moving in the right direction, with nothing drifting further out of range.`);
+	} else {
+		paragraphs.push(`${name}'s labs are steady: nothing has moved further out of range since the last draw.`);
+	}
+
+	// What's moving the wrong way, the biggest move first.
+	const verb = (direction: "up" | "down", relative: number) =>
+		direction === "down" ? (relative >= 0.1 ? "dropped" : relative >= 0.03 ? "slipped" : "edged down") : relative >= 0.1 ? "climbed" : relative >= 0.03 ? "rose" : "edged up";
+	const side = (result: ChartResult) => (result.flag === "low" ? "below" : "above");
+	const moveSentence = ({ result, change, relative }: (typeof moves)[number], lead: string) => {
+		const direction = change.direction === "up" ? "up" : "down";
+		const streak = streakOf(patient, result.name, direction);
+		const run = streak >= 2 ? `, its ${ordinalWords[streak] ?? `${streak}th`} ${direction === "down" ? "fall" : "rise"} in a row` : "";
+		return `${lead}${labInSentence(result.name)}, which ${verb(direction, relative)} from ${result.previous!.value} to ${result.value}${unitOf(result)} ${sinceWhen(result.previous!.at)}${run}`;
+	};
+	// The biggest move in a sentence, the next two in a phrase each, and the rest by name only: past three, the values
+	// are the table's job.
+	if (worse.length) {
+		const [first, ...rest] = worse;
+		const firstRange = first.result.range ? `, now ${side(first.result)} its ${first.result.range} range` : "";
+		const next = rest.slice(0, 2).map((move) => {
+			const direction = move.change.direction === "up" ? "up" : "down";
+			return `${labInSentence(move.result.name)} ${verb(direction, move.relative)} from ${move.result.previous!.value} to ${move.result.value}${move.result.range ? ` (${side(move.result)} range)` : ""}`;
+		});
+		const remaining = rest.slice(2).map((move) => labInSentence(move.result.name));
+		const tail = remaining.length
+			? ` ${capitalize(countWords(remaining.length))} more ${remaining.length === 1 ? "is" : "are"} drifting the same way: ${
+					remaining.length > 4 ? `${remaining.slice(0, 3).join(", ")} and ${remaining.length - 3} others` : joinWords(remaining)
+				}.`
+			: "";
+		paragraphs.push(
+			`${moveSentence(first, worse.length > 1 ? "The biggest move is " : "The one to watch is ")}${firstRange}.${next.length ? ` ${capitalize(joinWords(next))}.` : ""}${tail}`,
+		);
+	}
+
+	// What's coming back.
+	if (better.length) {
+		const phrases = better.map(({ result }) =>
+			result.flag
+				? `${labInSentence(result.name)} is still ${flagWords[result.flag]} but closer, ${result.previous!.value} → ${result.value}`
+				: `${labInSentence(result.name)} is back in range at ${result.value}${unitOf(result)} (was ${result.previous!.value})`,
+		);
+		paragraphs.push(`${worse.length ? "On the better side, " : ""}${worse.length ? joinWords(phrases) : capitalize(joinWords(phrases))}.`);
+	}
+
+	// Out of range but not moving, or with nothing to compare.
+	const holding = [
+		...flaggedSteady.map((result) => `${labInSentence(result.name)} is still ${flagWords[result.flag!]} at ${result.value}${unitOf(result)}, about where it was`),
+		...flaggedAlone.map((result) => `${labInSentence(result.name)} is ${flagWords[result.flag!]} at ${result.value}${unitOf(result)}, with no earlier value to compare`),
+	];
+	if (holding.length) paragraphs.push(`${capitalize(joinWords(holding))}.`);
+
+	// Steady and in range, named when there are few.
+	if (inRange.length) {
+		const names = inRange.map((result) => labInSentence(result.name));
+		const shown = names.length > 4 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} others` : joinWords(names);
+		paragraphs.push(`${capitalize(shown)} ${inRange.length === 1 ? "is" : "are"} within range${inRange.some((result) => result.previous) ? " and holding" : ""}.`);
+	}
+
+	// What isn't final yet.
+	const pending = results.filter((result) => result.status === "pending" || (result.value === undefined && !result.status));
+	const preliminary = resulted.filter((result) => result.status === "preliminary");
+	const corrected = resulted.filter((result) => result.status === "corrected");
+	const cancelled = results.filter((result) => result.status === "cancelled");
+	const open = [
+		...(pending.length
+			? [`still waiting on ${joinWords(pending.map((result) => labInSentence(result.name)))}${pending[0].collectedAt ? `, collected ${ago(pending[0].collectedAt)}` : ""}`]
+			: []),
+		...preliminary.map((result) => `${labInSentence(result.name)} (${result.value}) is preliminary and may still change`),
+		...corrected.map((result) => `${labInSentence(result.name)} was corrected${result.original ? ` after first reading ${result.original}` : ""}`),
+		...cancelled.map((result) => `${labInSentence(result.name)} was cancelled${result.reason ? ` (${result.reason.replace(/\.$/, "").replace(/\.\s+/g, "; ").toLowerCase()})` : ""}`),
+	];
+	if (open.length) paragraphs.push(`Not final yet: ${joinWords(open)}.`);
+
+	return { text: paragraphs.join("\n\n"), sources: [patient.record?.chart?.source ?? "Lab"] };
+}
+
 function medLines(patient: Patient, filter?: RegExp, names?: string[]) {
 	const meds = patient.record?.medications;
 	if (!meds) return [];
@@ -568,7 +723,7 @@ function consultFor(patient: Patient): string | undefined {
 		record.admittedAt && Math.abs(Date.parse(at) - Date.parse(record.admittedAt)) <= 60 * MINUTE ? "on admission" : ago(at);
 	const lines = [
 		chart.homeMedications.length
-			? `**Home meds** (what ${patient.census.sex === "F" ? "she takes" : patient.census.sex === "M" ? "he takes" : "they take"} at home): ${chart.homeMedications.map((item) => `${item.name} ${item.dose}${item.inpatient ? ` (${item.inpatient})` : ""}`).join("; ")}.`
+			? `**Home meds** (what ${patient.census.sex === "F" ? "she takes" : patient.census.sex === "M" ? "he takes" : "they take"} at home): ${chart.homeMedications.map((item) => `${item.name} ${[item.dose, item.schedule?.toLowerCase()].filter(Boolean).join(" ")} (${item.inpatient ? `${item.inpatient} in hospital` : "not reconciled"})`).join("; ")}.`
 			: undefined,
 		echo
 			? `**Last echo** (the latest heart ultrasound, where the EF comes from): ${agoLong(echo.performedAt)}${echo.readBy ? `, read by ${echo.readBy}` : ""}. ${echo.impression}`
@@ -824,13 +979,16 @@ function answerForPatientTopic(patient: Patient, topic: Topic, question: string)
 			};
 		}
 		case "labs": {
+			// "Summarize what's behind the labs summary", or how the labs are doing overall: the labs in conversation, not
+			// the tables' values again.
+			if (!namedLabs(question).length && /summar|behind|overall|behaving|how (are|is)|doing|picture/i.test(question)) return labsNarrative(patient);
 			const lines = labLines(patient, namedLabs(question));
 			return lines.length
 				? { text: `${name}'s ${namedLabs(question).length ? "results" : "key labs"}:\n${list(lines)}`, sources: [record?.chart?.source ?? "Lab"] }
 				: { text: `${name} has no ${joinWords(namedLabs(question)) || "lab"} results in the record.`, sources: ["Lab"] };
 		}
 		case "pending": {
-			const pending = (record?.chart?.panels.flatMap((panel) => panel.results) ?? []).filter((result) => result.status === "pending" || (result.value === undefined && result.status !== "none"));
+			const pending = (record?.chart?.panels.flatMap((panel) => panel.results) ?? []).filter((result) => result.status === "pending" || (result.value === undefined && result.status !== "none" && result.status !== "cancelled"));
 			const cultures = (record?.chart?.cultures ?? []).filter((culture) => culture.status !== "final");
 			const lines = [
 				...pending.map((result) => `**${result.name}**: pending${result.collectedAt ? `, collected ${ago(result.collectedAt)}` : ""}`),
@@ -922,14 +1080,14 @@ function answerForPatientTopic(patient: Patient, topic: Topic, question: string)
 			return {
 				text: list([
 					`**Code status:** ${record?.codeStatus ?? "not documented"}`,
-					`**Allergies:** ${record?.allergies === undefined ? "unknown" : record.allergies.length ? (record.chart?.allergies.map((allergy) => `${allergy.substance}${allergy.reaction ? ` (${allergy.reaction}${allergy.severity ? `, ${allergy.severity}` : ""})` : ""}`).join(", ") ?? record.allergies.join(", ")) : "no known allergies"}`,
+					`**Allergies:** ${record?.allergies === undefined ? "unknown" : record.allergies.length ? (record.chart?.allergies?.map((allergy) => `${allergy.substance}${allergy.reaction ? ` (${allergy.reaction}${allergy.severity ? `, ${allergy.severity}` : ""})` : ""}`).join(", ") ?? record.allergies.join(", ")) : "no known allergies"}`,
 					`**Isolation:** ${record?.isolation ?? "none"}`,
 				]),
 				sources: [ehrOf(record)],
 			};
 		case "diagnosis":
 			return {
-				text: `${record?.diagnosis ? `${name} was admitted ${record.admittedAt ? `${ago(record.admittedAt)} ` : ""}${record.admittedFrom ? `from the ${record.admittedFrom.toLowerCase()} ` : ""}with ${record.diagnosis.charAt(0).toLowerCase()}${record.diagnosis.slice(1)}.` : `No diagnosis is recorded for ${name}.`}${record?.chart?.problems.length ? `\nActive problems:\n${list(record.chart.problems.filter((problem) => problem.status === "active").map((problem) => problem.name))}` : ""}`,
+				text: `${record?.diagnosis ? `${name} was admitted ${record.admittedAt ? `${ago(record.admittedAt)} ` : ""}${record.admittedFrom ? `from the ${record.admittedFrom.toLowerCase()} ` : ""}with ${record.diagnosis.charAt(0).toLowerCase()}${record.diagnosis.slice(1)}.` : `No diagnosis is recorded for ${name}.`}${record?.chart?.problems.length ? `\nActive problems:\n${list(record.chart.problems.filter(isActiveProblem).map((problem) => problem.name))}` : ""}`,
 				sources: [ehrOf(record)],
 			};
 		case "history": {
@@ -940,7 +1098,7 @@ function answerForPatientTopic(patient: Patient, topic: Topic, question: string)
 							`**Medical:** ${chart.medicalHistory.map((item) => item.name).join(", ") || "none recorded"}`,
 							`**Surgical:** ${chart.surgicalHistory.map((item) => item.name).join(", ") || "none recorded"}`,
 							`**Social:** ${chart.socialHistory.join("; ") || "none recorded"}`,
-							`**Home medications:** ${chart.homeMedications.map((item) => `${item.name}${item.inpatient ? ` (${item.inpatient})` : ""}`).join(", ") || "none recorded"}`,
+							`**Home medications:** ${chart.homeMedications.map((item) => `${item.name} (${item.inpatient ?? "not reconciled"})`).join(", ") || "none recorded"}`,
 						]),
 						sources: [chart.source],
 					}
@@ -1560,7 +1718,7 @@ function drugLookup(drug: DrugReference, scope: Patient[]): AskInterceptAnswer {
 		(patient.record?.allergies ?? [])
 			.filter((substance) => family.test(substance) || drug.match.test(substance))
 			.map((substance) => {
-				const detail = patient.record?.chart?.allergies.find((allergy) => allergy.substance === substance);
+				const detail = patient.record?.chart?.allergies?.find((allergy) => allergy.substance === substance);
 				const reaction = detail?.reaction ? ` (${detail.reaction}${detail.severity ? `, ${detail.severity}` : ""})` : "";
 				const alsoOn = onIt.some((item) => item.patient === patient) ? ", and is on one" : "";
 				return `${patientName(patient)}: ${substance} allergy${reaction}${alsoOn}`;

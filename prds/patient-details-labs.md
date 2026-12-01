@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Nov 30, 2026
-Latest update: Lab trends lost Show test, the Actual values / Relative change switch, Expand, Back to the suggested tests and the "Selected, on another scale" line: the time range (now with 30d) is the card's only control, Shift+click in the legend compares in Relative change (a 14px hint under the legend says so, Shift drawn as a key), and Back to actual values returns. Microbiology now lines up with the results' columns (the Report where Result is) and its status is plain words. Why: a simpler card, every test already in the legend (Intercept-Live `359:12541`), and the two tables read as one.
-Recent updates: earlier on Nov 30 the legend started listing every test (the suggested ones on), Shift+click started comparing, abnormal results turned semibold on their flag's tint, and Abnormal tests only started keeping the scroll position; before that, the results took `359:12541`'s layout (Abnormal tests only alone, every panel under a grid section).
+Last updated: Dec 1, 2026
+Latest update: the Change column's trend icon has a tooltip that says what its color means (Further out of range, Back in range, Toward range, Within range, No change, Not rated), with the test's range, the Results' Status gained Preliminary (a value the lab may still change, shown like a final one) and Cancelled (no value, the lab's reason on hover), and Ask Intercept Live answers the labs summary's question in conversation (how the labs are behaving) instead of listing the key labs' values. Why: grey and colored arrows sat side by side with nothing saying why, real lab feeds send both statuses, and the answer only repeated the tiles and tables.
+Recent updates: on Nov 30, Lab trends lost Show test, the Actual values / Relative change switch, Expand, Back to the suggested tests and the "Selected, on another scale" line: the time range (now with 30d) is the card's only control, Shift+click in the legend compares in Relative change (a 14px hint under the legend says so, Shift drawn as a key), and Back to actual values returns. Microbiology now lines up with the results' columns (the Report where Result is) and its status is plain words. Why: a simpler card, every test already in the legend (Intercept-Live `359:12541`), and the two tables read as one.
 Scope: The Labs tab of Patient details in Intercept Live (`LabsSection`, `LabTrends`): the Labs summary, the key labs, Lab trends, the results by panel (PD-040) and microbiology (PD-041). Moved out of PRD Patient details §7.
 Purpose: One place for what the Labs tab shows and does, so its order, Lab trends and the results' rules aren't reopened, and the page PRD keeps only the page.
 -->
@@ -21,7 +21,7 @@ Purpose: One place for what the Labs tab shows and does, so its order, Lab trend
 **Source:** `src/layouts/intercept-live/patient-details/sections/labs-section.tsx` (`LabsSection`), `sections/lab-trends.tsx` (`LabTrends`); the Labs summary and key lab tiles are the Overview's `PatientBriefBanner` and `KeyLabTile` (`patient-overview.tsx`); the data shapes (`PatientChart`, `ChartResult`, `ChartCulture`) are in `sections/chart-section.tsx`; rendered by `patient-details.tsx` (`sectionContent`, case `labs`); samples in `patient-details/sample-data/` (`sample-chart.ts`, `sample-labs-brief.ts`, `sample-lab-trends.ts`)
 **Figma:** Intercept-Live "Labs" (`320:9153`)
 **Status:** Draft — built in the prototype, pending clinical and product validation
-**Last updated:** November 30, 2026
+**Last updated:** December 1, 2026
 
 ---
 
@@ -61,7 +61,9 @@ The Labs tab and the Timeline read the same results; the Timeline no longer keep
 
 An AI summary of the labs alone: the Overview brief's banner ([patient-details-overview.md](patient-details-overview.md), "PD-024 — AI summary"), headed **Labs summary**, with how many sources it read and how fresh it is ("17 sources · 33 min ago").
 
-- A click asks Ask Intercept Live what's behind it, about this patient. Clicked again while Ask Intercept Live is open about this patient, it closes the chat.
+- A click asks Ask Intercept Live what's behind it, about this patient ("Summarize what's behind the labs summary"). Clicked again while Ask Intercept Live is open about this patient, it closes the chat.
+- **The answer is a conversation, not the tables again.** In short paragraphs, it says how the labs are behaving: the overall picture in one sentence (mostly steady, a mixed picture, moving the wrong way across the board, or moving in the right direction); what's moving away from its range, the biggest move first with its values, since when ("since yesterday morning") and whether it's a run ("its third fall in a row"), the next two in a phrase each and the rest by name only; what's coming back toward its range; what's out of range but holding, or has nothing to compare; what's in range, named when there are few; and what isn't final (pending, preliminary, corrected, cancelled with the lab's reason). Better and worse come only from each lab's own range, as the Change column; it never says what the labs mean. The same answer comes for "How are the labs doing?" and similar; a question that names a test still lists that test's values.
+  ✅ **Resolved:** the labs summary's question gets a conversational summary of how the labs are behaving, not a list of the key labs' values.
 - **×** hides it until a newer summary or another patient.
 - It follows PD-024's rules: marked as AI, cites its sources, retrieves and summarizes only, and says so where data is thin. It never diagnoses.
 - With no labs, there's no summary.
@@ -167,7 +169,7 @@ Each panel is named by a grid section, a compact band in the table; the larger p
 | **Previous** | The result before it, and on the right when it was taken, muted ("45 min ago", "Yesterday, 6:28 AM", "Nov 22, 9:21 AM"); "--" without one |
 | **Change** | A trend icon and the signed difference from the previous result ("+3", "−1.4", "0"); "—" with no previous result or a value that isn't a number |
 | **Collected** | When the specimen was collected ("45 min ago", "Today, 7:12 AM", "Yesterday, 6:28 AM", "Nov 22, 9:21 AM") |
-| **Status** | Final, Pending or Corrected (what was first reported in its details, on hover or focus); "--" for no result in the window |
+| **Status** | Final, Preliminary, Pending, Corrected (what was first reported in its details, on hover or focus) or Cancelled (why, the same way); "--" for no result in the window |
 
 - A grid across the table's full width, with a rule between columns: Test 300px on a wide tab (30% of the table under 1024px, 40% under 768px), the other columns sharing the rest equally, the menu 44px. A 34px header row on a grey fill; rows 40px, 14px text.
 - A value in range is medium weight; an abnormal one is semibold, and its Result cell takes the flag's tint, its value and flag word the flag's color, as the Overview lab tiles (High and Low apart). The flag is always a word, never color alone (PC-160).
@@ -182,10 +184,12 @@ Each panel is named by a grid section, a compact band in the table; the larger p
 #### Change
 
 - A trend icon (up, down, or level for no change) and the signed amount, in the values' precision: "+1.9", "−1.4", "0"; "—" when there's no previous result, or when either value isn't a number (a qualitative result). Screen readers hear "Up 1.9, further out of range".
-- The previous result and its time are their own column, **Previous**, so there are no details on hover.
+- The previous result and its time are their own column, **Previous**, so the amount has no details on hover.
+- **The icon explains its color.** On hover or focus, a tooltip names what it means and gives the test's range: **Further out of range** ("Moved further from the reference range (135–145 mmol/L) since the previous result."), **Back in range**, **Toward range** (still out, but closer), **Within range** ("Inside the reference range (3.5–5.0 mmol/L) both times, so the change isn't flagged."), **No change**, or **Not rated** (no numeric range to compare with). Screen readers hear its name on the icon, and the full change in the cell.
+  ✅ **Resolved:** each trend icon has a tooltip defining its color, so a reader never has to learn the colors.
 - A rise or a fall alone is never called better or worse: only the icon takes a color, from the lab's own reference range, the clinical context the table has. **Green** when the value moved into or toward the range from outside it; the result's **flag color** when it moved further out; **muted** when it stayed in range or the range is in words ("Negative"). The amount stays in the text color.
 - The change is a trend icon and the signed amount, green toward the range, the flag's color further out, muted otherwise; the previous result is its own column.
-- The trend shows only the arrow and the amount; the previous result, its time and the difference are in its details, on hover or focus.
+- ~~The trend shows only the arrow and the amount; the previous result, its time and the difference are in its details, on hover or focus.~~
 
 #### Filters
 
@@ -202,11 +206,14 @@ Each panel is named by a grid section, a compact band in the table; the larger p
 
 #### States
 
-- States: Ordered, Collected, Pending, Resulted, Corrected (with the original kept), Cancelled.
+- States: Ordered, Collected, Pending, Preliminary, Resulted, Corrected (with the original kept), Cancelled.
+- **Preliminary:** the lab reported a value it may still change (e.g. before a smear review). It shows like a final result (value, flag, previous, change; it counts for Abnormal tests only and Lab trends), with **Preliminary** under Status.
+- **Cancelled:** the lab didn't run the test. Result and Status say **Cancelled**, Status gives the lab's reason on hover or focus ("Specimen hemolyzed. Redraw requested."), Change is "—", and Collected keeps the collection time. It isn't abnormal, isn't a lab tile and isn't counted as pending.
+  ✅ **Resolved:** Preliminary and Cancelled join Final, Pending and Corrected in the Results' Status.
 - A critical result is visually distinct and shows whether it was acknowledged in the hospital's system, when that is known.
 
 
-⚠️ **Discrepancy:** the prototype has Pending ("Pending", its collection time under Collected), Resulted and Corrected ("Corrected · first reported 4.8"), plus a state the list above doesn't name: **No result in 24 h**, for a test with nothing in the window. Ordered, Collected and Cancelled aren't built, and a critical result doesn't show whether the hospital acknowledged it (the record doesn't carry it yet).
+⚠️ **Discrepancy:** the prototype has Pending ("Pending", its collection time under Collected), Resulted and Corrected ("Corrected · first reported 4.8"), plus a state the list above doesn't name: **No result in 24 h**, for a test with nothing in the window. Ordered and Collected aren't built (~~Ordered, Collected and Cancelled~~), and a critical result doesn't show whether the hospital acknowledged it (the record doesn't carry it yet).
 
 ℹ️ Every sample result carries a collection time: blood gases and pending labs their own, the others 40 minutes before they resulted, the turnaround Lab trends' history uses. "Resulted …" under Collected is for a real record that lacks one.
 
@@ -265,15 +272,17 @@ A key lab tile and a Results row open their test's trend in Lab trends (see "Key
 | PDL-AC-02 | The key labs are the Overview's tiles, in the same order with the same values. |
 | PDL-AC-03 | On the Labs tab, a key lab tile toggles its lab on Lab trends, several at once: the first charts its lab alone over the shortest range that holds two of its results, the next ones join it, in Actual values while they share a unit, Relative change otherwise; a tile that's on is pressed; turning the last one off restores the chart from before. On the Overview, a tile opens the Labs tab with that lab alone. The page doesn't scroll. A lab with no numeric result isn't clickable. |
 | PDL-AC-04 | Clicking the Labs summary opens Ask Intercept Live about the patient; clicking it again while that chat is open closes it. Its × hides it until a newer summary. |
+| PDL-AC-15 | The answer to "Summarize what's behind the labs summary" is paragraphs, not a list of values: the overall picture, the biggest moves away from range (at most three with values), what's improving, what's holding, what's in range and what isn't final; better or worse only by each lab's range, never a diagnosis. |
 | PDL-AC-05 | Lab trends opens in Actual values when its first pick shares a unit, in Relative change otherwise; picking or hiding a test never changes the mode. The legend's toggles are the selection in both modes: Actual values draws the latest pick and the picked tests sharing its unit and mutes the others in the legend; Relative change draws every picked test. Actual values shows the reference range and the baseline. Shift+click on a test in the legend picks it and switches to Relative change. |
 | PDL-AC-06 | Lab trends never holds more than ten tests; each keeps its color and dash while picked; clinical events always show; every test with a numeric result is a toggle in the legend under the chart, the suggested ones first and on, the others muted; |
 | PDL-AC-07 | A pending or qualitative result is never a point on the chart; a test whose first result in the range is zero is named under the chart instead of drawn in Relative change. |
 | PDL-AC-08 | No Expand, Show test or mode switch: the time range is the card's only control; Shift+click in the legend compares in Relative change, Back to actual values returns. |
 | PDL-AC-09 | Abnormal tests only keeps flagged results and cultures with growth; a panel left empty drops out; when nothing's left, the table's place says so with Show all results. |
-| PDL-AC-10 | Change shows a trend icon and "+1.9" / "−1.4" / "0" / "—"; its icon is green when the value moved into or toward its range, the flag's color when it moved further out, muted otherwise; a word range ("Negative") never colors it. Previous shows the earlier result and when it was taken. |
+| PDL-AC-10 | Change shows a trend icon and "+1.9" / "−1.4" / "0" / "—"; its icon is green when the value moved into or toward its range, the flag's color when it moved further out, muted otherwise; a word range ("Negative") never colors it. Hovering or focusing the icon shows a tooltip naming what its color means (Further out of range, Back in range, Toward range, Within range, No change, Not rated) with the test's range. Previous shows the earlier result and when it was taken. |
 | PDL-AC-11 | Lab trends and the results carry no source label; the Labs summary names its sources and their age. |
 | PDL-AC-12 | The Results table's columns are Test (with its range), Result, Previous, Change, Collected and Status; a result without a recorded collection time shows "Resulted …", never a made-up collection time. |
 | PDL-AC-13 | Results and Microbiology are read only: no row is a button or a menu, and nothing in them changes Lab trends. |
+| PDL-AC-14 | Status reads Final, Preliminary, Pending, Corrected or Cancelled; a preliminary result shows its value like a final one; a cancelled test shows "Cancelled" in Result and Status, with the lab's reason on hover or focus, and is never counted as abnormal or pending. |
 
 ## Open Questions
 

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 
 import { quickFadeVariants } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -14,9 +14,25 @@ import { cn } from "@/lib/utils";
  *
  * Figma: [intercept.ds › Popover](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1352-13395)
  */
-function Popover(props: React.ComponentProps<typeof PopoverPrimitive.Root>) {
-	return <PopoverPrimitive.Root data-slot='popover' {...props} />;
+function Popover({ open: openProp, defaultOpen = false, onOpenChange, ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
+	// The open state is kept here (controlled or not) so PopoverContent can stay mounted while it animates out.
+	const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
+	const open = openProp ?? uncontrolledOpen;
+	const handleOpenChange = React.useCallback(
+		(next: boolean) => {
+			if (openProp === undefined) setUncontrolledOpen(next);
+			onOpenChange?.(next);
+		},
+		[openProp, onOpenChange],
+	);
+	return (
+		<PopoverOpenContext.Provider value={open}>
+			<PopoverPrimitive.Root data-slot='popover' open={open} onOpenChange={handleOpenChange} {...props} />
+		</PopoverOpenContext.Provider>
+	);
 }
+
+const PopoverOpenContext = React.createContext(false);
 
 /** The element that opens the popover. Use `asChild` with a Button or a Badge. */
 function PopoverTrigger(props: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
@@ -29,8 +45,10 @@ function PopoverAnchor(props: React.ComponentProps<typeof PopoverPrimitive.Ancho
 }
 
 /**
- * The panel: 300px wide by default (a width in `className`), 24px in, above everything in a portal. It fades in when it
- * opens, no movement (`quickFadeVariants`), and closes at once: Radix unmounts it (Nov 10, 2026, user's call).
+ * The panel: 300px wide by default (a width in `className`), 24px in, above everything in a portal. Opacity only, no
+ * movement (`quickFadeVariants`): it fades in when it opens (300ms) and out when it closes (160ms; Dec 1, 2026, user's
+ * call; it closed at once from Nov 10). It stays mounted (`forceMount`) until its fade out ends, as Radix's docs show
+ * for JavaScript animation.
  */
 function PopoverContent({
 	className,
@@ -39,24 +57,30 @@ function PopoverContent({
 	children,
 	...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+	const open = React.useContext(PopoverOpenContext);
 	return (
-		<PopoverPrimitive.Portal>
-			<PopoverPrimitive.Content
-				asChild
-				data-slot='popover-content'
-				align={align}
-				sideOffset={sideOffset}
-				className={cn(
-					"z-(--z-floating) flex w-75 flex-col gap-3 rounded-menu border border-border-defined bg-popover p-6 text-sm text-popover-foreground shadow-2xl outline-hidden",
-					className,
-				)}
-				{...props}
-			>
-				<motion.div variants={quickFadeVariants} initial='initial' animate='animate'>
-					{children}
-				</motion.div>
-			</PopoverPrimitive.Content>
-		</PopoverPrimitive.Portal>
+		<AnimatePresence>
+			{open ? (
+				<PopoverPrimitive.Portal forceMount>
+					<PopoverPrimitive.Content
+						asChild
+						forceMount
+						data-slot='popover-content'
+						align={align}
+						sideOffset={sideOffset}
+						className={cn(
+							"z-(--z-floating) flex w-75 flex-col gap-3 rounded-menu border border-border-defined bg-popover p-6 text-sm text-popover-foreground shadow-2xl outline-hidden",
+							className,
+						)}
+						{...props}
+					>
+						<motion.div variants={quickFadeVariants} initial='initial' animate='animate' exit='exit'>
+							{children}
+						</motion.div>
+					</PopoverPrimitive.Content>
+				</PopoverPrimitive.Portal>
+			) : null}
+		</AnimatePresence>
 	);
 }
 

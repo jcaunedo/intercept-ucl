@@ -26,13 +26,15 @@ const fadeVariants: Variants = {
 };
 
 /**
- * A quick opacity fade in on `motionDuration.normal` (300ms), no movement, and no exit: small surfaces that open on a
- * click and close at once, e.g. Popover (Nov 10, 2026, user's calls: a fast fade in and out, then 300ms, then on opening
- * only). The same under reduced motion, which keeps fades.
+ * A quick opacity fade in on `motionDuration.normal` (300ms) and out on `exitTransition` (160ms), no movement: small
+ * surfaces that open on a click, e.g. Popover (Nov 10, 2026, user's calls: a fast fade in and out, then 300ms, then on
+ * opening only; Dec 1, 2026, user's call: on closing too). The exit only plays inside `AnimatePresence`. The same under
+ * reduced motion, which keeps fades.
  */
 const quickFadeVariants: Variants = {
   initial: { opacity: 0 },
   animate: { opacity: 1, transition: { ...enterTransition, duration: motionDuration.normal } },
+  exit: { opacity: 0, transition: exitTransition },
 };
 
 /** Content appearing in context: fade + small upward move (Reveal). */

@@ -742,7 +742,7 @@ const baseRecords: PatientRecord[] = [
 			sourceCount: 8,
 			updatedAt: minutesAgo(40),
 		},
-		allergies: [],
+		// Six hours in, neither the code status nor the allergies are documented yet: both read "unknown".
 		diagnosis: "New-onset atrial fibrillation with rapid ventricular response",
 		problems: ["Hypertension", "Obstructive sleep apnea"],
 		admittedAt: hoursAgo(6),

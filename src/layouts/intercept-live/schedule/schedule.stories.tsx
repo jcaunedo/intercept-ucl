@@ -57,7 +57,8 @@ export const Default: Story = {
 			.find((button) => button.closest("li")?.contains(today));
 		await userEvent.click(chip!);
 		const details = within(await screen.findByRole("dialog"));
-		await expect(details.getByRole("button", { name: "Request swap" })).toBeVisible();
+		// The popover fades in, so wait for it.
+		await waitFor(() => expect(details.getByRole("button", { name: "Request swap" })).toBeVisible());
 		await expect(details.getByText("Chadron Memorial")).toBeVisible();
 	},
 };

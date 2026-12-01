@@ -11,7 +11,7 @@ import { sampleScenario3Monitoring, sampleScenario3MonitoringAt } from "../monit
 import type { PatientRecord } from "../patient-details/patient-details";
 import { sampleScenario3BaseRecord, sampleScenario3RecordAt } from "../patient-details/sample-data/sample-patient-records";
 import { sampleScenario3Camera } from "../patient-details/sample-data/sample-camera";
-import { sampleScenario3Chart } from "../patient-details/sample-data/sample-chart";
+import { sampleScenario3Chart, withFunctionalAssessmentNote } from "../patient-details/sample-data/sample-chart";
 import { sampleScenarioEmr } from "../patient-details/sample-data/sample-epic";
 import { sampleScenario3Medications } from "../patient-details/sample-data/sample-medications";
 import { sampleScenario3Notes } from "../patient-details/sample-data/sample-notes";
@@ -61,7 +61,7 @@ function medinaRecord(stage: "alert" | "6h" | "resolved"): PatientRecord {
 		medications: sampleScenario3Medications(stage === "resolved" ? "resolved" : "alert"),
 		orders: sampleScenario3Orders(),
 		emr: sampleScenarioEmr(record, census, notes),
-		notes: { emr: sampleEhrByHospital[census.hospital ?? ""] ?? "Meditech", notes },
+		notes: { emr: sampleEhrByHospital[census.hospital ?? ""] ?? "Meditech", notes: withFunctionalAssessmentNote(notes, sampleScenario3Chart(record)) },
 		camera: sampleScenario3Camera(),
 	});
 }

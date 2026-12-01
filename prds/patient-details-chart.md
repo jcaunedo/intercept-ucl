@@ -6,10 +6,10 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Nov 25, 2026
-Latest update: the acceptance criteria and open questions are numbered PDC-AC-01 and PDC-OD-01 on, each one moved from Patient details noting its old ID, so they can be cited without clashing with other tabs. Why: each tab gets its own ID prefix (user's call).
-Recent updates: Created the same day from Patient details §7 (PD-042) and §3.2.1 (PD-166), so each tab has its own PRD.
-Scope: The Chart tab of Patient details in Intercept Live (`ChartSection`): the rest of the hospital's record beside the labs, namely problems, history, allergies, home medications and imaging reports (PD-042). Moved out of PRD Patient details §7.
+Last updated: Dec 1, 2026
+Latest update: Imaging & diagnostic reports use the new **ImagingRow** (intercept.ds `imaging-row`): Study (with a history icon opening the report's preliminary and final reads), Date and Status, then a bar with the impression and who read it that opens into a card with the report's parts. It replaces the trial's full-width report row, so long reports stay readable in the design's own form. Why: user's call, with the Figma component; earlier the same day the full report moved out of the Impression cell after the user asked how long a report could be.
+Recent updates: Earlier on Dec 1, 2026 Family medical history, Imaging & diagnostic reports, Social history and Condition-specific information took the main column's table format, Medical and Surgical history became tables on the problem list's grid with **View full history ↗** (PDC-AC-12), and every side-column card took the Home medications and Functional baseline format (PDC-AC-10, PDC-AC-11). The tab first followed its Figma layout (`368:20876`) the same day: a card per part with "+" (session only, "Added in Intercept"), the problem list with each problem's history, seven new parts, and the **Reason for admission** card (PDC-AC-05).
+Scope: The Chart tab of Patient details in Intercept Live (`ChartSection`): the rest of the hospital's record beside the labs, namely the reason for admission, problem list, medical, surgical, family and social history, condition-specific information, imaging and diagnostic reports, allergies, code status, precautions, home medications, functional baseline, immunizations and implanted devices (PD-042). Moved out of PRD Patient details §7.
 Purpose: One place for what the Chart tab shows and does, and what's still undecided about it, so the page PRD keeps only the page.
 -->
 
@@ -17,10 +17,11 @@ Purpose: One place for what the Chart tab shows and does, and what's still undec
 
 **Location:** Patient details › **Chart**, the fourth tab (after Labs; `?tab=chart` in a shared link).
 **Audience:** Intensivists, APPs and Critical Care RNs
-**Description:** The slice of the hospital's record that isn't labs: the problem list, medical, surgical and social history, allergies, home medications and imaging reports, read only, so the clinician knows the patient's background without leaving Intercept.
-**Source:** `src/layouts/intercept-live/patient-details/sections/chart-section.tsx` (`ChartSection`; also the record's data shapes, `PatientChart`, which the Labs tab reads too); rendered by `patient-details.tsx` (`sectionContent`, case `chart`); samples in `patient-details/sample-data/sample-chart.ts`
-**Status:** Draft — built in the prototype; its contents are decided, most of its details aren't (PDC-OD-01). No Figma yet.
-**Last updated:** November 25, 2026
+**Description:** The slice of the hospital's record that isn't labs: why the patient is here, their problems and history, what keeps them safe (allergies, code status, precautions) and their background (home medications, functional baseline, immunizations, implanted devices), so the clinician knows the patient without leaving Intercept.
+**Source:** `src/layouts/intercept-live/patient-details/sections/chart-section.tsx` (`ChartSection`, `chartWithRecord`; also the record's data shapes, `PatientChart`, which the Labs tab reads too); rendered by `patient-details.tsx` (`sectionContent`, case `chart`); samples in `patient-details/sample-data/sample-chart.ts` and `sample-chart-background.ts`
+**Figma:** [Intercept-Live › Chart](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=368-20876) (`368:20876`); its new cards hold placeholder text, so their content is proposed here.
+**Status:** Draft — built in the prototype from its first layout; the parts' content is proposed (PDC-OD-01).
+**Last updated:** December 1, 2026
 
 ---
 
@@ -34,23 +35,54 @@ A clinician taking over a patient, or writing an initial note, needs the backgro
 
 ## What the tab holds
 
-✅ **Resolved:** Labs and Chart are separate tabs: Labs holds results and microbiology; Chart holds the rest of the hospital's record: problems, history, allergies, home medications and imaging reports ([patient-details-labs.md](patient-details-labs.md), "What the tab holds").
+Labs and Chart are separate tabs: Labs holds results and microbiology; Chart holds the rest of the hospital's record: problems, history, allergies, home medications and imaging reports ([patient-details-labs.md](patient-details-labs.md), "What the tab holds").
 
-⚠️ **Discrepancy:** apart from that list and PD-042, no PRD decided what each part shows or how it's laid out. What follows is what the prototype builds, proposed for review (PDC-OD-01).
+⚠️ **Discrepancy:** apart from that list and PD-042, no PRD decided what each part shows. The layout (`368:20876`) decided the parts, their order and their columns; what the new parts hold is proposed (PDC-OD-01).
+
+**Main column**, in this order:
 
 | Part | Shows | When it's empty |
 | --- | --- | --- |
-| **Problems** | The active problems, each with since when and who noted it ("Since Oct 26 · Laura Mitchell, MD"); then **Resolved** problems, muted, with their date | "No problems recorded." |
-| **History** | **Medical**, **Surgical** (each item with a detail: "Type 2 diabetes · A1c 8.1% in August") and **Social** (one line) | "None recorded" for each kind |
-| **Imaging reports** | PD-042 (below) | "No imaging reports this stay." |
-| **Allergies** | Each substance, its reaction and its severity (Mild, Moderate, Severe; Severe marked) | "No known allergies." |
-| **Home medications** | Each medication, its dose, route and frequency ("1,000 mg by mouth twice a day"), and what the inpatient team did with it: **Held**, **Continued** or **Changed** | "No home medications recorded." |
+| **Reason for admission** | The stay's line ("Admitted Nov 28 · Postoperative day 2", "Admitted today · Hospital day 1", or "Arrived 9:40 AM · Emergency department"), a one-line headline ("Left hip fracture following a fall at home."), then one paragraph from the record: age and sex, when and how the patient came in, what was found and done, and what keeps them in hospital, with the conditions that complicate it ("81-year-old male admitted on Nov 28 following a mechanical fall at home resulting in a displaced left femoral neck fracture. Underwent left hip hemiarthroplasty and remains hospitalized for postoperative management, complicated by delirium and hyponatremia in the setting of Parkinson's disease and baseline mild cognitive impairment."). **View admission note** opens the note the patient was admitted with | "No reason for admission recorded." |
+| **Problem list** | "4 active problems · 3 with care plans", then a table: **Problem**, **Type** (Acute, Chronic), **Onset**, **Clinical status** (Active, Recurrence, Relapse, Inactive, Remission, Resolved) and **Care plan** (the plan of care's Progressing, Not progressing or Met; "--" when the plan doesn't have it). Active problems first. Each problem's history button opens when it was noted and by whom, then each change of its status | "No problems recorded." |
+| **Medical history** | Past and current conditions for context, unlike the problem list including what no longer needs managing, as a table: **Condition**, **Diagnosed** (a year, "Childhood"), **Clinical details** (severity, baseline, complications: "Mild · No home oxygen") and **Status** (Active, Resolved, Remission) only when a condition isn't active. "—" where the record has nothing. Resolved problems join it. **View full history ↗** opens the EMR tab | "No medical history recorded." |
+| **Surgical history** | The same table as the medical history: **Procedure**, **Date** (a year, or the day for this stay's: "Nov 29") and **Details** ("Left thigh · This admission", "Post-op day 2", "Sidney Regional"). **View full history ↗** opens the EMR tab | "No surgical history recorded." |
+| **Imaging & diagnostic reports** | A table of reports (**ImagingRow**, intercept.ds `imaging-row`): **Study** (with the report's history), **Date** and **Status** (Final or Preliminary), on the problem list's grid, and under each a bar with the impression and who read it that opens the report; PD-042 (below). **View all reports ↗** opens the EMR tab | "No imaging or diagnostic reports this stay." |
+| **Family medical history** | The same table: **Relative**, **Age at onset** ("84", or "—") and **Condition**, one row per condition ("Mother · Osteoporosis", "Mother · 84 · Hip fracture"). **View full history ↗** opens the EMR tab | "No family history recorded." |
+| **Social history** | The same table: **Topic** (Tobacco, Alcohol, Living situation, Support, Mobility, Occupation, Language, Coverage, Advance directive) and **Details**, the record's lines on that topic. **View full history ↗** opens the EMR tab | "No social history recorded." |
+| **Condition-specific information** | The main condition as a flag under the title ("Hip fracture"), opening the problem it's about: its full name, type, onset, clinical status and care plan, from the problem list (the stay's main problem when no name matches). A flag, as in the patient header and the monitoring cards, so the condition behaves the same everywhere. Then the same table: **Item** and **Value**, its key facts for whoever takes over (a hip fracture: weight bearing, hip precautions, delirium screen; dialysis: schedule, access) | "No condition-specific information recorded." |
 
-- Problems, history and imaging reports sit in the main column; allergies and home medications beside them on a wide screen, after them on a narrow one.
-- "No known allergies" shows only when the record says so, never inferred from an empty list ([patient-details.md](patient-details.md), "PD-011 — Safety badges"). ⚠️ **Gap:** the prototype shows "No known allergies." whenever the list is empty; the record has to tell "none known" apart from "not recorded".
-- ⚠️ **Assumption:** each card names its source **EMR** with its age, as the Labs tab's cards do ([patient-details-labs.md](patient-details-labs.md), "Where the results come from"): that rule was decided when these cards were still on the Labs tab.
-- ⚠️ **Gap:** no family history. The Initial note's template has Family history beside the others it fills from this tab ([notes.md](notes.md), "4.2 Sections").
+**Side column:**
+
+| Part | Shows | When it's empty |
+| --- | --- | --- |
+| **Allergies** | How many ("1 allergy"), then each substance with its reaction under it, and its severity beside it (Mild, Moderate, Severe; Severe marked; "Severity not recorded" when missing) | "No known allergies." when the record says so; "Allergies unknown. None recorded yet." when it has no list |
+| **Code status** | When it was ordered ("Ordered Nov 30", or "No code status order on file"), then the status with "Current" under it and who it was discussed with beside it ("Discussed with patient and wife"), and the status before it with "Until Nov 28". **View orders ↗** opens the Orders tab | "Code status unknown. Not documented yet." |
+| **Precautions** | How many, then each precaution or isolation in place with its detail beside it: fall precautions with the fall risk score under the name and the measures beside it, then the active orders that name a precaution or isolation (contact, droplet, seizure, aspiration, latex, hip precautions). **View orders ↗** opens the Orders tab | "No precautions ordered." |
+| **Home medications** | How many ("2 medications"), then each medication with its dose and its route and frequency ("0.4 mg · Oral at bedtime"), and the hospital team's reconciliation decision, named as theirs: "In hospital: **Continued**", "**Held**" (paused for now), "**Changed**" (another dose or drug) or "**Stopped**" (for good); "**Not reconciled**" while there's no decision. **View all medications ↗** opens the Medications tab | "No home medications recorded." |
+| **Functional baseline** | When and by whom it was assessed ("Assessed on admission, Nov 28 · Lucy Hart, RN"; "Assessed in the emergency department, 9:52 AM" for a patient not admitted), then how the patient managed before this illness: **Mobility**, **Daily activities**, **Medication management** and **Cognition**. **View functional assessment** opens the Notes tab on the nursing assessment it comes from | "No functional baseline recorded." |
+| **Immunizations** | How many ("4 vaccines"), then each vaccine and when ("Oct 2026"), or "Not this season" | "No immunizations recorded." |
+| **Implanted devices** | How many, then each device and since when ("Left hip prosthesis, cemented hemiarthroplasty": "This admission"; "Intraocular lens implant": "2018") | "No implanted devices recorded." |
+
+- Two columns on a wide screen, the side column a third of the width (the side column after the main one on a narrow screen). One line at the bottom of the tab names the record and how fresh it is ("From the EMR (Meditech) · updated 3 hr ago").
+- One source line for the whole tab, in place of one per card: every card is from the same record, and the layout has none. A part added in Intercept says so on the entry itself ("Acting on what's here").
+- "No known allergies" shows only when the record says so, never inferred from an empty list ([patient-details.md](patient-details.md), "PD-011 — Safety badges"); a record without an allergy list reads "Allergies unknown", as the Patient Header's flag does.
+- The tab shows family history (PDC-OD-02), which the Initial note's template needs ([notes.md](notes.md), "4.2 Sections").
+- The new parts hold the record's data for every patient, proposed until reviewed: what each shows is the table above.
+- The family and social history, imaging reports and condition-specific information take the same table, so the main column reads as one grid; social history's lines are grouped by topic.
+- The surgical history takes the medical history's table, and both line up with the problem list's columns, so the three tables read as one grid.
+- The source line sits at the bottom of the tab, under the cards, so the tab opens on the patient's story.
+- The medical history is a compact table (condition, diagnosed, clinical details, and status when it tells something), so it reads as structured context rather than a list; its diagnosis year and status come from the problem list when the condition is on it, so the two never disagree.
+- Every card in the side column has the same shape: its title with a short line under it (how many, or when it was ordered or assessed), its entries in two columns, the name on the left and its detail or state on the right, and a link where the rest lives (the Medications tab, the Orders tab, the assessment's note).
+- The functional baseline says when and by whom it was assessed, and links to that assessment in the Notes tab, so the clinician can read it whole; the note holds the same baseline.
+- The tab agrees with the rest of the record: the code status is the Patient Header's, the precautions are the active orders' and the fall risk assessment's, and a problem's care plan status is the Care Plan tab's.
+- A home medication's decision reads "In hospital: …", so it's never taken for what the patient does at home; **Stopped** joins Continued, Held and Changed, and a medication without a decision reads **Not reconciled** rather than nothing (PD-121: missing data says so).
+- The stay's day is counted from the record, never typed: the admission day is hospital day 1; the day of the operation is day 0, and the surgical history's "post-op day" uses the same count.
 - ⚠️ **Gap:** the problem list isn't in the Patient card's data model ([patient-details.md](patient-details.md), "PD-010 — Identity").
+
+The tab opens with **Reason for admission**, the record's summary of the stay in one paragraph, before the problem list, so the story comes before the lists. It agrees with the rest of the record: the age and sex are the Patient Header's, the day is the admission's ("admitted on Nov 28", or "today"), and what it names matches the problems, history and procedures below. A patient seen in the emergency department and not admitted reads "seen in … emergency department today" (PDC-OD-04).
+
+The problem list is a table with each problem's type, onset, clinical status and care plan status; its history button opens a popover with when it was noted and each change of status, so "Recurrence" can be read without leaving the tab.
 
 Times follow the page's rule: a time within the last 12 hours reads as a time, anything older carries its date ([patient-details.md](patient-details.md), "PD-120 — Freshness").
 
@@ -60,13 +92,20 @@ Times follow the page's rule: a time within the last 12 hours reads as a time, a
 
 Report text with study, time and status. ℹ️ Viewing images is out of scope here (Specialty Care Access owns imaging review, Brief; [specialty-care-access.md](specialty-care-access.md)).
 
-- In the prototype each report shows the study, its status (**Preliminary** or **Final**), the impression ("Impression: …"), when it was done and who read it; **Show full report** opens the findings in place, **Hide full report** closes them.
+- In the prototype each report is a row (intercept.ds `imaging-row`): the study, when it was done and its status (**Preliminary** or **Final**), then a bar across the table: "Impression:" and the impression on one line, "Read by …" on the right. The bar opens the report in place as a card: the impression whole (a numbered one keeps its numbers), then the report's parts as the record holds them (Indication, Comparison, Technique, Measurements, Findings); a one-line part reads "Findings: …", a longer one lists a line per organ or measurement ("Liver: Normal size."). A click on it closes it. A report with no text beyond its impression doesn't open.
+- The history icon beside the study opens the report's history: **Preliminary report** and **Final report**, each with when and who (later, any addendum).
+- ✅ **Resolved:** the report opens across the table's width, under its study, because real reports run long (a CT abdomen and pelvis is 15–30 lines of findings, an echo a list of measurements); in the Impression cell they made rows over 1000px tall. The table's columns sit on the problem list's grid, as every other table on the tab.
+- ⚠️ **Open:** very long or structured reports (cardiac catheterization, a full echo with tables) may belong in the EMR tab's own report view rather than written out here; the EMR tab has no report view yet.
 
 ## Acting on what's here
 
 | ID | Tab | Today | Made actionable (proposed) | Status |
 |---|---|---|---|---|
-| PD-166 | **Chart** | Show or hide an imaging report | Home medications get **Reconcile** (continue, hold or change, with a reason) where the record allows; the Held / Continued / Changed badge is its result. A problem links to its Care Plan problem, or **Add to care plan** as a proposal ([care-plan.md](care-plan.md) CPL-014) | ⚠️ Not built |
+| PD-166 | **Chart** | Show or hide an imaging report; open the admission note; open a problem's history; **+** on every card | Home medications get **Reconcile** (continue, hold, change or stop, with a reason) where the record allows; the Continued / Held / Changed / Stopped decision is its result, and Not reconciled what it clears. A problem links to its Care Plan problem, or **Add to care plan** as a proposal ([care-plan.md](care-plan.md) CPL-014) | ⚠️ Reconcile and the Care Plan link not built |
+
+**+ on every card** (all but Reason for admission) opens a short form named for the part ("Add allergy": substance, reaction, severity; "Add problem": problem, type, onset, clinical status; "Add code status": the status and who it was discussed with). **Add** puts the entry in the card with an **Added in Intercept** badge; a field the form needs says so ("Add the substance."). The entry stays with the patient while the app is open, across tabs and patients; it's never sent to the EMR.
+
+"+" adds in place for the session only, marked as added in Intercept, so the team can see what adding to the chart would be like before deciding which actions write back (PD-OD-17).
 
 ℹ️ The rules every tab action follows are in [patient-details.md](patient-details.md), "3.2.1 Tab review: what each tab lets the clinician do"; who may reconcile home medications is PD-OD-18, and which actions write back to the record PD-OD-17, both there. Whether the hub may add a problem to the plan of care is CPL-OD-09 ([care-plan.md](care-plan.md), "8. Open decisions").
 
@@ -74,7 +113,8 @@ Report text with study, time and status. ℹ️ Viewing images is out of scope h
 
 | State | What shows | What the clinician can do |
 |---|---|---|
-| No record data | The tab's empty state: "Nothing in the chart yet", "Problems, history, allergies, home medications and imaging reports from the hospital's record will appear here." | Nothing |
+| No record data | The tab's empty state: "Nothing in the chart yet", "The reason for admission, problems, history, allergies, home medications and imaging reports from the hospital's record will appear here." | Nothing |
+| An entry was added in Intercept | The entry in its card, with **Added in Intercept** | Read it; it's gone when the app reloads |
 | A part is empty | That card's empty line (see "What the tab holds") | Read the rest |
 | An imaging report is preliminary | **Preliminary** beside the study | Read the impression; wait for Final |
 | Record delayed | Each card's source says how old it is; the page's banner says the hospital's data is delayed ([patient-details.md](patient-details.md), "PD-122 — Page states") | Read with care |
@@ -82,6 +122,8 @@ Report text with study, time and status. ℹ️ Viewing images is out of scope h
 ## Accessibility
 
 - Show full report says whether it's open (`aria-expanded`) and points at the findings.
+- Each "+" is named for its part ("Add allergy"), and each history button for its problem ("History of Postoperative delirium").
+- Added entries say so in words ("Added in Intercept"), never color alone.
 - Severity and the inpatient decision are words, never color alone.
 - The rest of the page's accessibility is in [patient-details.md](patient-details.md), "18. Accessibility".
 
@@ -89,18 +131,30 @@ Report text with study, time and status. ℹ️ Viewing images is out of scope h
 
 | ID | Criterion |
 |---|---|
-| PDC-AC-01 | The Chart tab follows Labs and shows problems, history, allergies, home medications and imaging reports; no results or cultures. |
+| PDC-AC-01 | The Chart tab follows Labs and shows the reason for admission, problem list, medical, surgical, family and social history, imaging and diagnostic reports and condition-specific information, beside allergies, code status, precautions, home medications, functional baseline, immunizations and implanted devices; no results or cultures. |
 | PDC-AC-02 | Each imaging report shows its study, time and status; Show full report opens its findings in place, and no image viewer is offered. |
 | PDC-AC-03 | Each part with nothing in it says so in words; an unknown allergy status never reads "No known allergies". |
 | PDC-AC-04 | A time older than 12 hours carries its date. |
+| PDC-AC-05 | The tab opens with the reason for admission in one paragraph; its age, sex, admission day, diagnosis and procedures match the Patient Header and the rest of the record. With none, it says "No reason for admission recorded." |
+| PDC-AC-06 | The problem list shows each problem's type, onset, clinical status and care plan status, active problems first; the care plan status is the Care Plan tab's, and a problem the plan doesn't have reads "--". Its history button shows when it was noted and each change of status. |
+| PDC-AC-07 | The code status matches the Patient Header's flag, and the precautions match the active orders and the fall risk assessment. |
+| PDC-AC-08 | Each card's "+" adds an entry that shows in the card marked "Added in Intercept", stays while the app is open, and is never sent to the EMR. |
+| PDC-AC-09 | The stay's day ("Postoperative day 2", "Hospital day 3") and the surgical history's post-op day agree. |
+| PDC-AC-10 | Each home medication shows "In hospital: Continued / Held / Changed / Stopped", or "Not reconciled" without a decision. |
+| PDC-AC-11 | The functional baseline names when and by whom it was assessed, and View functional assessment opens that note on the Notes tab, which shows the same baseline. |
+| PDC-AC-12 | The medical history shows each condition's diagnosis, clinical details and, when any condition isn't active, its status; a condition on the problem list has the same onset and status there. |
 
 ## Open Questions
 
 | ID | Question |
 |---|---|
-| PDC-OD-01 | 🙋 Whether the prototype's Chart tab becomes the rule: its parts and their order, the two columns, active then resolved problems, the three kinds of history, the allergy severities and the home medications' Held / Continued / Changed. |
-| PDC-OD-02 | 🙋 Whether the Chart tab shows family history, which the Initial note needs. |
-| PDC-OD-03 | 🙋 Whether the Chart tab's cards name their source "EMR", as the Labs tab's do, or the hospital's system. |
+| PDC-OD-01 | 🙋 Whether what the new parts hold becomes the rule: the stay's line and headline, code status with its order, precautions from the orders and fall risk, functional baseline's three areas, immunizations, implanted devices and condition-specific information (the layout drew them with placeholder text). |
+| PDC-OD-02 | It does, as Family medical history. |
+| PDC-OD-03 | 🙋 Whether the tab's source line names the record "EMR", as the Labs tab does, or the hospital's system; it reads "From the EMR (Meditech)" for now. One line for the whole tab, not one per card. |
+| PDC-OD-06 | 🙋 Which "+" entries would write back to the record once write-back is decided (PD-OD-17), and who may add each (a code status change needs the attending). |
+| PDC-OD-07 | 🙋 Whether the care plan status links to its problem on the Care Plan tab (PD-166), and what "+" on a problem offers: add to the problem list, or **Add to care plan** too. |
+| PDC-OD-04 | 🙋 What the card is called for a patient who isn't admitted (seen in the emergency department, or in observation): "Reason for admission", "Reason for visit", or the record's own label. |
+| PDC-OD-05 | 🙋 Where the reason for admission comes from and how it stays current: the H&P's one-liner (written once at admission), a hospital course summary the team updates, or one Intercept drafts from the record for a clinician to confirm. The prototype's reads like an updated hospital course ("remains hospitalized for…"). |
 
 ## Out of scope
 

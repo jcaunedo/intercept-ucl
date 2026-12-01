@@ -200,6 +200,8 @@ export const WithActionsProvider: Story = {
 		const dnr = within(await screen.findByRole("dialog", { name: "DNR" }));
 		await expect(dnr.queryByRole("button", { name: "View fall prevention pathway" })).not.toBeInTheDocument();
 		await userEvent.keyboard("{Escape}");
+		// The popover animates out before it's gone.
+		await waitFor(() => expect(screen.queryByRole("dialog", { name: "DNR" })).toBeNull());
 		await userEvent.click(canvas.getByRole("button", { name: "Fall risk" }));
 		const popover = within(await screen.findByRole("dialog", { name: "Fall risk" }));
 		await userEvent.click(popover.getByRole("button", { name: "View fall prevention pathway" }));
@@ -263,7 +265,8 @@ export const Row: Story = {
 		await waitFor(() => expect(screen.queryByRole("dialog", { name: "2 pressors" })).not.toBeInTheDocument());
 		await userEvent.hover(canvas.getByRole("button", { name: "Allergy: Iodinated contrast" }));
 		await screen.findByRole("dialog", { name: "Allergy: Iodinated contrast" });
-		await expect(screen.getAllByRole("dialog")).toHaveLength(1);
+		// The one it replaced fades out first.
+		await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(1));
 		// Tab steps along the row from the keyboard, looping from the last back to the first; Shift+Tab goes back.
 		await userEvent.keyboard("{Tab}");
 		await screen.findByRole("dialog", { name: "2 pressors" });
@@ -275,7 +278,8 @@ export const Row: Story = {
 		await screen.findByRole("dialog", { name: "2 pressors" });
 		await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
 		await screen.findByRole("dialog", { name: "Allergy: Iodinated contrast" });
-		await expect(screen.getAllByRole("dialog")).toHaveLength(1);
+		// The one it replaced fades out first.
+		await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(1));
 		// Leaving the row keeps it open; a click outside closes it.
 		await userEvent.unhover(canvas.getByRole("button", { name: "Allergy: Iodinated contrast" }));
 		await new Promise((resolve) => setTimeout(resolve, 300));

@@ -364,7 +364,15 @@ type NotesSectionProps = {
 	onSignNote?: (note: PatientNote) => void;
 	/** Retries a failed write-back. The prototype marks it written at once. */
 	onRetryWriteBack?: (noteId: string) => void;
+	/**
+	 * A note to open, e.g. from the Chart's "View functional assessment": the filters clear and it's selected. A new `id`
+	 * opens it again.
+	 */
+	request?: NotesRequest;
 };
+
+/** Asks the Notes tab to open a note. */
+type NotesRequest = { noteId: string; id: number };
 
 /**
  * The patient's notes, newest first, filtered by type and author, with the selected note beside the list on a wide
@@ -377,6 +385,7 @@ function NotesSection({
 	onEditNote,
 	onSignNote,
 	onRetryWriteBack,
+	request,
 }: NotesSectionProps) {
 	const now = useCurrentMinute();
 	const [type, setType] = React.useState(ALL);
@@ -408,7 +417,19 @@ function NotesSection({
 			(type === ALL || note.type === type) && (author === ALL || note.author.name === author) && matchesQuery(note, query),
 	);
 
-	const [selectedId, setSelectedId] = React.useState(all[0]?.id);
+	const [selectedId, setSelectedId] = React.useState(request?.noteId ?? all[0]?.id);
+	// A note asked for from another tab: clear what could hide it, then select it.
+	React.useEffect(() => {
+		if (!request) return;
+		setType(ALL);
+		setAuthor(ALL);
+		setQuery("");
+		setSelectedId(request.noteId);
+		// Bring its row into view once the list shows it.
+		requestAnimationFrame(() =>
+			listPaneRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" }),
+		);
+	}, [request]);
 	const selected = shown.find((note) => note.id === selectedId) ?? shown[0];
 
 	const keepDraft = (draft: NoteDraft, base?: PatientNote) => {
@@ -617,4 +638,4 @@ function NotesSection({
 	);
 }
 
-export { NotesSection, type NotesSectionProps, type PatientNote, type PatientNotes, type PatientNoteStatus };
+export { NotesSection, type NotesRequest, type NotesSectionProps, type PatientNote, type PatientNotes, type PatientNoteStatus };

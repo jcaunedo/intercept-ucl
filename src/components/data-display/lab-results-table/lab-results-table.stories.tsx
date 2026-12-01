@@ -85,6 +85,22 @@ const groups: LabResultGroup[] = [
 				resultedAt: hoursAgo(2),
 			},
 			{
+				name: "Platelets",
+				value: "188",
+				unit: "K/µL",
+				range: "150–400",
+				status: "preliminary",
+				collectedAt: hoursAgo(3),
+			},
+			{
+				name: "Phosphorus",
+				unit: "mg/dL",
+				range: "2.5–4.5",
+				status: "cancelled",
+				reason: "Specimen hemolyzed. Redraw requested.",
+				collectedAt: hoursAgo(3),
+			},
+			{
 				name: "Blood culture",
 				value: "Negative",
 				range: "Negative",

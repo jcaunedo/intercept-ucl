@@ -5,7 +5,7 @@ import { sampleAlertHistoryByPatient } from "./sample-alert-history";
 import { sampleAllergiesByPatient } from "./sample-allergies";
 import { samplePatientBaseRecords } from "./sample-patient-records";
 import { sampleCameraByPatient } from "./sample-camera";
-import { sampleChartByPatient } from "./sample-chart";
+import { sampleChartByPatient, withFunctionalAssessmentNote } from "./sample-chart";
 import { sampleEmrByPatient } from "./sample-epic";
 import { withGlucose } from "./sample-glucose";
 import { sampleLabTrendsByPatient, withTimelineLabs } from "./sample-lab-trends";
@@ -68,7 +68,11 @@ const samplePatientRecords: PatientRecord[] = samplePatientBaseRecords.map((reco
 	medications: sampleMedicationsByPatient[record.id],
 	orders: sampleOrdersByPatient[record.id],
 	emr: sampleEmrByPatient[record.id],
-	notes: sampleNotesByPatient[record.id],
+	// The admission nursing assessment the Chart's Functional baseline comes from joins the notes.
+	notes: sampleNotesByPatient[record.id] && {
+		...sampleNotesByPatient[record.id],
+		notes: withFunctionalAssessmentNote(sampleNotesByPatient[record.id].notes, sampleChartByPatient[record.id]),
+	},
 	sepsis: sampleSepsisByPatient[record.id],
 	camera: sampleCameraByPatient[record.id],
 }));

@@ -647,10 +647,11 @@
 	   (#0ed860), so the glow reads on the pale badge; in dark mode the glow's own green. */
 	--success-halo: oklch(0.77 0.215 149);
 
-	/* Alert severity (PatientCardAlert). Critical, High and Low are raw values in intercept.ds with no variable, so
-	   they hold the same value in both modes (DESIGN.md "Patient census card"). Medium follows `warning`. */
+	/* Alert severity (PatientCardAlert): intercept.ds `alerts-patient/*`, raw values. Critical and Low hold the same
+	   value in both modes; High is #f96324 here and #ff530b in `.dark` (Dec 1, 2026 sync; DESIGN.md "Figma → theme.css
+	   token map"). Medium follows `warning`. */
 	--severity-critical: oklch(0.598 0.245 29.23); /* #ef0000 */
-	--severity-high: oklch(0.674 0.218 37.74); /* #ff530b */
+	--severity-high: oklch(0.684 0.197 40.22); /* #f96324 */
 	--severity-medium: var(--warning);
 	--severity-low: oklch(0.652 0.135 233.13); /* #029cd4 */
 	--severity-foreground: var(--white);
@@ -797,6 +798,9 @@
 	--shadow-color-sm: oklch(0 0 0 / 30%);
 	--shadow-color-md: oklch(0 0 0 / 60%);
 	--shadow-color-lg: oklch(0 0 0 / 80%);
+
+	/* intercept-dark keeps High's earlier, brighter orange (intercept.ds `alerts-patient/high`). */
+	--severity-high: oklch(0.674 0.218 37.74); /* #ff530b */
 
 	/* Dark fills, light text: the ladder flips, as the tone scales do. */
 	--severity-critical-subtle: oklch(0.23 0.061 29.23); /* #340f0b */

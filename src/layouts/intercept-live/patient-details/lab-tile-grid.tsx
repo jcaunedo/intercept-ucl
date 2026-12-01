@@ -68,7 +68,7 @@ function withPrevious(lab: PatientLab, history: LabTrendPoint[] | undefined, col
 /**
  * The lab tiles (Nov 30, 2026, user's call: "at least 6, fill the row"): the record's key labs (PD-025), then the
  * chart's other results: flagged ones first (critical, then high or low), then the rest in panel order. A result with
- * nothing in the window (`none`) isn't a tile. Each takes its previous result, and that result's flag, from the chart or
+ * nothing in the window (`none`) or a cancelled test isn't a tile. Each takes its previous result, and that result's flag, from the chart or
  * the history.
  */
 function labTiles(
@@ -78,7 +78,7 @@ function labTiles(
 ): { key: PatientLab[]; others: PatientLab[] } {
 	const keyNames = new Set(keyLabs.map((lab) => lab.name));
 	const results = panels.flatMap((panel) => panel.results);
-	const rest = results.filter((result) => !keyNames.has(result.name) && result.status !== "none");
+	const rest = results.filter((result) => !keyNames.has(result.name) && result.status !== "none" && result.status !== "cancelled");
 	const rank = (result: ChartResult) => (result.flag === "critical" ? 0 : result.flag ? 1 : 2);
 	const ordered = rest.map((result, index) => ({ result, index })).sort((a, b) => rank(a.result) - rank(b.result) || a.index - b.index);
 	// A key lab's time is the chart result's collection time when it has one, so the history's earlier draws compare.

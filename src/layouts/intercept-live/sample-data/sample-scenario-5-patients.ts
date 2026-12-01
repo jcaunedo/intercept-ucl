@@ -7,7 +7,7 @@ import {
 	sampleScenario5WalterRecordAt,
 } from "../patient-details/sample-data/sample-patient-records";
 import { sampleScenario5LindaCamera, sampleScenario5WalterCamera } from "../patient-details/sample-data/sample-camera";
-import { sampleScenario5LindaChart, sampleScenario5WalterChart } from "../patient-details/sample-data/sample-chart";
+import { sampleScenario5LindaChart, sampleScenario5WalterChart, withFunctionalAssessmentNote } from "../patient-details/sample-data/sample-chart";
 import { sampleScenarioEmr } from "../patient-details/sample-data/sample-epic";
 import { withGlucose } from "../patient-details/sample-data/sample-glucose";
 import { sampleScenario5LindaMedications, sampleScenario5WalterMedications } from "../patient-details/sample-data/sample-medications";
@@ -56,7 +56,7 @@ function pierceRecord(stage: "base" | "desat" | "stabilized", { drafted = false 
 	if (!base) throw new Error("Walter Pierce (p30) is missing from the census's records");
 	if (stage === "base" && !drafted) return base;
 	const record: PatientRecord = stage === "base" ? base : { ...base, ...sampleScenario5WalterRecordAt(stage) };
-	const notes = sampleScenario5WalterNotes({ drafted });
+	const notes = withFunctionalAssessmentNote(sampleScenario5WalterNotes({ drafted }), base.chart);
 	if (stage === "base") return { ...record, notes: { ...base.notes, emr: base.notes?.emr ?? "Epic", notes } };
 	const vitals = sampleScenario5WalterVitals(stage);
 	return withLabHistory({
@@ -83,7 +83,7 @@ function shawRecord(stage: "alert" | "lysed" | "transferred", { drafted = false 
 	const census = sampleScenario5LindaCensus();
 	const base = sampleScenario5LindaBaseRecord();
 	const record: PatientRecord = stage === "alert" ? base : { ...base, ...sampleScenario5LindaRecordAt(stage) };
-	const notes = sampleScenario5LindaNotes(stage, { drafted });
+	const notes = withFunctionalAssessmentNote(sampleScenario5LindaNotes(stage, { drafted }), sampleScenario5LindaChart(record, stage));
 	return withLabHistory({
 		...record,
 		...withGlucose("p31", { vitals: sampleScenario5LindaVitals(stage), timeline: sampleScenario5LindaTimeline(stage) }),

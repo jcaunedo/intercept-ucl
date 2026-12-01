@@ -23,7 +23,7 @@ import {
   sampleScenario2ResolvedRecord,
 } from "../patient-details/sample-data/sample-patient-records";
 import { sampleScenario2Camera } from "../patient-details/sample-data/sample-camera";
-import { sampleScenario2Chart } from "../patient-details/sample-data/sample-chart";
+import { sampleScenario2Chart, withFunctionalAssessmentNote } from "../patient-details/sample-data/sample-chart";
 import { sampleScenarioEmr } from "../patient-details/sample-data/sample-epic";
 import { sampleScenario2Medications } from "../patient-details/sample-data/sample-medications";
 import { sampleScenario2Notes } from "../patient-details/sample-data/sample-notes";
@@ -78,7 +78,7 @@ function reynoldsRecord(stage: "alert" | "resolved"): PatientRecord {
     medications: sampleScenario2Medications(),
     orders: sampleScenario2Orders(),
     emr: sampleScenarioEmr(record, census, notes),
-    notes: { emr: sampleEhrByHospital[census.hospital ?? ""] ?? "Epic", notes },
+    notes: { emr: sampleEhrByHospital[census.hospital ?? ""] ?? "Epic", notes: withFunctionalAssessmentNote(notes, sampleScenario2Chart(record)) },
     camera: sampleScenario2Camera(),
   });
 }

@@ -18,10 +18,12 @@ import { cn } from "@/lib/utils";
 type LabResultFlag = "high" | "low" | "critical";
 
 /**
- * `resulted`: final. `pending`: collected, not resulted. `corrected`: changed after it resulted (`original` keeps what
- * was first reported). `none`: no result in the window, which reads "No result in 24 h" rather than looking normal.
+ * `resulted`: final. `preliminary`: a value the lab may still change (e.g. before a smear review); shown like a final
+ * one. `pending`: collected, not resulted. `corrected`: changed after it resulted (`original` keeps what was first
+ * reported). `cancelled`: the lab didn't run it (`reason` says why), no value. `none`: no result in the window, which
+ * reads "No result in 24 h" rather than looking normal.
  */
-type LabResultStatus = "resulted" | "pending" | "corrected" | "none";
+type LabResultStatus = "resulted" | "preliminary" | "pending" | "corrected" | "cancelled" | "none";
 
 /** One test's latest result, as the hospital's lab reported it. */
 type LabResult = {
@@ -44,6 +46,8 @@ type LabResult = {
 	previous?: { value: string; at: string; flag?: LabResultFlag };
 	/** A corrected result's first value. */
 	original?: string;
+	/** Why a cancelled test wasn't run, as the lab wrote it ("Specimen hemolyzed. Redraw requested."). */
+	reason?: string;
 };
 
 /** A panel of results (Chemistry, Hematology…), headed by its name. */
@@ -97,14 +101,16 @@ const flagTints: Record<LabResultFlag, string> = {
 
 const statusWords: Record<LabResultStatus, string> = {
 	resulted: "Final",
+	preliminary: "Preliminary",
 	pending: "Pending",
 	corrected: "Corrected",
+	cancelled: "Cancelled",
 	none: "--",
 };
 
 const hasResult = (result: LabResult) => {
 	const status = result.status ?? "resulted";
-	return result.value !== undefined && status !== "pending" && status !== "none";
+	return result.value !== undefined && status !== "pending" && status !== "cancelled" && status !== "none";
 };
 
 const decimalsOf = (value: string) => value.match(/\.(\d+)/)?.[1].length ?? 0;
@@ -195,7 +201,9 @@ function formatLabResult(result: LabResult, now: number | null = Date.now()) {
 		? `${result.value}${result.unit ? ` ${result.unit}` : ""}${result.flag ? ` (${flagWords[result.flag]})` : ""}`
 		: status === "none"
 			? "no result in 24 h"
-			: "pending";
+			: status === "cancelled"
+				? `cancelled${result.reason ? ` (${result.reason})` : ""}`
+				: "pending";
 	const range = result.range ? `, range ${result.range}${result.unit ? ` ${result.unit}` : ""}` : "";
 	const collected = result.collectedAt ? `, collected ${formatLabTime(result.collectedAt, now)}` : "";
 	return `${result.name} ${value}${range}${collected}`;
@@ -207,10 +215,14 @@ function formatLabResult(result: LabResult, now: number | null = Date.now()) {
 
 // Every column after the first has a rule on its left; the "…" column doesn't.
 const ruled = "border-l border-border";
-// Headings after the first are medium; Test keeps Table's semibold (intercept.ds `lab-results-grid-header`, Nov 30, 2026).
-const headRuled = `${ruled} font-medium`;
+// Every heading is medium, Test included, in place of Table's semibold (intercept.ds `lab-results-grid-header`).
+const head = "font-medium";
+const headRuled = `${ruled} ${head}`;
 
-/** Previous: its value, then when it was taken, right-aligned. */
+/**
+ * Previous: its value, then when it was taken, right-aligned. The time is secondary here, so 12px; in Collected the
+ * time is the cell's main value and keeps the row's 14px.
+ */
 function PreviousCell({ result, now }: { result: LabResult; now: number | null }) {
 	if (!result.previous) return <span className='text-muted-foreground'>--</span>;
 	const { value, at, flag } = result.previous;
@@ -220,14 +232,37 @@ function PreviousCell({ result, now }: { result: LabResult; now: number | null }
 				{value}
 				{flag ? <span className='sr-only'> ({flagWords[flag]})</span> : null}
 			</span>
-			<span className='truncate text-muted-foreground'>{formatLabTime(at, now)}</span>
+			<span className='truncate text-xs text-muted-foreground'>{formatLabTime(at, now)}</span>
 		</span>
 	);
 }
 
 /**
+ * What the trend icon's color means, for its tooltip: the rule in words, with the test's own range, so the reader
+ * doesn't have to learn the colors.
+ */
+function changeMeaning(change: Extract<LabResultChange, { comparable: true }>, result: LabResult) {
+	const range = result.range ? `${result.range}${result.unit ? ` ${result.unit}` : ""}` : "";
+	if (change.direction === "none") return { title: "No change", text: "Same value as the previous result." };
+	if (change.worse) {
+		return { title: "Further out of range", text: `Moved further from the reference range (${range}) since the previous result.` };
+	}
+	if (change.better && !result.flag) {
+		return { title: "Back in range", text: `Moved back into the reference range (${range}) since the previous result.` };
+	}
+	if (change.better) {
+		return { title: "Toward range", text: `Still out of range, but closer to the reference range (${range}) than the previous result.` };
+	}
+	if (parseLabRange(result.range)) {
+		return { title: "Within range", text: `Inside the reference range (${range}) both times, so the change isn't flagged.` };
+	}
+	return { title: "Not rated", text: "There's no numeric reference range to compare with, so the change isn't flagged." };
+}
+
+/**
  * Change: a trend icon and the signed amount. Green when the value moved into or toward its range, in the result's
- * flag color when it moved further out, muted otherwise; "—" with nothing to compare.
+ * flag color when it moved further out, muted otherwise; "—" with nothing to compare. The icon's tooltip says what its
+ * color means.
  */
 function ChangeCell({ result }: { result: LabResult }) {
 	const change = labResultChange(result);
@@ -248,9 +283,26 @@ function ChangeCell({ result }: { result: LabResult }) {
 			? "text-success-prominent"
 			: "text-icon-subtle";
 	const words = change.direction === "up" ? "Up" : change.direction === "down" ? "Down" : "No change";
+	const meaning = changeMeaning(change, result);
 	return (
 		<span className='flex items-center gap-2'>
-			<Icon aria-hidden='true' className={cn("size-3.5 shrink-0", tone)} />
+			<Tooltip>
+				<TooltipTrigger asChild>
+					{/* Above the row's hit area, so hover and focus reach it; 4px around the icon makes it easier to hit. */}
+					<span
+						role='img'
+						tabIndex={0}
+						aria-label={meaning.title}
+						className='relative z-10 -m-1 flex shrink-0 rounded-sm p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring'
+					>
+						<Icon aria-hidden='true' className={cn("size-3.5", tone)} />
+					</span>
+				</TooltipTrigger>
+				<TooltipContent side='top' className='max-w-64'>
+					<span className='block font-semibold'>{meaning.title}</span>
+					{meaning.text}
+				</TooltipContent>
+			</Tooltip>
 			<span aria-hidden='true' className='tabular-nums'>
 				{change.signed}
 			</span>
@@ -277,11 +329,20 @@ function CollectedCell({ result, now }: { result: LabResult; now: number | null 
 	return <span className='text-muted-foreground'>--</span>;
 }
 
-/** Status: Final, Pending, Corrected (what was first reported in its tooltip, on hover or focus). */
+/**
+ * Status: Final, Preliminary, Pending, Corrected (what was first reported in its tooltip, on hover or focus), Cancelled
+ * (why, the same way).
+ */
 function StatusCell({ result }: { result: LabResult }) {
 	const status = result.status ?? "resulted";
 	if (status === "none") return <span className='text-muted-foreground'>--</span>;
-	if (status !== "corrected" || !result.original) return <>{statusWords[status]}</>;
+	const details =
+		status === "corrected" && result.original
+			? `First reported ${result.original}`
+			: status === "cancelled" && result.reason
+				? result.reason
+				: undefined;
+	if (!details) return <>{statusWords[status]}</>;
 	return (
 		<Tooltip>
 			<TooltipTrigger asChild>
@@ -290,11 +351,13 @@ function StatusCell({ result }: { result: LabResult }) {
 					tabIndex={0}
 					className='relative z-10 -mx-1 rounded-sm px-1 underline decoration-border-defined decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring'
 				>
-					{statusWords.corrected}
-					<span className='sr-only'>, first reported {result.original}</span>
+					{statusWords[status]}
+					<span className='sr-only'>, {details}</span>
 				</span>
 			</TooltipTrigger>
-			<TooltipContent side='top'>First reported {result.original}</TooltipContent>
+			<TooltipContent side='top' className='max-w-64'>
+				{details}
+			</TooltipContent>
 		</Tooltip>
 	);
 }
@@ -415,7 +478,7 @@ function LabResultsTable({
 					<TableCaption className='sr-only'>{caption}</TableCaption>
 					<TableHeader variant='flat'>
 						<TableRow className='hover:bg-transparent'>
-							<TableHead scope='col' className={testClassName}>
+							<TableHead scope='col' className={cn(testClassName, head)}>
 								Test
 							</TableHead>
 							<TableHead scope='col' className={headRuled}>
@@ -556,7 +619,7 @@ function LabResultRow({
 						{result.flag ? <span>{flagWords[result.flag]}</span> : null}
 					</span>
 				) : (
-					<span className='text-muted-foreground'>{status === "none" ? "No result in 24 h" : "Pending"}</span>
+					<span className='text-muted-foreground'>{status === "none" ? "No result in 24 h" : status === "cancelled" ? "Cancelled" : "Pending"}</span>
 				)}
 			</TableCell>
 			{visible.previous ? (

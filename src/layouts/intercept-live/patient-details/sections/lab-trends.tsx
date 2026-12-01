@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { SegmentedToggle } from "../../monitoring/view-controls";
 import { KeyboardKey } from "../../shared/keyboard-key";
 import { formatDateTime, formatTime } from "../section-parts";
-import type { ChartResult, ChartResultFlag, PatientChart } from "./chart-section";
+import { isActiveProblem, type ChartResult, type ChartResultFlag, type PatientChart } from "./chart-section";
 
 // Lab trends (PRD Patient details — Labs; Intercept-Live `320:9153`, Nov 25, 2026; an exploration until then, its
 // artifact in explorations/index.md): one card under the Labs tab's key labs, the chart of the picked tests, in Actual
@@ -164,7 +164,7 @@ function labTests(chart: PatientChart, trends: PatientLabTrends | undefined): La
 				});
 			}
 			const value = toNumber(result.value);
-			const resulted = result.value !== undefined && result.status !== "pending" && result.status !== "none";
+			const resulted = result.value !== undefined && result.status !== "pending" && result.status !== "cancelled" && result.status !== "none";
 			if (resulted && !Number.isNaN(value) && (result.resultedAt || result.collectedAt)) {
 				points.push({
 					at: Date.parse(result.collectedAt ?? result.resultedAt!),
@@ -855,7 +855,7 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 	const tests = React.useMemo(() => labTests(chart, trends), [chart, trends]);
 	const byName = React.useMemo(() => new Map(tests.map((test) => [test.name, test])), [tests]);
 	const conditionsKey = chart.problems
-		.filter((problem) => problem.status === "active")
+		.filter(isActiveProblem)
 		.map((problem) => problem.name)
 		.join("|");
 	const suggestion = React.useMemo(() => suggestTests(conditionsKey ? conditionsKey.split("|") : [], tests), [conditionsKey, tests]);

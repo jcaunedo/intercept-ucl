@@ -63,7 +63,7 @@ function cultureReport(culture: ChartCulture) {
 
 const hasResult = (result: ChartResult) => {
 	const status = result.status ?? "resulted";
-	return result.value !== undefined && status !== "pending" && status !== "none";
+	return result.value !== undefined && status !== "pending" && status !== "cancelled" && status !== "none";
 };
 
 /** What Abnormal tests only keeps: a resulted value the lab flagged (H, L or Critical). */
@@ -112,7 +112,7 @@ function CulturesTable({ cultures, now }: { cultures: ChartCulture[]; now: numbe
 				<TableCaption className='sr-only'>Cultures: latest report, when collected and status</TableCaption>
 				<TableHeader variant='flat'>
 					<TableRow className='hover:bg-transparent'>
-						<TableHead scope='col' className={columns.testClassName}>
+						<TableHead scope='col' className={cn(columns.testClassName, "font-medium")}>
 							Specimen
 						</TableHead>
 						<TableHead scope='col' colSpan={reportSpan} className={cn("font-medium", ruled)}>

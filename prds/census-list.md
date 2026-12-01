@@ -6,8 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 16, 2026
 Created by: Julio Caunedo
-Last updated: Nov 30, 2026
-Latest update: the list always shows the whole census, whatever page the patient was opened from: the source page's patients first in its order, then everyone else in hospital, the patient on screen marked (CNL-001, CNL-012). Why: opened from a filtered page or a link, it showed one patient (user's call: "Census should show all Census always, with current one selected").
+Last updated: Dec 1, 2026
+Latest update: a **search** button left of × opens a field under the header that narrows the list by name or location (CNL-022), so a clinician finds a patient in a long census without scrolling. Why: user's call.
+Recent updates: On Nov 30, 2026 the list started showing the whole census whatever page the patient was opened from, the source page's patients first and the patient on screen marked (CNL-001, CNL-012), because opened from a filtered page or a link it showed one patient (user's call).
 Scope: The census list on a patient's page (UCL CensusList, in Intercept Live's census-list-panel.tsx): the patients it shows, its title, how it's opened and how picking a patient works. Taken out of PRD Patient details PD-015, which keeps Previous / next. Sources: documents/Intercept Live — Left Nav Spec.md ("Census column"), the System Specification §5.1, PRD Patients, PRD Monitoring.
 Purpose: Gives the census list its own rules, now that it's its own component and only shows the census.
 -->
@@ -20,7 +21,7 @@ Purpose: Gives the census list its own rules, now that it's its own component an
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** November 30, 2026
+**Last updated:** December 1, 2026
 
 ---
 
@@ -124,6 +125,12 @@ Marked (`accent` fill, `aria-current="page"`; ~~semibold name~~, every name is s
 
 Picking a row switches the page to that patient, on the same tab, and keeps the list open, so the clinician can work down it. The switch is sub-second (Spec §5.1).
 
+### CNL-022 — Search
+
+A search button (magnifier, a ghost icon button) sits left of the header's ×. It opens a search field under the header ("Search census"), focused, that narrows the list as the clinician types, by name or location ("son" finds Anderson, Johnson, Carlson; "Sidney" every Sidney Regional patient). With nothing matching: No patients match "…". Escape clears the field, then closes it; it never closes the list. Pressing the button again closes the search and clears it. The patient on screen stays marked when they match.
+
+✅ **Resolved:** the list can be searched by name or location from its header.
+
 ### CNL-030 — Where it opens
 
 From the app header's list button on a patient's page. It takes turns with Ask Intercept Live in the same place: opening one closes the other. Not on Monitoring or Patients themselves: there the page is already the list (the Left Nav Spec's "off by default on Monitoring").
@@ -141,6 +148,7 @@ When PD-015's Previous / next buttons (↑/↓, J/K) are built, they step throug
 | **Default** | The whole census, the source page's patients first in its order, the patient on screen marked |
 | **Patient on screen not in the census** | The census, nothing marked (CNL-OD-02) |
 | **Empty** | "No patients in hospital" |
+| **Searching** | The field under the header, the patients whose name or location matches; none: No patients match "…" |
 | **Read-only** (no selection handler) | The rows as text, not buttons; for use outside a patient's page |
 
 ## 6. Accessibility
@@ -148,6 +156,7 @@ When PD-015's Previous / next buttons (↑/↓, J/K) are built, they step throug
 - A list of buttons, one per patient; Tab and Enter, or Space, pick one.
 - The patient on screen is `aria-current="page"`, read with the row.
 - The score's band is a word, never color alone.
+- The search button is named "Search census" ("Close search" while open) and says whether the field is open (`aria-expanded`, `aria-controls`); the field takes focus when it opens.
 - The panel closes with Escape or ×, returning focus to the list button.
 
 ## 7. Acceptance criteria
@@ -159,6 +168,7 @@ When PD-015's Previous / next buttons (↑/↓, J/K) are built, they step throug
 | CNL-AC-03 | The patient on screen is marked and in view; picking another switches the page and keeps the list open with the new one marked (CNL-020, CNL-021). |
 | CNL-AC-04 | Opening the list closes Ask Intercept Live, and the reverse (CNL-030). |
 | CNL-AC-05 | With no patient in hospital, it says "No patients in hospital". |
+| CNL-AC-06 | The search button opens a field that narrows the list by name or location; with no match it says No patients match "…"; Escape clears it, then closes it, and the list stays open (CNL-022). |
 
 ## 8. Open decisions
 
