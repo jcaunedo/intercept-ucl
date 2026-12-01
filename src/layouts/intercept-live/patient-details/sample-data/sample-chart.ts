@@ -1218,7 +1218,12 @@ const chartSpecs: Record<string, ChartSpec> = {
 			// Stopped for good: an NSAID on top of his blood clot prevention after the knee replacement.
 			["Meloxicam", "7.5 mg by mouth daily", "stopped"],
 		],
-		extras: [["Platelets", "244"], ["Glucose", "126"], ["Bicarbonate", "26"]],
+		// The transfer morning's draw at Sidney Regional is each one's previous (`sample-lab-trends.ts` holds the week before).
+		extras: [
+			["Platelets", "244", { previous: ["226", 4300] }],
+			["Glucose", "126", { previous: ["131", 4300] }],
+			["Bicarbonate", "26", { previous: ["25", 4300] }],
+		],
 		cultures: [],
 		imaging: [
 			report("X-ray, left knee, after surgery", 144, "Total knee replacement in good position.", "Left total knee arthroplasty components in expected position. No fracture around the implant. Skin staples in place.", radiologists["Sidney Regional"]),

@@ -1132,9 +1132,9 @@ const baseRecords: PatientRecord[] = [
 		ventilator: charted("Room air", 180),
 		labs: [
 			lab("Hemoglobin", "11.2", "g/dL", 1500, "low", ["10.6", 4300]),
-			lab("Creatinine", "0.9", "mg/dL", 1500, undefined),
-			lab("Potassium", "4.3", "mmol/L", 1500, undefined),
-			lab("Sodium", "139", "mmol/L", 1500, undefined),
+			lab("Creatinine", "0.9", "mg/dL", 1500, undefined, ["1.0", 4300]),
+			lab("Potassium", "4.3", "mmol/L", 1500, undefined, ["4.1", 4300]),
+			lab("Sodium", "139", "mmol/L", 1500, undefined, ["137", 4300]),
 		],
 		careTeam: [
 			...hospitalStaff("Bridgeport Valley", ["Brittany Cole", "BC", 6, "online"], ["Paul Sorensen", "PS", 9, "offline"]),

@@ -139,6 +139,25 @@ const writtenHistory: Record<string, Record<string, LabTrendPoint[]>> = {
 	p12: { Sodium: [resulted(1200, "134"), resulted(840, "136")] },
 	// Upper GI bleed under observation: hemoglobin 10.9 on arrival (the admission note), then her chart's 10.4 and 10.6.
 	p28: { Hemoglobin: [at(940, "10.9")] },
+	// Harold Jacobs, a week of labs to fill Lab trends' 7d range (Dec 1, 2026, user's call): his knee replacement at
+	// Sidney Regional 6 days ago (144 h), pre-admission testing the day before, then post-op days 0 to 2 there. His chart
+	// holds the transfer morning's draw (POD 3, the previous) and yesterday's at Bridgeport (the latest). Blood loss after
+	// surgery takes hemoglobin from 14.1 to 10.3, then it climbs (10.6, 11.2: his progress note); creatinine bumps to 1.2
+	// on meloxicam (stopped) and settles; glucose rises with the stress of surgery (diet-controlled diabetes).
+	p27: {
+		Hemoglobin: [at(9720, "14.1"), at(8160, "12.0"), at(7320, "10.9"), at(5880, "10.3")],
+		Creatinine: [at(9720, "0.9"), at(7320, "1.2"), at(5880, "1.1")],
+		Potassium: [at(9720, "4.4"), at(7320, "4.0"), at(5880, "3.8")],
+		Sodium: [at(9720, "140"), at(7320, "136"), at(5880, "135")],
+		Glucose: [at(9720, "118"), at(7320, "164"), at(5880, "142")],
+		Platelets: [at(9720, "236"), at(7320, "198"), at(5880, "207")],
+		Bicarbonate: [at(9720, "25"), at(7320, "23"), at(5880, "24")],
+	},
+};
+
+/** Clinical events before the admission, by hand, for a patient whose earlier results come from another stay. */
+const writtenEvents: Record<string, LabTrendEvent[]> = {
+	p27: [{ id: "p27-surgery", at: hoursAgo(144), label: "Left total knee replacement, Sidney Regional" }],
 };
 
 /** The generated draws with a patient's written results in place of those from the first written one on. */
@@ -192,7 +211,10 @@ const sampleLabTrendsByPatient: Record<string, PatientLabTrends> = Object.fromEn
 			const problems = [record.diagnosis ?? "", ...(record.problems ?? [])];
 			const sex = chart.panels.some((panel) => panel.results.some((result) => result.name === "Hemoglobin" && result.range === "12.0–17.0")) ? "M" : "F";
 			const baseline = creatinineBaseline(problems, sex);
-			const events: LabTrendEvent[] = admittedAt ? [{ id: `${record.id}-admitted`, at: admittedAt, label: "Admitted" }] : [];
+			const events: LabTrendEvent[] = [
+				...(writtenEvents[record.id] ?? []),
+				...(admittedAt ? [{ id: `${record.id}-admitted`, at: admittedAt, label: "Admitted" }] : []),
+			];
 			const trends: PatientLabTrends = {
 				history: withFlags(withWritten(generatedHistory(chart, admittedHoursAgo), writtenHistory[record.id]), chart),
 				baselines: baseline ? { Creatinine: baseline } : undefined,
