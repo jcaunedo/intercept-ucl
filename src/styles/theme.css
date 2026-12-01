@@ -119,6 +119,7 @@
 	--color-badge-green: var(--badge-green);
 	--color-badge-green-foreground: var(--badge-green-foreground);
 	--color-badge-green-muted: var(--badge-green-muted);
+	--color-badge-green-hover: var(--badge-green-hover);
 	--color-badge-sky: var(--badge-sky);
 	--color-badge-sky-foreground: var(--badge-sky-foreground);
 	--color-badge-purple: var(--badge-purple);
@@ -403,6 +404,7 @@
 
 	--green-50: oklch(0.982 0.018 155.83); /* #f0fdf4 */
 	--green-100: oklch(0.962 0.044 156.743); /* #dcfce7 */
+	--green-200: oklch(0.925 0.084 155.995); /* #bbf7d0 */
 	--green-300: oklch(0.871 0.136 154.45); /* #86efac */
 	--green-700: oklch(0.527 0.137 150.07); /* #15803d */
 	--green-900: oklch(0.393 0.095 152.535); /* #14532d */
@@ -610,6 +612,8 @@
 	--badge-green-foreground: var(--green-700);
 	/* A step darker than the green fill, e.g. a resolved alert's header in the alert modal (Nov 10, 2026). */
 	--badge-green-muted: var(--green-100);
+	/* A Resolved alert bar's hover when it opens the alert, in place of the gray overlay (Dec 1, 2026). */
+	--badge-green-hover: var(--green-200);
 	--badge-sky: var(--sky-50);
 	--badge-sky-foreground: var(--sky-700);
 	--badge-purple: var(--purple-50);
@@ -838,6 +842,7 @@
 	--badge-green: var(--green-950);
 	--badge-green-foreground: var(--green-300);
 	--badge-green-muted: var(--green-900);
+	--badge-green-hover: var(--green-900);
 	--badge-sky: var(--sky-950);
 	--badge-sky-foreground: var(--sky-300);
 	--badge-purple: var(--purple-950);

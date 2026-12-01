@@ -210,7 +210,11 @@ const alertBarVariants = cva("col-start-1 row-start-1 flex min-w-0 items-center 
 			false: "",
 		},
 	},
-	compoundVariants: [{ variant: "resolved", header: true, class: "bg-badge-green-muted" }],
+	compoundVariants: [
+		{ variant: "resolved", header: true, class: "bg-badge-green-muted" },
+		// Resolved's hover is a green step (green-200 in light mode), not the gray overlay, which turned it gray.
+		{ variant: "resolved", interactive: true, class: "transition-colors before:hidden hover:bg-badge-green-hover" },
+	],
 	defaultVariants: { interactive: false, header: false },
 });
 
