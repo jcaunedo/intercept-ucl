@@ -22,6 +22,8 @@ import { CalendarSolidIcon } from "./calendar-solid-icon";
 import { ChartColumnSolidIcon } from "./chart-column-solid-icon";
 import { CircleAlertFilledIcon } from "./circle-alert-filled-icon";
 import { CircleUserSolidIcon } from "./circle-user-solid-icon";
+import { ColumnsLeftAlignedIcon } from "./columns-left-aligned-icon";
+import { ColumnsRightAlignedIcon } from "./columns-right-aligned-icon";
 import { AiSparkleIcon } from "./ai-sparkle-icon";
 import { EyeSolidIcon } from "./eye-solid-icon";
 import { HeartCrackSolidIcon } from "./heart-crack-solid-icon";
@@ -162,6 +164,26 @@ export const PanelRightAlt: Story = {
 			<span>panel-right-alt</span>
 			<PanelRightAltIcon className='size-4 text-icon' />
 			<PanelRightAltIcon className='size-6 text-icon' />
+		</div>
+	),
+};
+
+/** columns-left-aligned and columns-right-aligned (intercept.ds, custom): two bars on either side, at 16px and 24px. */
+export const ColumnsAligned: Story = {
+	render: () => (
+		<div className='grid grid-cols-[auto_repeat(2,2rem)] items-center gap-x-4 gap-y-3 text-sm text-foreground'>
+			{(
+				[
+					["columns-left-aligned", ColumnsLeftAlignedIcon],
+					["columns-right-aligned", ColumnsRightAlignedIcon],
+				] as const
+			).map(([name, Icon]) => (
+				<div key={name} className='contents'>
+					<span>{name}</span>
+					<Icon className='size-4 text-icon' />
+					<Icon className='size-6 text-icon' />
+				</div>
+			))}
 		</div>
 	),
 };

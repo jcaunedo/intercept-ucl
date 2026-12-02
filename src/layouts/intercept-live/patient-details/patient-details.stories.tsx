@@ -186,8 +186,17 @@ export const Timeline: Story = {
 		await userEvent.keyboard("{Escape}");
 		await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
 
-		// The table view lists the events with their kind.
+		// The side toggle moves Previous and Now left of the plot, and back (right is the default; the pick is kept).
+		const sides = within(filters.getByRole("group", { name: "Previous and Now position" }));
+		const grid = canvasElement.querySelector<HTMLElement>("[data-slot='timeline-grid']")!;
+		await userEvent.click(sides.getByRole("button", { name: "Previous and Now on the left" }));
+		await expect(grid).toHaveAttribute("data-values-side", "left");
+		await userEvent.click(sides.getByRole("button", { name: "Previous and Now on the right" }));
+		await expect(grid).toHaveAttribute("data-values-side", "right");
+
+		// The table view lists the events with their kind; it has no Previous and Now, so the side toggle is disabled.
 		await userEvent.click(within(filters.getByRole("group", { name: "View" })).getByRole("button", { name: "Table" }));
+		await expect(sides.getByRole("button", { name: "Previous and Now on the left" })).toBeDisabled();
 		const events = within(await canvas.findByRole("table", { name: "Events, newest first." }));
 		await expect(events.getAllByText("Critical alert").length).toBeGreaterThan(0);
 		// A sideways swipe over the table scrolls back in time too, once the table can't scroll sideways itself.

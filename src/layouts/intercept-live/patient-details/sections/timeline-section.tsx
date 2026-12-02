@@ -2,6 +2,9 @@ import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRightToLineIcon, ChartLineIcon, TableIcon } from "lucide-react";
 
+import { ColumnsLeftAlignedIcon } from "@/components/icons/columns-left-aligned-icon";
+import { ColumnsRightAlignedIcon } from "@/components/icons/columns-right-aligned-icon";
+
 import { Button } from "@/components/buttons/button";
 import type { MonitorVitals } from "@/components/data-display/patient-monitor";
 import {
@@ -45,11 +48,6 @@ type TimelineSectionProps = {
 	liveVitals?: MonitorVitals;
 	/** Opens an open alert (its bell on the events lane) in the alert modal. */
 	onOpenAlert?: (alertId: string) => void;
-	/**
-	 * Where Previous and Now sit: `right` (default) after the plot, or `left` between each lane's name and its plot
-	 * ("Timeline option 2", Intercept-Live `316:16920`, a prototype View).
-	 */
-	valuesSide?: "right" | "left";
 };
 
 /* -------------------------------------------------------------------------- */
@@ -77,6 +75,40 @@ const viewOptions: ToggleOption<TimelineView>[] = [
 	{ id: "chart", label: "Chart", icon: ChartLineIcon },
 	{ id: "table", label: "Table", icon: TableIcon },
 ];
+
+type ValuesSide = "left" | "right";
+// Where Previous and Now sit (Dec 2, 2026, user's call; Intercept-Live `376:9069`): right of the plot (default) or
+// between each lane's name and its plot. The left option comes first, as in Figma.
+const sideOptions: ToggleOption<ValuesSide>[] = [
+	{ id: "left", label: "Previous and Now on the left", icon: ColumnsLeftAlignedIcon },
+	{ id: "right", label: "Previous and Now on the right", icon: ColumnsRightAlignedIcon },
+];
+
+/**
+ * The side is the clinician's preference, as Lab trends' range is: the last one picked stays when they open another
+ * patient and after a reload; right until they pick one. Kept in the browser here; an app keeps it with the user's
+ * other preferences. Storage can be missing or blocked (a private window), so every read and write is guarded.
+ */
+const valuesSideKey = "intercept-live.timeline.values-side";
+/** The last pick in this page, so moving between patients keeps it even where storage is blocked. */
+let pickedValuesSide: ValuesSide | undefined;
+function storedValuesSide(): ValuesSide {
+	if (pickedValuesSide) return pickedValuesSide;
+	try {
+		const stored = typeof window === "undefined" ? null : window.localStorage.getItem(valuesSideKey);
+		return stored === "left" ? "left" : "right";
+	} catch {
+		return "right";
+	}
+}
+function storeValuesSide(side: ValuesSide) {
+	pickedValuesSide = side;
+	try {
+		window.localStorage.setItem(valuesSideKey, side);
+	} catch {
+		// Not kept past a reload: the pick still holds across patients until then.
+	}
+}
 
 const time = (point: { at: string }) => Date.parse(point.at);
 
@@ -226,12 +258,17 @@ function TimelineTable({
  *
  * Figma: [Intercept-Live › Timeline](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=311-8791)
  */
-function TimelineSection({ timeline, lastViewedAt, liveVitals, onOpenAlert, valuesSide = "right" }: TimelineSectionProps) {
+function TimelineSection({ timeline, lastViewedAt, liveVitals, onOpenAlert }: TimelineSectionProps) {
 	const now = useCurrentMinute();
 	const { prefersReducedMotion, resolve } = useMotionPreference();
 	// 12 h by default (Nov 11, 2026, user's call): its table is hourly, the old flowsheet's step.
 	const [windowId, setWindowId] = React.useState<TimelineWindowId>("12h");
 	const [view, setView] = React.useState<TimelineView>("chart");
+	const [valuesSide, setValuesSide] = React.useState<ValuesSide>(storedValuesSide);
+	const pickValuesSide = (side: ValuesSide) => {
+		setValuesSide(side);
+		storeValuesSide(side);
+	};
 	const [query, setQuery] = React.useState("");
 	const [pickedGroups, setPickedGroups] = React.useState<TimelineLaneGroup[]>([]);
 
@@ -364,6 +401,15 @@ function TimelineSection({ timeline, lastViewedAt, liveVitals, onOpenAlert, valu
 						)}
 					</AnimatePresence>
 					<SegmentedToggle label='Time window' options={windowOptions} value={windowId} onValueChange={setWindowId} />
+					{/* Disabled in the table view, which has no Previous and Now columns, so the toolbar doesn't shift. */}
+					<SegmentedToggle
+						label='Previous and Now position'
+						options={sideOptions}
+						value={valuesSide}
+						onValueChange={pickValuesSide}
+						iconOnly
+						disabled={view === "table"}
+					/>
 					<SegmentedToggle label='View' options={viewOptions} value={view} onValueChange={setView} iconOnly />
 				</FilterBarControls>
 			</FilterBar>

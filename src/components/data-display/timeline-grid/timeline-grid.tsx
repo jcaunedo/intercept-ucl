@@ -1,10 +1,12 @@
 import * as React from "react";
 import { BellRingIcon } from "lucide-react";
+import { motion, type HTMLMotionProps } from "motion/react";
 
 import { PatientCardAlert } from "@/components/cards/patient-census-card";
 import type { MonitorVitals } from "@/components/data-display/patient-monitor";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/overlays/tooltip";
 import { GridSection } from "@/components/data-display/grid-section";
+import { layoutSpring, useMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 // A patient's values and the events between them on one time axis, so cause and effect line up (PRD PD-030–PD-032): a
@@ -688,7 +690,7 @@ function EventsLane({ events, frame, onOpenAlert }: { events: TimelineEvent[]; f
 
 // Every row shares the columns, so the plots line up on one axis: the lane's name and unit, its plot, its earlier value
 // (Previous: at the crosshair, else at the window's start), and its value now, to compare the two. The values sit after
-// the plot (`right`) or before it (`left`, "Timeline option 2"). Cells name their column and row, so the DOM order (name,
+// the plot (`right`, the default) or before it (`left`). Cells name their column and row, so the DOM order (name,
 // plot, Previous, Now) holds either way; a rule on the left of whatever follows another cell.
 const valueLayouts = {
 	right: {
@@ -759,12 +761,17 @@ function TimeHeader({ frame, tickMinutes, lastViewedX }: { frame: Frame; tickMin
 }
 
 /** A value cell: the reading large, its unit, range or time under it; a stale one dimmed, with its time in amber. */
-function ValueCell({ lane, reading, className }: { lane: TimelineLane; reading?: Reading; className?: string }) {
+function ValueCell({
+	lane,
+	reading,
+	className,
+	...props
+}: Omit<HTMLMotionProps<"div">, "children"> & { lane: TimelineLane; reading?: Reading }) {
 	return (
-		<div className={cn("flex flex-col items-end justify-center px-3 text-right whitespace-nowrap", className)}>
+		<motion.div className={cn("flex flex-col items-end justify-center px-3 text-right whitespace-nowrap", className)} {...props}>
 			{reading ? (
 				<>
-					<span className={cn("-mb-[3px] text-xl font-semibold tabular-nums", reading.stale ? "text-muted-foreground" : "text-foreground")}>
+					<span className={cn("-mb-[3px] text-lg font-semibold tabular-nums", reading.stale ? "text-muted-foreground" : "text-foreground")}>
 						{formatTimelineValue(lane, reading.value)}
 						<TimelineValueFlag lane={lane} value={reading.value} />
 					</span>
@@ -774,11 +781,11 @@ function ValueCell({ lane, reading, className }: { lane: TimelineLane; reading?:
 				</>
 			) : (
 				<>
-					<span className='-mb-[3px] text-xl text-muted-foreground'>--</span>
+					<span className='-mb-[3px] text-lg text-muted-foreground'>--</span>
 					<span className='text-xs text-muted-foreground'>No reading</span>
 				</>
 			)}
-		</div>
+		</motion.div>
 	);
 }
 
@@ -846,6 +853,15 @@ function TimelineGrid({
 	...props
 }: TimelineGridProps) {
 	const layout = valueLayouts[valuesSide];
+	// Switching sides slides the plot, Previous and Now to their new columns (Motion's layout animation, `layoutSpring`;
+	// instant under reduced motion) instead of jumping. Only their position animates (the plot keeps its width, so it
+	// never stretches), and `layoutDependency` measures them only when the side changes, not on every crosshair move.
+	const { resolve } = useMotionPreference();
+	const swap = {
+		layout: "position",
+		layoutDependency: valuesSide,
+		transition: { layout: resolve(layoutSpring) },
+	} as const;
 	const [rawCursor, setCursor] = React.useState<number | null>(null);
 	const [announcement, setAnnouncement] = React.useState("");
 	const [width, setWidth] = React.useState(0);
@@ -1008,10 +1024,15 @@ function TimelineGrid({
 								{label}
 							</span>
 						</div>
-						<div ref={plotRef} data-timeline-plot='' className={cn("row-start-1 relative overflow-hidden border-b border-border", layout.plot)}>
+						<motion.div
+							ref={plotRef}
+							data-timeline-plot=''
+							className={cn("row-start-1 relative overflow-hidden border-b border-border", layout.plot)}
+							{...swap}
+						>
 							{width ? <TimeHeader frame={frame} tickMinutes={tickMinutes} lastViewedX={lastViewedX} /> : null}
-						</div>
-						<div className={cn(headCell, layout.previous)}>
+						</motion.div>
+						<motion.div className={cn(headCell, layout.previous)} {...swap}>
 							{/* Previous says the moment it reads (Nov 24, 2026, user's call): a lab or charted value shows the
 							    result current then, which can be the same one as Now, taken earlier. */}
 							{cursor === null ? (
@@ -1034,8 +1055,8 @@ function TimelineGrid({
 									) : null}
 								</>
 							)}
-						</div>
-						<div className={cn(headCell, layout.now)}>
+						</motion.div>
+						<motion.div className={cn(headCell, layout.now)} {...swap}>
 							Now
 							{/* The clock's time, updated each minute (user's call), as Previous shows its moment. */}
 							{now !== null ? (
@@ -1044,13 +1065,13 @@ function TimelineGrid({
 									{formatTime(new Date(now).toISOString())}
 								</span>
 							) : null}
-						</div>
+						</motion.div>
 						<div className='col-start-1 row-start-2 flex items-center border-r border-b border-border px-3 text-sm text-foreground'>
 							Events
 						</div>
-						<div data-timeline-plot='' className={cn("row-start-2 overflow-hidden border-b border-border", layout.plot)}>
+						<motion.div data-timeline-plot='' className={cn("row-start-2 overflow-hidden border-b border-border", layout.plot)} {...swap}>
 							{width ? <EventsLane events={windowEvents} frame={frame} onOpenAlert={onOpenAlert} /> : null}
-						</div>
+						</motion.div>
 					</div>
 
 					{lanes.length ? (
@@ -1071,18 +1092,20 @@ function TimelineGrid({
 												<span className='truncate text-sm font-semibold text-foreground'>{lane.label}</span>
 												<span className='shrink-0 text-xs text-muted-foreground'>{lane.unit}</span>
 											</div>
-											<div data-timeline-plot='' className={cn("row-start-1 relative overflow-hidden", layout.plot)}>
+											<motion.div data-timeline-plot='' className={cn("row-start-1 relative overflow-hidden", layout.plot)} {...swap}>
 												{width ? <LanePlot lane={lane} frame={frame} live={livePoint(lane, liveVitals, end)} /> : null}
-											</div>
+											</motion.div>
 											<ValueCell
 												lane={lane}
 												reading={readingAt(lane, previousAt, end, false)}
 												className={cn("row-start-1 transition-colors group-hover/lane:bg-muted/50", layout.previous)}
+												{...swap}
 											/>
 											<ValueCell
 												lane={lane}
 												reading={liveReading(lane, liveVitals) ?? readingAt(lane, end, end, true)}
 												className={cn("row-start-1 transition-colors group-hover/lane:bg-muted/50", layout.now)}
+												{...swap}
 											/>
 										</div>
 									))}

@@ -176,7 +176,7 @@ export const OpenAlert: Story = {
 	},
 };
 
-/** Previous and Now between each lane's name and its plot ("Timeline option 2"). */
+/** Previous and Now between each lane's name and its plot (`valuesSide='left'`; Patient details' side toggle picks it). */
 export const ValuesLeft: Story = {
 	args: { valuesSide: "left" },
 };

@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Nov 30, 2026
-Latest update: high and low limits read apart at a glance: a high limit's dashed line and H flag in the high color (orange), a low limit's and L flag in the low color (blue), as the Labs tab colors its flags; the legend says High limit and Low limit. Why: two red dashed lines didn't say which was which (user's call). The grid is now UCL's TimelineGrid (`data-display/timeline-grid`), the tab's own code moved unchanged.
-Recent updates: earlier on Nov 30 the Labs lanes became the Labs tab's results, every test with a numeric result at the same values and times, and the fingerstick lane was named "Fingerstick glucose". On Nov 25 the acceptance criteria and open questions were numbered PDT-AC-01 and PDT-OD-01 on, and the PRD was created from Patient details §6.
+Last updated: Dec 2, 2026
+Latest update: the clinician picks where Previous and Now sit, with a toggle in the filter bar (left of the plot or right of it, right by default); the columns slide to their new side, and the pick is kept across patients and reloads. Settles PDT-OD-03, and the Prototype menu's "Timeline option 2" view is gone. The values in Previous and Now are 18px (were 20px). Why: user's call (Intercept-Live `376:9069`).
+Recent updates: on Nov 30 high and low limits were told apart by color (a high limit's line and H flag orange, a low one's and L blue), the grid moved into UCL's TimelineGrid, and the Labs lanes became the Labs tab's results. On Nov 25 the acceptance criteria and open questions were numbered PDT-AC-01 and PDT-OD-01 on, and the PRD was created from Patient details §6.
 Scope: The Timeline tab of Patient details in Intercept Live (`TimelineSection`, src/layouts/intercept-live/patient-details/sections/timeline-section.tsx): monitor, pump, ventilator, oxygen, other support and lab lanes and the events between them on one time axis, the Previous and Now columns, the time windows, scrolling through time, the crosshair, the filter bar and the table view. Moved out of PRD Patient details §6 (PD-030 to PD-032).
 Purpose: One place for what the Timeline shows and does, so "what is it now" and "what changed, and why" stay answered on one tab and its decisions aren't reopened.
 -->
@@ -19,9 +19,9 @@ Purpose: One place for what the Timeline shows and does, so "what is it now" and
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Description:** The patient's vitals, infusions, ventilator and oxygen settings, labs and events on one time axis, with each lane's value earlier and now, so cause and effect line up.  
 **Source:** `src/layouts/intercept-live/patient-details/sections/timeline-section.tsx` (`TimelineSection`: the filter bar, window, table view and legend) around UCL's `TimelineGrid` (`src/components/data-display/timeline-grid/`, intercept.ds `timeline-grid` `1751:17332`: the lanes, events lane, crosshair, Previous and Now); its events from the activity log and the patient's alerts (`withActivityEvents` in `patient-details/activity.tsx`, `withAlertEvents` in `shared/live-feed-entries.ts`); rendered by `patient-details.tsx` (`sectionContent`); the latest-value tiles for a record without a timeline in `sections/vitals-section.tsx` (`LatestVitals`)  
-**Figma:** Intercept-Live › Timeline (`311:8791`); Timeline option 2 (`316:16920`); the compared mockups A (`310:7329`) and B (`310:7992`), and the screen as built then (`307:7009`)  
+**Figma:** Intercept-Live › Timeline (`311:8791`); the side toggle (`376:9069`); Timeline option 2, Previous and Now on the left (`316:16920`); the compared mockups A (`310:7329`) and B (`310:7992`), and the screen as built then (`307:7009`)  
 **Status:** Draft — built in the prototype, pending clinical and product validation  
-**Last updated:** November 30, 2026
+**Last updated:** December 2, 2026
 
 ---
 
@@ -79,7 +79,11 @@ Lanes share one time axis so cause and effect line up:
 
 ℹ️ Previous no longer has a fill of its own, so a lane's hover shows across the whole row; that's DESIGN.md's.
 
-🙋 **Open question:** Previous and Now right of the plot (built, the default) or left of it, between each lane's name and its plot ([Timeline option 2](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=316-16920), built as a prototype View: Prototype menu › Views › Timeline option 2) (PDT-OD-03). Left puts a lane's values next to its name, read before its history; right keeps them beside the latest data.
+~~🙋 **Open question:** Previous and Now right of the plot (built, the default) or left of it, between each lane's name and its plot ([Timeline option 2](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=316-16920), built as a prototype View: Prototype menu › Views › Timeline option 2) (PDT-OD-03).~~ ✅ **Resolved:** both, the clinician's pick ([Intercept-Live › Timeline](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=376-9069)). A toggle in the filter bar, between the time window and Chart / Table, puts Previous and Now **left** of the plot (between each lane's name and its plot) or **right** of it (after the plot, the default): two icon buttons, "Previous and Now on the left" and "on the right", the left one first. Left puts a lane's values next to its name, read before its history; right keeps them beside the latest data.
+- ✅ **Resolved:** switching slides the plot, Previous and Now to their new places rather than jumping (instant under reduced motion).
+- ✅ **Resolved:** the pick is the clinician's preference, as Lab trends' range is: it stays when they open another patient and after a reload; right until they pick one.
+- ✅ **Resolved:** in the table view, which has no Previous and Now columns, the toggle stays in place, disabled.
+- The Prototype menu's "Timeline option 2" view, which compared the two, is gone.
 
 ## The crosshair
 
@@ -175,6 +179,7 @@ The page's rules are in [patient-details.md](patient-details.md), "18. Accessibi
 | PDT-AC-08 | The table view shows the same lanes, window and events as the chart. |
 | PDT-AC-09 | An older link to the Vitals tab opens the Timeline. |
 | PDT-AC-10 | The Labs lanes hold every test with a numeric result on the Labs tab, in the Results table's order, with the same values at the same times as Lab trends; the fingerstick glucose lane, when there is one, is named "Fingerstick glucose". |
+| PDT-AC-11 | The filter bar's side toggle puts Previous and Now left of the plot or right of it (right by default); the columns slide to their new side; the pick holds on another patient and after a reload; in the table view the toggle is disabled. |
 
 ℹ️ Page-wide criteria (gaps, stale and missing values, provenance on demand, keyboard and reduced motion: PD-AC-08, PD-AC-09, PD-AC-17) are in [patient-details.md](patient-details.md), "20. Acceptance criteria".
 
@@ -184,7 +189,7 @@ The page's rules are in [patient-details.md](patient-details.md), "18. Accessibi
 |---|---|
 | PDT-OD-01 | ~~🙋 Where the Timeline's latest values sit: A, a card on top (built), or B, the timeline's right column.~~ ✅ **Resolved:** B, as Previous and Now columns (built). Mockups on Intercept-Live › Timeline ([A](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=310-7329), [B](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=310-7992)). Owner: Design / Clinical. (was PD-OD-15) |
 | PDT-OD-02 | 🙋 The finer windows (15 min, 30 min, 1 h): for ICU patients only, or any patient with minute-level monitor data; and the data resolution the monitor feed gives. Owner: Clinical / Integration. (was PD-OD-16) |
-| PDT-OD-03 | 🙋 The Timeline's Previous and Now: right of the plot (built, the default) or left of it, beside each lane's name (Timeline option 2, a prototype View). Owner: Design / Clinical. [Option 2](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=316-16920), built behind Prototype › Views. (was PD-OD-19) |
+| PDT-OD-03 | ~~🙋 The Timeline's Previous and Now: right of the plot (built, the default) or left of it, beside each lane's name (Timeline option 2, a prototype View).~~ ✅ **Resolved:** both, with a toggle in the filter bar; right by default, the pick kept as the clinician's preference ([Figma](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=376-9069)). Owner: Design / Clinical. [Option 2](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=316-16920). (was PD-OD-19) |
 
 - 🙋 The blood glucose target range per patient (70–180 mg/dL for everyone in the prototype; insulin protocols often target 140–180).
 - 🙋 Who may annotate a value (PD-OD-18, page-wide, in [patient-details.md](patient-details.md), "22. Open decisions").

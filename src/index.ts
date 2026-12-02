@@ -346,6 +346,9 @@ export { ChartColumnSolidIcon } from "@/components/icons/chart-column-solid-icon
 // An urgent conversation in the Messages list (intercept.ds, custom).
 export { CircleAlertFilledIcon } from "@/components/icons/circle-alert-filled-icon";
 export { CircleUserSolidIcon } from "@/components/icons/circle-user-solid-icon";
+// Columns aligned left or right: two bars in a rounded square (intercept.ds, custom).
+export { ColumnsLeftAlignedIcon } from "@/components/icons/columns-left-aligned-icon";
+export { ColumnsRightAlignedIcon } from "@/components/icons/columns-right-aligned-icon";
 export { EyeSolidIcon } from "@/components/icons/eye-solid-icon";
 export { HeartCrackSolidIcon } from "@/components/icons/heart-crack-solid-icon";
 export { HomeSolidIcon } from "@/components/icons/home-solid-icon";
