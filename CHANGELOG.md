@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- TableSortHead `leading`: content before the heading in the same cell, outside the sort button (e.g. a select-all checkbox). Every Table story's headings now sort (Patient, Unit, Room, NEWS2; Infusion and Volume; the Inbox's From, Message, Type, Date). Minor (additive prop).
 - TableSortHead matches intercept.ds `sortable-column-header` (`1816:20276`): the heading and a 14px sort icon 4px after it as one bare button (no ghost Button fill or padding), the chevrons `icon-subtle` (`icon` on hover), the arrows `icon`. Every sortable table (Patients, Monitoring's List). Visual; the API is unchanged.
 - **TableSortHead** (`data-display/table`): a sortable column heading, shadcn's data-table header (ghost button, chevrons-up-down / arrow-up / arrow-down, `aria-sort`); `sorted`, `onSort`, `align`; `TableSortDirection`. The standard for data tables whose rows can be ordered (DESIGN.md "Tables sort by their column headers"). Intercept Live: the Patients table uses it, and Monitoring's List view sorts by every column (Patient, Location, Alert, HR, SpO₂, ABP, MAP, RR), the Sort menu naming a column sort while it's on. Minor (new component). [MON-013, CEN-013]
 - Intercept Live Monitoring: the List view is built on UCL Table, as the Patients table: no frame, the flat header (each vital's name in its color, the unit muted), every row's rule and Table's row hover; group by hospital keeps its HospitalSectionHeader rows. Layout only.

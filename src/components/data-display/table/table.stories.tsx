@@ -453,99 +453,99 @@ function InboxTable(props: React.ComponentProps<typeof Table>) {
 	// Date sorts by recency: the newest has the highest value.
 	const rows = sort.order(messages, (message, column) => (column === "date" ? -message.minutesAgo : message[column]));
 	return (
-	<Table {...args} aria-label='Inbox' className='table-fixed'>
-		<colgroup>
-			{/* Figma's column widths plus each cell's 24px of spacing (12px at the row's edges). */}
-			<col className='w-[20.5rem]' />
-			<col />
-			<col className='w-[9.25rem]' />
-			<col className='w-[11.25rem]' />
-			<col className='w-[11.5rem]' />
-		</colgroup>
-		<TableHeader variant='flat'>
-			<TableRow className='hover:bg-transparent'>
-				<TableSortHead
-					scope='col'
-					leading={<Checkbox aria-label='Select every message' />}
-					sorted={sort.sortedBy("from")}
-					onSort={sort.sortBy("from", "ascending")}
-				>
-					From
-				</TableSortHead>
-				<TableSortHead scope='col' sorted={sort.sortedBy("subject")} onSort={sort.sortBy("subject", "ascending")}>
-					Message
-				</TableSortHead>
-				<TableSortHead scope='col' sorted={sort.sortedBy("kind")} onSort={sort.sortBy("kind", "ascending")}>
-					Type
-				</TableSortHead>
-				<TableSortHead scope='col' sorted={sort.sortedBy("date")} onSort={sort.sortBy("date", "descending")}>
-					Date
-				</TableSortHead>
-				<TableHead>
-					<span className='sr-only'>Actions</span>
-				</TableHead>
-			</TableRow>
-		</TableHeader>
-		<TableBody>
-			{rows.map((message) => (
-				<TableRow key={message.id}>
-					<TableCell>
-						<div className='flex items-center gap-2'>
-							<Checkbox aria-label={`Select the message from ${message.from}`} />
-							<span
-								aria-label={message.unread ? "Unread" : undefined}
-								role={message.unread ? "img" : undefined}
-								className={message.unread ? "size-2 shrink-0 rounded-full bg-inbox-unread" : "size-2 shrink-0"}
-							/>
-							<div className='flex min-w-0 items-center gap-2'>
-								<Avatar size='md'>
-									<AvatarFallback tone={message.tone}>{message.initials}</AvatarFallback>
-								</Avatar>
-								<div className='flex min-w-0 flex-col gap-0.5'>
-									<span className={message.unread ? "truncate font-bold" : "truncate"}>{message.from}</span>
-									<span className='truncate font-normal text-muted-foreground'>{message.role}</span>
+		<Table {...props} aria-label='Inbox' className='table-fixed'>
+			<colgroup>
+				{/* Figma's column widths plus each cell's 24px of spacing (12px at the row's edges). */}
+				<col className='w-[20.5rem]' />
+				<col />
+				<col className='w-[9.25rem]' />
+				<col className='w-[11.25rem]' />
+				<col className='w-[11.5rem]' />
+			</colgroup>
+			<TableHeader variant='flat'>
+				<TableRow className='hover:bg-transparent'>
+					<TableSortHead
+						scope='col'
+						leading={<Checkbox aria-label='Select every message' />}
+						sorted={sort.sortedBy("from")}
+						onSort={sort.sortBy("from", "ascending")}
+					>
+						From
+					</TableSortHead>
+					<TableSortHead scope='col' sorted={sort.sortedBy("subject")} onSort={sort.sortBy("subject", "ascending")}>
+						Message
+					</TableSortHead>
+					<TableSortHead scope='col' sorted={sort.sortedBy("kind")} onSort={sort.sortBy("kind", "ascending")}>
+						Type
+					</TableSortHead>
+					<TableSortHead scope='col' sorted={sort.sortedBy("date")} onSort={sort.sortBy("date", "descending")}>
+						Date
+					</TableSortHead>
+					<TableHead>
+						<span className='sr-only'>Actions</span>
+					</TableHead>
+				</TableRow>
+			</TableHeader>
+			<TableBody>
+				{rows.map((message) => (
+					<TableRow key={message.id}>
+						<TableCell>
+							<div className='flex items-center gap-2'>
+								<Checkbox aria-label={`Select the message from ${message.from}`} />
+								<span
+									aria-label={message.unread ? "Unread" : undefined}
+									role={message.unread ? "img" : undefined}
+									className={message.unread ? "size-2 shrink-0 rounded-full bg-inbox-unread" : "size-2 shrink-0"}
+								/>
+								<div className='flex min-w-0 items-center gap-2'>
+									<Avatar size='md'>
+										<AvatarFallback tone={message.tone}>{message.initials}</AvatarFallback>
+									</Avatar>
+									<div className='flex min-w-0 flex-col gap-0.5'>
+										<span className={message.unread ? "truncate font-bold" : "truncate"}>{message.from}</span>
+										<span className='truncate font-normal text-muted-foreground'>{message.role}</span>
+									</div>
 								</div>
 							</div>
-						</div>
-					</TableCell>
-					<TableCell>
-						<div className='flex min-w-0 flex-col gap-0.5'>
-							<span className={message.unread ? "truncate font-bold" : "truncate font-semibold"}>
-								{message.subject}
-							</span>
-							<span className='truncate'>{message.preview}</span>
-						</div>
-					</TableCell>
-					<TableCell>
-						<Badge variant={kindVariants[message.kind]} size='xs'>
-							{message.kind}
-						</Badge>
-					</TableCell>
-					<TableCell>
-						<div className='flex flex-col gap-0.5'>
-							<span>{message.at}</span>
-							{message.due ? (
-								<span className={message.due.overdue ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
-									{message.due.text}
+						</TableCell>
+						<TableCell>
+							<div className='flex min-w-0 flex-col gap-0.5'>
+								<span className={message.unread ? "truncate font-bold" : "truncate font-semibold"}>
+									{message.subject}
 								</span>
-							) : null}
-						</div>
-					</TableCell>
-					<TableCell>
-						<div className='flex items-center justify-end gap-4'>
-							<Button variant='outline' size='sm'>
-								{message.action}
-							</Button>
-							{/* The Inbox row's "…" is outlined and 32px, as its action (other rows' are ghost and 24px). */}
-							<Button variant='outline' size='icon-sm' aria-label={`More actions for the message from ${message.from}`}>
-								<EllipsisIcon />
-							</Button>
-						</div>
-					</TableCell>
-				</TableRow>
-			))}
-		</TableBody>
-	</Table>
+								<span className='truncate'>{message.preview}</span>
+							</div>
+						</TableCell>
+						<TableCell>
+							<Badge variant={kindVariants[message.kind]} size='xs'>
+								{message.kind}
+							</Badge>
+						</TableCell>
+						<TableCell>
+							<div className='flex flex-col gap-0.5'>
+								<span>{message.at}</span>
+								{message.due ? (
+									<span className={message.due.overdue ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
+										{message.due.text}
+									</span>
+								) : null}
+							</div>
+						</TableCell>
+						<TableCell>
+							<div className='flex items-center justify-end gap-4'>
+								<Button variant='outline' size='sm'>
+									{message.action}
+								</Button>
+								{/* The Inbox row's "…" is outlined and 32px, as its action (other rows' are ghost and 24px). */}
+								<Button variant='outline' size='icon-sm' aria-label={`More actions for the message from ${message.from}`}>
+									<EllipsisIcon />
+								</Button>
+							</div>
+						</TableCell>
+					</TableRow>
+				))}
+			</TableBody>
+		</Table>
 	);
 }
 
