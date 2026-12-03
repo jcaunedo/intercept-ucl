@@ -261,6 +261,7 @@ function LabsSection({ chart, summary, keyLabs, trends, encounterStart, trendReq
 	// `trendRequest`.
 	const [request, setRequest] = React.useState(trendRequest);
 	const [charted, setCharted] = React.useState<string[]>([]);
+	const [comparing, setComparing] = React.useState(false);
 	const onSelectionChange = React.useCallback(
 		(selection: LabTrendsSelection[]) => setCharted(selection.filter((item) => item.drawn).map((item) => item.name)),
 		[],
@@ -287,17 +288,45 @@ function LabsSection({ chart, summary, keyLabs, trends, encounterStart, trendReq
 		</li>
 	);
 	return (
-		// The summary, the key labs and Lab trends 16px apart, then the results 24px under them (Intercept-Live `359:12541`).
+		// The key labs 16px under the summary, Lab trends 12px under Show more's row, then the results 24px under them
+		// (Intercept-Live `359:12541`, Dec 3, 2026 update).
 		<div className='flex min-w-0 flex-col gap-6 @container'>
 			<div className='flex flex-col gap-4'>
 				{summary}
-				<TileGrid
-					label='Key labs'
-					pinned={keyTiles.length}
-					items={[...keyTiles, ...otherTiles].map(tile)}
-					aside={trendable.size ? <LabTrendsShiftHint /> : undefined}
-				/>
-				<LabTrends chart={chart} trends={trends} encounterStart={encounterStart} request={request} onSelectionChange={onSelectionChange} />
+				<div className='flex flex-col gap-3'>
+					<TileGrid
+						label='Key labs'
+						pinned={keyTiles.length}
+						items={[...keyTiles, ...otherTiles].map(tile)}
+						aside={
+							trendable.size ? (
+								// "Reset to single test scale view" 8px after the hint while Lab trends compares in relative change
+								// (Intercept-Live `359:12541`, Dec 3, 2026, user's call): back to one unit and scale, the picks kept.
+								<div className='flex flex-wrap items-center justify-end gap-x-2 gap-y-1'>
+									<LabTrendsShiftHint />
+									{comparing ? (
+										<Button
+											variant='link'
+											size='xs'
+											className='h-5 px-0 text-sm font-medium text-link'
+											onClick={() => setRequest({ action: "actual", id: Date.now() })}
+										>
+											Reset to single test scale view
+										</Button>
+									) : null}
+								</div>
+							) : undefined
+						}
+					/>
+					<LabTrends
+						chart={chart}
+						trends={trends}
+						encounterStart={encounterStart}
+						request={request}
+						onSelectionChange={onSelectionChange}
+						onComparingChange={setComparing}
+					/>
+				</div>
 			</div>
 			{chart.panels.length || chart.cultures.length ? (
 				<Results panels={chart.panels} cultures={chart.cultures} now={now} />

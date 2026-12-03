@@ -1,4 +1,5 @@
 import type { MonitorVitals } from "@/components/data-display/patient-monitor";
+import { timelineLimitTones } from "@/components/data-display/timeline-grid";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { cn } from "@/lib/utils";
 
@@ -101,7 +102,7 @@ function liveReading(parameter: VitalParameter, vitals?: MonitorVitals): Omit<Vi
 
 /**
  * The last hours of a series as a small line, scaled to its own values so a change shows. A limit inside that range is
- * a dashed line. A stretch longer than the series' charting interval is left as a gap, never joined. Decorative: the
+ * a dashed line, the high one orange and the low one blue, as every chart's limits (Timeline's `timelineLimitTones`). A stretch longer than the series' charting interval is left as a gap, never joined. Decorative: the
  * tile's words carry the trend for screen readers.
  */
 function Sparkline({ series, now, className }: { series: VitalSeries; now: number; className?: string }) {
@@ -116,7 +117,12 @@ function Sparkline({ series, now, className }: { series: VitalSeries; now: numbe
 	const max = Math.max(...values) + spread * 0.15;
 	const x = (at: string) => ((Date.parse(at) - from) / SPARK_WINDOW) * 100;
 	const y = (value: number) => 31 - ((value - min) / (max - min)) * 30;
-	const limits = (series.limits ?? []).filter((limit) => limit > min && limit < max);
+	const limits = series.limits
+		? ([
+				{ limit: series.limits[0], side: "low" },
+				{ limit: series.limits[1], side: "high" },
+			] as const).filter(({ limit }) => limit > min && limit < max)
+		: [];
 
 	// Split into runs wherever a reading is missing.
 	const runs: VitalReading[][] = [];
@@ -129,17 +135,17 @@ function Sparkline({ series, now, className }: { series: VitalSeries; now: numbe
 
 	return (
 		<svg aria-hidden='true' viewBox='0 0 100 32' preserveAspectRatio='none' className={cn("h-8 w-full", className)}>
-			{limits.map((limit) => (
+			{limits.map(({ limit, side }) => (
 				<line
-					key={limit}
+					key={side}
 					x1='0'
 					x2='100'
 					y1={y(limit)}
 					y2={y(limit)}
 					strokeWidth='1'
-					strokeDasharray='3 3'
+					strokeDasharray='4 3'
 					vectorEffect='non-scaling-stroke'
-					className='stroke-border-defined'
+					className={timelineLimitTones[side].stroke}
 				/>
 			))}
 			{runs.map((run) =>

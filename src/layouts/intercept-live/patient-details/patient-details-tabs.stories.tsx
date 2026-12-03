@@ -89,13 +89,13 @@ export const Labs: Story = {
 		await userEvent.click(keyLabs.getByRole("button", { name: "Show less" }));
 		await waitFor(() => expect(keyLabs.queryByRole("list", { name: "More labs" })).toBeNull());
 		await expect(canvas.getByRole("heading", { name: "Lab trends" })).toBeVisible();
-		// The tests are a legend under the chart, each a toggle. No Show test, mode switch or Expand: "Back to actual values"
-		// under the legend while comparing in relative change, nothing in actual values. The Shift hint is under the key lab
-		// tiles, on Show more's row.
+		// The tests are a legend under the chart, each a toggle. No Show test, mode switch or Expand. The Shift hint is under the
+		// key lab tiles, on Show more's row, and "Reset to single test scale view" after it while comparing in relative change,
+		// nothing in actual values.
 		const legend = within(canvas.getByRole("list", { name: "Tests on the chart" }));
 		await expect(keyLabs.getByText(/and click tests to compare their trends/)).toBeVisible();
-		const actual = () => expect(canvas.queryByRole("button", { name: "Back to actual values" })).toBeNull();
-		const relative = () => expect(canvas.getByRole("button", { name: "Back to actual values" })).toBeVisible();
+		const actual = () => waitFor(() => expect(canvas.queryByRole("button", { name: "Reset to single test scale view" })).toBeNull());
+		const relative = () => waitFor(() => expect(keyLabs.getByRole("button", { name: "Reset to single test scale view" })).toBeVisible());
 		await expect(canvas.queryByRole("button", { name: "Show test" })).toBeNull();
 		await expect(canvas.queryByRole("button", { name: "Expand lab trends" })).toBeNull();
 		await expect(canvas.getByRole("button", { name: "30d" })).toBeVisible();
@@ -122,14 +122,14 @@ export const Labs: Story = {
 		await tilePressed(lactate, true);
 		await expect(legend.getByRole("button", { name: "WBC", pressed: true })).toBeVisible();
 		await expect(legend.getByRole("button", { name: "Procalcitonin", pressed: true })).toBeVisible();
-		// Lactate, WBC and procalcitonin have different units, so the chart opens in relative change. Back to actual values
-		// draws one unit and scale: the others stay selected, muted in the legend.
+		// Lactate, WBC and procalcitonin have different units, so the chart opens in relative change. Reset to single test scale view
+		// draws the test picked last alone, and it's the whole selection: the others turn off.
 		await relative();
-		await userEvent.click(canvas.getByRole("button", { name: "Back to actual values" }));
+		await userEvent.click(keyLabs.getByRole("button", { name: "Reset to single test scale view" }));
 		await actual();
 		await expect(legend.getByRole("button", { name: "Lactate", pressed: true })).toBeVisible();
 		await expect(legend.getByRole("button", { name: "WBC", pressed: false })).toBeVisible();
-		// A muted, selected test charts in place of the others when clicked; Lactate stays selected.
+		// In actual values a click on another test charts it in place of the one shown.
 		await userEvent.click(legend.getByRole("button", { name: "WBC" }));
 		await expect(legend.getByRole("button", { name: "WBC", pressed: true })).toBeVisible();
 		await expect(legend.getByRole("button", { name: "Lactate", pressed: false })).toBeVisible();
@@ -137,18 +137,26 @@ export const Labs: Story = {
 		await userEvent.click(legend.getByRole("button", { name: "Creatinine" }));
 		await expect(legend.getByRole("button", { name: "Creatinine", pressed: true })).toBeVisible();
 		await actual();
-		// Shift+click compares: the chart switches to relative change and draws every selected test. One user-event
-		// session, so the held Shift reaches the click.
+		// Actual values charts one test: Potassium shares Lactate's unit (mmol/L), yet its tile alone is on.
+		const potassium = canvas.getByRole("button", { name: "Potassium, view trend" });
+		await userEvent.click(potassium);
+		await tilePressed(potassium, true);
+		await tilePressed(lactate, false);
+		await tilePressed(creatinine, false);
+		await expect(legend.getByRole("button", { name: "Lactate", pressed: false })).toBeVisible();
+		// Shift+click compares the test on screen with the one clicked, nothing charted earlier (no hidden picks). One
+		// user-event session, so the held Shift reaches the click.
 		const user = userEvent.setup();
 		await user.keyboard("{Shift>}");
 		await user.click(legend.getByRole("button", { name: "Hemoglobin" }));
 		await user.keyboard("{/Shift}");
 		await relative();
-		for (const name of ["Lactate", "WBC", "Procalcitonin", "Creatinine", "Hemoglobin"])
-			await expect(legend.getByRole("button", { name, pressed: true })).toBeVisible();
-		// Shift+click on a key lab tile compares too: back in actual values Lactate is selected but off the chart, and
-		// Shift+click on its tile switches to relative change with it drawn.
-		await userEvent.click(canvas.getByRole("button", { name: "Back to actual values" }));
+		for (const name of ["Potassium", "Hemoglobin"]) await expect(legend.getByRole("button", { name, pressed: true })).toBeVisible();
+		for (const name of ["Lactate", "WBC", "Procalcitonin", "Creatinine"])
+			await expect(legend.getByRole("button", { name, pressed: false })).toBeVisible();
+		// Shift+click on a key lab tile compares too: back in actual values Hemoglobin alone, then Shift+click on Lactate's
+		// tile compares the two.
+		await userEvent.click(keyLabs.getByRole("button", { name: "Reset to single test scale view" }));
 		await actual();
 		await tilePressed(lactate, false);
 		await user.keyboard("{Shift>}");
@@ -157,7 +165,22 @@ export const Labs: Story = {
 		await relative();
 		await tilePressed(lactate, true);
 		await expect(legend.getByRole("button", { name: "Lactate", pressed: true })).toBeVisible();
-		// No "Back to the suggested tests" and no "Selected, on another scale" line (user's call).
+		await expect(legend.getByRole("button", { name: "Potassium", pressed: false })).toBeVisible();
+		// Reset to single test scale view keeps the test picked last, Lactate, alone on the chart.
+		await userEvent.click(keyLabs.getByRole("button", { name: "Reset to single test scale view" }));
+		await actual();
+		await tilePressed(lactate, true);
+		await tilePressed(potassium, false);
+		await expect(legend.getByRole("button", { name: "Hemoglobin", pressed: false })).toBeVisible();
+		// Never no test: clicking the only one on switches it between its values and percent, and it stays on.
+		await userEvent.click(lactate);
+		await relative();
+		await tilePressed(lactate, true);
+		await userEvent.click(legend.getByRole("button", { name: "Lactate" }));
+		await actual();
+		await expect(legend.getByRole("button", { name: "Lactate", pressed: true })).toBeVisible();
+		await expect(canvas.queryByText("Select laboratory tests to compare their trends over time.")).toBeNull();
+		// No "Back to the suggested tests" in the legend and no "Selected, on another scale" line (user's call).
 		await expect(legend.queryByRole("button", { name: "Back to the suggested tests" })).toBeNull();
 		await expect(canvas.queryByText(/^Selected, on another scale/)).toBeNull();
 		// Results: Abnormal tests only over read-only tables (no row is a button, no row menu).

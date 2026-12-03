@@ -3,6 +3,7 @@ import * as React from "react";
 import { Button } from "@/components/buttons/button";
 import { labTileFlags } from "@/components/data-display/lab-tile";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
+import { timelineLimitTones } from "@/components/data-display/timeline-grid";
 import { Checkbox } from "@/components/forms/checkbox";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/overlays/tooltip";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
@@ -33,9 +34,15 @@ type PatientLabTrends = {
 /**
  * `show` charts the test alone (an Overview key lab), `toggle` adds or removes it from the tiles' view (a Labs key lab;
  * the last one off puts back what was shown before), `add` adds it, `pick` does what clicking the test in the legend
- * does (a Results row): a drawn test is unselected, a selected one on another scale is charted, any other is selected.
+ * does (a Results row): a drawn test is unselected, a selected one not drawn is charted, any other is selected.
  */
-type LabTrendsRequest = { test: string; action: "show" | "toggle" | "add" | "pick" | "compare"; id: number };
+/**
+ * What a page asks of Lab trends: a test to show, toggle, add, pick or compare, or `actual`, out of relative change to
+ * the tests' own units on one scale (the picks stay). `id` makes each request new.
+ */
+type LabTrendsRequest =
+	| { test: string; action: "show" | "toggle" | "add" | "pick" | "compare"; id: number }
+	| { action: "actual"; id: number };
 
 /** One test Lab trends has selected: its line's color and dash, and whether the chart draws it now (Actual values draws one unit). */
 type LabTrendsSelection = { name: string; style: SeriesStyle; drawn: boolean };
@@ -517,7 +524,8 @@ function TrendPlot({
 													width={plotRight - gutter.left}
 													y={top}
 													height={Math.max(0, bottom - top)}
-													className='fill-current opacity-[0.07]'
+													// The reference range on `background-soft` (Dec 3, 2026, user's call; 7% of the text color before).
+													className='fill-background-soft'
 												/>
 												{test.range.high !== undefined && test.range.high <= domain.max ? (
 													<line
@@ -525,8 +533,9 @@ function TrendPlot({
 														x2={plotRight}
 														y1={top}
 														y2={top}
-														className='stroke-current opacity-30'
-														strokeDasharray='3 3'
+														// The limits as Timeline draws them (Dec 3, 2026, user's call): high orange, low blue, dashed.
+														className={timelineLimitTones.high.stroke}
+														strokeDasharray='4 3'
 													/>
 												) : null}
 												{test.range.low !== undefined && test.range.low >= domain.min ? (
@@ -535,8 +544,8 @@ function TrendPlot({
 														x2={plotRight}
 														y1={bottom}
 														y2={bottom}
-														className='stroke-current opacity-30'
-														strokeDasharray='3 3'
+														className={timelineLimitTones.low.stroke}
+														strokeDasharray='4 3'
 													/>
 												) : null}
 											</g>
@@ -776,7 +785,7 @@ function PointDetails({
  * The tests under the chart, as shadcn's chart legend: every test with a numeric result (Nov 30, 2026, user's call: "show
  * all tests here by default"), the suggested ones first, each a toggle, its line's color and dash while drawn, muted
  * otherwise. Hovering one highlights its line. Ten at most are selected. A selected
- * test Actual values doesn't draw (another unit or scale) is muted too (Nov 30, 2026, user's call), and clicking it
+ * test Actual values doesn't draw (it draws the latest pick alone) is muted too (Nov 30, 2026, user's call), and clicking it
  * charts it instead (`onShow`) rather than unselecting it.
  */
 function TestLegend({
@@ -823,7 +832,7 @@ function TestLegend({
 								disabled={full && !selected.includes(name)}
 								title={
 									waiting
-										? "On another scale: click to chart it, Shift+click to compare"
+										? "Not charted: click to chart it, Shift+click to compare"
 										: full && !on
 											? `Up to ${maxSelected} tests at once`
 											: !on && onCompare
@@ -881,13 +890,15 @@ type LabTrendsProps = {
 	onFocusChange?: (tests: string[]) => void;
 	/** The selected tests, in the order picked, each time they change: the Results table marks its rows with them. */
 	onSelectionChange?: (selection: LabTrendsSelection[]) => void;
+	/** Whether the chart compares in relative change (with a test picked), so a page shows the way back to one scale. */
+	onComparingChange?: (comparing: boolean) => void;
 };
 /**
  * Lab trends: one chart of the picked tests over a time range, in actual values (one unit and scale) or relative change
- * (to compare tests in other units: Shift+click in the legend; "Back to actual values" under it returns), beside the
+ * (to compare tests in other units: Shift+click in the legend; the page's "Reset to single test scale view" returns), beside the
  * legend of every test that drives it. No Show test, mode switch or Expand since Nov 30, 2026 (user's call).
  */
-function LabTrends({ chart, trends, encounterStart, source, request, onFocusChange, onSelectionChange }: LabTrendsProps) {
+function LabTrends({ chart, trends, encounterStart, source, request, onFocusChange, onSelectionChange, onComparingChange }: LabTrendsProps) {
 	const minute = useCurrentMinute();
 	const now = minute ?? Date.now();
 	const titleId = React.useId();
@@ -904,7 +915,12 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 		() => [...suggestion.names, ...tests.map((test) => test.name).filter((name) => !suggestion.names.includes(name))],
 		[suggestion, tests],
 	);
-	const initial = React.useMemo(() => defaultSelection(suggestion.names, tests), [suggestion, tests]);
+	// At least one test is always on (Dec 3, 2026, user's call): with nothing suggested, the first test with a trend.
+	const initial = React.useMemo(() => {
+		const picks = defaultSelection(suggestion.names, tests);
+		const fallback = tests.find((test) => test.points.length > 1) ?? tests[0];
+		return picks.length || !fallback ? picks : [fallback.name];
+	}, [suggestion, tests]);
 	const initialSlots = () => Object.fromEntries(initial.map((name, index) => [name, index]));
 	const [slots, setSlots] = React.useState<Record<string, number>>(initialSlots);
 	const selected = Object.keys(slots).sort((a, b) => slots[a] - slots[b]);
@@ -926,8 +942,15 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 	// Tests added from Show test (or a key lab tile) stay in the legend, after the suggested ones, until reset.
 	const [added, setAdded] = React.useState<string[]>([]);
 	// The test picked last. The checkboxes are the selection, whatever the mode (Nov 30, 2026, user's call): Actual values
-	// draws this one and the picked tests that share its unit, Relative change every picked test.
+	// draws this one alone, Relative change every picked test.
 	const [latest, setLatest] = React.useState<string | null>(null);
+	// The tests the clinician picked, oldest first, so turning the latest off falls back to the one picked before it
+	// (Dec 3, 2026, user's call: "Reset to single test scale view" keeps the last one they selected), not to the first.
+	const [history, setHistory] = React.useState<string[]>([]);
+	const pickLatest = (name: string) => {
+		setLatest(name);
+		setHistory((current) => [...current.filter((item) => item !== name), name]);
+	};
 	// The key lab tiles' view: the tests they put on the chart, and what it showed before, put back when the last is off.
 	type Snapshot = {
 		slots: Record<string, number>;
@@ -945,10 +968,11 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 	const timeWindow = trendWindows.find((item) => item.id === windowId)!;
 	const start = timeWindow.minutes ? now - timeWindow.minutes * MINUTE : Math.min(encounter, now - 60 * MINUTE);
 	const picked = selected.map((name) => byName.get(name)).filter((test): test is LabTest => Boolean(test));
-	// What the chart draws: in Actual values one unit, the latest pick's (the first pick without one), so the other
-	// picked tests stay checked but undrawn, named under the chart; in Relative change every picked test.
+	// What the chart draws: in Actual values one test, the latest pick (the first pick without one), even beside a test in
+	// the same unit (Dec 3, 2026, user's call: "single test scale view"; same-unit tests were drawn together until then),
+	// so the other picked tests stay picked but muted; in Relative change every picked test.
 	const anchor = picked.find((test) => test.name === latest) ?? picked[0];
-	const drawn = mode === "actual" && anchor ? picked.filter((test) => compatible([anchor, test])) : picked;
+	const drawn = mode === "actual" && anchor ? [anchor] : picked;
 	const series = drawn.map((test) => seriesFor(test, styleOf(test.name)!, mode, start, now));
 	const notShown = series.filter((item) => item.missing);
 	// A highlighted test that left the chart dims nothing.
@@ -960,6 +984,15 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 		() => onSelectionChange?.(selected.map((name) => ({ name, style: seriesStyles[slots[name]], drawn: drawnNames.has(name) }))),
 		[selectionKey], // eslint-disable-line react-hooks/exhaustive-deps
 	);
+	// In Actual values the one test drawn is the whole selection (Dec 3, 2026, user's call): no test stays picked out of
+	// sight, so Shift+click compares what's on screen with the test clicked, never tests charted earlier and hidden since.
+	// Whatever path left more picked (opening on several tests, a click, Reset to single test scale view), this trims it.
+	React.useEffect(() => {
+		if (mode === "actual" && anchor && selected.length > 1) setSlots({ [anchor.name]: slots[anchor.name] });
+	}, [mode, selectionKey]); // eslint-disable-line react-hooks/exhaustive-deps
+	// Comparing in relative change, for the page's "Reset to single test scale view" after the Shift hint.
+	const comparing = mode === "relative" && picked.length > 0;
+	React.useEffect(() => onComparingChange?.(comparing), [comparing]); // eslint-disable-line react-hooks/exhaustive-deps
 	// Clinical events, the reference range and the baseline always show (Nov 25, 2026, user's call): no chips to hide them.
 	const events = trends?.events ?? [];
 	// A checkbox or a legend toggle picks the test, up to ten, whatever the mode; in Actual values it becomes the unit
@@ -968,7 +1001,7 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 		if (name in slots || picked.length >= maxSelected) return;
 		const used = new Set(Object.values(slots));
 		setSlots({ ...slots, [name]: seriesStyles.findIndex((_, index) => !used.has(index)) });
-		setLatest(name);
+		pickLatest(name);
 	};
 	// Shift+click in the legend (Nov 30, 2026, user's call): the test joins the chart (if it isn't on it) and the chart
 	// switches to Relative change, so tests in different units are compared at once. Already picked, it just switches.
@@ -980,6 +1013,8 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 			add(name);
 			remember(name);
 		}
+		// The test Shift+clicked last is the one "Reset to single test scale view" charts, picked before or not.
+		pickLatest(name);
 		setMode("relative");
 	};
 	// The mode only changes what's drawn; the picks stay.
@@ -994,17 +1029,28 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 		if (on) {
 			add(name);
 			remember(name);
+		} else if (selected.length === 1 && name in slots) {
+			// Never no test (Dec 3, 2026, user's call): clicking the only test on switches the chart between its values
+			// and its change in percent instead of turning it off.
+			setMode((current) => (current === "actual" ? "relative" : "actual"));
 		} else {
 			setSlots((current) => {
 				const { [name]: _removed, ...rest } = current;
 				return rest;
 			});
-			if (latest === name) setLatest(null);
+			if (latest === name) setLatest(history.filter((item) => item !== name && item in slots).at(-1) ?? null);
 		}
 	};
 
 	React.useEffect(() => {
-		if (!request || !byName.has(request.test)) return;
+		if (!request) return;
+		// "Reset to single test scale view", the Labs tab's link after the Shift hint (Dec 3, 2026, user's call): out of
+		// relative change, the picks kept.
+		if (request.action === "actual") {
+			chooseMode("actual");
+			return;
+		}
+		if (!byName.has(request.test)) return;
 		// A key lab tile's Shift+click: the legend's (`compare`), with the cap said out loud, as the legend disables instead.
 		if (request.action === "compare") {
 			if (!(request.test in slots) && selected.length >= maxSelected) {
@@ -1025,7 +1071,7 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 			else {
 				setNotice(undefined);
 				setFocus(null);
-				setLatest(request.test);
+				pickLatest(request.test);
 			}
 			return;
 		}
@@ -1070,7 +1116,7 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 				);
 				setWindowId(holding?.id ?? "encounter");
 			}
-			setLatest(request.test);
+			pickLatest(request.test);
 			setFocus({ tests: next, before });
 			setHighlighted(null);
 			return;
@@ -1185,7 +1231,7 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 			onShow={(name) => {
 				setNotice(undefined);
 				setFocus(null);
-				setLatest(name);
+				pickLatest(name);
 			}}
 			onHighlight={setHighlighted}
 		>
@@ -1196,32 +1242,23 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 		<section aria-labelledby={titleId} className='flex min-w-0 scroll-mt-[calc(var(--patient-sticky-height,0px)+5rem)] flex-col gap-4 @container'>
 			{tests.length ? (
 				// One card (Intercept-Live `359:12541`, Nov 30, 2026): the title with the time range on its right, then the chart
-				// across the card's width, the legend of tests 16px under it with its caption 4px under that, and 8px lower the
-				// way back while it compares in relative change (the Shift hint is under the key lab tiles).
+				// across the card's width, the legend of tests 12px under it with its caption 4px under that. The Shift hint and,
+				// while it compares, Reset to single test scale view are the page's, under the key lab tiles.
 				// No Show test, mode switch or Expand (user's call): every test is in the legend, Shift+click compares.
 				<div className='flex min-w-0 flex-col gap-4 rounded-card border border-border bg-background p-4 shadow-sm'>
 					<div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2'>
 						{heading}
+						{/* The time range alone: the way back from relative change is the page's link after the Shift hint
+						    (`onComparingChange`, Dec 3, 2026, user's call; a button here, and a link under the legend, before). */}
 						{rangeControl}
 					</div>
-					<div className='flex min-w-0 flex-col gap-4'>
+					<div className='flex min-w-0 flex-col gap-3'>
 						{chartArea(240, false)}
-						<div className='flex min-w-0 flex-col gap-2'>
-							{/* The caption 4px under the legend (Nov 30, 2026, user's call: "reduce gap"). */}
-							<div className='flex min-w-0 flex-col gap-1'>
-								{legend}
-								{caption}
-							</div>
-							{/* The Shift hint is under the key lab tiles (`LabTrendsShiftHint`, Dec 3, 2026, user's call), so only the way
-							    back shows here, while the chart compares in relative change. */}
-							{mode === "relative" && picked.length ? (
-								<div className='flex justify-center'>
-									{/* 14px (Nov 30, 2026, user's call), as the legend's names and the Shift hint. */}
-									<Button variant='link' size='xs' className='text-sm' onClick={() => chooseMode("actual")}>
-										Back to actual values
-									</Button>
-								</div>
-							) : null}
+						{/* The caption 4px under the legend (Nov 30, 2026, user's call: "reduce gap"). Nothing else under it: the Shift
+						    hint and the way back are under the key lab tiles (Dec 3, 2026, user's calls). */}
+						<div className='flex min-w-0 flex-col gap-1'>
+							{legend}
+							{caption}
 						</div>
 					</div>
 				</div>

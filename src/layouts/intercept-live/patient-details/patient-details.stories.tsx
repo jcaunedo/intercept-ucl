@@ -344,7 +344,7 @@ export const BriefOpensAsk: Story = {
 
 /**
  * An Overview key lab opens its trend (Nov 25, 2026, user's call): clicking Sarah's Creatinine tile opens the Labs tab
- * with Creatinine alone on Lab trends, in actual values (the Shift hint under the legend, not Back to actual values).
+ * with Creatinine alone on Lab trends, in actual values (the Shift hint under the key lab tiles, no Reset to single test scale view).
  */
 export const LabTileOpensTrend: Story = {
 	play: async ({ canvasElement }) => {

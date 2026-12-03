@@ -101,7 +101,7 @@ const labTileNote = (lab: PatientLab) => (lab.value !== undefined && !lab.previo
 /**
  * A grid of tiles: the `pinned` first ones always (the key labs, the Overview's findings) and other ones until the last
  * row is full (`tilesShown`), then **Show more (n)** at the bottom left (a text link, user's call) opening the rest under
- * them (Expand; a fade under reduced motion), **Show less** closing them; `aside` sits on the right of that row. `items`
+ * them (Expand; a fade under reduced motion), **Show less** closing them; `aside` sits on the right of that row, 28px tall and 12px under the tiles, as Figma's (Dec 3, 2026). `items`
  * are the grid's `li`s, in order.
  */
 function TileGrid({
@@ -148,7 +148,7 @@ function TileGrid({
 				) : null}
 			</AnimatePresence>
 			{items.length > shown || aside ? (
-				<div className='mt-2 flex w-full flex-wrap items-center gap-x-4 gap-y-1'>
+				<div className='mt-3 flex min-h-7 w-full flex-wrap items-center gap-x-4 gap-y-1'>
 					{items.length > shown ? (
 						<Button
 							variant='link'

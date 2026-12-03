@@ -197,6 +197,8 @@ const formatTimelineValue = (lane: TimelineLane, value: number) =>
 // High and low read the same as on the Labs tab and its tiles (Nov 30, 2026, user's call: low apart from high at a
 // glance): high in the high severity's color, low in the low's. The flags take the colors' text shades, as the Labs tab's;
 // the thin dashed lines take the base colors, since the text shades are too dark to read as a hue at 60% (low read grey).
+// Exported (`timelineLimitTones`) so every chart in the app draws a limit the same way: Lab trends' reference range,
+// the vitals sparklines (Dec 3, 2026, user's call).
 const limitTones = {
 	high: { text: "text-severity-high-prominent", stroke: "stroke-severity-high/60" },
 	low: { text: "text-severity-low-prominent", stroke: "stroke-severity-low/60" },
@@ -1132,6 +1134,7 @@ export {
 	timelineLaneGroups,
 	timelineSeverityWords,
 	timelineValueAt,
+	limitTones as timelineLimitTones,
 	type PatientTimeline,
 	type TimelineAlertSeverity,
 	type TimelineEvent,

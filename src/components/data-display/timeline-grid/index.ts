@@ -9,6 +9,7 @@ export {
 	timelineLaneGroups,
 	timelineSeverityWords,
 	timelineValueAt,
+	timelineLimitTones,
 	type PatientTimeline,
 	type TimelineAlertSeverity,
 	type TimelineEvent,
