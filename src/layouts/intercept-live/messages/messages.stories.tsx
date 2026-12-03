@@ -9,7 +9,7 @@ import { samplePatientRecords } from "../patient-details/sample-data/sample-pati
 import { sampleMonitoringAlerts, sampleMonitoringPatients } from "../monitoring/sample-data/sample-monitoring";
 import { Messages } from "./messages";
 import { clearPrototypeLocation } from "../sample-data/prototype-links";
-import { sampleMessageConversations } from "./sample-data/sample-messages";
+import { sampleMessageConversations, sampleNewConversationReplies } from "./sample-data/sample-messages";
 
 // The Messages layout (`messages.tsx`): Intercept Live's shell opened on Messages, so the Sidebar, the header and
 // opening a patient are the app's. Its content is `MessagesPanel`.
@@ -32,8 +32,14 @@ const meta = {
 		shiftEndsAt: sampleShiftEndsAt,
 		shift: sampleShift,
 		team: sampleTeam,
+		onTeamAction: fn(),
 		unreadMessages: 3,
-		messages: { conversations: sampleMessageConversations, onSendMessage: fn(), onNewConversation: fn() },
+		messages: {
+			conversations: sampleMessageConversations,
+			onSendMessage: fn(),
+			onStartConversation: fn(),
+			newConversationReplies: sampleNewConversationReplies,
+		},
 	},
 } satisfies Meta<typeof Messages>;
 
@@ -145,7 +151,7 @@ export const Urgent: Story = {
 
 /**
  * Filters (the icon right of the search): a popover with the Hospital group, each hospital with its conversations in the tab. Picking
- * one narrows the list and counts on the button. The square-pen button starts a conversation (shown with its handler).
+ * one narrows the list and counts on the button. The "+" after it is New message (NewMessage).
  */
 export const FilterByHospital: Story = {
 	play: async ({ canvas, userEvent, args }) => {
@@ -161,8 +167,52 @@ export const FilterByHospital: Story = {
 		await expect(screen.queryByRole("dialog", { name: "Filters" })).not.toBeInTheDocument();
 		await userEvent.keyboard("{Escape}");
 		await expect(conversations.getByRole("button", { name: /^Filters, 1/ })).toBeInTheDocument();
-		await userEvent.click(conversations.getByRole("button", { name: "New conversation" }));
-		await expect(args.messages?.onNewConversation).toHaveBeenCalled();
+	},
+};
+
+/**
+ * New message (PRD Messages MSG-025): the "+" right of the filter opens it in the conversation's column. To and About
+ * are searchable lists (the people in the conversations and on every patient's care team; the patients in hospital),
+ * About optional. A person and patient who already have a conversation say so, and the message goes there; otherwise
+ * sending starts a conversation, listed on top, its first message in the thread.
+ */
+export const NewMessage: Story = {
+	play: async ({ canvas, canvasElement, userEvent, args }) => {
+		const conversations = within(await canvas.findByRole("region", { name: "Conversations" }));
+		await userEvent.click(conversations.getByRole("button", { name: "New message" }));
+		const draft = within(canvas.getByRole("region", { name: "New message" }));
+		const to = draft.getByRole("combobox", { name: "To" });
+		await waitFor(() => expect(to).toHaveFocus());
+		await expect(draft.getByRole("textbox", { name: "Message" })).toBeDisabled();
+		// Someone with a conversation about this patient already: the message would go there.
+		await userEvent.type(to, "Ortiz");
+		await userEvent.click(await within(canvasElement).findByRole("option", { name: /Kelly Ortiz, RN/ }));
+		const about = draft.getByRole("combobox", { name: "About" });
+		await waitFor(() => expect(about).toHaveFocus());
+		// Her patients first, under their heading.
+		await expect(await draft.findByText("Kelly Ortiz's patients")).toBeVisible();
+		await expect(draft.getByText("Other patients")).toBeVisible();
+		await userEvent.type(about, "Miller{Enter}");
+		await expect(draft.getByText(/^You already have a conversation with Kelly Ortiz, RN about Sarah Miller/)).toBeVisible();
+		// A new one: the charge nurse about Margaret Hayes.
+		await userEvent.click(draft.getByRole("button", { name: "Remove Kelly Ortiz, RN" }));
+		await userEvent.type(draft.getByRole("combobox", { name: "To" }), "Nicole{Enter}");
+		await userEvent.click(draft.getByRole("button", { name: "Remove Miller, Sarah" }));
+		await userEvent.type(draft.getByRole("combobox", { name: "About" }), "Hayes{Enter}");
+		await expect(draft.getByText("New conversation with Nicole Bennett, RN about Margaret Hayes.")).toBeVisible();
+		const field = draft.getByRole("textbox", { name: "Message Nicole Bennett, RN" });
+		await waitFor(() => expect(field).toHaveFocus());
+		await userEvent.type(field, "Can you check on Margaret's oxygen?{Enter}");
+		await expect(args.messages?.onStartConversation).toHaveBeenCalledWith(
+			expect.objectContaining({ with: expect.objectContaining({ name: "Nicole Bennett" }), hospitalId: "chadron", patientId: "p15" }),
+		);
+		const log = within(await canvas.findByRole("log", { name: "Messages with Nicole Bennett, RN" }));
+		await expect(await log.findByText("Can you check on Margaret's oxygen?")).toBeVisible();
+		await expect(args.messages?.onSendMessage).toHaveBeenCalled();
+		// Listed on top, open.
+		const first = conversations.getAllByRole("button").find((button) => button.dataset.slot === "conversation-row");
+		await expect(first).toHaveAttribute("aria-current");
+		await expect(first).toHaveTextContent("Hayes, Margaret");
 	},
 };
 

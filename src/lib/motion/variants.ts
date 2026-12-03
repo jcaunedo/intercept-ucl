@@ -37,6 +37,30 @@ const quickFadeVariants: Variants = {
   exit: { opacity: 0, transition: exitTransition },
 };
 
+/** Which side of its trigger a floating surface opens on, as Radix names it. */
+type PopoverSide = "top" | "right" | "bottom" | "left";
+
+/** The Popover pattern's offset: `motionDistance.hover` (3px) back toward the trigger. */
+const popoverOffset = (side: PopoverSide = "bottom") => {
+  const distance = motionDistance.hover;
+  if (side === "top") return { x: 0, y: distance };
+  if (side === "left") return { x: distance, y: 0 };
+  if (side === "right") return { x: -distance, y: 0 };
+  return { x: 0, y: -distance };
+};
+
+/**
+ * The Popover pattern (Dec 3, 2026, user's call: "something subtle, slide down and up"): a small surface that opens on
+ * a click fades in while sliding 3px away from its trigger (down, under it) on `motionDuration.normal` (300ms), and
+ * fades out sliding back toward it (up) on `exitTransition` (160ms). Pass the side it opens on as `custom` (the
+ * motion element's and `AnimatePresence`'s). Under reduced motion use `quickFadeVariants` (the fade alone).
+ */
+const popoverVariants: Variants = {
+  initial: (side?: PopoverSide) => ({ opacity: 0, ...popoverOffset(side) }),
+  animate: { opacity: 1, x: 0, y: 0, transition: { ...enterTransition, duration: motionDuration.normal } },
+  exit: (side?: PopoverSide) => ({ opacity: 0, ...popoverOffset(side), transition: exitTransition }),
+};
+
 /** Content appearing in context: fade + small upward move (Reveal). */
 const revealVariants: Variants = {
   initial: { opacity: 0, y: motionDistance.subtle },
@@ -326,6 +350,8 @@ export {
   unreadFlashVariants,
   fadeVariants,
   quickFadeVariants,
+  popoverVariants,
+  type PopoverSide,
   rowRemoveVariants,
   revealVariants,
   expandVariants,

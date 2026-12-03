@@ -12,7 +12,7 @@ import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser
 import { sampleDraftQuickRequest } from "../sample-data/sample-quick-request-drafter";
 import { sampleSavedQuickRequests } from "../sample-data/sample-quick-requests";
 import { sampleOpenShifts, sampleScheduleShifts } from "../schedule/sample-data/sample-schedule";
-import { sampleMessageConversations } from "../messages/sample-data/sample-messages";
+import { sampleMessageConversations, sampleNewConversationReplies } from "../messages/sample-data/sample-messages";
 import { sampleInboxItems } from "../inbox/sample-data/sample-inbox";
 import { sampleOutcomes } from "../analytics/sample-data/sample-analytics";
 import { sampleAskIntercept, useLiveAskIntercept } from "../sample-data/sample-ask-intercept";
@@ -53,7 +53,12 @@ const meta = {
 		// The Sidebar's Schedule: the clinician's shifts and the open shifts they can take.
 		schedule: { shifts: sampleScheduleShifts, openShifts: sampleOpenShifts, onShiftAction: fn(), onNewRequest: fn() },
 		// The Sidebar's Messages: every thread with the bedside, across the hospitals.
-		messages: { conversations: sampleMessageConversations, onSendMessage: fn() },
+		messages: {
+			conversations: sampleMessageConversations,
+			onSendMessage: fn(),
+			onStartConversation: fn(),
+			newConversationReplies: sampleNewConversationReplies,
+		},
 		// The Sidebar's Inbox: work besides alerts (the alerts come from `alerts`).
 		inbox: { items: sampleInboxItems, onItemAction: fn() },
 		// The Sidebar's Analytics: the outcomes dashboard, one synthetic month (Scenario 6 ends on it).
@@ -72,6 +77,7 @@ const meta = {
 		shiftEndsAt: sampleShiftEndsAt,
 		shift: sampleShift,
 		team: sampleTeam,
+		onTeamAction: fn(),
 		unreadMessages: 3,
 		onOpenPatient: fn(),
 		onAlertAction: fn(),

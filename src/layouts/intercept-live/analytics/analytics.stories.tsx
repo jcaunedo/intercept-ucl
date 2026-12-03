@@ -29,6 +29,7 @@ const meta = {
 		shiftEndsAt: sampleShiftEndsAt,
 		shift: sampleShift,
 		team: sampleTeam,
+		onTeamAction: fn(),
 		analytics: { data: sampleOutcomes, onExport: fn() },
 	},
 } satisfies Meta<typeof Analytics>;

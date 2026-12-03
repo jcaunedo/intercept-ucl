@@ -110,9 +110,11 @@ export {
 	AvatarGroup,
 	AvatarImage,
 	avatarAddVariants,
+	avatarBadgeVariants,
 	avatarFallbackVariants,
 	avatarVariants,
 	type AvatarAddProps,
+	type AvatarBadgeProps,
 	type AvatarFallbackProps,
 	type AvatarProps,
 } from "@/components/data-display/avatar";
@@ -123,6 +125,14 @@ export {
 	type CensusListPatient,
 	type CensusListProps,
 } from "@/components/data-display/census-list";
+export {
+	CareTeamMember,
+	careTeamMemberCalls,
+	careTeamMemberPresenceLabels,
+	type CareTeamMemberCall,
+	type CareTeamMemberPresence,
+	type CareTeamMemberProps,
+} from "@/components/data-display/care-team-member";
 export {
 	ChatDayDivider,
 	ChatMessage,
@@ -438,6 +448,15 @@ export {
 /* -------------------------------------------------------------------------- */
 /* Overlays                                                                   */
 /* -------------------------------------------------------------------------- */
+
+export {
+	CareTeamPanel,
+	careTeamPanelCopy,
+	type CareTeamPanelGroup,
+	type CareTeamPanelMember,
+	type CareTeamPanelProps,
+	type CareTeamPanelVariant,
+} from "@/components/overlays/care-team-panel";
 
 export {
 	AlertModal,

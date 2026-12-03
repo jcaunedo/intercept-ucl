@@ -18,6 +18,8 @@ export {
 export {
   fadeVariants,
   quickFadeVariants,
+  popoverVariants,
+  type PopoverSide,
   rowRemoveVariants,
   revealVariants,
   expandVariants,

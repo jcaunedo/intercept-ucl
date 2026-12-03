@@ -33,6 +33,7 @@ import {
 	threadWith,
 	useConsult,
 	type AlertConsultState,
+	type AlertDetailBedside,
 	type AlertDetailData,
 	type PatientConsultData,
 } from "../alert-panel/alert-panel";
@@ -341,6 +342,10 @@ function PatientConsultPanels({
 	onConsultOpenChange?: (open: boolean) => void;
 }) {
 	const [consult, setConsult] = useConsult(defaultConsult);
+	// Who the call rings: the bedside nurse, or someone else on the hospital's team picked in the care team panel (its
+	// video icon, PRD Care team CTM-021). The thread stays the bedside nurse's.
+	const [callee, setCallee] = React.useState<AlertDetailBedside | null>(null);
+	const callData = callee ? { ...data, bedside: callee } : data;
 	// A call picked up from the alert panel opens with its panel; Messages as they were there.
 	const [consultOpen, setConsultOpen] = React.useState(consult !== "idle");
 	const consultOpenChange = React.useRef(onConsultOpenChange);
@@ -390,6 +395,13 @@ function PatientConsultPanels({
 	const closeConsult = () => {
 		setConsult("idle");
 		setConsultOpen(false);
+		setCallee(null);
+	};
+	const ring = (person: AlertDetailBedside | null) => {
+		setCallee(person);
+		setConsultOpen(true);
+		setConsult("connecting");
+		onOpenConsult?.();
 	};
 
 	usePatientHeaderActions({
@@ -399,9 +411,14 @@ function PatientConsultPanels({
 				closeConsult();
 				return;
 			}
-			setConsultOpen(true);
-			setConsult("connecting");
-			onOpenConsult?.();
+			ring(null);
+		},
+		// Someone else on the hospital's team: rings them, or leaves a call with them that's already on as it is. A call
+		// with someone else gives way to it.
+		onVideoConsultWith: (person) => {
+			const current = callee ?? data.bedside;
+			if (consultOpen && consult !== "idle" && current?.name === person.name) return;
+			ring(person.name === data.bedside?.name ? null : person);
 		},
 		messagesOpen,
 		unreadMessages: unread,
@@ -441,10 +458,10 @@ function PatientConsultPanels({
 			>
 				<div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pt-6 pb-4'>
 					<ConsultPanelContent
-						data={data}
+						data={callData}
 						tile={
 							<ConsultTile
-								data={data}
+								data={callData}
 								state={consult}
 								onEnd={() => setConsult("idle")}
 								onStart={() => setConsult("connecting")}
@@ -453,7 +470,7 @@ function PatientConsultPanels({
 						}
 						notetaker={
 							<ConsultNotetaker
-								data={data}
+								data={callData}
 								live={consult === "live"}
 								muted={micMuted}
 								onApprove={onConsultNote}

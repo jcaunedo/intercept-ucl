@@ -92,19 +92,35 @@ function AvatarFallback({ className, tone = "none", ...props }: AvatarFallbackPr
 	);
 }
 
+const avatarBadgeVariants = cva(
+	"absolute right-0 bottom-0 z-10 size-2 rounded-full ring-2 ring-background group-data-[size=xs]/avatar:size-1.5 group-data-[size=md]/avatar:size-[9px] group-data-[size=lg]/avatar:size-2.5",
+	{
+		variants: {
+			presence: {
+				online: "bg-success",
+				away: "bg-presence-away",
+				offline: "bg-background-defined",
+			},
+		},
+		defaultVariants: {
+			presence: "online",
+		},
+	},
+);
+
+type AvatarBadgeProps = React.ComponentProps<"span"> & VariantProps<typeof avatarBadgeVariants>;
+
 /**
- * A status dot on the avatar's bottom-right corner, ringed in the background color. Green (online) by default. It's
- * decorative: say the status in text too (e.g. in the avatar's alt or a label).
+ * A status dot on the avatar's bottom-right corner, ringed in the background color: green while `online` (default),
+ * amber while `away`, pale gray while `offline`. It's decorative: say the status in text too (e.g. in the avatar's alt or a label).
  */
-function AvatarBadge({ className, ...props }: React.ComponentProps<"span">) {
+function AvatarBadge({ className, presence = "online", ...props }: AvatarBadgeProps) {
 	return (
 		<span
 			data-slot='avatar-badge'
+			data-presence={presence}
 			aria-hidden='true'
-			className={cn(
-				"absolute right-0 bottom-0 z-10 size-2 rounded-full bg-success ring-2 ring-background group-data-[size=xs]/avatar:size-1.5 group-data-[size=md]/avatar:size-[9px] group-data-[size=lg]/avatar:size-2.5",
-				className,
-			)}
+			className={cn(avatarBadgeVariants({ presence }), className)}
 			{...props}
 		/>
 	);
@@ -180,9 +196,11 @@ export {
 	AvatarGroup,
 	AvatarImage,
 	avatarAddVariants,
+	avatarBadgeVariants,
 	avatarFallbackVariants,
 	avatarVariants,
 	type AvatarAddProps,
+	type AvatarBadgeProps,
 	type AvatarFallbackProps,
 	type AvatarProps,
 };

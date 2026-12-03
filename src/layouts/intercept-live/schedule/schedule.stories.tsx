@@ -26,6 +26,7 @@ const meta = {
 		shiftEndsAt: sampleShiftEndsAt,
 		shift: sampleShift,
 		team: sampleTeam,
+		onTeamAction: fn(),
 		schedule: {
 			shifts: sampleScheduleShifts,
 			openShifts: sampleOpenShifts,

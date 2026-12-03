@@ -20,7 +20,12 @@ import { PatientTonesProvider, usePatientToneStore } from "../shared/patient-ton
 import type { TransitionDecision } from "../patient-details/sections/transition-section";
 import { MessagesPanel, type MessagesPanelProps } from "../messages/messages-panel";
 import { SchedulePanel, type SchedulePanelProps } from "../schedule/schedule-panel";
-import { patientDetailsView, type PatientAction, type PatientRecord } from "../patient-details/patient-details";
+import {
+	patientDetailsView,
+	type PatientAction,
+	type PatientActionTarget,
+	type PatientRecord,
+} from "../patient-details/patient-details";
 import { AlertToasts, useClosedResolutions, type AlertNotice } from "../shared/alert-toasts";
 import { withFlagDetails } from "../shared/flag-details";
 import { useAddressedAlerts } from "../shared/live-feed";
@@ -50,8 +55,8 @@ type PatientsProps = Omit<InterceptLiveProps, "pages" | "defaultPage"> &
 		patientRecords?: PatientRecord[];
 		/** A patient's details opened first, over the default page. */
 		defaultPatient?: OpenPatient;
-		/** An action in a patient's details header (Look in, Message, Escalate…). */
-		onPatientDetailsAction?: (patientId: string, action: PatientAction) => void;
+		/** An action in a patient's details header (Look in, Message, Escalate…); a care team action says who it's for. */
+		onPatientDetailsAction?: (patientId: string, action: PatientAction, target?: PatientActionTarget) => void;
 		/**
 		 * What each alert's modal shows by alert id. With them, a monitoring card's alert bar and an alert
 		 * toast's maximize button open the alert modal; an alert without one opens the patient.
@@ -216,7 +221,9 @@ function Patients({
 						/>
 					),
 					Schedule: schedule ? <SchedulePanel hospitals={hospitals} {...schedule} /> : undefined,
-					Messages: messages ? <MessagesPanel hospitals={hospitals} patientRecords={patientRecords} {...messages} /> : undefined,
+					Messages: messages ? (
+						<MessagesPanel hospitals={hospitals} patientRecords={patientRecords} patients={patients} {...messages} />
+					) : undefined,
 					// The same alerts as Monitoring's, so acknowledging one in the Inbox acknowledges it everywhere.
 					Analytics: analytics ? <AnalyticsPanel {...analytics} /> : undefined,
 					Inbox: inbox ? (

@@ -99,6 +99,63 @@ export const InitialsOnly: Story = {
 	},
 };
 
+/**
+ * A team bigger than three (intercept.ds `team-menu` `1151:4843`): the first three, then one "+n" avatar for the rest;
+ * the button's name lists everyone.
+ */
+export const LargeTeam: Story = {
+	args: {
+		team: [
+			{ name: "Maria Ruiz", initials: "MR", src: samplePhoto2, tone: 3 },
+			{ name: "James Turner", initials: "JT", src: samplePhoto1, tone: 6 },
+			{ name: "Ava Brooks", initials: "AB", tone: 2 },
+			{ name: "Emily Carter", initials: "EC", tone: 5 },
+			{ name: "Ryan Cole", initials: "RC", tone: 8 },
+			{ name: "Lauren Price", initials: "LP", tone: 9 },
+		],
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const team = canvas.getByRole("button", { name: /^Team on shift: Maria Ruiz, .*Lauren Price$/ });
+		await expect(team.querySelectorAll("[data-slot='avatar']")).toHaveLength(4);
+		await expect(team).toHaveTextContent("+3");
+	},
+};
+
+/**
+ * Outside a patient, the team opens the care team panel's `intercept` variant (PRD Care team CTM-040): "Team on shift",
+ * the Intercept team alone, each person with Start huddle (while online) and Message.
+ */
+export const TeamOnShiftPanel: Story = {
+	args: {
+		careTeamPanel: {
+			groups: [
+				{
+					id: "intercept",
+					label: "Intercept team",
+					kind: "intercept",
+					members: [
+						{ id: "mr", name: "Maria Ruiz", role: "Intercept RN", initials: "MR", photo: samplePhoto2, tone: 3, presence: "away" },
+						{ id: "jt", name: "James Turner", role: "Intercept APP", initials: "JT", photo: samplePhoto1, tone: 6, presence: "online", videoCallLabel: "Start huddle with" },
+						{ id: "ab", name: "Ava Brooks", role: "Intercept RN", initials: "AB", tone: 2, presence: "online", videoCallLabel: "Start huddle with" },
+					],
+				},
+			],
+			onVideoCall: fn(),
+			onMessage: fn(),
+		},
+	},
+	play: async ({ canvasElement, args }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: /^Team on shift: / }));
+		const panel = await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "Team on shift" });
+		await expect(panel).toHaveAttribute("data-variant", "intercept");
+		await expect(args.onOpenTeam).toHaveBeenCalled();
+		await expect(within(panel).getByRole("button", { name: "Start huddle with James Turner" })).toBeInTheDocument();
+		await userEvent.keyboard("{Escape}");
+	},
+};
+
 /** A long name. */
 export const LongContent: Story = {
 	args: {
@@ -137,7 +194,7 @@ const patientArgs = {
 		{ label: "Log critical care time", icon: ClockPlusIcon, onSelect: fn() },
 		{ label: "Prepare handoff", icon: ArrowRightLeftIcon, onSelect: fn() },
 	],
-	// The patient's care team, before the buttons; the first three show.
+	// The patient's care team, before the buttons; the first three show, then "+1".
 	team: [
 		{ name: "Kayla Brandt", initials: "KB", src: samplePhoto3, tone: 1 },
 		{ name: "Daniel Reyes", initials: "DR", src: samplePhoto1, tone: 6 },
@@ -194,9 +251,11 @@ export const PatientContext: Story = {
 			"Prepare handoff",
 		]);
 		await userEvent.keyboard("{Escape}");
-		// The care team: three avatars, everyone in its name, before the buttons.
+		// The care team: three avatars and "+1", everyone in its name, before the buttons.
 		const careTeam = canvas.getByRole("button", { name: "Care team: Kayla Brandt, Daniel Reyes, Megan Hart, Ryan Cole" });
 		await expect(careTeam).toBeVisible();
+		await expect(careTeam.querySelectorAll("[data-slot='avatar']")).toHaveLength(4);
+		await expect(careTeam).toHaveTextContent("+1");
 		await expect(
 			careTeam.compareDocumentPosition(canvas.getByRole("group", { name: "Patient actions" })) &
 				Node.DOCUMENT_POSITION_FOLLOWING,
@@ -237,6 +296,52 @@ export const PatientPathwayOpen: Story = {
 	play: async ({ canvasElement }) => {
 		const actions = within(within(canvasElement).getByRole("group", { name: "Patient actions" }));
 		await expect(actions.getByRole("button", { name: "Close pathway" })).toHaveAttribute("aria-expanded", "true");
+	},
+};
+
+/**
+ * The care team avatars open the care team panel (`careTeamPanel`, PRD Care team): the hospital's team with its shift
+ * line, then Intercept's. Here the bedside nurse alone has Video consult and Message (Intercept Live's patient page gives
+ * the rest of the hospital's team a video consult and Intercept's team a huddle).
+ */
+export const PatientCareTeamPanel: Story = {
+	render: (args) => (
+		<div className='h-[600px]'>
+			<AppHeader
+				{...patientArgs}
+				careTeamPanel={{
+					groups: [
+						{
+							id: "hospital",
+							label: "Hospital team · Chadron Memorial",
+							kind: "hospital",
+							members: [
+								{ id: "kb", name: "Kayla Brandt", role: "Bedside nurse", initials: "KB", photo: samplePhoto3, tone: 1, presence: "online", onVideoCall: fn(), onMessage: fn() },
+								{ id: "tw", name: "Tom Weller", role: "Family physician on call", initials: "TW", tone: 8, presence: "offline" },
+							],
+							shift: { label: "Current shift ending at 7 PM" },
+						},
+						{
+							id: "intercept",
+							label: "Intercept team",
+							kind: "intercept",
+							members: [{ id: "jt", name: "James Turner", role: "Intercept APP", initials: "JT", photo: samplePhoto1, tone: 6, presence: "online" }],
+						},
+					],
+				}}
+				onToggleTheme={args.onToggleTheme}
+				theme={args.theme}
+			/>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const careTeam = within(canvasElement).getByRole("button", { name: /^Care team:/ });
+		await userEvent.click(careTeam);
+		await expect(careTeam).toHaveAttribute("aria-expanded", "true");
+		const panel = within(document.body).getByRole("dialog", { name: "Care team" });
+		await expect(within(panel).getByRole("button", { name: "Message Kayla Brandt" })).toBeInTheDocument();
+		await expect(within(panel).queryByRole("button", { name: "Video consult with Tom Weller" })).not.toBeInTheDocument();
+		await expect(patientArgs.onOpenTeam).toHaveBeenCalled();
 	},
 };
 

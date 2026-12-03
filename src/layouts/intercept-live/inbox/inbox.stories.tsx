@@ -29,6 +29,7 @@ const meta = {
 		shiftEndsAt: sampleShiftEndsAt,
 		shift: sampleShift,
 		team: sampleTeam,
+		onTeamAction: fn(),
 		inbox: { items: sampleInboxItems, onItemAction: fn() },
 	},
 } satisfies Meta<typeof Inbox>;

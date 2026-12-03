@@ -56,6 +56,7 @@ const meta = {
 		shiftEndsAt: sampleShiftEndsAt,
 		shift: sampleShift,
 		team: sampleTeam,
+		onTeamAction: fn(),
 		unreadMessages: 3,
 		defaultPatient: { id: "p1", list: censusOrder },
 		onOpenPatient: fn(),
@@ -102,6 +103,52 @@ export const Default: Story = {
 		await expect(actions.getByRole("button", { name: "Video consult" })).toBeVisible();
 		await expect(actions.getByRole("button", { name: "Messages, 3 unread" })).toBeVisible();
 		await expect(canvas.getByRole("button", { name: /^Care team: / })).toBeVisible();
+	},
+};
+
+/**
+ * The care team's calls (PRD Care team CTM-021, intercept.ds `1784:11143`): two kinds, by team. The hospital's team gets a
+ * video consult (the video icon), a call to the bedside: Daniel Reyes, Robert Thompson's attending, rings in the page's
+ * Video consult panel. Intercept's team gets a huddle (the webcam), an internal call between colleagues: James Turner
+ * opens the huddle call, about Robert Thompson (his line under the title, in the mini window too). Both are reported to
+ * the app first.
+ */
+export const CareTeamCalls: Story = {
+	args: { defaultPatient: { id: "p4", list: censusOrder } },
+	play: async ({ canvasElement, args }) => {
+		const canvas = within(canvasElement);
+		const body = within(document.body);
+		await canvas.findByRole("heading", { level: 1, name: "Thompson, Robert" });
+		await userEvent.click(canvas.getByRole("button", { name: /^Care team: / }));
+		let panel = within(await body.findByRole("dialog", { name: "Care team" }));
+		await expect(panel.getByRole("button", { name: "Video consult with Grace Holloway" })).toBeInTheDocument();
+		await userEvent.click(panel.getByRole("button", { name: "Video consult with Daniel Reyes" }));
+		await expect(args.onPatientDetailsAction).toHaveBeenCalledWith("p4", "care-team-video-consult", {
+			name: "Daniel Reyes",
+			role: "Attending of record",
+		});
+		await expect(await canvas.findByText("Calling Daniel Reyes…")).toBeInTheDocument();
+
+		await userEvent.click(canvas.getByRole("button", { name: /^Care team: / }));
+		panel = within(await body.findByRole("dialog", { name: "Care team" }));
+		await userEvent.click(panel.getByRole("button", { name: "Start huddle with James Turner" }));
+		await expect(args.onPatientDetailsAction).toHaveBeenCalledWith("p4", "care-team-huddle", {
+			name: "James Turner",
+			role: "Intercept APP",
+		});
+		// Started on his page, the huddle is about him: his line under the title, the dialog's description.
+		const huddleDialog = await body.findByRole("dialog", { name: "Huddle with James Turner" });
+		await expect(huddleDialog).toHaveAccessibleDescription(/^About Thompson, Robert · /);
+		const huddle = within(huddleDialog);
+		await userEvent.click(huddle.getByRole("button", { name: "Minimize huddle" }));
+		await expect(
+			await body.findByRole("region", { name: "Huddle with James Turner, about Thompson, Robert" }),
+		).toBeInTheDocument();
+		await userEvent.click(body.getByRole("button", { name: "Open huddle" }));
+		await userEvent.click(
+			within(await body.findByRole("dialog", { name: "Huddle with James Turner" })).getByRole("button", { name: "Cancel" }),
+		);
+		await waitFor(() => expect(body.queryByRole("dialog", { name: /^Huddle with / })).toBeNull());
 	},
 };
 

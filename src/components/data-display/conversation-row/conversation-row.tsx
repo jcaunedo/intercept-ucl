@@ -35,8 +35,9 @@ type ConversationRowPatient = {
 
 const conversationRowPresenceDots: Record<ConversationRowPresence, string> = {
 	online: "bg-success",
-	away: "bg-warning",
-	offline: "bg-icon-subtle",
+	away: "bg-presence-away",
+	// AvatarBadge's offline color (intercept.ds avatar, Show Offline).
+	offline: "bg-background-defined",
 };
 
 type ConversationRowProps = Omit<React.ComponentProps<"button">, "children"> & {

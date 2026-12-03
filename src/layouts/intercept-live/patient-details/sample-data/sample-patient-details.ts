@@ -5,6 +5,7 @@ import { sampleAlertHistoryByPatient } from "./sample-alert-history";
 import { sampleAllergiesByPatient } from "./sample-allergies";
 import { samplePatientBaseRecords } from "./sample-patient-records";
 import { sampleCameraByPatient } from "./sample-camera";
+import { sampleCareTeamShift } from "./sample-care-team-shifts";
 import { sampleChartByPatient, withFunctionalAssessmentNote } from "./sample-chart";
 import { sampleEmrByPatient } from "./sample-epic";
 import { withGlucose } from "./sample-glucose";
@@ -59,6 +60,8 @@ const samplePatientRecords: PatientRecord[] = samplePatientBaseRecords.map((reco
 		timeline: withEtco2Lane(sampleTimelineByPatient[record.id], sampleVitalsByPatient[record.id]),
 		admittedAt: record.icuAdmittedAt ?? record.admittedAt,
 	}),
+	// The hospital's shift change and who comes on, for the care team panel (`sample-care-team-shifts.ts`).
+	careTeamShift: sampleCareTeamShift(record.careTeam),
 	allergyDetails: sampleAllergiesByPatient[record.id],
 	alertHistory: sampleAlertHistoryByPatient[record.id],
 	chart: sampleChartByPatient[record.id],

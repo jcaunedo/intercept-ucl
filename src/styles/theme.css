@@ -38,6 +38,7 @@
 	--color-border-subtle: var(--border-subtle);
 	--color-border-muted: var(--border-muted);
 	--color-border-defined: var(--border-defined);
+	--color-border-prominent: var(--border-prominent);
 	--color-modal: var(--modal);
 	--color-input-disabled: var(--input-disabled);
 	--color-input-ring: var(--input-ring);
@@ -56,36 +57,78 @@
 	--color-brand-subtle: var(--brand-subtle);
 	--color-brand-muted: var(--brand-muted);
 	--color-brand-defined: var(--brand-defined);
+	--color-brand-prominent: var(--brand-prominent);
+	--color-brand-strong: var(--brand-strong);
 	--color-tone-accent: var(--tone-accent);
 	--color-tone-accent-foreground: var(--tone-accent-foreground);
 	--color-tone-accent-subtle: var(--tone-accent-subtle);
 	--color-tone-accent-muted: var(--tone-accent-muted);
 	--color-tone-accent-defined: var(--tone-accent-defined);
+	--color-tone-accent-prominent: var(--tone-accent-prominent);
+	--color-tone-accent-strong: var(--tone-accent-strong);
 	--color-emphasis: var(--emphasis);
 	--color-emphasis-foreground: var(--emphasis-foreground);
 	--color-emphasis-subtle: var(--emphasis-subtle);
 	--color-emphasis-muted: var(--emphasis-muted);
 	--color-emphasis-defined: var(--emphasis-defined);
+	--color-emphasis-prominent: var(--emphasis-prominent);
+	--color-emphasis-strong: var(--emphasis-strong);
 	--color-neutral: var(--neutral);
 	--color-neutral-foreground: var(--neutral-foreground);
 	--color-neutral-subtle: var(--neutral-subtle);
 	--color-neutral-muted: var(--neutral-muted);
 	--color-neutral-defined: var(--neutral-defined);
 	--color-neutral-prominent: var(--neutral-prominent);
+	--color-neutral-strong: var(--neutral-strong);
+	--color-neutral-hover: var(--neutral-hover);
 	--color-info: var(--info);
 	--color-info-subtle: var(--info-subtle);
 	--color-info-muted: var(--info-muted);
+	--color-info-emphasis: var(--info-emphasis);
+	--color-info-strong: var(--info-strong);
 	--color-success: var(--success);
 	--color-success-subtle: var(--success-subtle);
 	--color-success-muted: var(--success-muted);
+	--color-success-emphasis: var(--success-emphasis);
+	--color-success-strong: var(--success-strong);
 	--color-success-prominent: var(--success-prominent);
 	--color-success-glow: var(--success-glow);
 	--color-success-halo: var(--success-halo);
+	--color-presence-away: var(--presence-away);
 	--color-warning: var(--warning);
 	--color-warning-subtle: var(--warning-subtle);
 	--color-warning-muted: var(--warning-muted);
+	--color-warning-defined: var(--warning-defined);
+	--color-warning-emphasis: var(--warning-emphasis);
+	--color-warning-strong: var(--warning-strong);
 	--color-destructive-subtle: var(--destructive-subtle);
 	--color-destructive-muted: var(--destructive-muted);
+	--color-destructive-emphasis: var(--destructive-emphasis);
+	--color-destructive-strong: var(--destructive-strong);
+	--color-danger: var(--danger);
+	--color-danger-subtle: var(--danger-subtle);
+	--color-danger-muted: var(--danger-muted);
+	--color-danger-emphasis: var(--danger-emphasis);
+	--color-danger-strong: var(--danger-strong);
+
+	/* Decorative, gradients, the AI mark and code blocks */
+	--color-decorative-1: var(--decorative-1);
+	--color-linear-1a: var(--linear-1a);
+	--color-linear-1b: var(--linear-1b);
+	--color-ai-icon: var(--ai-icon);
+	--color-code-green: var(--code-green);
+	--color-code-blue: var(--code-blue);
+	--color-code-pink: var(--code-pink);
+	--color-code-yellow: var(--code-yellow);
+	--color-code-white: var(--code-white);
+	--color-code-gray: var(--code-gray);
+
+	/* Bedside camera (a consult's video tile) */
+	--color-camera-background: var(--camera-background);
+	--color-camera-chip: var(--camera-chip);
+	--color-camera-foreground: var(--camera-foreground);
+	--color-camera-muted: var(--camera-muted);
+	--color-camera-live: var(--camera-live);
 
 	/* States */
 	--color-link: var(--link);
@@ -132,6 +175,7 @@
 	--color-badge-amber: var(--badge-amber);
 	--color-badge-amber-foreground: var(--badge-amber-foreground);
 	--color-inbox-unread: var(--inbox-unread);
+	--color-chat-bubble: var(--chat-bubble);
 	--color-avatar-1: var(--avatar-1);
 	--color-avatar-2: var(--avatar-2);
 	--color-avatar-3: var(--avatar-3);
@@ -148,6 +192,9 @@
 	--color-severity-high: var(--severity-high);
 	--color-severity-medium: var(--severity-medium);
 	--color-severity-low: var(--severity-low);
+	--color-severity-resolved: var(--severity-resolved);
+	--color-severity-message: var(--severity-message);
+	--color-severity-on-message: var(--severity-on-message);
 	--color-severity-foreground: var(--severity-foreground);
 	--color-severity-critical-subtle: var(--severity-critical-subtle);
 	--color-severity-critical-muted: var(--severity-critical-muted);
@@ -196,6 +243,26 @@
 	--radius-card: 1rem; /* radius/card: 16px */
 	--radius-button-md: 0.75rem; /* radius/button/lg → radius/3: 12px, the 36px button (Figma's lg · 36 is UCL's md) */
 	--radius-avatar-lg: 1.25rem; /* 20px, the Patient Header's 64px avatar (raw in intercept.ds, no variable yet) */
+	/* The rest of intercept.ds's semantic radii (Dec 3, 2026: every Figma variable has a token). Button radii are named
+	   by UCL's sizes, which sit one Figma size up (DESIGN.md "Figma → theme.css token map"); Figma's sm · 28 has no UCL
+	   size, so it keeps its height in the name. */
+	--radius-button-xs: 0.5rem; /* radius/button/xs: 8px, the 24px button */
+	--radius-button-28: 0.625rem; /* radius/button/sm: 10px, Figma's 28px button */
+	--radius-button-sm: 0.75rem; /* radius/button/md: 12px, the 32px button */
+	--radius-button-lg: 0.75rem; /* radius/button/xl: 12px, the 40px button */
+	--radius-avatar-square: 0.75rem; /* radius/avatar-square: 12px */
+	--radius-modal: 1rem; /* radius/modal: 16px */
+	--radius-menu-item: 0.5rem; /* radius/menu/item: 8px */
+	--radius-badge: 999px; /* radius/badge */
+	--radius-pill: 999px; /* radius/pill, and radius/pill/xs … lg */
+	--radius-pill-xs: 999px;
+	--radius-pill-sm: 999px;
+	--radius-pill-md: 999px;
+	--radius-pill-lg: 999px;
+	--radius-chip-xs: 999px; /* radius/chip/xs … lg */
+	--radius-chip-sm: 999px;
+	--radius-chip-md: 999px;
+	--radius-chip-lg: 999px;
 
 	/* Effect styles shadow-xs … shadow-2xl. */
 	--shadow-xs: 0 1px 2px 0 var(--shadow-color-sm);
@@ -256,6 +323,9 @@
 	--font-display: "Figtree", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
 	--font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
+	/* font-size/xxs, paired with line-height/xxxs (both 11px). No text style uses them yet. */
+	--text-xxs: 0.6875rem;
+	--text-xxs--line-height: 0.6875rem;
 	--text-xs: 0.75rem;
 	--text-xs--line-height: 1.125rem;
 	--text-sm: 0.875rem;
@@ -291,14 +361,15 @@
 	--gray-100: oklch(0.951 0.005 258.32);
 	--gray-200: oklch(0.912 0.006 264.53);
 	--gray-300: oklch(0.84 0.011 256.7);
-	--gray-400: oklch(0.707 0.018 259.42);
-	--gray-500: oklch(0.541 0.023 264.36);
-	--gray-600: oklch(0.436 0.022 258.37);
-	--gray-700: oklch(0.334 0.016 255.63);
-	--gray-800: oklch(0.282 0.022 254.18);
+	--gray-400: oklch(0.707 0.016 260.72); /* #9ba1ab */
+	--gray-500: oklch(0.537 0.015 262.34); /* #696e77 */
+	--gray-600: oklch(0.411 0.015 259.82); /* #464b53 */
+	--gray-700: oklch(0.354 0.018 258.37); /* #363c45 */
+	--gray-800: oklch(0.291 0.022 259.36); /* #252c37 */
 	--gray-900: oklch(0.247 0.025 263.97);
 	--gray-950: oklch(0.185 0.035 265.25);
-	/* graphite: gray's lightness steps at a quarter of its chroma, a near-neutral gray for intercept-dark surfaces. */
+	/* graphite: gray's lightness steps (as they were before the Dec 3, 2026 gray sync) at a quarter of its chroma, a
+	   near-neutral gray for intercept-dark surfaces. */
 	--graphite-50: oklch(0.973 0.0005 247.84);
 	--graphite-100: oklch(0.951 0.0013 258.32);
 	--graphite-200: oklch(0.912 0.0015 264.53);
@@ -410,9 +481,15 @@
 	--green-950: oklch(0.266 0.063 152.93); /* #052e16 */
 
 	--sky-50: oklch(0.963 0.020 238.66); /* #e7f5ff */
+	--sky-100: oklch(0.910 0.048 236.88); /* #c4e7fe */
+	--sky-200: oklch(0.832 0.093 238.38); /* #8dd1fe */
 	--sky-300: oklch(0.758 0.135 241.66); /* #57bafe */
+	--sky-400: oklch(0.709 0.162 244.52); /* #2ca9fe */
 	--sky-500: oklch(0.680 0.176 247.21); /* #0f9efe */
+	--sky-600: oklch(0.577 0.148 246.88); /* #0a7ecb */
 	--sky-700: oklch(0.483 0.124 247.22); /* #0862a0 */
+	--sky-800: oklch(0.389 0.097 246.16); /* #064875 */
+	--sky-900: oklch(0.299 0.072 245.52); /* #04304f */
 	--sky-950: oklch(0.227 0.053 244.57); /* #021e33 */
 
 	--purple-50: oklch(0.954 0.029 308.13); /* #f5ebff */
@@ -467,7 +544,59 @@
 	--flamingo-900: oklch(0.384 0.109 35.36); /* #722815 */
 	--flamingo-950: oklch(0.252 0.073 33.31); /* #3e1108 */
 
+	/* Each palette's base color (palettes/<color>/<color>), an alias of one of its steps. */
+	--sky: var(--sky-500);
+	--amber: var(--amber-500);
+	--catalina: var(--catalina-800);
+	--elf: var(--elf-600);
+	--corn: var(--corn-400);
+	--flamingo: var(--flamingo-500);
+	--denim: var(--denim-500);
 
+	/* Radius scale (primitives radius/*). The semantic radii in `@theme inline` hold the same values. */
+	--radius-none: 0;
+	--radius-0_5: 0.125rem;
+	--radius-1: 0.25rem;
+	--radius-1_5: 0.375rem;
+	--radius-2: 0.5rem;
+	--radius-2_5: 0.625rem;
+	--radius-3: 0.75rem;
+	--radius-3_5: 0.875rem;
+	--radius-4: 1rem;
+	--radius-5: 1.25rem;
+	--radius-6: 1.5rem;
+	--radius-7: 1.75rem;
+	--radius-8: 2rem;
+	--radius-full: 999px;
+
+	/* spacing/0_5 … 60 are Tailwind's own scale (`--spacing` × n, 4px steps), so they aren't redefined. spacing/full is
+	   declared here, outside `@theme`: as a theme key it would turn `w-full` and `h-full` into 999px. */
+	--spacing-full: 999px;
+
+	/* The gap between paragraphs at each text size (paragraph-gap/*). */
+	--paragraph-gap-xxs: 0.6875rem;
+	--paragraph-gap-xs: 0.75rem;
+	--paragraph-gap-sm: 0.875rem;
+	--paragraph-gap-base: 1rem;
+	--paragraph-gap-lg: 1.125rem;
+	--paragraph-gap-xl: 1.25rem;
+	--paragraph-gap-2xl: 1.5rem;
+	--paragraph-gap-3xl: 1.875rem;
+	--paragraph-gap-4xl: 2.25rem;
+	--paragraph-gap-5xl: 1.5rem;
+	--paragraph-gap-6xl: 4rem;
+	--paragraph-gap-7xl: 5rem;
+
+	/* The design frame's size (breakpoint/width, /height): the 2.5xl frame the layouts are drawn at. Outside `@theme`,
+	   so it adds no breakpoint. */
+	--frame-width: 1728px;
+	--frame-height: 1117px;
+
+	/* intercept.ds `components` collection: a ConversationRow's padding and radius. */
+	--conversation-row-padding-x: 1rem;
+	--conversation-row-padding-y: 0.875rem;
+	--conversation-row-content-padding-x: 0.125rem;
+	--conversation-row-radius: 0;
 }
 
 /* ---------- Stacking order (Nov 10, 2026) ----------
@@ -522,6 +651,8 @@
 	--border-muted: var(--gray-100);
 	/* A card's resting edge (`colors/border/defined`): a step darker than `--border` in light mode, the same in dark. */
 	--border-defined: var(--gray-300);
+	/* A border that has to stand out (`colors/border/prominent`), e.g. an outline Button's on hover. */
+	--border-prominent: var(--gray-400);
 	--modal: var(--white);
 	--input-disabled: var(--gray-100);
 	--input-ring: var(--gray-400);
@@ -540,36 +671,80 @@
 	--brand-subtle: var(--denim-50);
 	--brand-muted: var(--denim-100);
 	--brand-defined: var(--denim-300);
+	--brand-prominent: var(--denim-700);
+	--brand-strong: var(--denim-800);
 	--tone-accent: var(--elf-600);
 	--tone-accent-foreground: var(--white);
 	--tone-accent-subtle: var(--elf-50);
 	--tone-accent-muted: var(--elf-100);
 	--tone-accent-defined: var(--elf-400);
+	--tone-accent-prominent: var(--elf-800);
+	--tone-accent-strong: var(--elf-900);
 	--emphasis: var(--corn-400);
 	--emphasis-foreground: var(--foreground);
 	--emphasis-subtle: var(--corn-50);
 	--emphasis-muted: var(--corn-100);
 	--emphasis-defined: var(--corn-300);
+	--emphasis-prominent: var(--corn-800);
+	--emphasis-strong: var(--corn-900);
 	--neutral: var(--gray-700);
 	--neutral-foreground: var(--white);
 	--neutral-subtle: var(--gray-50);
 	--neutral-muted: var(--gray-100);
 	--neutral-defined: var(--gray-400);
 	--neutral-prominent: var(--gray-600);
+	--neutral-strong: var(--gray-800);
+	/* The Solid · Neutral button's hover: palettes/gray/950 in intercept.ds (Dec 3, 2026), darker than the fill. */
+	--neutral-hover: var(--gray-950);
 	--info: var(--info-500);
 	--info-subtle: var(--info-50);
 	--info-muted: var(--info-100);
+	--info-emphasis: var(--info-700);
+	--info-strong: var(--info-900);
 	--success: var(--success-600);
 	--success-subtle: var(--success-50);
 	--success-muted: var(--success-100);
+	--success-emphasis: var(--success-800);
+	--success-strong: var(--success-900);
 	/* Small text in success's color, AA (4.5:1) on the light fills, as the severities' `-prominent` steps (Nov 30, 2026:
 	   LabTile's change line back in range). `success` itself is about 3:1 there. Code only, not in Figma yet. */
 	--success-prominent: oklch(0.5 0.13 149); /* #187736 */
 	--warning: var(--warning-500);
 	--warning-subtle: var(--amber-50);
 	--warning-muted: var(--amber-100);
+	--warning-defined: var(--amber-500);
+	--warning-emphasis: var(--amber-800);
+	--warning-strong: var(--amber-900);
 	--destructive-subtle: var(--destructive-50);
 	--destructive-muted: var(--destructive-100);
+	--destructive-emphasis: var(--destructive-700);
+	--destructive-strong: var(--destructive-800);
+	/* tone/danger/*: the destructive tone under another name in intercept.ds, so each step follows destructive's. */
+	--danger: var(--destructive);
+	--danger-subtle: var(--destructive-subtle);
+	--danger-muted: var(--destructive-muted);
+	--danger-emphasis: var(--destructive-emphasis);
+	--danger-strong: var(--destructive-strong);
+
+	/* Decorative and gradient colors, the AI mark's fill and code-block syntax colors. Raw in intercept.ds and the same
+	   in both modes. */
+	--decorative-1: var(--flamingo-500);
+	--linear-1a: oklch(0.259 0.111 291.13); /* #271254 */
+	--linear-1b: oklch(0.278 0.127 261.82); /* #002065 */
+	--ai-icon: var(--white);
+	--code-green: oklch(0.822 0.098 178.18); /* #78dac5 */
+	--code-blue: oklch(0.784 0.099 254.02); /* #8cbcf7 */
+	--code-pink: oklch(0.765 0.160 325.85); /* #e68ce9 */
+	--code-yellow: oklch(0.847 0.110 86.03); /* #edc875 */
+	--code-white: oklch(0.967 0.003 264.54); /* #f3f4f6 */
+	--code-gray: oklch(0.725 0 0); /* #a6a6a6 */
+
+	/* Bedside camera: a consult's video tile, dark in both modes (intercept.ds camera/*, same values in both). */
+	--camera-background: var(--gray-900);
+	--camera-chip: color-mix(in oklab, var(--gray-950) 70%, transparent);
+	--camera-foreground: var(--gray-50);
+	--camera-muted: var(--gray-300);
+	--camera-live: var(--destructive-400);
 
 	/* States */
 	--link: var(--catalina-500);
@@ -630,6 +805,9 @@
 	/* An Inbox row's unread dot (intercept.ds components › inbox-unread, palettes/sky/500). One mode in Figma, so the
 	   same in dark mode. */
 	--inbox-unread: var(--sky-500);
+	/* intercept.ds components › chat-bubble: white in its only mode, so the same in dark mode. ChatMessage's bubbles
+	   use `background` and `neutral-muted`, not this. */
+	--chat-bubble: var(--white);
 
 	/* Avatar initials fills (intercept.ds avatar i1–i10). Raw values in Figma, no variables yet; white initials on each.
 	   Same in both modes. Figma's hue and chroma; 1, 3, 8, 9 and 10 are darker than Figma's, so look-alikes differ in
@@ -649,6 +827,8 @@
 	/* The Online dot's halo (Oct 31, 2026, user's call): in light mode a lighter, more saturated green than `success`
 	   (#0ed860), so the glow reads on the pale badge; in dark mode the glow's own green. */
 	--success-halo: oklch(0.77 0.215 149);
+	/* A person away (presence): the avatar's dot. intercept.ds binds palettes/amber/600 (Dec 3, 2026). */
+	--presence-away: var(--amber-600);
 
 	/* Alert severity (PatientCardAlert): intercept.ds `alerts-patient/*`, raw values. Critical and Low hold the same
 	   value in both modes; High is #f96324 here and #ff530b in `.dark` (Dec 1, 2026 sync; DESIGN.md "Figma → theme.css
@@ -657,6 +837,10 @@
 	--severity-high: oklch(0.684 0.197 40.22); /* #f96324 */
 	--severity-medium: var(--warning);
 	--severity-low: oklch(0.652 0.135 233.13); /* #029cd4 */
+	/* alerts-patient/resolved, /message, /on-message: aliases of tones in both modes. */
+	--severity-resolved: var(--success);
+	--severity-message: var(--neutral-muted);
+	--severity-on-message: var(--neutral-prominent);
 	--severity-foreground: var(--white);
 	/* Each severity's tone steps (intercept.ds `alerts-patient/<severity>-<step>`, Oct 31, 2026), named like
 	   archielabs.ds's tone scale: `subtle` and `muted` fills, a `defined` border, `prominent` and `strong` text. Raw
@@ -741,6 +925,7 @@
 	--border-subtle: var(--graphite-900);
 	--border-muted: var(--graphite-800);
 	--border-defined: var(--graphite-600);
+	--border-prominent: var(--graphite-600);
 	--modal: var(--graphite-900);
 	--input-disabled: var(--graphite-800);
 	--ring-outside: var(--catalina-900);
@@ -757,33 +942,51 @@
 	--brand-subtle: var(--denim-900);
 	--brand-muted: var(--denim-800);
 	--brand-defined: var(--denim-600);
+	--brand-prominent: var(--denim-600);
+	--brand-strong: var(--denim-600);
 	--tone-accent: var(--elf-400);
 	--tone-accent-foreground: var(--graphite-950);
 	--tone-accent-subtle: var(--elf-950);
 	--tone-accent-muted: var(--elf-900);
 	--tone-accent-defined: var(--elf-700);
+	--tone-accent-prominent: var(--elf-700);
+	--tone-accent-strong: var(--elf-700);
 	--emphasis-foreground: var(--graphite-950);
 	--emphasis-subtle: var(--corn-950);
 	--emphasis-muted: var(--corn-900);
 	--emphasis-defined: var(--corn-700);
+	--emphasis-prominent: var(--corn-700);
+	--emphasis-strong: var(--corn-700);
 	--neutral: var(--graphite-200);
 	--neutral-foreground: var(--graphite-950);
 	--neutral-subtle: var(--graphite-900);
 	--neutral-muted: var(--graphite-800);
 	--neutral-defined: var(--graphite-700);
 	--neutral-prominent: var(--graphite-700);
+	--neutral-strong: var(--graphite-700);
+	/* Lighter than the fill, as before: Figma's gray-950 would hide the dark label on the light fill (DESIGN.md). */
+	--neutral-hover: color-mix(in srgb, var(--neutral) 80%, white);
 	--info: var(--info-400);
 	--info-subtle: var(--info-950);
 	--info-muted: var(--info-900);
+	--info-emphasis: var(--info-900);
+	--info-strong: var(--info-900);
 	--success: var(--success-500);
 	--success-subtle: var(--success-950);
 	--success-muted: var(--success-900);
+	--success-emphasis: var(--success-900);
+	--success-strong: var(--success-900);
 	--success-prominent: oklch(0.82 0.12 149); /* #8bda99 */
 	--warning: var(--warning-400);
 	--warning-subtle: var(--warning-950);
 	--warning-muted: var(--warning-900);
+	--warning-defined: var(--warning-900);
+	--warning-emphasis: var(--warning-900);
+	--warning-strong: var(--warning-900);
 	--destructive-subtle: var(--destructive-950);
 	--destructive-muted: var(--destructive-900);
+	--destructive-emphasis: var(--destructive-900);
+	--destructive-strong: var(--destructive-900);
 
 	--link: var(--catalina-300);
 	--active: var(--graphite-800);

@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Oct 28, 2026
 Created by: Julio Caunedo
-Last updated: Nov 30, 2026
-Latest update: the Patient header minimizes only while the app header is out of view (scrolling down); when the app header slides back in, the Patient header grows back to full size under it (PD-016). Why: with the app header and its breadcrumb on screen, the minimized header looked out of place and saved little room (user's call).
-Recent updates: earlier on Nov 30, the tabs started staying on scroll, sticking under the Patient header as one row, and the Patient header started minimizing once stuck (smaller, no flags, no column labels), animating in place. On Nov 25, the app header and the tabs started sliding away while scrolling down, and the app header stopped showing the patient in place of its breadcrumb (PD-010).
+Last updated: Dec 03, 2026
+Latest update: PD-091 links to the new PRD Care team, which owns the care team panel (who's on the patient's team, their presence, video call and message, the next shift). Why: the panel has its own PRD (user's call).
+Recent updates: on Nov 30, the Patient header started minimizing only while the app header is out of view, growing back when it slides in (PD-016); earlier that day the tabs started sticking under the Patient header as one row. On Nov 25, the app header and the tabs started sliding away while scrolling down (PD-010).
 Scope: The Patient details page of Intercept Live (the patient chart, Spec §5.1 "patient detail view") inside the Provider Desktop: header, alerts, physiology, timeline, labs, medications, orders, notes, sepsis, camera, communication, Ask, handoff.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Patient details page, pending clinical and product validation and the Spec §5-DD.1 deep dive.
 -->
@@ -22,7 +22,7 @@ Purpose: Defines proposed page structure, behavior, states and acceptance criter
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** November 30, 2026
+**Last updated:** December 3, 2026
 
 ---
 
@@ -432,6 +432,8 @@ The patient's threads from Care Coordination (Spec §5.3): bedside nurse, hospit
 
 - This page shows the patient's view of Messages; it isn't a second inbox. ⚠️ **Decision needed:** one source of truth for threads (PD-OD-11). The exploration's Huddle direction puts people and AI agents in one thread per patient.
 - Urgent messages look different from routine ones (Spec §5.3, §9.1 Principle 10).
+
+ℹ️ Who is on the patient's care team, whether each can be reached, and starting a call or a message with one of them: [care-team.md](care-team.md), "CTM-020 — A person".
 
 ### PD-092 — Escalate
 

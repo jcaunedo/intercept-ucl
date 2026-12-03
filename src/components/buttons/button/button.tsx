@@ -5,8 +5,8 @@ import { LoaderCircleIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-// Solid fills change on hover under a 20% layer, the same blend as Figma's overlay: white over the neutral fill, which
-// lightens it, black over the others. Disabled, every fill is `disabled` and every label `foreground-subtle`, with no opacity.
+// Solid fills darken on hover: the neutral fill to `neutral-hover` (Figma's gray-950; lighter in dark mode, where the fill
+// is light), the others under a 20% black layer, the same blend as Figma's overlay. Disabled, every fill is `disabled` and every label `foreground-subtle`, with no opacity.
 
 // The brand fill, shared with its deprecated alias (`default`).
 const brandVariant =
@@ -23,10 +23,9 @@ const buttonVariants = cva(
 	{
 		variants: {
 			variant: {
-				// Solid · Neutral, the default (Nov 2, 2026): a dark fill, lighter on hover. The label is `neutral-foreground`,
-				// which turns dark with the fill in dark mode.
-				neutral:
-					"bg-neutral text-neutral-foreground hover:bg-[color-mix(in_srgb,var(--neutral)_80%,white)] disabled:bg-disabled",
+				// Solid · Neutral, the default (Nov 2, 2026): a dark fill, darker on hover (`neutral-hover`, Dec 3, 2026). The
+				// label is `neutral-foreground`, which turns dark with the fill in dark mode.
+				neutral: "bg-neutral text-neutral-foreground hover:bg-neutral-hover disabled:bg-disabled",
 				// The brand fill, for the rare action that should carry the brand.
 				brand: brandVariant,
 				/** @deprecated Use `brand`; the default is now `neutral`. */
@@ -37,9 +36,11 @@ const buttonVariants = cva(
 				// label is bound to `neutral-foreground` in intercept.ds (alert-toast Consult request).
 				success:
 					"bg-success text-neutral-foreground hover:bg-[color-mix(in_srgb,var(--success)_80%,black)] disabled:bg-disabled",
-				// Hover darkens the border on text buttons only (icon buttons keep theirs, see compoundVariants).
+				// The resting border is `border-defined`, a step darker than an input's, on every outline button, icon-only ones
+				// included (DESIGN.md "Outline border"). On hover a text button's turns `border-prominent`; icon buttons keep
+				// theirs (see compoundVariants).
 				outline:
-					"border border-input bg-background shadow-xs hover:border-input-ring hover:bg-accent hover:text-accent-foreground disabled:border-input-disabled disabled:shadow-none",
+					"border border-border-defined bg-background shadow-xs hover:border-border-prominent hover:bg-accent hover:text-accent-foreground disabled:border-input-disabled disabled:shadow-none",
 				// The flat fills: a pale tone, a step darker on hover.
 				secondary: "bg-neutral-subtle text-neutral hover:bg-neutral-muted disabled:bg-disabled",
 				"destructive-secondary":
@@ -85,7 +86,7 @@ const buttonVariants = cva(
 			{ variant: "outline", size: "sm", className: "px-[11px] has-[>svg]:pl-[7px] has-[>[data-icon=inline-end]]:pr-[7px] has-[>[data-icon=inline-end]:first-child]:pl-[11px]" },
 			{ variant: "outline", size: ["md", "default"], className: "px-[13px] has-[>svg]:pl-[9px] has-[>[data-icon=inline-end]]:pr-[9px] has-[>[data-icon=inline-end]:first-child]:pl-[13px]" },
 			{ variant: "outline", size: "lg", className: "px-[17px] has-[>svg]:pl-[15px] has-[>[data-icon=inline-end]]:pr-[15px] has-[>[data-icon=inline-end]:first-child]:pl-[17px]" },
-			{ variant: "outline", size: ["icon-xs", "icon-sm", "icon-md", "icon-lg", "icon"], className: "hover:border-input" },
+			{ variant: "outline", size: ["icon-xs", "icon-sm", "icon-md", "icon-lg", "icon"], className: "hover:border-border-defined" },
 			// Loading: the spinner 16px from each side at 24px, 19px at 32px and 28px from 36px up.
 			{ loading: true, size: "xs", className: "px-4 has-[>svg]:px-4" },
 			{ loading: true, size: "sm", className: "px-[19px] has-[>svg]:px-[19px]" },

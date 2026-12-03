@@ -69,6 +69,17 @@ export const WithBadge: Story = {
 	),
 };
 
+/** The offline dot (Figma's Show Offline). */
+export const WithOfflineBadge: Story = {
+	render: (args) => (
+		<Avatar {...args}>
+			<AvatarImage src={samplePhoto3} alt='Joanna Smith, offline' />
+			<AvatarFallback tone={1}>JS</AvatarFallback>
+			<AvatarBadge presence='offline' />
+		</Avatar>
+	),
+};
+
 /** Overlapping avatars, as in AppHeader's team button. The first sits on top. */
 export const Group: Story = {
 	render: () => (
@@ -93,7 +104,7 @@ export const Add: Story = {
 	render: () => <AvatarAdd label='Add a clinician' />,
 };
 
-/** Every size, tone, the badge and the add button. */
+/** Every size, tone, the online and offline badges and the add button. */
 export const AllVariants: Story = {
 	render: () => (
 		<div className='flex flex-col gap-6'>
@@ -108,6 +119,10 @@ export const AllVariants: Story = {
 						<AvatarImage src={samplePhoto2} alt='Maria Ruiz, online' />
 						<AvatarFallback tone={3}>MR</AvatarFallback>
 						<AvatarBadge />
+					</Avatar>
+					<Avatar size={size}>
+						<AvatarFallback tone={2}>AB</AvatarFallback>
+						<AvatarBadge presence='offline' />
 					</Avatar>
 					<Avatar size={size}>
 						<AvatarFallback>AB</AvatarFallback>

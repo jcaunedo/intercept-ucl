@@ -33,6 +33,7 @@ import type {
 import type { AvatarFallbackProps } from "@/components/data-display/avatar";
 import { PatientHeader, type PatientHeaderClinicalStatus, type PatientHeaderProps } from "@/components/data-display/patient-header";
 import { EmptyState } from "@/components/feedback/empty-state";
+import type { CareTeamPanelMember } from "@/components/overlays/care-team-panel";
 import { TagsPopoverActionsProvider, useTagsPopoverActions } from "@/components/overlays/tags-popover";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/navigation/tabs";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
@@ -47,6 +48,7 @@ import {
 	type TriageAlert,
 	type TriageAlertAction,
 } from "../monitoring/triage-queue";
+import type { PatientCareTeamGroup } from "../shared/care-team";
 import { fallPathwayActions, flagDetails } from "../shared/flag-details";
 import { avatarTone, avatarTones, patientInitials, type AvatarTone } from "../shared/patient-avatar";
 import { patientStatuses, type PatientCensusStatus } from "../patients/patient-status";
@@ -347,6 +349,8 @@ type PatientRecord = {
 	/** What matters for this patient's situation beyond the labs, after them on the Overview. */
 	findings?: PatientFinding[];
 	careTeam?: CareTeamMember[];
+	/** The hospital's shift the care team is on: when it ends (ISO) and who comes on next (PRD Care team CTM-030). */
+	careTeamShift?: { endsAt: string; upcoming: CareTeamMember[] };
 	/** Each section's data. A section without it shows its empty state. */
 	vitals?: PatientVitals;
 	chart?: PatientChart;
@@ -461,7 +465,16 @@ type PatientAction =
 	| "handoff"
 	| "copy-link"
 	| "admission-note"
-	| "care-team";
+	| "care-team"
+	/** A huddle with one of Intercept's team from the care team panel (its webcam; the huddle call opens). */
+	| "care-team-huddle"
+	/** A video consult with one of the hospital's team, not the bedside nurse (the panel's video icon; the call's panel rings them). */
+	| "care-team-video-consult"
+	/** A message to one person from the care team panel (not the bedside nurse, whose thread is the Messages panel). */
+	| "care-team-message";
+
+/** Who a care team action is for (`care-team-huddle`, `care-team-video-consult`, `care-team-message`). */
+type PatientActionTarget = { name: string; role?: string };
 
 type SectionId =
 	| "overview"
@@ -1326,7 +1339,7 @@ type PatientDetailsSources = {
 	alerts?: TriageAlert[];
 	escalationTargets?: EscalationTarget[];
 	onAlertAction?: (alertId: string, action: TriageAlertAction) => void;
-	onAction?: (patientId: string, action: PatientAction) => void;
+	onAction?: (patientId: string, action: PatientAction, target?: PatientActionTarget) => void;
 	/** A referral in a patient's Discharge section, by patient. */
 	onDischargeDecision?: (patientId: string, decision: DischargeDecision) => void;
 	/** A primary-care handoff sent from a patient's Discharge section, by patient (Scenario 6). */
@@ -1372,6 +1385,65 @@ function patientPathwayDetails(patientId: string, details: AlertDetailData[], al
 				Number(isOpenAlert(b.alert)) - Number(isOpenAlert(a.alert)) ||
 				(isOpenAlert(a.alert) ? compareTriageAlerts(a.alert, b.alert) : b.alert.firedAt.localeCompare(a.alert.firedAt)),
 		);
+}
+
+/** The hour a shift ends, as the care team panel reads it: "7 PM", "7:30 AM". */
+function shiftEndLabel(endsAt: string) {
+	return new Date(endsAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(":00", "");
+}
+
+const careTeamMemberData = (member: CareTeamMember): CareTeamPanelMember => ({
+	id: `${member.role}-${member.name}`,
+	name: member.name,
+	role: member.role,
+	initials: member.initials,
+	photo: member.src,
+	tone: member.tone,
+	presence: member.presence,
+});
+
+/**
+ * The care team panel's groups (PRD Care team CTM-010): the hospital's staff, with its shift line and who comes on
+ * next, then Intercept's clinicians. The signed-in clinician is left out: they don't call or message themselves.
+ * Each person's call (while online: a video consult with the hospital's team, a huddle with Intercept's) and Message go
+ * to `report` with who it's for (CTM-021); the shell then opens the call or Messages (`withCareTeamActions`).
+ */
+function careTeamGroups(
+	record: PatientRecord | undefined,
+	report?: (
+		action: "care-team-huddle" | "care-team-video-consult" | "care-team-message",
+		target: PatientActionTarget,
+	) => void,
+): PatientCareTeamGroup[] {
+	const careTeamPanelMember = (member: CareTeamMember): CareTeamPanelMember => {
+		const target = { name: member.name, role: member.role };
+		const call = member.organization ? "care-team-video-consult" : "care-team-huddle";
+		return {
+			...careTeamMemberData(member),
+			onVideoCall: report ? () => report(call, target) : undefined,
+			onMessage: report ? () => report("care-team-message", target) : undefined,
+		};
+	};
+	const team = (record?.careTeam ?? []).filter((member) => !member.you);
+	const hospital = team.find((member) => member.organization)?.organization;
+	const shift = record?.careTeamShift;
+	const groups: PatientCareTeamGroup[] = [];
+	const hospitalStaff = team.filter((member) => member.organization);
+	if (hospitalStaff.length) {
+		groups.push({
+			id: "hospital",
+			label: `Hospital team · ${hospital}`,
+			kind: "hospital",
+			organization: hospital,
+			members: hospitalStaff.map(careTeamPanelMember),
+			shift: shift
+				? { label: `Current shift ending at ${shiftEndLabel(shift.endsAt)}`, upcoming: shift.upcoming.map(careTeamPanelMember) }
+				: undefined,
+		});
+	}
+	const intercept = team.filter((member) => !member.organization);
+	if (intercept.length) groups.push({ id: "intercept", label: "Intercept team", kind: "intercept", members: intercept.map(careTeamPanelMember) });
+	return groups;
 }
 
 /**
@@ -1466,6 +1538,11 @@ function patientDetailsView(
 				?.careTeam?.map(({ name, initials, src, tone }) => ({ name, initials, src, tone })),
 			onOpenTeam: act("care-team"),
 		},
+		// The panel the care team avatars open (PRD Care team); the shell adds the bedside nurse's call and message.
+		careTeam: careTeamGroups(
+			records.find((item) => item.id === patientId),
+			onAction ? (action, target) => onAction(patientId, action, target) : undefined,
+		),
 		content: (
 			<PatientDetails
 				patient={identity}
@@ -1538,6 +1615,7 @@ export {
 	type PatientEarlyWarning,
 	type PatientFinding,
 	type PatientFluids,
+	type PatientActionTarget,
 	type PatientRecord,
 	type PatientVentilator,
 	type VentilatorSetting,

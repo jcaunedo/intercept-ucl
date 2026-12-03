@@ -12,7 +12,7 @@ import { sampleSavedQuickRequests } from "../sample-data/sample-quick-requests";
 import { samplePatientRecords } from "../patient-details/sample-data/sample-patient-details";
 import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser } from "../sample-data/sample-workspace";
 import { sampleOpenShifts, sampleScheduleShifts } from "../schedule/sample-data/sample-schedule";
-import { sampleMessageConversations } from "../messages/sample-data/sample-messages";
+import { sampleMessageConversations, sampleNewConversationReplies } from "../messages/sample-data/sample-messages";
 import { sampleInboxItems } from "../inbox/sample-data/sample-inbox";
 import { sampleOutcomes } from "../analytics/sample-data/sample-analytics";
 import { sampleAskIntercept, useLiveAskIntercept } from "../sample-data/sample-ask-intercept";
@@ -45,7 +45,12 @@ const meta = {
 		// The Sidebar's Schedule: the clinician's shifts and the open shifts they can take.
 		schedule: { shifts: sampleScheduleShifts, openShifts: sampleOpenShifts, onShiftAction: fn(), onNewRequest: fn() },
 		// The Sidebar's Messages: every thread with the bedside, across the hospitals.
-		messages: { conversations: sampleMessageConversations, onSendMessage: fn() },
+		messages: {
+			conversations: sampleMessageConversations,
+			onSendMessage: fn(),
+			onStartConversation: fn(),
+			newConversationReplies: sampleNewConversationReplies,
+		},
 		// The Sidebar's Inbox: work besides alerts (the alerts come from `alerts`).
 		inbox: { items: sampleInboxItems, onItemAction: fn() },
 		// The Sidebar's Analytics: the outcomes dashboard, one synthetic month (Scenario 6 ends on it).
@@ -65,6 +70,7 @@ const meta = {
 		shiftEndsAt: sampleShiftEndsAt,
 		shift: sampleShift,
 		team: sampleTeam,
+		onTeamAction: fn(),
 		unreadMessages: 3,
 		onOpenPatient: fn(),
 		onOpenLiveFeed: fn(),
@@ -141,6 +147,53 @@ export const VideoConsultWithoutAlert: Story = {
 		await expect(await consult.findByText("Calling Grace Holloway…")).toBeInTheDocument();
 		await userEvent.keyboard("{Escape}");
 		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+	},
+};
+
+/**
+ * A huddle with the team on shift (PRD Care team CTM-041): the header's team opens Team on shift, and Start huddle with
+ * James Turner opens the call, ringing ("Calling James…", Cancel) until he picks up; then Live with the time, his picture
+ * large and the user's camera small. Add people calls Ava Brooks (Maria Ruiz is away, so she can't be added), whose tile
+ * rings and joins. Minimize shrinks it to the mini window over the page (bottom left), Open brings it back, Chat picks
+ * who to write to and opens Messages' new message to them with the call shrunk, and End closes it.
+ */
+export const TeamHuddle: Story = {
+	render: (args) => <LiveMonitoring {...args} />,
+	play: async ({ canvas, userEvent, args }) => {
+		const body = within(document.body);
+		await userEvent.click(await canvas.findByRole("button", { name: /^Team on shift: / }));
+		const panel = within(await body.findByRole("dialog", { name: "Team on shift" }));
+		await userEvent.click(panel.getByRole("button", { name: "Start huddle with James Turner" }));
+		await expect(args.onTeamAction).toHaveBeenCalledWith("huddle", { name: "James Turner", role: "Intercept APP" });
+		const call = within(await body.findByRole("dialog", { name: "Huddle with James Turner" }));
+		await expect(call.getByText("Calling James…")).toBeInTheDocument();
+		await expect(call.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+		// He picks up: Live, with the time.
+		await waitFor(() => expect(call.getByText(/^Live ·/)).toBeInTheDocument(), { timeout: 7000 });
+		await expect(call.getByRole("button", { name: "End" })).toBeInTheDocument();
+		// Add people: Ava Brooks (online); Maria Ruiz is away.
+		await userEvent.click(call.getByRole("button", { name: "Add people" }));
+		await expect(await body.findByRole("menuitem", { name: /Maria Ruiz/ })).toHaveAttribute("aria-disabled", "true");
+		await userEvent.click(body.getByRole("menuitem", { name: /Ava Brooks/ }));
+		await expect(await body.findByRole("dialog", { name: "Huddle with James Turner and Ava Brooks" })).toBeInTheDocument();
+		await expect(call.getByText("Calling Ava…")).toBeInTheDocument();
+		await waitFor(() => expect(call.queryByText("Calling Ava…")).not.toBeInTheDocument(), { timeout: 7000 });
+		// Minimize: the mini window over the page, then back.
+		await userEvent.click(call.getByRole("button", { name: "Minimize huddle" }));
+		const mini = within(await body.findByRole("region", { name: "Huddle with James Turner and Ava Brooks" }));
+		await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
+		await userEvent.click(mini.getByRole("button", { name: "Open huddle" }));
+		const reopened = within(await body.findByRole("dialog", { name: "Huddle with James Turner and Ava Brooks" }));
+		// Chat: pick who, then Messages' new message to them, the call shrunk.
+		await userEvent.click(reopened.getByRole("button", { name: "Chat" }));
+		await userEvent.click(await body.findByRole("menuitem", { name: /James Turner/ }));
+		await expect(await body.findByRole("region", { name: "Huddle with James Turner and Ava Brooks" })).toBeInTheDocument();
+		await expect(await canvas.findByRole("button", { name: "Remove James Turner" })).toBeInTheDocument();
+		// End.
+		await userEvent.click(body.getByRole("button", { name: "End huddle" }));
+		await waitFor(() =>
+			expect(body.queryByRole("region", { name: /^Huddle with / })).not.toBeInTheDocument(),
+		);
 	},
 };
 

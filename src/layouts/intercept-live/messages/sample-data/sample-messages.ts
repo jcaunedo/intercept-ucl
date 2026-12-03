@@ -2,6 +2,7 @@ import type { ConsultMessage, ConsultReplies } from "../../alert-panel/consult-m
 import { sampleBedsideReplier } from "../../alert-panel/sample-data/sample-bedside-replies";
 import { samplePatients } from "../../sample-data/sample-census";
 import { sampleHospitals } from "../../sample-data/sample-workspace";
+import type { CensusPatient } from "../../patients/patients-panel";
 import type { MessageContact, MessageConversation } from "../messages-panel";
 
 // Synthetic inbox for the signed-in clinician (Joanna Smith): one conversation per person and patient at the four
@@ -79,6 +80,19 @@ function conversation(
 			: generalReplies,
 	};
 }
+
+/**
+ * Replies in a conversation the clinician starts (New message, MSG-025): about a patient, the bedside's, from the
+ * patient's details; about none, a short word back.
+ */
+const sampleNewConversationReplies = (_contact: MessageContact, patient?: CensusPatient): ConsultReplies =>
+	patient
+		? sampleBedsideReplier({
+				firstName: patient.firstName,
+				sex: patient.sex,
+				ventilated: patient.tags?.some((tag) => tag.label === "Ventilated"),
+			})
+		: generalReplies;
 
 const sampleMessageConversations: MessageConversation[] = [
 	// Kelly Ortiz has three of Sidney's MICU patients, a conversation each. Septic shock: Sarah Miller's MAP under target
@@ -162,4 +176,4 @@ const sampleMessageConversations: MessageConversation[] = [
 	]),
 ];
 
-export { sampleMessageConversations };
+export { sampleMessageConversations, sampleNewConversationReplies };

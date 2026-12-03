@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
 import type { AppHeaderPatientProps } from "@/components/navigation/app-header";
+import type { AlertDetailBedside } from "./alert-panel/alert-panel";
 import { Typography } from "@/components/typography/typography";
 import { enterTransition, useMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -315,7 +316,13 @@ type PatientHeaderActions = Pick<
 	| "unreadMessages"
 	| "onOpenPathway"
 	| "pathwayOpen"
->;
+> & {
+	/**
+	 * The video consult with someone else on the hospital's team (the care team panel's video icon, PRD Care team
+	 * CTM-021): the call's panel opens and rings them. Not an app header button; the shell keeps it off the header.
+	 */
+	onVideoConsultWith?: (person: AlertDetailBedside) => void;
+};
 
 const PatientHeaderActionsContext = React.createContext<((actions: PatientHeaderActions | null) => void) | null>(null);
 
@@ -335,6 +342,7 @@ function usePatientHeaderActions(actions: PatientHeaderActions) {
 	const hasVideoConsult = Boolean(actions.onVideoConsult);
 	const hasMessages = Boolean(actions.onOpenMessages);
 	const hasPathway = Boolean(actions.onOpenPathway);
+	const hasVideoConsultWith = Boolean(actions.onVideoConsultWith);
 	React.useEffect(() => {
 		setActions?.({
 			videoConsultOpen,
@@ -344,8 +352,21 @@ function usePatientHeaderActions(actions: PatientHeaderActions) {
 			...(hasVideoConsult ? { onVideoConsult: () => latest.current.onVideoConsult?.() } : {}),
 			...(hasMessages ? { onOpenMessages: () => latest.current.onOpenMessages?.() } : {}),
 			...(hasPathway ? { onOpenPathway: () => latest.current.onOpenPathway?.() } : {}),
+			...(hasVideoConsultWith
+				? { onVideoConsultWith: (person: AlertDetailBedside) => latest.current.onVideoConsultWith?.(person) }
+				: {}),
 		});
-	}, [setActions, videoConsultOpen, messagesOpen, unreadMessages, pathwayOpen, hasVideoConsult, hasMessages, hasPathway]);
+	}, [
+		setActions,
+		videoConsultOpen,
+		messagesOpen,
+		unreadMessages,
+		pathwayOpen,
+		hasVideoConsult,
+		hasMessages,
+		hasPathway,
+		hasVideoConsultWith,
+	]);
 	React.useEffect(() => (setActions ? () => setActions(null) : undefined), [setActions]);
 }
 

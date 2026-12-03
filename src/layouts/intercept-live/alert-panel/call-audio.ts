@@ -127,10 +127,15 @@ type CallAudio = {
 	respiratoryRate?: number;
 	/** Silences the call's sound. */
 	muted: boolean;
+	/**
+	 * The room's sound while on (default `true`): the bedside's monitor and BiPAP. A huddle between clinicians
+	 * (`huddle/huddle-call.tsx`) turns it off and keeps only the ringback and the chimes.
+	 */
+	room?: boolean;
 };
 
 /** The call's sound, from its state (see the top of this file). Everything stops when the call ends or the tile goes. */
-function useCallAudio({ state, freezing, audioOnly, heartRate, spo2, respiratoryRate, muted }: CallAudio) {
+function useCallAudio({ state, freezing, audioOnly, heartRate, spo2, respiratoryRate, muted, room = true }: CallAudio) {
 	// The latest values, read by the heartbeat as it goes, so a new reading doesn't restart it.
 	const vitals = React.useRef({ heartRate, spo2, respiratoryRate });
 	vitals.current = { heartRate, spo2, respiratoryRate };
@@ -212,7 +217,7 @@ function useCallAudio({ state, freezing, audioOnly, heartRate, spo2, respiratory
 	);
 
 	// The room while it's on: the monitor's beep at each heartbeat and the BiPAP's hiss. Cut while the picture freezes.
-	const roomOn = state === "live" && !freezing;
+	const roomOn = room && state === "live" && !freezing;
 	React.useEffect(() => {
 		if (!roomOn) return;
 		const context = audioContext();

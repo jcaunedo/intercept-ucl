@@ -49,6 +49,9 @@ const badgeVariants = cva(
 			// With a leading icon (`data-icon-start`, set by Badge), xs–md pad its side 2px less (lg doesn't). The count sits 3px from the label, so it pulls
 			// back by the size's gap minus 3px.
 			size: {
+				// 21px, a fixed height (Figma's): the 14px line sits centered between the borders. The only size with a
+				// regular-weight label (DESIGN.md "Badge").
+				xxs: "h-[21px] gap-1 px-1.5 py-0 text-xs/3.5 font-normal data-[icon-start]:pl-1 [&>svg]:size-3 [&>[data-slot=badge-count]]:-ms-px",
 				// 24px
 				xs: xsSize,
 				/** @deprecated Use `xs`, which has been 24px with the 14px label since Oct 28, 2026. */

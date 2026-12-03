@@ -4,7 +4,7 @@ import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { AnimatePresence, motion } from "motion/react";
 
-import { quickFadeVariants } from "@/lib/motion";
+import { popoverVariants, quickFadeVariants, useMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /**
@@ -45,21 +45,23 @@ function PopoverAnchor(props: React.ComponentProps<typeof PopoverPrimitive.Ancho
 }
 
 /**
- * The panel: 300px wide by default (a width in `className`), 24px in, above everything in a portal. Opacity only, no
- * movement (`quickFadeVariants`): it fades in when it opens (300ms) and out when it closes (160ms; Dec 1, 2026, user's
- * call; it closed at once from Nov 10). It stays mounted (`forceMount`) until its fade out ends, as Radix's docs show
- * for JavaScript animation.
+ * The panel: 300px wide by default (a width in `className`), 24px in, above everything in a portal. MOTION.md's Popover
+ * pattern (`popoverVariants`; Dec 3, 2026, user's call): it fades in sliding 3px away from its trigger (300ms) and out
+ * sliding back (160ms); a fade alone under reduced motion. The slide follows `side`, not a side Radix flips to for
+ * room. It stays mounted (`forceMount`) until its exit ends, as Radix's docs show for JavaScript animation.
  */
 function PopoverContent({
 	className,
 	align = "center",
+	side = "bottom",
 	sideOffset = 4,
 	children,
 	...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
 	const open = React.useContext(PopoverOpenContext);
+	const { prefersReducedMotion } = useMotionPreference();
 	return (
-		<AnimatePresence>
+		<AnimatePresence custom={side}>
 			{open ? (
 				<PopoverPrimitive.Portal forceMount>
 					<PopoverPrimitive.Content
@@ -67,6 +69,7 @@ function PopoverContent({
 						forceMount
 						data-slot='popover-content'
 						align={align}
+						side={side}
 						sideOffset={sideOffset}
 						className={cn(
 							"z-(--z-floating) flex w-75 flex-col gap-3 rounded-menu border border-border-defined bg-popover p-6 text-sm text-popover-foreground shadow-2xl outline-hidden",
@@ -74,7 +77,13 @@ function PopoverContent({
 						)}
 						{...props}
 					>
-						<motion.div variants={quickFadeVariants} initial='initial' animate='animate' exit='exit'>
+						<motion.div
+							variants={prefersReducedMotion ? quickFadeVariants : popoverVariants}
+							custom={side}
+							initial='initial'
+							animate='animate'
+							exit='exit'
+						>
 							{children}
 						</motion.div>
 					</PopoverPrimitive.Content>

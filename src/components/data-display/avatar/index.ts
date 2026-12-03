@@ -6,9 +6,11 @@ export {
 	AvatarGroup,
 	AvatarImage,
 	avatarAddVariants,
+	avatarBadgeVariants,
 	avatarFallbackVariants,
 	avatarVariants,
 	type AvatarAddProps,
+	type AvatarBadgeProps,
 	type AvatarFallbackProps,
 	type AvatarProps,
 } from "./avatar";

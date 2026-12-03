@@ -2,8 +2,9 @@ import samplePhoto1 from "@/components/data-display/avatar/images/sample-photo-1
 import samplePhoto2 from "@/components/data-display/avatar/images/sample-photo-2.png";
 import samplePhoto3 from "@/components/data-display/avatar/images/sample-photo-3.png";
 import type { AccountMenuShift } from "@/components/navigation/account-menu";
-import type { AppHeaderPerson, AppHeaderUser } from "@/components/navigation/app-header";
+import type { AppHeaderUser } from "@/components/navigation/app-header";
 
+import type { TeamOnShiftPerson } from "../intercept-live";
 import type { PanelHospital } from "../shared/patient-panel";
 
 // Synthetic data (PRD PC-180) shared by every Intercept Live screen: the user's hospitals, the user and their team.
@@ -54,10 +55,11 @@ const sampleShift: Omit<AccountMenuShift, "ends"> = {
 	callQueues: ["Tele-ICU", "Rapid response"],
 };
 
-const sampleTeam: AppHeaderPerson[] = [
-	{ name: "Maria Ruiz", initials: "MR", src: samplePhoto2, tone: 3 },
-	{ name: "James Turner", initials: "JT", src: samplePhoto1, tone: 6 },
-	{ name: "Ava Brooks", initials: "AB", tone: 2 },
+// The hub's clinicians on shift with the user, as the patients' care teams name them (Maria Ruiz on break).
+const sampleTeam: TeamOnShiftPerson[] = [
+	{ name: "Maria Ruiz", initials: "MR", src: samplePhoto2, tone: 3, role: "Intercept RN", presence: "away" },
+	{ name: "James Turner", initials: "JT", src: samplePhoto1, tone: 6, role: "Intercept APP", presence: "online" },
+	{ name: "Ava Brooks", initials: "AB", tone: 2, role: "Intercept RN", presence: "online" },
 ];
 
 export { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser };

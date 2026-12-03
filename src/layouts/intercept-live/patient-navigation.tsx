@@ -1,5 +1,7 @@
 import * as React from "react";
 
+import type { AvatarFallbackProps } from "@/components/data-display/avatar";
+
 // How a page opens a patient's details over itself (PRD Patient details PD-001, PD-015). The shell provides it; a page
 // calls it from a card, a list row or an alert. Outside the shell (a page's own story) there's no provider, and opening
 // a patient only calls the page's `onOpenPatient`.
@@ -66,6 +68,16 @@ type PatientNavigation = {
 	 */
 	setScreenPatient?: (patient: { id: string; name: string; tags?: string[] } | null) => void;
 	/**
+	 * Opens Messages with a new message (PRD Messages MSG-025): to `to`, about `patientId`, either or neither picked. A
+	 * conversation with that person about that patient opens instead. The care team panels' Message uses it. Undefined
+	 * when the layout has no Messages page.
+	 */
+	newMessage?: (request: Omit<NewMessageRequest, "key">) => void;
+	/** The pending `newMessage` request, which Messages applies when it opens (or at once, if it's on screen). */
+	newMessageRequest?: NewMessageRequest | null;
+	/** Messages calls it once it has applied the request. */
+	clearNewMessageRequest?: () => void;
+	/**
 	 * Starts the shift handoff (the account menu's Start handoff): Ask Intercept Live asked "/handoff". A notice's Open
 	 * handoff uses it (Scenario 5, step 6: the 07:00 handoff report).
 	 */
@@ -102,6 +114,20 @@ type PatientNavigation = {
 	patientHref?: (patientId: string) => string | undefined;
 };
 
+/** Who a new message is for, as the care team panel shows them; `organization` is their hospital (none: Intercept's). */
+type NewMessageRecipient = {
+	name: string;
+	role?: string;
+	organization?: string;
+	initials: string;
+	photo?: string;
+	tone?: AvatarFallbackProps["tone"];
+	presence?: "online" | "away" | "offline";
+};
+
+/** A new message to start: its person and patient, either optional. `key` tells one request from the next. */
+type NewMessageRequest = { to?: NewMessageRecipient; patientId?: string; key: number };
+
 /** A hospital tab's alert count, clicked: the hospital to open Monitoring on. `key` tells one click from the next. */
 type ActiveAlertsRequest = { hospitalId: string; key: number };
 
@@ -114,4 +140,11 @@ function usePatientNavigation() {
 	return React.useContext(PatientNavigationContext);
 }
 
-export { PatientNavigationProvider, usePatientNavigation, type ActiveAlertsRequest, type PatientNavigation };
+export {
+	PatientNavigationProvider,
+	usePatientNavigation,
+	type ActiveAlertsRequest,
+	type NewMessageRecipient,
+	type NewMessageRequest,
+	type PatientNavigation,
+};

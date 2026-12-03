@@ -43,6 +43,7 @@ import {
 	BreadcrumbPage,
 	BreadcrumbSeparator,
 } from "@/components/navigation/breadcrumb";
+import { CareTeamPanel, type CareTeamPanelProps } from "@/components/overlays/care-team-panel";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -111,6 +112,14 @@ type AppHeaderDefaultProps = AppHeaderCommonProps & {
 	 */
 	accountMenu?: Omit<AccountMenuProps, "children" | "user">;
 	onOpenUserMenu?: () => void;
+	/** Opens the team. With `careTeamPanel`, called as the panel opens. */
+	onOpenTeam?: () => void;
+	/**
+	 * The panel the team opens (Dec 3, 2026; PRD Care team CTM-040): CareTeamPanel's props but its trigger, which is the
+	 * team. Outside a patient it's the `intercept` variant, the Intercept team alone, unless `variant` says otherwise.
+	 * Without it the team only calls `onOpenTeam`.
+	 */
+	careTeamPanel?: Omit<CareTeamPanelProps, "children">;
 	/**
 	 * @deprecated The default header no longer has a Messages button (Nov 6, 2026): unread messages show as a dot on the
 	 * Sidebar's Messages item (`alert: "unread"`). Ignored; removed in the next breaking release.
@@ -123,7 +132,6 @@ type AppHeaderDefaultProps = AppHeaderCommonProps & {
 	 * breaking release.
 	 */
 	onSearch?: () => void;
-	onOpenTeam?: () => void;
 };
 
 type AppHeaderPatientProps = AppHeaderCommonProps & {
@@ -201,8 +209,13 @@ type AppHeaderPatientProps = AppHeaderCommonProps & {
 	 * avatars.
 	 */
 	team?: AppHeaderPerson[];
-	/** Opens the care team. */
+	/** Opens the care team. With `careTeamPanel`, called as the panel opens. */
 	onOpenTeam?: () => void;
+	/**
+	 * The care team panel the avatars open (Dec 3, 2026; PRD Care team): CareTeamPanel's props but its trigger, which is
+	 * the avatars. Without it the avatars only call `onOpenTeam`.
+	 */
+	careTeamPanel?: Omit<CareTeamPanelProps, "children">;
 };
 
 type AppHeaderProps = AppHeaderDefaultProps | AppHeaderPatientProps;
@@ -233,7 +246,8 @@ const focusClassName = "outline-none focus-visible:ring-2 focus-visible:ring-rin
 // Team and Account: no edge at rest; on hover an `accent` fill that reaches 4px past the pill (a spread shadow, so
 // nothing moves).
 const menuClassName = cn(
-	"group/menu inline-flex shrink-0 items-center gap-1.5 rounded-full pr-1.5 text-foreground transition-[background-color,box-shadow] hover:bg-accent hover:shadow-[0_0_0_4px_var(--color-accent)]",
+	// Hover, and while its menu or panel is open (Radix's `data-state`): the `accent` pill reaching 4px past the button.
+	"group/menu inline-flex shrink-0 items-center gap-1.5 rounded-full pr-1.5 text-foreground transition-[background-color,box-shadow] hover:bg-accent hover:shadow-[0_0_0_4px_var(--color-accent)] data-[state=open]:bg-accent data-[state=open]:shadow-[0_0_0_4px_var(--color-accent)]",
 	focusClassName,
 );
 
@@ -432,17 +446,34 @@ function PatientNavigation({
 	);
 }
 
-/** A team, overlapping, opening the team menu: the team on shift, or a patient's care team (its first `max`). */
+/**
+ * Where the care team panel opens under the team: 2px below the `accent` pill and flush with its right edge (Dec 3, 2026,
+ * user's call). The pill reaches 4px past the button (`menuClassName`), so 6px down and 4px out.
+ */
+const teamPanelPlacement = { sideOffset: 6, alignOffset: -4 } as const;
+
+/**
+ * A team, overlapping, opening the team menu: the team on shift, or a patient's care team. The first `max` (3) show,
+ * then one "+n" avatar for the rest; the button's name lists everyone.
+ */
 function TeamMenu({
 	team,
 	onOpenTeam,
 	label = "Team on shift",
-	max,
-}: Pick<AppHeaderDefaultProps, "team" | "onOpenTeam"> & { label?: string; max?: number }) {
+	max = 3,
+	onClick,
+	...props
+}: Pick<AppHeaderDefaultProps, "team" | "onOpenTeam"> &
+	Omit<React.ComponentProps<"button">, "children"> & { label?: string; max?: number }) {
+	// Other props (and `onClick`) come from a popover's trigger wrapping it: the care team panel.
 	return (
 		<button
 			type='button'
-			onClick={onOpenTeam}
+			{...props}
+			onClick={(event) => {
+				onClick?.(event);
+				onOpenTeam?.();
+			}}
 			aria-label={`${label}: ${team.map((person) => person.name).join(", ")}`}
 			className={menuClassName}
 		>
@@ -451,11 +482,17 @@ function TeamMenu({
 			    `accent` is a see-through overlay, so it's layered over `background` to stay opaque over the next photo. */}
 			<AvatarGroup
 				aria-hidden='true'
-				className='*:data-[slot=avatar]:border-0 *:data-[slot=avatar]:shadow-[0_0_0_2.7px_var(--color-background)] *:data-[slot=avatar]:transition-shadow group-hover/menu:*:data-[slot=avatar]:shadow-[0_0_0_2.7px_var(--color-accent),0_0_0_2.7px_var(--color-background)]'
+				className='*:data-[slot=avatar]:border-0 *:data-[slot=avatar]:shadow-[0_0_0_2.7px_var(--color-background)] *:data-[slot=avatar]:transition-shadow group-hover/menu:*:data-[slot=avatar]:shadow-[0_0_0_2.7px_var(--color-accent),0_0_0_2.7px_var(--color-background)] group-data-[state=open]/menu:*:data-[slot=avatar]:shadow-[0_0_0_2.7px_var(--color-accent),0_0_0_2.7px_var(--color-background)]'
 			>
 				{team.slice(0, max).map((person) => (
 					<PersonAvatar key={person.name} person={person} />
 				))}
+				{/* Everyone past `max` as one "+n" avatar, on `muted` (Figma `background/muted`) with muted numbers. */}
+				{team.length > max ? (
+					<Avatar size='md' data-overflow=''>
+						<AvatarFallback className='bg-muted text-muted-foreground'>+{team.length - max}</AvatarFallback>
+					</Avatar>
+				) : null}
 			</AvatarGroup>
 			<ChevronDownIcon aria-hidden='true' className='size-4 text-icon' />
 		</button>
@@ -510,6 +547,7 @@ function UserButton({
 function DefaultActions({
 	team,
 	onOpenTeam,
+	careTeamPanel,
 	user,
 	accountMenu,
 	onOpenUserMenu,
@@ -518,7 +556,13 @@ function DefaultActions({
 	return (
 		// The team, Theme, then the user, 16px apart (Nov 9, 2026 resync: Theme moved between the menus).
 		<div className='flex items-center gap-4'>
-			<TeamMenu team={team} onOpenTeam={onOpenTeam} />
+			{careTeamPanel ? (
+				<CareTeamPanel variant='intercept' {...teamPanelPlacement} {...careTeamPanel}>
+					<TeamMenu team={team} onOpenTeam={onOpenTeam} />
+				</CareTeamPanel>
+			) : (
+				<TeamMenu team={team} onOpenTeam={onOpenTeam} />
+			)}
 			{themeButton}
 			<UserMenu user={user} accountMenu={accountMenu} onOpenUserMenu={onOpenUserMenu} />
 		</div>
@@ -548,6 +592,7 @@ function PatientActions({
 	createLabel = "Create",
 	team = [],
 	onOpenTeam,
+	careTeamPanel,
 }: AppHeaderPatientProps) {
 	const { prefersReducedMotion } = useMotionPreference();
 	const patientActions: AppHeaderMenuAction[] = [
@@ -560,7 +605,15 @@ function PatientActions({
 	// The care team first, then 16px to the buttons, 8px apart (Nov 9, 2026 resync: the team moved before them).
 	return (
 		<div className='flex items-center gap-4'>
-			{team.length ? <TeamMenu team={team} onOpenTeam={onOpenTeam} label='Care team' max={3} /> : null}
+			{team.length ? (
+				careTeamPanel ? (
+					<CareTeamPanel {...teamPanelPlacement} {...careTeamPanel}>
+						<TeamMenu team={team} onOpenTeam={onOpenTeam} label='Care team' />
+					</CareTeamPanel>
+				) : (
+					<TeamMenu team={team} onOpenTeam={onOpenTeam} label='Care team' />
+				)
+			) : null}
 			<div role='group' aria-label='Patient actions' className='flex items-center gap-2'>
 				{onVideoConsult ? (
 					// Solid (`neutral`) while closed; while its panel is open, the outline on `accent` with `video-off`, "Close video
@@ -683,6 +736,7 @@ function AppHeader(props: AppHeaderProps) {
 		team: _team,
 		onSearch: _onSearch,
 		onOpenTeam: _onOpenTeam,
+		careTeamPanel: _careTeamPanel,
 		sourcePage: _sourcePage,
 		patientName: _patientName,
 		backHref: _backHref,

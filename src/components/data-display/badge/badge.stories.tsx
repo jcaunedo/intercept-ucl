@@ -5,7 +5,7 @@ import { Badge } from "./badge";
 
 const variants = ["default", "secondary", "neutral", "destructive", "outline", "ghost", "link"] as const;
 const tones = ["blue", "green", "sky", "purple", "red", "pink", "yellow", "amber"] as const;
-const sizes = ["xs", "sm", "md", "lg"] as const;
+const sizes = ["xxs", "xs", "sm", "md", "lg"] as const;
 
 const meta = {
 	title: "Data Display/Badge",
@@ -121,7 +121,7 @@ export const AsLink: Story = {
 	),
 };
 
-/** xs (24px), sm (32px), md (36px, the default) and lg (40px). `xs-alt` is a deprecated alias of xs. */
+/** xxs (21px, regular weight), xs (24px), sm (32px), md (36px, the default) and lg (40px). `xs-alt` is a deprecated alias of xs. */
 export const Sizes: Story = {
 	render: () => (
 		<div className='flex items-center gap-4'>

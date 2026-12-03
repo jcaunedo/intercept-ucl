@@ -5,7 +5,7 @@ import {
 	MapPinIcon,
 	MessageCircleIcon,
 	PaperclipIcon,
-	SquarePenIcon,
+	PlusIcon,
 	XIcon,
 } from "lucide-react";
 import { AnimatePresence, motion, type MotionStyle } from "motion/react";
@@ -47,6 +47,7 @@ import {
 	type ConsultReplies,
 } from "../alert-panel/consult-messages";
 import { ConsultSessionScope } from "../alert-panel/consult-session";
+import { NewMessage, type NewMessageDraft, type NewMessagePatient, type NewMessagePerson } from "./new-message";
 import type { PatientRecord } from "../patient-details/patient-details";
 import { formatElapsed, latest } from "../patient-details/section-parts";
 import {
@@ -59,6 +60,7 @@ import { usePatientNavigation } from "../patient-navigation";
 import { ResizeHandle } from "../side-panel";
 import { withFlagDetails } from "../shared/flag-details";
 import type { CensusPatient } from "../patients/patients-panel";
+import { patientStatuses } from "../patients/patient-status";
 import { patientInitials } from "../shared/patient-avatar";
 import { usePatientTones } from "../shared/patient-tones";
 import type { PanelHospital } from "../shared/patient-panel";
@@ -66,8 +68,8 @@ import type { PanelHospital } from "../shared/patient-panel";
 /** The person a conversation is with, at a client hospital: a bedside nurse, a charge nurse, a pharmacist… */
 type MessageContact = {
 	name: string;
-	/** "RN", "PharmD": shown after the name, "Kelly Ortiz, RN". */
-	credential: string;
+	/** "RN", "PharmD": shown after the name, "Kelly Ortiz, RN". None for someone the care team names without one. */
+	credential?: string;
 	/** What they do there: "Bedside nurse", "Charge nurse", "Pharmacist". */
 	role: string;
 	initials: string;
@@ -127,10 +129,17 @@ type MessagesPanelProps = {
 	/** A conversation was opened, so it's read: its unread count clears. */
 	onRead?: (conversationId: string) => void;
 	/**
-	 * Start a conversation: the dark square-pen button right of the filter, shown only with it (how a conversation starts
-	 * is still open, PRD Messages MSG-018).
+	 * Every patient a new message can be about (PRD Messages MSG-025), with the patients of the conversations. The layouts
+	 * pass the census.
 	 */
-	onNewConversation?: () => void;
+	patients?: CensusPatient[];
+	/**
+	 * A conversation the clinician started (New message, MSG-025), for the app to open with the person through their
+	 * hospital's messaging; its first message follows through `onSendMessage`. It's listed at once, on top.
+	 */
+	onStartConversation?: (conversation: { id: string; with: MessageContact; hospitalId: string; patientId?: string }) => void;
+	/** Prototype only: the person's simulated replies in a conversation the clinician started (MSG-008). */
+	newConversationReplies?: (contact: MessageContact, patient?: CensusPatient) => ConsultReplies | undefined;
 	/**
 	 * The patients' records, so each conversation's patient shows their flags as the Monitoring card does: each flag a
 	 * popover with what changed and what's behind it (`withFlagDetails`).
@@ -156,7 +165,7 @@ const patientLocation = (patient: CensusPatient) =>
 	[patient.hospital, patient.unit, [patient.room, patient.bed].filter(Boolean).join(" - ")].filter(Boolean).join(" · ");
 
 /** "Kelly Ortiz, RN". */
-const contactLabel = (contact: MessageContact) => `${contact.name}, ${contact.credential}`;
+const contactLabel = (contact: MessageContact) => (contact.credential ? `${contact.name}, ${contact.credential}` : contact.name);
 
 const lastMessage = (conversation: MessageConversation) => conversation.messages.at(-1);
 
@@ -185,7 +194,9 @@ function MessagesPanel({
 	onSendMessage,
 	readIds,
 	onRead,
-	onNewConversation,
+	patients = [],
+	onStartConversation,
+	newConversationReplies,
 	patientRecords,
 }: MessagesPanelProps) {
 	const navigation = usePatientNavigation();
@@ -194,22 +205,43 @@ function MessagesPanel({
 	// The Filters popover (Hospital; Nov 23, 2026, user's call: a popover, not the Filters sheet). Picked hospitals narrow
 	// the list; none picked shows every hospital.
 	const [pickedHospitals, setPickedHospitals] = React.useState<string[]>([]);
+	// Conversations the clinician started this visit (New message, MSG-025), on top of the app's until it lists them.
+	const [started, setStarted] = React.useState<MessageConversation[]>([]);
+	const all = React.useMemo(
+		() => [...started.filter((item) => !conversations.some((conversation) => conversation.id === item.id)), ...conversations],
+		[started, conversations],
+	);
+	// The last message the clinician sent in each conversation this visit: the list moves the conversation to the top and
+	// previews it, as an inbox does.
+	const [sentHere, setSentHere] = React.useState<Record<string, ConsultMessage>>({});
+	const lastOf = React.useCallback(
+		(conversation: MessageConversation) => {
+			const last = lastMessage(conversation);
+			const sent = sentHere[conversation.id];
+			return sent && (!last || Date.parse(sent.sentAt) >= Date.parse(last.sentAt)) ? sent : last;
+		},
+		[sentHere],
+	);
+	const sendMessage = (conversationId: string, text: string, patientId?: string) => {
+		setSentHere((current) => ({
+			...current,
+			[conversationId]: { id: `sent-${conversationId}`, from: "you", text, patientId, sentAt: new Date().toISOString() },
+		}));
+		onSendMessage?.(conversationId, text, patientId);
+	};
 	// Each patient's flags with their details, as on Monitoring and Patients.
 	const flagged = React.useMemo(
 		() =>
-			conversations.map((conversation) =>
+			all.map((conversation) =>
 				conversation.patient
 					? { ...conversation, patient: withFlagDetails([conversation.patient], patientRecords)[0] }
 					: conversation,
 			),
-		[conversations, patientRecords],
+		[all, patientRecords],
 	);
 	const sorted = React.useMemo(
-		() =>
-			[...flagged].sort(
-				(a, b) => Date.parse(lastMessage(b)?.sentAt ?? "0") - Date.parse(lastMessage(a)?.sentAt ?? "0"),
-			),
-		[flagged],
+		() => [...flagged].sort((a, b) => Date.parse(lastOf(b)?.sentAt ?? "0") - Date.parse(lastOf(a)?.sentAt ?? "0")),
+		[flagged, lastOf],
 	);
 	const [selectedId, setSelectedId] = React.useState<string | undefined>(defaultConversationId ?? sorted[0]?.id);
 	// Below md one column shows at a time: the list, or the conversation once one is picked.
@@ -241,10 +273,36 @@ function MessagesPanel({
 		read.has(conversation.id) ? 0 : (conversation.unread ?? 0);
 	// Patients keep the color they have on every other page: the tones come from every patient mentioned.
 	const mentioned = React.useMemo(
-		() => conversations.flatMap((conversation) => (conversation.patient ? [conversation.patient] : [])),
-		[conversations],
+		() => [...all.flatMap((conversation) => (conversation.patient ? [conversation.patient] : [])), ...patients],
+		[all, patients],
 	);
 	const tones = usePatientTones(mentioned);
+
+	// New message (PRD Messages MSG-025): who the clinician can write to (the people in their conversations and on every
+	// patient's care team), the patients in hospital it can be about, and the draft in the conversation's column.
+	const [draft, setDraft] = React.useState<NewMessageDraft | null>(null);
+	const [draftFocus, setDraftFocus] = React.useState<"to" | "message">("to");
+	// Someone a care team panel asked to write to who isn't in any list here.
+	const [extraRecipients, setExtraRecipients] = React.useState<MessageRecipient[]>([]);
+	const recipients = React.useMemo(
+		() => messageRecipients(all, patientRecords, hospitals, extraRecipients),
+		[all, patientRecords, hospitals, extraRecipients],
+	);
+	const patientChoices = React.useMemo(() => {
+		const byId = new Map<string, CensusPatient>();
+		for (const patient of mentioned)
+			if (!byId.has(patient.id) && (!patient.status || patientStatuses[patient.status].inHospital)) byId.set(patient.id, patient);
+		return [...byId.values()].sort((a, b) => patientListName(a).localeCompare(patientListName(b)));
+	}, [mentioned]);
+	// The conversation with that person about that patient (or about no patient), if there is one: one per person and
+	// patient (MSG-001), so a new message goes there.
+	const existingConversation = (recipientId: string, patientId?: string) =>
+		all.find(
+			(conversation) =>
+				recipientKey(conversation.hospitalId, conversation.with.name) === recipientId && conversation.patient?.id === patientId,
+		);
+	// The first message of a conversation just opened from New message, sent once its thread is on screen.
+	const [pendingSend, setPendingSend] = React.useState<{ id: string; text: string } | null>(null);
 
 	const needle = query.trim().toLowerCase();
 	// The tab and the search; the Filters' counts are over these, the list narrows them further by hospital.
@@ -277,7 +335,8 @@ function MessagesPanel({
 		}));
 	const unreadCount = sorted.filter((conversation) => unreadOf(conversation) > 0).length;
 	const urgentCount = sorted.filter((conversation) => conversation.urgent).length;
-	const selected = sorted.find((conversation) => conversation.id === selectedId);
+	// Nothing is open while a new message is drafted in the conversation's column.
+	const selected = draft ? undefined : sorted.find((conversation) => conversation.id === selectedId);
 	// The open conversation's patient's record: the details column's summary, and the same summary on the header's patient
 	// bar (intercept.ds `about-patient`).
 	const selectedRecord = selected?.patient
@@ -302,11 +361,82 @@ function MessagesPanel({
 	}, [screenPatient, setScreenPatient]);
 
 	const select = (id: string) => {
+		setDraft(null);
 		setSelectedId(id);
 		setConversationShown(true);
 		markRead(id);
 		setVisited((ids) => (ids.includes(id) ? ids : [...ids, id]));
 	};
+
+	// Opens a new message, with its person and patient when known; the conversation with them opens instead if it exists.
+	const openNewMessage = (next: NewMessageDraft = {}) => {
+		const existing = next.toId ? existingConversation(next.toId, next.patientId) : undefined;
+		if (existing) return select(existing.id);
+		setDraft(next);
+		setDraftFocus(next.toId ? "message" : "to");
+		setConversationShown(true);
+	};
+	// Sends the new message: into the existing conversation, or a new one listed on top (the list back to All, unfiltered,
+	// so it shows). Its first message goes through the thread as any other, once it's open.
+	const sendDraft = (text: string) => {
+		const recipient = recipients.find((item) => item.id === draft?.toId);
+		if (!recipient || !draft) return;
+		const patient = patientChoices.find((item) => item.id === draft.patientId);
+		let id = existingConversation(recipient.id, patient?.id)?.id;
+		if (!id) {
+			id = `new-${recipient.id}-${patient?.id ?? "none"}-${Date.now()}`;
+			setStarted((current) => [
+				{
+					id: id!,
+					with: recipient.contact,
+					hospitalId: recipient.hospitalId,
+					hospital: recipient.hospital,
+					channel: recipient.channel,
+					patient,
+					messages: [],
+					replies: newConversationReplies?.(recipient.contact, patient),
+				},
+				...current,
+			]);
+			onStartConversation?.({ id, with: recipient.contact, hospitalId: recipient.hospitalId, patientId: patient?.id });
+		}
+		setTab("all");
+		setQuery("");
+		setPickedHospitals([]);
+		select(id);
+		setPendingSend({ id, text });
+	};
+
+	// A care team panel's Message (the shell's `newMessage`): New message to that person about that patient.
+	const request = navigation?.newMessageRequest;
+	const clearRequest = navigation?.clearNewMessageRequest;
+	React.useEffect(() => {
+		if (!request) return;
+		clearRequest?.();
+		const to = request.to;
+		let toId: string | undefined;
+		if (to) {
+			const hospitalId = to.organization
+				? (hospitals.find((hospital) => hospital.name === to.organization)?.id ?? to.organization)
+				: interceptHub.id;
+			toId = recipientKey(hospitalId, to.name);
+			if (!recipients.some((item) => item.id === toId))
+				setExtraRecipients((current) => [
+					...current,
+					{
+						id: toId!,
+						contact: { name: to.name, role: to.role ?? "", initials: to.initials, photo: to.photo, tone: to.tone, presence: to.presence },
+						hospitalId,
+						hospital: to.organization ?? interceptHub.name,
+						channel: to.organization ? hospitalChannel : interceptHub.channel,
+						patientIds: request.patientId ? [request.patientId] : [],
+					},
+				]);
+		}
+		openNewMessage({ toId, patientId: request.patientId });
+		// Once per request.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [request?.key]);
 
 	// Arrow keys move through the list, opening each conversation (Nov 23, 2026, user's call): Up and Left the one above,
 	// Down and Right the one below, Home and End the first and last. Focus follows, so the row stays in view. Below md
@@ -337,7 +467,7 @@ function MessagesPanel({
 
 	const openPatient = (patientId: string) => navigation?.openPatient(patientId, [patientId]);
 
-	if (!conversations.length) {
+	if (!all.length && !draft) {
 		return (
 			<main className='relative flex flex-1 flex-col p-6'>
 				<Typography as='h1' size='2xl' weight='bold'>
@@ -348,6 +478,9 @@ function MessagesPanel({
 					icon={<MessageCircleIcon />}
 					title='No messages yet'
 					description='Messages from the nurses and staff at every hospital you cover will appear here.'
+					buttonLabel='New message'
+					buttonIcon={<PlusIcon />}
+					buttonProps={{ onClick: () => openNewMessage() }}
 				/>
 			</main>
 		);
@@ -397,18 +530,23 @@ function MessagesPanel({
 								className='min-w-0 flex-1'
 							/>
 							<HospitalFilter options={hospitalOptions} value={pickedHospitals} onValueChange={setPickedHospitals} />
-							{onNewConversation ? (
-								<TooltipProvider>
-									<Tooltip>
-										<TooltipTrigger asChild>
-											<Button variant='neutral' size='icon-md' aria-label='New conversation' onClick={onNewConversation}>
-												<SquarePenIcon />
-											</Button>
-										</TooltipTrigger>
-										<TooltipContent side='bottom'>New conversation</TooltipContent>
-									</Tooltip>
-								</TooltipProvider>
-							) : null}
+							{/* New message (MSG-025): right of the filter, the dark "+" (Dec 3, 2026, user's call). */}
+							<TooltipProvider>
+								<Tooltip>
+									<TooltipTrigger asChild>
+										<Button
+											variant='neutral'
+											size='icon-md'
+											aria-label='New message'
+											aria-pressed={draft !== null}
+											onClick={() => openNewMessage()}
+										>
+											<PlusIcon />
+										</Button>
+									</TooltipTrigger>
+									<TooltipContent side='bottom'>New message</TooltipContent>
+								</Tooltip>
+							</TooltipProvider>
 						</div>
 						{shown.length ? (
 							<ul
@@ -426,7 +564,8 @@ function MessagesPanel({
 											conversation.id === selectedId ||
 											(!shown.some((item) => item.id === selectedId) && conversation.id === shown[0]?.id)
 										}
-										selected={conversation.id === selectedId}
+										selected={!draft && conversation.id === selectedId}
+										last={lastOf(conversation)}
 										tones={tones}
 										onSelect={() => select(conversation.id)}
 									/>
@@ -452,8 +591,46 @@ function MessagesPanel({
 						</ConsultSessionScope>
 					))}
 
-					{/* The open conversation */}
-					{selected ? (
+					{/* A new message, or the open conversation */}
+					{draft ? (
+						<NewMessage
+							key='new-message'
+							draft={draft}
+							onDraftChange={setDraft}
+							people={recipients.map(
+								(recipient): NewMessagePerson => ({
+									id: recipient.id,
+									label: contactLabel(recipient.contact),
+									detail: [recipient.contact.role, recipient.hospital].filter(Boolean).join(" · "),
+									initials: recipient.contact.initials,
+									photo: recipient.contact.photo,
+									tone: recipient.contact.tone,
+									presence: recipient.contact.presence,
+									patientIds: recipient.patientIds,
+								}),
+							)}
+							patients={patientChoices.map(
+								(patient): NewMessagePatient => ({
+									id: patient.id,
+									name: patientListName(patient),
+									sentenceName: patientName(patient),
+									place: [patient.hospital, patientPlace(patient)].filter(Boolean).join(" · "),
+									initials: patientInitials(patient),
+									photo: patient.photo,
+									tone: tones.get(patient.id),
+								}),
+							)}
+							existing={Boolean(draft.toId && existingConversation(draft.toId, draft.patientId))}
+							onSend={sendDraft}
+							onDiscard={() => setDraft(null)}
+							onBack={() => {
+								setDraft(null);
+								setConversationShown(false);
+							}}
+							autoFocus={draftFocus}
+							className={cn(!conversationShown && "max-md:hidden")}
+						/>
+					) : selected ? (
 						<section
 							aria-label={[
 								`Conversation with ${contactLabel(selected.with)}`,
@@ -476,7 +653,7 @@ function MessagesPanel({
 								}}
 								role={`${selected.with.role} · ${selected.hospital} · ${selected.channel}`}
 								// The last message's time, as the open row shows it (Nov 23, 2026, user request).
-								sentAt={lastMessage(selected)?.sentAt}
+								sentAt={lastOf(selected)?.sentAt}
 								urgent={selected.urgent}
 								patient={
 									selected.patient
@@ -501,7 +678,12 @@ function MessagesPanel({
 								detailsId={patientDetailsId}
 							/>
 							<ConsultSessionScope key={selected.id} patientId={sessionKey(selected.id)}>
-								<ConversationView conversation={selected} onSendMessage={onSendMessage} />
+								<ConversationView
+									conversation={selected}
+									onSendMessage={sendMessage}
+									pendingText={pendingSend?.id === selected.id ? pendingSend.text : undefined}
+									onPendingSent={() => setPendingSend(null)}
+								/>
 							</ConsultSessionScope>
 						</section>
 					) : (
@@ -585,6 +767,76 @@ function HospitalFilter({
 	);
 }
 
+/** Someone the clinician can write to (MSG-025): from a conversation or a patient's care team, merged by hospital and name. */
+type MessageRecipient = {
+	id: string;
+	contact: MessageContact;
+	hospitalId: string;
+	hospital: string;
+	/** "Hospital messaging", or Intercept's own for the hub's clinicians (MSG-019: a generic label, never a vendor). */
+	channel: string;
+	/** The patients whose care team they're on, or whom a conversation with them is about. */
+	patientIds: string[];
+};
+
+/** Intercept's own clinicians: no hospital, Intercept's messaging. */
+const interceptHub = { id: "intercept", name: "Intercept", channel: "Intercept messaging" };
+const hospitalChannel = "Hospital messaging";
+
+/** One person at one place, however many conversations and care teams name them. */
+const recipientKey = (hospitalId: string, name: string) => `${hospitalId}:${name}`;
+
+/**
+ * The people in scope for a new message (MSG-025): everyone the clinician has a conversation with, then every patient's
+ * care team (the clinician left out), merged; alphabetical. A conversation's person keeps its details (the credential).
+ */
+function messageRecipients(
+	conversations: readonly MessageConversation[],
+	records: readonly PatientRecord[] = [],
+	hospitals: readonly PanelHospital[],
+	extra: readonly MessageRecipient[],
+): MessageRecipient[] {
+	const byId = new Map<string, MessageRecipient>();
+	const add = (recipient: MessageRecipient) => {
+		const current = byId.get(recipient.id);
+		if (current) current.patientIds = [...new Set([...current.patientIds, ...recipient.patientIds])];
+		else byId.set(recipient.id, { ...recipient, patientIds: [...recipient.patientIds] });
+	};
+	for (const conversation of conversations)
+		add({
+			id: recipientKey(conversation.hospitalId, conversation.with.name),
+			contact: conversation.with,
+			hospitalId: conversation.hospitalId,
+			hospital: conversation.hospital,
+			channel: conversation.channel,
+			patientIds: conversation.patient ? [conversation.patient.id] : [],
+		});
+	for (const record of records)
+		for (const member of record.careTeam ?? []) {
+			if (member.you) continue;
+			const hospitalId = member.organization
+				? (hospitals.find((hospital) => hospital.name === member.organization)?.id ?? member.organization)
+				: interceptHub.id;
+			add({
+				id: recipientKey(hospitalId, member.name),
+				contact: {
+					name: member.name,
+					role: member.role,
+					initials: member.initials,
+					photo: member.src,
+					tone: member.tone,
+					presence: member.presence,
+				},
+				hospitalId,
+				hospital: member.organization ?? interceptHub.name,
+				channel: member.organization ? hospitalChannel : interceptHub.channel,
+				patientIds: [record.id],
+			});
+		}
+	extra.forEach(add);
+	return [...byId.values()].sort((a, b) => a.contact.name.localeCompare(b.contact.name));
+}
+
 /**
  * A conversation's session key: apart from the patients' consult sessions (the alert panel and the patient page key
  * theirs by patient), since a patient can have conversations with several people.
@@ -601,6 +853,7 @@ function ConversationListRow({
 	unread,
 	tabbable,
 	selected,
+	last,
 	tones,
 	onSelect,
 }: {
@@ -608,10 +861,11 @@ function ConversationListRow({
 	unread: number;
 	tabbable: boolean;
 	selected: boolean;
+	/** Its last message, the clinician's own sent here included. */
+	last: ConsultMessage | undefined;
 	tones: ReadonlyMap<string, AvatarFallbackProps["tone"]>;
 	onSelect: () => void;
 }) {
-	const last = lastMessage(conversation);
 	const about = conversation.patient;
 	const contact = conversation.with;
 	return (
@@ -662,9 +916,14 @@ function ConversationListRow({
 function ConversationView({
 	conversation,
 	onSendMessage,
+	pendingText,
+	onPendingSent,
 }: {
 	conversation: MessageConversation;
 	onSendMessage?: (conversationId: string, text: string, patientId?: string) => void;
+	/** A message written in New message for this conversation: sent once, as soon as the thread is on screen. */
+	pendingText?: string;
+	onPendingSent?: () => void;
 }) {
 	const about = conversation.patient;
 	const [messages, send, typing] = useConsultMessages(
@@ -673,6 +932,13 @@ function ConversationView({
 		onSendMessage ? (text, patientId) => onSendMessage(conversation.id, text, patientId) : undefined,
 		conversation.replies,
 	);
+	const sentPending = React.useRef(false);
+	React.useEffect(() => {
+		if (!pendingText || sentPending.current) return;
+		sentPending.current = true;
+		send(pendingText, about?.id);
+		onPendingSent?.();
+	}, [pendingText, send, about?.id, onPendingSent]);
 	return (
 		<>
 			{/* The conversation keeps a readable width on a wide screen; ConsultMessages pulls its scroll area 24px out to the

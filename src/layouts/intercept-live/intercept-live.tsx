@@ -44,6 +44,7 @@ import {
 } from "@/components/navigation/app-header";
 import type { AccountMenuProps, AccountMenuShift, AccountMenuStatus } from "@/components/navigation/account-menu";
 import { Sidebar, type SidebarAlert, type SidebarNavItem } from "@/components/navigation/sidebar";
+import type { CareTeamPanelGroup } from "@/components/overlays/care-team-panel";
 import { TagsPopoverActionsProvider } from "@/components/overlays/tags-popover";
 import {
 	DropdownMenuCheckboxItem,
@@ -70,6 +71,8 @@ import { canCompletePathways, PathwayCompletionProvider } from "./alert-panel/ca
 import { ConsultSessionProvider } from "./alert-panel/consult-session";
 import type { MonitorView } from "./monitoring/view-controls";
 import type { TriageAlert } from "./monitoring/triage-queue";
+import { withCareTeamActions, type PatientCareTeamGroup } from "./shared/care-team";
+import { HuddleCall, type HuddleInvite, type HuddlePatient, type HuddlePerson } from "./huddle/huddle-call";
 import { fallPathwayActions } from "./shared/flag-details";
 import {
 	AskInterceptPanel,
@@ -84,7 +87,13 @@ import { CurrentUserProvider } from "./current-user";
 import { QuickRequestsProvider, type QuickRequest, type QuickRequestDrafter } from "./shared/quick-requests";
 import { LocationStateProvider, useLocationStateStore, type LocationState } from "./location-state";
 import { PagePreferencesProvider, type PagePreferences } from "./page-preferences";
-import { PatientNavigationProvider, type ActiveAlertsRequest, type PatientNavigation } from "./patient-navigation";
+import {
+	PatientNavigationProvider,
+	type ActiveAlertsRequest,
+	type NewMessageRecipient,
+	type NewMessageRequest,
+	type PatientNavigation,
+} from "./patient-navigation";
 import {
 	PageHidesToastsProvider,
 	PagePanelSlotProvider,
@@ -367,6 +376,8 @@ type PatientDetailsView = {
 		| "team"
 		| "onOpenTeam"
 	>;
+	/** The care team panel's groups, opened from the header's care team avatars (PRD Care team). */
+	careTeam?: PatientCareTeamGroup[];
 	/** The patients of the list the patient was opened from, in its order, for the census list (only those in hospital show; PRD PD-015). */
 	patientList?: CensusListEntry[];
 	/** The patient's tags ("Ventilated"…), for Ask Intercept Live's questions about them. */
@@ -408,6 +419,19 @@ type OpenPatient = {
 	section?: string;
 };
 
+/**
+ * A clinician on shift with the user: the header's team, and the Intercept team its panel lists outside a patient (PRD
+ * Care team CTM-040).
+ */
+type TeamOnShiftPerson = AppHeaderPerson & {
+	/** What they do at the hub: "Intercept APP", "Intercept RN". */
+	role?: string;
+	presence?: "online" | "away" | "offline";
+};
+
+/** A huddle or a message started from the team on shift's panel, and who it's for. */
+type TeamOnShiftAction = "huddle" | "message";
+
 type InterceptLiveProps = {
 	/**
 	 * Preformatted date and time, e.g. "Wed Oct 21 · 4:54 PM". Defaults to the user's current date and time, in their
@@ -420,8 +444,16 @@ type InterceptLiveProps = {
 	 * Without it, or before the first client render, `user.shiftEnds` shows as given.
 	 */
 	shiftEndsAt?: string;
-	/** The clinicians on shift with the user. */
-	team: AppHeaderPerson[];
+	/**
+	 * The clinicians on shift with the user: overlapping in the header, and the panel they open off a patient's page, the
+	 * care team panel's Intercept team alone (PRD Care team CTM-040).
+	 */
+	team: TeamOnShiftPerson[];
+	/**
+	 * Start huddle (while online) or Message on someone in the team on shift's panel, and Add people in a huddle, with who
+	 * it's for. Reported only: the huddle call opens on its own (CTM-041) and Message opens Messages (MSG-025).
+	 */
+	onTeamAction?: (action: TeamOnShiftAction, person: { name: string; role?: string }) => void;
 	/**
 	 * The workspaces the user has, switched from the account menu (PRD Account menu ACM-010). All three by default: the
 	 * prototype shows the switcher for demos. With one, there's no switcher.
@@ -566,6 +598,75 @@ type PrototypeShortcut = {
 	icon?: LucideIcon;
 };
 
+/** A teammate on shift as a huddle's person. */
+const huddlePerson = (person: TeamOnShiftPerson): HuddlePerson => ({
+	name: person.name,
+	role: person.role,
+	initials: person.initials,
+	photo: person.src,
+	tone: person.tone,
+	presence: person.presence,
+});
+
+/** A care team panel's person as a new message's recipient. */
+const newMessageRecipient = (
+	person: { name: string; role?: string; initials: string; photo?: string; tone?: NewMessageRecipient["tone"]; presence?: NewMessageRecipient["presence"] },
+	organization?: string,
+): NewMessageRecipient => ({
+	name: person.name,
+	role: person.role,
+	organization,
+	initials: person.initials,
+	photo: person.photo,
+	tone: person.tone,
+	presence: person.presence,
+});
+
+/**
+ * The team on shift as the care team panel's Intercept team (its `intercept` variant, PRD Care team CTM-040): Start
+ * huddle while online (the huddle call, CTM-041) and Message, each reported with who it's for.
+ */
+function teamOnShiftGroups(
+	team: TeamOnShiftPerson[],
+	onTeamAction?: (action: TeamOnShiftAction, person: { name: string; role?: string }) => void,
+	newMessage?: PatientNavigation["newMessage"],
+	onHuddle?: (person: TeamOnShiftPerson) => void,
+): CareTeamPanelGroup[] {
+	return [
+		{
+			id: "intercept",
+			label: "Intercept team",
+			kind: "intercept",
+			members: team.map((person) => ({
+				id: person.name,
+				name: person.name,
+				role: person.role,
+				initials: person.initials,
+				photo: person.src,
+				tone: person.tone,
+				presence: person.presence,
+				videoCallLabel: "Start huddle with",
+				// Reported, then the huddle call opens (`huddle/huddle-call.tsx`, CTM-041).
+				onVideoCall:
+					onTeamAction || onHuddle
+						? () => {
+								onTeamAction?.("huddle", { name: person.name, role: person.role });
+								onHuddle?.(person);
+							}
+						: undefined,
+				// Reported, then a new message to them about no patient (MSG-025) when the layout has Messages.
+				onMessage:
+					onTeamAction || newMessage
+						? () => {
+								onTeamAction?.("message", { name: person.name, role: person.role });
+								newMessage?.({ to: newMessageRecipient({ ...person, photo: person.src }) });
+							}
+						: undefined,
+			})),
+		},
+	];
+}
+
 /**
  * Intercept Live's Provider Desktop: the Sidebar (collapsed to its rail by default, and on its own at lg and below;
  * DESIGN.md "Sidebar auto-collapses at lg and below") beside the canvas, with the sticky
@@ -576,6 +677,7 @@ function InterceptLive({
 	user,
 	shiftEndsAt,
 	team,
+	onTeamAction,
 	workspaces = allWorkspaces,
 	shift,
 	unreadMessages,
@@ -615,6 +717,13 @@ function InterceptLive({
 	const [monitorView, setMonitorView] = React.useState<MonitorView>("full");
 	const [alertSounds, setAlertSounds] = React.useState(true);
 	const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
+	// The huddle with the team on shift (PRD Care team CTM-041): the latest Start huddle, and whether it's shrunk.
+	const [huddle, setHuddle] = React.useState<{ invite: HuddleInvite; minimized: boolean } | null>(null);
+	const startHuddle = React.useCallback(
+		(person: TeamOnShiftPerson, patient?: HuddlePatient) =>
+			setHuddle({ invite: { person: huddlePerson(person), patient, key: Date.now() }, minimized: false }),
+		[],
+	);
 	const openShortcuts = React.useCallback(() => setShortcutsOpen(true), []);
 	useShortcutsKey(openShortcuts);
 	const [signOutOpen, setSignOutOpen] = React.useState(false);
@@ -677,6 +786,8 @@ function InterceptLive({
 	// A patient page's own header actions (its video consult and messages panels; usePatientHeaderActions), over the
 	// view's `headerActions`.
 	const [patientHeaderActions, setPatientHeaderActions] = React.useState<PatientHeaderActions | null>(null);
+	// The header's own buttons: the video consult with someone named is the care team panel's, not a header button.
+	const { onVideoConsultWith: _videoConsultWith, ...appHeaderActions } = patientHeaderActions ?? {};
 	// How many of a page's panels hide the toasts (the live feed, Filters; useHideToasts): both can be open, so closing one
 	// keeps them hidden while the other stays.
 	const [panelsHidingToasts, setPanelsHidingToasts] = React.useState(0);
@@ -888,8 +999,21 @@ function InterceptLive({
 	// A hospital tab's alert count, clicked on any page: Monitoring, on that tab, with Active alerts on.
 	const [activeAlertsRequest, setActiveAlertsRequest] = React.useState<ActiveAlertsRequest | null>(null);
 	const hasMonitoring = Boolean(pages.Monitoring);
+	// A new message to start (the care team panels' Message): Messages, with the person and patient picked (MSG-025).
+	const [newMessageRequest, setNewMessageRequest] = React.useState<NewMessageRequest | null>(null);
+	const hasMessages = Boolean(pages.Messages);
 	const navigation = React.useMemo<PatientNavigation>(
 		() => ({
+			newMessage: hasMessages
+				? (request) => {
+						setOpenAlert((current) => (current ? { ...current, open: false } : current));
+						setOpenPatient(null);
+						setPage("Messages");
+						setNewMessageRequest((current) => ({ ...request, key: (current?.key ?? 0) + 1 }));
+					}
+				: undefined,
+			newMessageRequest,
+			clearNewMessageRequest: () => setNewMessageRequest(null),
 			showActiveAlerts: hasMonitoring
 				? (hospitalId, patientScope) => {
 						setOpenPatient(null);
@@ -966,6 +1090,8 @@ function InterceptLive({
 			chatOpen,
 			chatPatient,
 			hasMonitoring,
+			hasMessages,
+			newMessageRequest,
 			pages,
 			activeAlertsRequest,
 			alertPatientId,
@@ -1247,7 +1373,47 @@ function InterceptLive({
 											onTogglePatientList={patientView.patientList ? () => toggleLeftPanel("patients") : undefined}
 											patientListOpen={patientListOpen}
 											{...patientView.headerActions}
-											{...patientHeaderActions}
+											{...appHeaderActions}
+											careTeamPanel={
+												patientView.careTeam?.length
+													? {
+															groups: withCareTeamActions(patientView.careTeam, {
+																...patientView.headerActions,
+																...patientHeaderActions,
+																// Intercept's team: the huddle call, about this patient (CTM-041).
+																onHuddleMember: (member) =>
+																	startHuddle(
+																		{
+																			name: member.name,
+																			role: member.role,
+																			initials: member.initials,
+																			src: member.photo,
+																			tone: member.tone,
+																			presence: member.presence,
+																		},
+																		openPatientId
+																			? {
+																					id: openPatientId,
+																					name: patientView.name,
+																					location: patientView.patientList?.find(
+																						(entry) => entry.id === openPatientId,
+																					)?.location,
+																					...patientView.avatar,
+																				}
+																			: undefined,
+																	),
+																// Everyone but the bedside nurse: a new message to them about this patient (MSG-025).
+																onMessageMember: navigation.newMessage
+																	? (member, organization) =>
+																			navigation.newMessage?.({
+																				to: newMessageRecipient(member, organization),
+																				patientId: openPatientId ?? undefined,
+																			})
+																	: undefined,
+															}),
+														}
+													: undefined
+											}
 											compact={headerCompact}
 											theme={theme}
 											onToggleTheme={toggleTheme}
@@ -1261,6 +1427,11 @@ function InterceptLive({
 											user={shownUser}
 											accountMenu={accountMenu}
 											team={team}
+											careTeamPanel={
+												team.length
+													? { groups: teamOnShiftGroups(team, onTeamAction, navigation.newMessage, startHuddle) }
+													: undefined
+											}
 											compact={headerCompact}
 											theme={theme}
 											onToggleTheme={toggleTheme}
@@ -1333,8 +1504,28 @@ function InterceptLive({
 								onStartHandoff={startHandoff}
 								onSignOut={() => setSignedOut(true)}
 							/>
+							{huddle ? (
+								<HuddleCall
+									invite={huddle.invite}
+									team={team.map(huddlePerson)}
+									minimized={huddle.minimized}
+									onMinimizedChange={(minimized) => setHuddle((current) => current && { ...current, minimized })}
+									onEnd={() => setHuddle(null)}
+									onAdd={(person) => onTeamAction?.("huddle", { name: person.name, role: person.role })}
+									onChat={
+										navigation.newMessage
+											? (person, patient) =>
+													navigation.newMessage?.({ to: newMessageRecipient(person), patientId: patient?.id })
+											: undefined
+									}
+									// Past the sidebar: its rail (64px) or the open sidebar (280px), and 16px.
+									miniLeft={sidebarCollapsed ? 80 : 296}
+								/>
+							) : null}
 							<Toaster
-								hidden={Boolean((openAlert?.open && alertView) || patientView || panelsHidingToasts > 0)}
+								hidden={Boolean(
+									(openAlert?.open && alertView) || patientView || panelsHidingToasts > 0 || (huddle && !huddle.minimized),
+								)}
 								// A dragged paused notice goes back to its place on another page or patient (Nov 25, 2026, user's call).
 								noticeResetKey={`${page}:${openPatient?.id ?? ""}`}
 							/>
@@ -1364,4 +1555,6 @@ export {
 	type PatientPathwayTarget,
 	type PatientStepper,
 	type PrototypeShortcut,
+	type TeamOnShiftAction,
+	type TeamOnShiftPerson,
 };

@@ -51,7 +51,6 @@ import {
 	fadeVariants,
 	iconSwapReducedVariants,
 	iconSwapVariants,
-	liveDotVariants,
 	motionDuration,
 	revealVariants,
 	scrollIntoViewSmoothly,
@@ -85,6 +84,7 @@ import {
 	type CarePathwayStatus,
 } from "./care-pathway";
 import { useCallAudio } from "./call-audio";
+import { LiveDot, SelfView, formatElapsed } from "../shared/call-parts";
 import { formatLocationList, parseLocationList, useInitialLocation, useLocationReport } from "../location-state";
 import { ConsultSessionScope, useSessionPeek, useSessionState } from "./consult-session";
 import { ConsultTranscriptView, type ConsultNote, type ConsultTranscript } from "./consult-transcript";
@@ -376,11 +376,6 @@ const actions: Record<AlertDetailAction, { label: string; icon: LucideIcon }> = 
 /* Parts                                                                      */
 /* -------------------------------------------------------------------------- */
 
-function formatElapsed(seconds: number) {
-	const minutes = Math.floor(seconds / 60);
-	return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
-}
-
 /**
  * The alert's key findings as a flag, first in the alert panel's tag row (Nov 3, 2026, user's calls): named for what the
  * alert says (`flag`, else its title: "Sepsis candidate", not "Sepsis", since a flag reads as a fact about the patient and
@@ -440,88 +435,6 @@ function withAlertFlags<Patient extends { id: string; tags?: PatientCardTag[] }>
 			.filter((flag, index, all) => all.findIndex((other) => other.label === flag.label) === index);
 		return flags.length ? { ...patient, tags: [...flags, ...(patient.tags ?? [])] } : patient;
 	});
-}
-
-/** The call's Live dot (MOTION.md Live): it breathes while the call is on, still under reduced motion. */
-function LiveDot() {
-	const { prefersReducedMotion } = useMotionPreference();
-	return (
-		<motion.span
-			aria-hidden='true'
-			variants={liveDotVariants}
-			animate={prefersReducedMotion ? undefined : "live"}
-			className='size-2 rounded-full bg-(--destructive-400)'
-		/>
-	);
-}
-
-/**
- * The clinician's own camera, as the bedside sees them (Nov 5, 2026, user's call: "Active computer's camera"): the
- * computer's camera, mirrored, in a small picture in the call's top right, 12px from its edges, fading in. It turns the
- * camera on as it mounts and off again (the device's light too) as it leaves: the clinician turns their camera off (the
- * box goes), the call goes audio only or ends. With no camera or no permission the box says so; the call goes on.
- */
-function SelfView() {
-	const video = React.useRef<HTMLVideoElement>(null);
-	const [status, setStatus] = React.useState<"starting" | "on" | "unavailable">("starting");
-	React.useEffect(() => {
-		if (!navigator.mediaDevices?.getUserMedia) {
-			setStatus("unavailable");
-			return;
-		}
-		const element = video.current;
-		let stream: MediaStream | null = null;
-		let cancelled = false;
-		navigator.mediaDevices
-			.getUserMedia({ video: { width: { ideal: 320 }, height: { ideal: 240 }, facingMode: "user" }, audio: false })
-			.then((started) => {
-				if (cancelled) {
-					started.getTracks().forEach((track) => track.stop());
-					return;
-				}
-				stream = started;
-				if (element) element.srcObject = started;
-				setStatus("on");
-			})
-			.catch(() => {
-				if (!cancelled) setStatus("unavailable");
-			});
-		return () => {
-			cancelled = true;
-			stream?.getTracks().forEach((track) => track.stop());
-			if (element) element.srcObject = null;
-		};
-	}, []);
-	const showing = status === "on";
-	return (
-		<motion.div
-			variants={fadeVariants}
-			initial='initial'
-			animate='animate'
-			exit='exit'
-			role='img'
-			aria-label={status === "unavailable" ? "Your camera isn't available" : "Your camera"}
-			// A quarter of the call's width, 3:2, on the call's dark overlay until the picture comes.
-			className='absolute top-3 right-3 aspect-[3/2] w-1/4 overflow-hidden rounded-lg border-2 border-(--white) bg-(--gray-950)/70'
-		>
-			<video
-				ref={video}
-				autoPlay
-				muted
-				playsInline
-				className={cn("size-full -scale-x-100 object-cover", !showing && "invisible")}
-			/>
-			{showing ? null : (
-				<span className='absolute inset-0 flex items-center justify-center text-(--gray-200)'>
-					{status === "unavailable" ? (
-						<VideoOffIcon aria-hidden='true' className='size-4' />
-					) : (
-						<LoaderCircleIcon aria-hidden='true' className='size-4 animate-spin motion-reduce:animate-none' />
-					)}
-				</span>
-			)}
-		</motion.div>
-	);
 }
 
 // When the connection drops, the video freezes this long, saying it's switching, before the call goes audio only.
