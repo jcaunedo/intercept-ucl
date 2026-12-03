@@ -106,7 +106,7 @@ function PatientsTableRow({
 	const flags = (patient.tags ?? []).filter((tag) => isClinicalContextFlag(tag.label));
 	const open = () => onOpenPatient(patient.id);
 
-	// The last row has no bottom rule: it would double the frame's bottom border.
+	// Every row keeps its bottom rule, the last one included: the table has no frame around it.
 	return (
 		<TableRow
 			onClick={(event) => {
@@ -114,7 +114,7 @@ function PatientsTableRow({
 				if (href && (event.metaKey || event.ctrlKey)) openInNewTab(href);
 				else open();
 			}}
-			className='cursor-pointer last:border-b-0'
+			className='cursor-pointer'
 		>
 			<TableCell className='max-w-80'>
 				<div className='flex items-center gap-3'>
@@ -217,7 +217,7 @@ function PatientsTableRow({
 	);
 }
 
-/** The directory as a table: semantic markup, a row per patient. Scrolls sideways inside its frame when the page is narrow. */
+/** The directory as a table: semantic markup, a row per patient. Scrolls sideways when the page is narrow. */
 function PatientsTable({
 	patients,
 	onOpenPatient,
@@ -243,7 +243,9 @@ function PatientsTable({
 }) {
 	if (!patients.length) return null;
 	return (
-		<div className={cn("rounded-card border border-border bg-card shadow-sm", className)}>
+		// No card around it (Dec 3, 2026, user's call): the flat header's band and the rows' rules are the table's edges
+		// (DESIGN.md "Patients table columns").
+		<div className={className}>
 			<Table size='md' aria-label='Patients' className='min-w-[64rem]'>
 				<TableHeader variant='flat'>
 					<TableRow className='hover:bg-transparent'>
@@ -289,10 +291,10 @@ function PatientsTable({
 /** Placeholder rows while the directory loads: the table's shape, pulsing (still under reduced motion). */
 function PatientsTableSkeleton({ rows = 8 }: { rows?: number }) {
 	return (
-		<div aria-hidden='true' className='rounded-card border border-border bg-card shadow-sm'>
-			<div className='h-10 rounded-t-card border-b border-border bg-background-subtle' />
+		<div aria-hidden='true'>
+			<div className='h-10 rounded-t-lg border-b border-border bg-background-subtle' />
 			{Array.from({ length: rows }, (_, index) => (
-				<div key={index} className='flex h-14 items-center gap-6 border-b border-border px-2 last:border-b-0'>
+				<div key={index} className='flex h-14 items-center gap-6 border-b border-border px-2'>
 					<div className='flex w-72 items-center gap-3'>
 						<div className='size-8 shrink-0 rounded-full bg-muted motion-safe:animate-pulse' />
 						<div className='flex flex-1 flex-col gap-1.5'>
