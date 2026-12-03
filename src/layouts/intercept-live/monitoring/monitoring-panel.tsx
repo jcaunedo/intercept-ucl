@@ -251,6 +251,8 @@ function useFeedResolutions(alerts: TriageAlert[]) {
 // limits per parameter and the tags.
 // Patient name (the default) and Recently viewed only (Nov 10, 2026, user's call; Alerts, the default since Nov 2, 2026,
 // Recently resolved and Family messages went). Who to see first is the Active alerts chip's order.
+// The List's column headers sort too (Dec 3, 2026, user's call): those sorts aren't offered in the menu; while one is on,
+// the menu shows it, and picking Patient name or Recently viewed there returns to the menu's.
 const sortOrderIds: readonly SortOrderId[] = ["name", "viewed"];
 
 /** The primary numerics with alarm limits, by the card's labels, and the readings each alarms on (ABP: systolic and MAP). */
@@ -421,7 +423,9 @@ function MonitoringPanel({
 	// The filter bar's search: name, MRN, unit, room or bed.
 	const [query, setQuery] = React.useState("");
 	// Remembered across pages and patient details (`useSortBy`).
-	const [sortBy, setSortBy] = useSortBy("monitoring", "name");
+	const [sortBy, setSortBy, sortReversed, setSortReversed] = useSortBy("monitoring", "name");
+	// A List column header: its sort, or the same sort backwards when it's already the sort.
+	const sortByColumn = (order: SortOrderId) => (order === sortBy ? setSortReversed(!sortReversed) : setSortBy(order));
 	const [density, setDensity] = React.useState<PanelDensity>("comfortable");
 	// Where the board's header row sticks: under the sticky filter bar, which reports it as its height changes.
 	const [boardTop, setBoardTop] = React.useState(0);
@@ -561,9 +565,9 @@ function MonitoringPanel({
 	// With Active alerts on, who to see first (severity, acuity band, 4 h rise, time waiting, score), whatever the sort.
 	const alertPriority = statusFilter?.id === "alerts";
 	const visible = useHeldOrder(
-		[...filtered(assigned)].sort(panelOrder(sortBy, grouped, alertPriority)),
+		[...filtered(assigned)].sort(panelOrder(sortBy, grouped, alertPriority, sortReversed)),
 		sorts,
-		`${sortBy}:${grouped}:${alertPriority}`,
+		`${sortBy}:${sortReversed}:${grouped}:${alertPriority}`,
 	);
 	// Tells the shell what the page shows, so a patient opened from an alert, a toast or the chat gets this list too.
 	const setPageList = navigation?.setPageList;
@@ -823,7 +827,11 @@ function MonitoringPanel({
 							{/* Sort first (Nov 17, 2026, user's call), then the view controls (PRD MON-015): card monitor, monitor view,
 							    then density. Filters is right of the search. */}
 							<FilterBarControls>
-								<SortSelect value={sortBy} onValueChange={setSortBy} orders={sortOrderIds} />
+								<SortSelect
+									value={sortBy}
+									onValueChange={setSortBy}
+									orders={sortOrderIds.includes(sortBy) ? sortOrderIds : [...sortOrderIds, sortBy]}
+								/>
 								<MonitorPlotToggle value={plot} onValueChange={setPlot} density={density} monitorView={monitorView} />
 								<MonitorViewToggle
 									density={density}
@@ -846,6 +854,10 @@ function MonitoringPanel({
 							hospitals={hospitals}
 							grouped={grouped}
 							onOpenPatient={canOpenPatient ? openPatient : undefined}
+							// With Active alerts on, the order follows the alerts whatever the sort (MON-013): no header shows one.
+							sortBy={alertPriority ? undefined : sortBy}
+							sortReversed={sortReversed}
+							onSortColumn={sortByColumn}
 						/>
 					) : board ? (
 						<PanelBoard

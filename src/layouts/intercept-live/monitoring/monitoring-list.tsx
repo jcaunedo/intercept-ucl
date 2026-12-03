@@ -14,14 +14,35 @@ import {
 } from "@/components/data-display/patient-monitor";
 import { Avatar, AvatarFallback, AvatarImage, type AvatarFallbackProps } from "@/components/data-display/avatar";
 import { HospitalSectionHeader } from "@/components/data-display/hospital-section-header";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+	TableSortHead,
+	type TableSortDirection,
+} from "@/components/data-display/table";
 import { exitTransition, resolvedFadeTransition, useMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { patientInitials } from "../shared/patient-avatar";
-import { activeAlertCount, type PanelHospital, type PanelPatient } from "../shared/patient-panel";
+import {
+	activeAlertCount,
+	columnSortDirection,
+	type PanelHospital,
+	type PanelPatient,
+	type SortOrderId,
+} from "../shared/patient-panel";
 
 // The panel's List density (PRD Monitoring MON-012): one row per patient, the primary numerics as columns, for large
-// panels. The numbers keep their parameter colors (MON-072), in the `-ink` shades that read on the page's surface.
+// panels. The numbers keep their parameter colors (MON-072), in the `-ink` shades that read on the page's surface. Built
+// on UCL Table as the Patients table is (Dec 3, 2026, user's call): no frame, the flat header, every row's rule.
+
+// The row's name, its keyboard target, as the Patients table's.
+const nameClassName =
+	"block max-w-full truncate rounded-sm text-left font-semibold text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring";
 
 type MonitoringListPatient = PanelPatient & {
 	mrn?: string;
@@ -43,14 +64,23 @@ type Column = {
 	color: string;
 	/** The readings the column alarms on, as on the card. */
 	alarms?: readonly MonitorAlarmParameter[];
+	/** The column header's sort: the highest reading first, then the other way. */
+	sort: SortOrderId;
 };
 
 const columns: Column[] = [
-	{ key: "hr", label: "HR", unit: "bpm", color: "text-monitor-ecg-ink", alarms: ["hr"] },
-	{ key: "spo2", label: "SpO₂", unit: "%", color: "text-monitor-spo2-ink", alarms: ["spo2"] },
-	{ key: "bp", label: "ABP", unit: "mmHg", color: "text-monitor-abp-ink", alarms: ["systolic"] },
-	{ key: "map", label: "MAP", unit: "mmHg", color: "text-monitor-abp-ink", alarms: ["map"] },
-	{ key: "rr", label: "RR", unit: "rpm", color: "text-monitor-resp-ink", alarms: ["rr"] },
+	{ key: "hr", label: "HR", unit: "bpm", color: "text-monitor-ecg-ink", alarms: ["hr"], sort: "hr" },
+	{ key: "spo2", label: "SpO₂", unit: "%", color: "text-monitor-spo2-ink", alarms: ["spo2"], sort: "spo2" },
+	{ key: "bp", label: "ABP", unit: "mmHg", color: "text-monitor-abp-ink", alarms: ["systolic"], sort: "abp" },
+	{ key: "map", label: "MAP", unit: "mmHg", color: "text-monitor-abp-ink", alarms: ["map"], sort: "map" },
+	{ key: "rr", label: "RR", unit: "rpm", color: "text-monitor-resp-ink", alarms: ["rr"], sort: "rr" },
+];
+
+// The text columns' sorts and the direction each runs in first: names and places A–Z, the worst alert first.
+const textColumns: { label: string; sort: SortOrderId; direction: TableSortDirection }[] = [
+	{ label: "Patient", sort: "name", direction: "ascending" },
+	{ label: "Location", sort: "hospital", direction: "ascending" },
+	{ label: "Alert", sort: "severity", direction: "descending" },
 ];
 
 /** A column's value, its "--" when missing (never zero), and which side of its alarm limits it's on. */
@@ -79,18 +109,18 @@ function ListRow({ patient, onOpenPatient }: { patient: MonitoringListPatient; o
 	const { resolve } = useMotionPreference();
 
 	return (
-		<tr
+		<TableRow
 			onClick={onOpenPatient ? () => onOpenPatient(patient.id) : undefined}
-			className={cn("border-b border-border-muted last:border-b-0", onOpenPatient && "cursor-pointer hover:bg-accent")}
+			className={cn(onOpenPatient && "cursor-pointer")}
 		>
-			<td className='px-4 py-2.5'>
+			<TableCell>
 				{/* The patient's avatar, as on their card: the photo, or the initials in their color. Decorative. */}
 				<div className='flex items-center gap-3'>
 					<Avatar aria-hidden='true'>
 						{patient.photo ? <AvatarImage src={patient.photo} alt='' /> : null}
 						<AvatarFallback tone={patient.tone}>{patientInitials(patient)}</AvatarFallback>
 					</Avatar>
-					<div className='min-w-0'>
+					<div className='flex min-w-0 flex-col'>
 						{onOpenPatient ? (
 							<button
 								type='button'
@@ -98,22 +128,24 @@ function ListRow({ patient, onOpenPatient }: { patient: MonitoringListPatient; o
 									event.stopPropagation();
 									onOpenPatient(patient.id);
 								}}
-								className='rounded-sm text-left font-bold text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
+								className={nameClassName}
 							>
 								{name}
 							</button>
 						) : (
-							<span className='font-bold text-foreground'>{name}</span>
+							<span className={nameClassName}>{name}</span>
 						)}
-						{identity ? <div className='text-xs text-muted-foreground'>{identity}</div> : null}
+						{identity ? <span className='truncate text-xs font-normal text-muted-foreground'>{identity}</span> : null}
 					</div>
 				</div>
-			</td>
-			<td className='px-4 py-2.5'>
-				<div className='text-sm text-foreground'>{[patient.unit, patient.bed].filter(Boolean).join(" · ")}</div>
-				<div className='text-xs text-muted-foreground'>{patient.hospital}</div>
-			</td>
-			<td className='px-4 py-2.5'>
+			</TableCell>
+			<TableCell>
+				<div className='flex flex-col'>
+					<span>{[patient.unit, patient.bed].filter(Boolean).join(" · ")}</span>
+					<span className='text-xs text-muted-foreground'>{patient.hospital}</span>
+				</div>
+			</TableCell>
+			<TableCell>
 				{/* As on the cards, a "Resolved" pill moves with its row, then fades out slowly; the dash follows it. */}
 				<AnimatePresence initial={false} mode='wait'>
 					{patient.alert ? (
@@ -136,15 +168,15 @@ function ListRow({ patient, onOpenPatient }: { patient: MonitoringListPatient; o
 						</span>
 					)}
 				</AnimatePresence>
-			</td>
+			</TableCell>
 			{columns.map((column) => {
 				const { text, alarm, priority } = reading(patient, column);
 				return (
-					<td
+					<TableCell
 						key={column.key}
 						data-alarm={alarm}
 						className={cn(
-							"px-4 py-2.5 text-right text-base font-semibold whitespace-nowrap tabular-nums",
+							"text-right text-base font-semibold tabular-nums",
 							text === undefined ? "text-muted-foreground" : column.color,
 						)}
 					>
@@ -156,22 +188,25 @@ function ListRow({ patient, onOpenPatient }: { patient: MonitoringListPatient; o
 								, {alarm} alarm limits{priority ? `, ${priority} priority alarm` : ""}
 							</span>
 						) : null}
-					</td>
+					</TableCell>
 				);
 			})}
-		</tr>
+		</TableRow>
 	);
 }
 
 /**
  * The panel as a table. Group by hospital groups it, with a HospitalSectionHeader row per hospital (the patients
- * must already be sorted by hospital). Scrolls sideways inside its frame when the page is narrow.
+ * must already be sorted by hospital). No frame around it, as the Patients table; scrolls sideways when the page is narrow.
  */
 function MonitoringList({
 	patients,
 	hospitals,
 	grouped,
 	onOpenPatient,
+	sortBy,
+	sortReversed = false,
+	onSortColumn,
 	className,
 	...props
 }: Omit<React.ComponentProps<"div">, "children"> & {
@@ -179,6 +214,12 @@ function MonitoringList({
 	hospitals: PanelHospital[];
 	grouped: boolean;
 	onOpenPatient?: (patientId: string) => void;
+	/** The panel's sort: the column showing it gets its arrow and `aria-sort`. */
+	sortBy?: SortOrderId;
+	/** The sort runs backwards (its column header clicked again). */
+	sortReversed?: boolean;
+	/** A column header was clicked: its sort (the page sorts, or reverses it). Without it, the headers are plain text. */
+	onSortColumn?: (order: SortOrderId) => void;
 }) {
 	if (!patients.length) return null;
 	const sections = grouped
@@ -188,46 +229,72 @@ function MonitoringList({
 		: [{ hospital: undefined, patients }];
 
 	return (
-		<div className={cn("overflow-x-auto rounded-card border border-border bg-card shadow-sm", className)} {...props}>
-			<table className='w-full min-w-[56rem] border-collapse text-sm'>
-				<thead>
-					<tr className='border-b border-border text-left text-xs font-semibold text-muted-foreground'>
-						<th scope='col' className='px-4 py-2.5 font-semibold'>
-							Patient
-						</th>
-						<th scope='col' className='px-4 py-2.5 font-semibold'>
-							Location
-						</th>
-						<th scope='col' className='px-4 py-2.5 font-semibold'>
-							Alert
-						</th>
-						{columns.map((column) => (
-							<th key={column.key} scope='col' className='px-4 py-2.5 text-right font-semibold whitespace-nowrap'>
-								<span className={column.color}>{column.label}</span> {column.unit}
-							</th>
-						))}
-					</tr>
-				</thead>
-				{sections.map(({ hospital, patients: rows }, index) => (
-					<tbody key={hospital?.id ?? "all"}>
+		<div className={className} {...props}>
+			<Table size='md' className='min-w-[56rem]'>
+				<TableHeader variant='flat'>
+					<TableRow className='hover:bg-transparent'>
+						{/* Every column sorts from its header (DESIGN.md "Tables sort by their column headers"). */}
+						{textColumns.map((column) =>
+							onSortColumn ? (
+								<TableSortHead
+									key={column.label}
+									scope='col'
+									sorted={columnSortDirection(column, sortBy, sortReversed)}
+									onSort={() => onSortColumn(column.sort)}
+								>
+									{column.label}
+								</TableSortHead>
+							) : (
+								<TableHead key={column.label} scope='col'>
+									{column.label}
+								</TableHead>
+							),
+						)}
+						{columns.map((column) => {
+							// The parameter's name in its color, the unit muted after it.
+							const label = (
+								<>
+									<span className={column.color}>{column.label}</span>{" "}
+									<span className='font-normal text-muted-foreground'>{column.unit}</span>
+								</>
+							);
+							return onSortColumn ? (
+								<TableSortHead
+									key={column.key}
+									scope='col'
+									align='right'
+									sorted={columnSortDirection({ sort: column.sort, direction: "descending" }, sortBy, sortReversed)}
+									onSort={() => onSortColumn(column.sort)}
+								>
+									{label}
+								</TableSortHead>
+							) : (
+								<TableHead key={column.key} scope='col' className='text-right'>
+									{label}
+								</TableHead>
+							);
+						})}
+					</TableRow>
+				</TableHeader>
+				{sections.map(({ hospital, patients: rows }) => (
+					<TableBody key={hospital?.id ?? "all"}>
 						{hospital ? (
-							// A line between one hospital's last patient and the next hospital.
-							<tr className={cn("border-b border-border", index > 0 && "border-t")}>
-								<td colSpan={3 + columns.length} className='px-4 pt-4 pb-3'>
+							<TableRow className='hover:bg-transparent'>
+								<TableCell colSpan={3 + columns.length} className='h-auto pt-4 pb-3 font-normal'>
 									<HospitalSectionHeader
 										name={hospital.name}
 										patientCount={rows.length}
 										alertCount={activeAlertCount(rows)}
 									/>
-								</td>
-							</tr>
+								</TableCell>
+							</TableRow>
 						) : null}
 						{rows.map((patient) => (
 							<ListRow key={patient.id} patient={patient} onOpenPatient={onOpenPatient} />
 						))}
-					</tbody>
+					</TableBody>
 				))}
-			</table>
+			</Table>
 		</div>
 	);
 }

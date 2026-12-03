@@ -6,7 +6,8 @@ status: proposed — confirm with Carlos
 <!--
 Created: Oct 26, 2026
 Created by: Julio Caunedo
-Last updated: Nov 25, 2026
+Last updated: Dec 03, 2026
+Latest update: The List view's column headers sort (MON-013): Patient, Location, Alert (the worst first) and each vital (the highest first); a second click reverses. The Sort menu still offers Patient name and Recently viewed, and names a column sort while it's on. Why: the user's call, making sortable headers the standard for data tables.
 Scope: The Monitoring page of Intercept Live (Tele-Critical Care Clinical Surveillance, Spec §5.2) inside the Provider Desktop: the patient panel, triage queue, patient focus view, camera and escalation.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Monitoring page, pending clinical and product validation and the Spec §5-DD.2 deep dive.
 -->
@@ -20,7 +21,7 @@ Purpose: Defines proposed page structure, behavior, states and acceptance criter
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** November 25, 2026
+**Last updated:** December 3, 2026
 
 ---
 
@@ -212,7 +213,7 @@ A filter on live status would also add and remove cards as readings change, whic
 
 ✅ **Resolved:** (Nov 1, 2026, product) ~~Recently resolved is Monitoring's alone (alert history); Family messages is on both pages (the Census's as a patient-management task).~~ Both sorts left Monitoring on Nov 10, 2026 (below); Family messages stays on the Census. A **Rising score** chip (after Active alerts) and a **Not reporting** chip (last) join Active alerts and Outside limits. Not reporting: patients with a primary vital not reporting (the card's "--"), held when pressed like Outside limits; data gaps are live monitoring data (PRD Patients CEN-OD-07).
 
-✅ **Resolved:** (Nov 10, 2026, user's call) Sort by offers **Patient name** (the default) and **Recently viewed**, nothing else. Alerts, Recently resolved and Family messages are gone. Who to see first is the **Active alerts** chip's order (severity, acuity band, 4 h rise, time waiting), whatever the sort. MON-AC-17 is retired with the Alerts sort.
+✅ **Resolved:** (Nov 10, 2026, user's call) Sort by offers **Patient name** (the default) and **Recently viewed**, nothing else. ✅ **Resolved:** in the **List** view, every column header sorts too: **Patient** (name A–Z), **Location** (hospital, then unit), **Alert** (the worst open alert first, the newest within a severity) and **HR**, **SpO₂**, **ABP** (its systolic), **MAP**, **RR** (the highest reading first, patients not reporting last); a second click reverses it. Those sorts aren't offered in the Sort menu; while one is on, the menu names it ("HR"), and picking Patient name or Recently viewed returns to the menu's. They follow the panel's re-sort rhythm (held under the hand, re-sorted every 15 to 30 s), so rows don't jump as readings change. With Active alerts on, the order follows the alerts and no header shows a sort. Alerts, Recently resolved and Family messages are gone. Who to see first is the **Active alerts** chip's order (severity, acuity band, 4 h rise, time waiting), whatever the sort. MON-AC-17 is retired with the Alerts sort.
 
 ✅ **Resolved:** (Oct 31, 2026, product; superseded Nov 10, 2026) Sort by offers **Alerts** ("Recent alerts" Oct 31 to Nov 2, 2026; patients with an open alert first, the newest alert first; the Active alerts chip orders by severity; the default since Nov 2, 2026, product, was Patient name), **Patient name** ("Name" until Oct 31, 2026), **Recently viewed**, **Recently resolved** and **Family messages** (unread family messages first). The alert sort was left out for a few hours the same day, then brought back. ~~Default order is Alert, then Score (the Census's Sort by: Alert, ties broken by score band, 4 h rise and score, then name); the clinician could switch to Score, Score change or Name.~~ The Census has no Alert sort either (NEWS2 by default); **Group by hospital** (a switch beside the filter chips since Oct 30, 2026; it was the Location sort) sections the panel by hospital with the sort inside each; Location groups the panel into hospital sections (HospitalSectionHeader).
 

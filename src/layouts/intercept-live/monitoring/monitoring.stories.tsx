@@ -789,6 +789,36 @@ export const List: Story = {
 	},
 };
 
+/**
+ * The List's column headers sort, as the Patients table's (DESIGN.md "Tables sort by their column headers"): a click sorts
+ * by the column (a vital highest first), the next reverses it. The Sort menu names a column sort while it's on, and
+ * picking Patient name there returns to it.
+ */
+export const ListSortByColumn: Story = {
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(canvas.getByRole("button", { name: "List" }));
+		const table = within(await canvas.findByRole("table"));
+		const header = (name: RegExp) => table.getByRole("columnheader", { name });
+		await expect(header(/^Patient/)).toHaveAttribute("aria-sort", "ascending");
+
+		await userEvent.click(table.getByRole("button", { name: "HR bpm" }));
+		await waitFor(() => expect(header(/^HR/)).toHaveAttribute("aria-sort", "descending"));
+		await expect(header(/^Patient/)).toHaveAttribute("aria-sort", "none");
+		const sort = canvas.getByRole("combobox", { name: "Sort by" });
+		await expect(sort).toHaveTextContent("HR");
+
+		await userEvent.click(table.getByRole("button", { name: "HR bpm" }));
+		await waitFor(() => expect(header(/^HR/)).toHaveAttribute("aria-sort", "ascending"));
+
+		await userEvent.click(table.getByRole("button", { name: "Alert" }));
+		await waitFor(() => expect(header(/^Alert/)).toHaveAttribute("aria-sort", "descending"));
+
+		await userEvent.click(sort);
+		await userEvent.click(await screen.findByRole("option", { name: "Patient name" }));
+		await waitFor(() => expect(header(/^Patient/)).toHaveAttribute("aria-sort", "ascending"));
+	},
+};
+
 /** 1 h trends in condensed monitors: each card shows its numerics over their last hour instead of the ECG strip. */
 export const Trends: Story = {
 	play: async ({ canvas, userEvent }) => {

@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
+import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -110,6 +111,70 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 	);
 }
 
+/** How a sortable column is sorted: `aria-sort`'s words. */
+type TableSortDirection = "ascending" | "descending";
+
+type TableSortHeadProps = Omit<React.ComponentProps<"th">, "onClick"> & {
+	/** How the table is sorted by this column; `undefined` while another column (or nothing) sorts it. */
+	sorted?: TableSortDirection;
+	/** The header was clicked: sort by this column, or reverse it when it already sorts the table. */
+	onSort: () => void;
+	/** `right` for a column of numbers, so the label sits over its right-aligned values. */
+	align?: "left" | "right";
+	/**
+	 * Content before the heading in the same cell, outside the sort button, 12px before it: e.g. a checkbox that selects
+	 * every row.
+	 */
+	leading?: React.ReactNode;
+};
+
+/**
+ * A column heading that sorts the table, as shadcn's data table: the heading with the sort's state after it (up and
+ * down chevrons while the column doesn't sort the table, an arrow for its direction while it does). The heading and its
+ * icon are the button, with no fill or padding of their own, so the label lines up with the column's values; the
+ * chevrons darken on hover. A click calls `onSort`; the page decides the order (a first click sorts by the column, the
+ * next reverses it). The cell carries `aria-sort`, so screen readers hear how the table is sorted. `leading` puts a
+ * control before the heading (a select-all checkbox), outside the button.
+ *
+ * Figma: [intercept.ds › sortable-column-header](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1816-20276)
+ */
+function TableSortHead({ sorted, onSort, align = "left", leading, className, children, ...props }: TableSortHeadProps) {
+	const Icon = sorted === "ascending" ? ArrowUpIcon : sorted === "descending" ? ArrowDownIcon : ChevronsUpDownIcon;
+	const button = (
+		<button
+			type='button'
+			onClick={onSort}
+			className='group/sort inline-flex max-w-full cursor-pointer items-center gap-1 rounded-sm align-middle font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+		>
+			<span className='truncate'>{children}</span>
+			<Icon
+				aria-hidden='true'
+				className={cn(
+					"size-3.5 shrink-0 transition-colors",
+					sorted ? "text-icon" : "text-icon-subtle group-hover/sort:text-icon",
+				)}
+			/>
+		</button>
+	);
+	return (
+		<TableHead
+			data-slot='table-sort-head'
+			aria-sort={sorted ?? "none"}
+			className={cn(align === "right" && "text-right", className)}
+			{...props}
+		>
+			{leading ? (
+				<div className={cn("flex items-center gap-3", align === "right" && "justify-end")}>
+					{leading}
+					{button}
+				</div>
+			) : (
+				button
+			)}
+		</TableHead>
+	);
+}
+
 /**
  * A cell: 14/20 regular, the row's first cell semibold (what the row is about). Its height follows the table's size,
  * as at least that tall: content taller than it (two lines) grows the row.
@@ -142,8 +207,11 @@ export {
 	TableHead,
 	TableHeader,
 	TableRow,
+	TableSortHead,
 	tableHeaderVariants,
 	tableVariants,
 	type TableHeaderProps,
 	type TableProps,
+	type TableSortDirection,
+	type TableSortHeadProps,
 };

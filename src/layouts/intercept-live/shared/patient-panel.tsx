@@ -259,6 +259,18 @@ const byHospital = (a: PanelPatient, b: PanelPatient) => (a.hospital ?? "\uffff"
 const byStatus = (a: PanelPatient, b: PanelPatient) => patientStatusRank(a) - patientStatusRank(b);
 // Clinical context: the most flags first (a patient on a ventilator and pressors before one with a fall risk alone).
 const byClinicalContext = descending((patient) => patient.clinicalContext || undefined);
+// Monitoring's List columns: the worst open alert first (Critical, High…; the newest first within one), and each
+// vital, highest first. A vital is read from the monitoring data (`vitals`, an object of readings; the Census's
+// `vitals` is the card's metric list, so it never matches); ABP sorts by its systolic. Patients without it last.
+const byAlertSeverity = (a: PanelPatient, b: PanelPatient) => byAlert(a, b) || byNewestAlert(a, b);
+const monitorReading = (key: "hr" | "spo2" | "systolic" | "map" | "rr") => (patient: PanelPatient) => {
+	const vitals = (patient as { vitals?: unknown }).vitals;
+	if (!vitals || Array.isArray(vitals) || typeof vitals !== "object") return undefined;
+	const value = (vitals as Record<string, unknown>)[key];
+	return typeof value === "number" ? value : undefined;
+};
+const byReading = (key: Parameters<typeof monitorReading>[0]) => (a: PanelPatient, b: PanelPatient) =>
+	descending(monitorReading(key))(a, b) || byName(a, b);
 // Attending A–Z; patients without one last.
 const byAttending = (a: PanelPatient, b: PanelPatient) => (a.attending ?? "\uffff").localeCompare(b.attending ?? "\uffff");
 
@@ -322,11 +334,32 @@ const sortOrders = [
 		label: "Clinical context",
 		compare: (a: PanelPatient, b: PanelPatient) => byClinicalContext(a, b) || byName(a, b),
 	},
+	{ id: "severity", label: "Alert", compare: (a: PanelPatient, b: PanelPatient) => byAlertSeverity(a, b) || byName(a, b) },
+	{ id: "hr", label: "HR", compare: byReading("hr") },
+	{ id: "spo2", label: "SpO₂", compare: byReading("spo2") },
+	{ id: "abp", label: "ABP", compare: byReading("systolic") },
+	{ id: "map", label: "MAP", compare: byReading("map") },
+	{ id: "rr", label: "RR", compare: byReading("rr") },
 ] as const;
 
 type SortOrderId = (typeof sortOrders)[number]["id"];
 
 const sortOrderById = (id: SortOrderId) => sortOrders.find((order) => order.id === id) ?? sortOrders[0];
+
+/**
+ * How a table's column header shows the sort (UCL TableSortHead's `sorted`): the column's own direction while its sort
+ * is on (`direction`: a name A–Z is ascending, the most recent first is descending), the other way once reversed;
+ * `undefined` while another sort is on.
+ */
+function columnSortDirection(
+	column: { sort: SortOrderId; direction: "ascending" | "descending" },
+	sortBy: SortOrderId | undefined,
+	reversed: boolean,
+) {
+	if (sortBy !== column.sort) return undefined;
+	if (!reversed) return column.direction;
+	return column.direction === "ascending" ? "descending" : "ascending";
+}
 
 /**
  * The panel's order: the sort, and with Group by hospital, hospital by hospital (in name order) first, the sort inside
@@ -1663,6 +1696,7 @@ export {
 	useFadingResolvedAlerts,
 	useGrouping,
 	useHeldOrder,
+	columnSortDirection,
 	useRecentActivity,
 	useResolvedHolds,
 	usePatientScope,

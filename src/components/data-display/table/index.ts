@@ -7,8 +7,11 @@ export {
 	TableHead,
 	TableHeader,
 	TableRow,
+	TableSortHead,
 	tableHeaderVariants,
 	tableVariants,
 	type TableHeaderProps,
 	type TableProps,
+	type TableSortDirection,
+	type TableSortHeadProps,
 } from "./table";
