@@ -1,6 +1,8 @@
 import * as React from "react";
+import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/data-display/avatar";
+import { Button } from "@/components/buttons/button";
 import { Badge } from "@/components/data-display/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
 import { TagsPopover, TagsPopoverGroup } from "@/components/overlays/tags-popover";
@@ -8,6 +10,7 @@ import { handleLinkClick, openInNewTab } from "@/lib/new-tab-click";
 import { cn } from "@/lib/utils";
 
 import { patientInitials } from "../shared/patient-avatar";
+import type { SortOrderId } from "../shared/patient-panel";
 import { patientStatus, patientStatuses } from "./patient-status";
 import { isClinicalContextFlag } from "./patients-filters";
 import {
@@ -28,6 +31,57 @@ import type { DirectoryPatient } from "./patients-panel";
 // The row's name, its keyboard target: a link with an address, else a button.
 const nameClassName =
 	"block max-w-full truncate rounded-sm font-semibold text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring";
+
+// The columns and their share of the table's width (the "…" column aside, fixed), so spare width spreads over every
+// column and the table reads balanced (DESIGN.md "Patients table columns"). Patient was 24%: too much space after names.
+// A sortable column names its sort and the direction that sort runs in (a name A–Z is ascending; the most recent
+// encounter first is descending), for `aria-sort` and the arrow.
+type TableColumn = { label: string; className: string; sort?: SortOrderId; direction?: "ascending" | "descending" };
+
+const columns: TableColumn[] = [
+	{ label: "Patient", className: "w-[19%]", sort: "name", direction: "ascending" },
+	{ label: "Status", className: "w-[17%]", sort: "status", direction: "ascending" },
+	{ label: "Location", className: "w-[22%]", sort: "hospital", direction: "ascending" },
+	{ label: "Attending", className: "w-[13%]", sort: "attending", direction: "ascending" },
+	{ label: "Last encounter", className: "w-[14%]", sort: "encounter", direction: "descending" },
+	{ label: "Clinical context", className: "w-[15%]", sort: "clinical", direction: "descending" },
+];
+
+/**
+ * A column header that sorts, as shadcn's data table: a ghost button with the column's name and the sort's state (up
+ * and down chevrons while another sort is on, an arrow for the direction while it's this one). A click sorts by the
+ * column; another click reverses it. The header cell carries `aria-sort`.
+ */
+function SortableHead({
+	column,
+	sortBy,
+	sortReversed,
+	onSort,
+}: {
+	column: TableColumn & { sort: SortOrderId };
+	sortBy?: SortOrderId;
+	sortReversed: boolean;
+	onSort: (order: SortOrderId) => void;
+}) {
+	const active = sortBy === column.sort;
+	const natural = column.direction ?? "ascending";
+	const direction = !active ? undefined : sortReversed ? (natural === "ascending" ? "descending" : "ascending") : natural;
+	const Icon = direction === "ascending" ? ArrowUpIcon : direction === "descending" ? ArrowDownIcon : ChevronsUpDownIcon;
+	return (
+		<TableHead scope='col' aria-sort={direction ?? "none"} className={column.className}>
+			<Button
+				variant='ghost'
+				size='xs'
+				onClick={() => onSort(column.sort)}
+				// Header text, its padding pulled back so the label lines up with the column's values.
+				className='-ml-2 h-7 px-2 text-sm font-semibold text-foreground'
+			>
+				{column.label}
+				<Icon aria-hidden='true' data-icon='inline-end' className={active ? "text-icon" : "text-icon-muted"} />
+			</Button>
+		</TableHead>
+	);
+}
 
 // Up to this many flags show in a row; the rest count as "+n" (all of them are in its accessible name).
 const maxFlags = 2;
@@ -169,9 +223,18 @@ function PatientsTable({
 	onOpenPatient,
 	patientHref,
 	rowHref,
+	sortBy,
+	sortReversed = false,
+	onSortColumn,
 	className,
 }: {
 	patients: DirectoryPatient[];
+	/** The directory's sort: the column showing it gets its arrow and `aria-sort`. */
+	sortBy?: SortOrderId;
+	/** The sort runs backwards (its column header clicked again). */
+	sortReversed?: boolean;
+	/** A sortable column header was clicked: its sort. Without it, the headers are plain text. */
+	onSortColumn?: (order: SortOrderId) => void;
 	onOpenPatient: (patientId: string) => void;
 	patientHref?: (patientId: string) => string;
 	/** Each row's patient page as an address: the name becomes a link, and Cmd/Ctrl+click on the row opens a new tab. */
@@ -184,12 +247,24 @@ function PatientsTable({
 			<Table size='md' aria-label='Patients' className='min-w-[64rem]'>
 				<TableHeader variant='flat'>
 					<TableRow className='hover:bg-transparent'>
-						<TableHead scope='col'>Patient</TableHead>
-						<TableHead scope='col'>Status</TableHead>
-						<TableHead scope='col'>Location</TableHead>
-						<TableHead scope='col'>Attending</TableHead>
-						<TableHead scope='col'>Last encounter</TableHead>
-						<TableHead scope='col'>Clinical context</TableHead>
+						{/* Balance (Dec 3, 2026, user's call): each column has a share of the width, so spare width spreads over
+						    every column instead of piling into one; a column whose content needs more (a long status badge) still
+						    gets it (DESIGN.md "Patients table columns"). The "…" column is fixed. */}
+						{columns.map((column) =>
+							column.sort && onSortColumn ? (
+								<SortableHead
+									key={column.label}
+									column={{ ...column, sort: column.sort }}
+									sortBy={sortBy}
+									sortReversed={sortReversed}
+									onSort={onSortColumn}
+								/>
+							) : (
+								<TableHead key={column.label} scope='col' className={column.className}>
+									{column.label}
+								</TableHead>
+							),
+						)}
 						<TableHead scope='col'>
 							<span className='sr-only'>Actions</span>
 						</TableHead>

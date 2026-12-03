@@ -6,8 +6,9 @@ import { sampleChartByPatient } from "./sample-chart";
 import { samplePatientBaseRecords } from "./sample-patient-records";
 
 // Synthetic data (PRD Patient details PD-150) for the Labs tab's Lab trends: each Census patient's earlier results,
-// before the chart's previous and latest, so every test has a history to chart. Draws are once a day in the early
-// morning from admission (up to six days back), drifting from a value near the edge of the range toward the chart's
+// before the chart's previous and latest, so every test has a history to chart. The history covers the whole stay
+// (Dec 3, 2026, user's call: "Labs expanded throughout all time, from admission date to current day"): a draw on
+// arrival, then once a day in the early morning, drifting from a value near the edge of the range toward the chart's
 // previous result, with a small deterministic wobble. Sarah Miller (`p1`) is written by hand to tell her sepsis story:
 // lactate 3.4 on arrival, down to 1.8 with fluids, back up to 2.2 and 4.1 as she becomes septic again; creatinine from
 // her outpatient 0.8 to 1.9; procalcitonin rising, the latest one pending.
@@ -37,10 +38,28 @@ function rangeOf(range: string | undefined) {
 }
 
 /**
- * Earlier daily draws for every numeric test in a chart: from admission (at most six days back) up to the day before
- * the chart's previous result (or its latest, without one).
+ * The results an admission note quotes from arrival, by test (`sample-notes.ts`'s histories), so the arrival draw says
+ * the same. Keep in step with the notes.
  */
-function generatedHistory(chart: PatientChart, admittedHoursAgo: number): Record<string, LabTrendPoint[]> {
+const admissionValues: Record<string, Record<string, string>> = {
+	p3: { Lactate: "4.6" },
+	p8: { Hemoglobin: "7.2" },
+	p11: { Platelets: "131" },
+	p28: { Hemoglobin: "10.9" },
+	// The directory's other patients, as their admission notes and briefs tell their stays.
+	h1: { Creatinine: "2.1", WBC: "19.6", Lactate: "4.4" },
+	h2: { Bilirubin: "3.1", WBC: "17.9", Creatinine: "1.1" },
+	h4: { "Troponin I": "0.92", Potassium: "5.6" },
+	h6: { Magnesium: "1.2", AST: "121" },
+	h7: { Sodium: "129", WBC: "16.4" },
+};
+
+/**
+ * Earlier draws for every numeric test in a chart, over the whole stay: one half an hour after the hospital admission
+ * (the value the admission note quotes, if it does), then one each early morning up to the day before the chart's
+ * previous result (or its latest, without one). None when that result is itself the arrival draw (within 3 h of it).
+ */
+function generatedHistory(chart: PatientChart, admittedHoursAgo: number, onArrival: Record<string, string> = {}): Record<string, LabTrendPoint[]> {
 	const history: Record<string, LabTrendPoint[]> = {};
 	for (const panel of chart.panels) {
 		for (const result of panel.results) {
@@ -53,8 +72,10 @@ function generatedHistory(chart: PatientChart, admittedHoursAgo: number): Record
 			const decimals = Math.max(decimalsOf(result.value ?? ""), decimalsOf(result.previous?.value ?? ""));
 			// Where it started: inside the range, at the side the patient is heading to, so the line tells the change.
 			const heading = Number.isNaN(latest) ? 0 : Math.sign(latest - anchorValue);
-			const start =
-				range?.low !== undefined && range.high !== undefined
+			const quoted = toNumber(onArrival[result.name]);
+			const start = !Number.isNaN(quoted)
+				? quoted
+				: range?.low !== undefined && range.high !== undefined
 					? heading > 0
 						? range.low + (range.high - range.low) * 0.7
 						: heading < 0
@@ -62,9 +83,13 @@ function generatedHistory(chart: PatientChart, admittedHoursAgo: number): Record
 							: anchorValue
 					: anchorValue * (heading > 0 ? 0.8 : heading < 0 ? 1.15 : 1);
 			const anchorHours = (Date.now() - Date.parse(anchorAt)) / (60 * MINUTE);
-			const days = Math.min(6, Math.floor((admittedHoursAgo - anchorHours) / 24));
-			if (days < 1) continue;
-			const points: LabTrendPoint[] = [];
+			const arrivalHours = admittedHoursAgo - 0.5;
+			if (arrivalHours - anchorHours < 3) continue;
+			// Daily draws at least 6 h after the arrival draw, so the two never crowd each other.
+			const days = Math.max(0, Math.floor((arrivalHours - 6 - anchorHours) / 24));
+			const points: LabTrendPoint[] = [
+				{ at: hoursAgo(arrivalHours), resultedAt: hoursAgo(arrivalHours - 0.75), value: Math.max(0, start).toFixed(decimals) },
+			];
 			for (let day = days; day >= 1; day--) {
 				// Early morning draws, a little apart each day.
 				const hours = anchorHours + day * 24 + ((seed + day * 13) % 50) / 60;
@@ -127,18 +152,16 @@ const resulted = (minutes: number, value: string): LabTrendPoint => at(minutes +
  * point on; the generated ones before it stay. Keep these in step with `sample-timeline.ts` and `sample-notes.ts`.
  */
 const writtenHistory: Record<string, Record<string, LabTrendPoint[]>> = {
-	// Septic shock from a UTI: lactate 4.6 in the ED (the admission note), 3.1 resulted yesterday (Timeline), then her
-	// chart's 2.4 and 1.6.
-	p3: { Lactate: [at(6930, "4.6"), resulted(1380, "3.1")] },
+	// Septic shock from a UTI: lactate 4.6 in the ED (the arrival draw, `admissionValues`), 3.1 resulted yesterday
+	// (Timeline), then her chart's 2.4 and 1.6.
+	p3: { Lactate: [resulted(1380, "3.1")] },
 	// Post-op leukocytosis coming down: 18.9 the day of surgery, 17.6, then her chart's 16.8 (yesterday's note) and 12.1.
-	p7: { WBC: [at(4560, "18.9"), at(3120, "17.6")] },
-	// Upper GI bleed: hemoglobin 7.2 in the ED (the admission note), 7.9 after two units (Timeline), then his chart's 7.6
-	// and 8.4.
-	p8: { Hemoglobin: [at(1960, "7.2"), resulted(1300, "7.9")] },
+	p7: { WBC: [at(8520, "18.9"), at(4560, "17.6")] },
+	// Upper GI bleed: hemoglobin 7.2 in the ED (the arrival draw, `admissionValues`), 7.9 after two units (Timeline),
+	// then his chart's 7.6 and 8.4.
+	p8: { Hemoglobin: [resulted(1300, "7.9")] },
 	// Stroke with swelling: sodium 134 when 3% saline started, 136 (Timeline), then her chart's 138 and 141.
 	p12: { Sodium: [resulted(1200, "134"), resulted(840, "136")] },
-	// Upper GI bleed under observation: hemoglobin 10.9 on arrival (the admission note), then her chart's 10.4 and 10.6.
-	p28: { Hemoglobin: [at(940, "10.9")] },
 	// Harold Jacobs, a week of labs to fill Lab trends' 7d range (Dec 1, 2026, user's call): his knee replacement at
 	// Sidney Regional 6 days ago (144 h), pre-admission testing the day before, then post-op days 0 to 2 there. His chart
 	// holds the transfer morning's draw (POD 3, the previous) and yesterday's at Bridgeport (the latest). Blood loss after
@@ -206,7 +229,9 @@ const sampleLabTrendsByPatient: Record<string, PatientLabTrends> = Object.fromEn
 		.map((record) => {
 			const chart = sampleChartByPatient[record.id];
 			if (record.id === "p1") return [record.id, { ...millerTrends, history: withFlags(millerTrends.history ?? {}, chart) }];
-			const admittedAt = record.icuAdmittedAt ?? record.admittedAt;
+			// The hospital admission, not the ICU's: the history and its "Admitted" marker start where the stay does, as
+			// Lab trends' Encounter range does.
+			const admittedAt = record.admittedAt ?? record.icuAdmittedAt;
 			const admittedHoursAgo = admittedAt ? (Date.now() - Date.parse(admittedAt)) / (60 * MINUTE) : 72;
 			const problems = [record.diagnosis ?? "", ...(record.problems ?? [])];
 			const sex = chart.panels.some((panel) => panel.results.some((result) => result.name === "Hemoglobin" && result.range === "12.0–17.0")) ? "M" : "F";
@@ -216,7 +241,7 @@ const sampleLabTrendsByPatient: Record<string, PatientLabTrends> = Object.fromEn
 				...(admittedAt ? [{ id: `${record.id}-admitted`, at: admittedAt, label: "Admitted" }] : []),
 			];
 			const trends: PatientLabTrends = {
-				history: withFlags(withWritten(generatedHistory(chart, admittedHoursAgo), writtenHistory[record.id]), chart),
+				history: withFlags(withWritten(generatedHistory(chart, admittedHoursAgo, admissionValues[record.id]), writtenHistory[record.id]), chart),
 				baselines: baseline ? { Creatinine: baseline } : undefined,
 				events,
 			};

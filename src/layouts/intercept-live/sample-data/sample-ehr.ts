@@ -1,4 +1,4 @@
-import { samplePatients } from "./sample-census";
+import { sampleDirectoryPatients } from "./sample-census";
 import { sampleHospitals } from "./sample-workspace";
 
 // Story-only: each hospital's record system (EHR), from the Demo Use Cases' site table, as `sampleHospitals` sets it:
@@ -12,6 +12,6 @@ const sampleEhrByHospital: Record<string, string> = Object.fromEntries(
 
 /** The record system at the patient's hospital ("Epic" when the hospital isn't known). */
 const sampleEhrFor = (patientId: string) =>
-	sampleEhrByHospital[samplePatients.find((patient) => patient.id === patientId)?.hospital ?? ""] ?? "Epic";
+	sampleEhrByHospital[sampleDirectoryPatients.find((patient) => patient.id === patientId)?.hospital ?? ""] ?? "Epic";
 
 export { sampleEhrByHospital, sampleEhrFor };

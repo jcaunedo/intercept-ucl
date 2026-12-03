@@ -287,6 +287,36 @@ function medicationsFor(id: string, scheduledMeds: ScheduledMedication[], prnMed
 	return { hospital, updatedAt: minutesAgo(4), continuous: continuousFrom(record?.infusions), scheduled: scheduledMeds, prn: prnMeds };
 }
 
+/** A medication of a stay that ended: its last dose `hours` ago, from the MAR, and no next dose. */
+const lastGiven = (drug: string, dose: string, route: string, frequency: string, hours: number, indication?: string): ScheduledMedication => ({
+	drug,
+	dose,
+	route,
+	frequency,
+	indication,
+	lastGivenAt: minutesAgo(hours * 60),
+	source: "MAR",
+	updatedAt: minutesAgo(hours * 60),
+});
+
+/** An as-needed medication of a stay that ended, last given `hours` ago: none in the last 24 h. */
+const lastPrn = (drug: string, dose: string, route: string, frequency: string, indication: string, hours: number): PrnMedication => ({
+	drug,
+	dose,
+	route,
+	frequency,
+	indication,
+	lastGivenAt: minutesAgo(hours * 60),
+	givenLast24h: 0,
+	source: "MAR",
+	updatedAt: minutesAgo(hours * 60),
+});
+
+/** A past stay's medications, as of when the patient left `leftHours` ago: nothing running. */
+function pastMedicationsFor(id: string, leftHours: number, scheduledMeds: ScheduledMedication[], prnMeds: PrnMedication[]): PatientMedications {
+	return { ...medicationsFor(id, scheduledMeds, prnMeds), updatedAt: minutesAgo(leftHours * 60), continuous: [] };
+}
+
 /* -------------------------------------------------------------------------- */
 /* Patients                                                                   */
 /* -------------------------------------------------------------------------- */
@@ -654,6 +684,85 @@ const sampleMedicationsByPatient: Record<string, PatientMedications> = {
 			scheduled("Albuterol", "2.5 mg", "Nebulized", every(4), { firstDueIn: 110, ordered: 100 }, "Asthma, after the three nebulizers"),
 		],
 		[prn("Ipratropium-albuterol", "3 mL", "Nebulized", "Every 20 min as needed, up to 3", "Wheeze or shortness of breath", 130, 3)],
+	),
+
+	// The directory's other patients (`sample-patient-records.ts`). A past stay's medications are the MAR as the stay
+	// ended: each with its last dose, none due, nothing running. Michael Price's old stay has none (an empty state).
+	// Brooks: home on cefpodoxime; metformin and amlodipine held.
+	h1: pastMedicationsFor("h1", 29.5, [
+		lastGiven("Cefpodoxime", "200 mg", "PO", "Every 12 h", 30, "Pyelonephritis, to day 10"),
+		lastGiven("Insulin glargine", "18 units", "SC", "Nightly", 42),
+		lastGiven("Insulin lispro", "Sliding scale", "SC", "With meals", 31, "Type 2 diabetes"),
+		lastGiven("Atorvastatin", "40 mg", "PO", "Nightly", 42),
+		lastGiven("Heparin", "5,000 units", "SC", "Every 8 h", 34, "VTE prophylaxis"),
+	], [lastPrn("Acetaminophen", "650 mg", "PO", "Every 6 h as needed", "Pain or fever", 60)]),
+	// Foster: cholangitis on piperacillin-tazobactam until he left; apixaban held for ERCP.
+	h2: pastMedicationsFor("h2", 20.5, [
+		lastGiven("Piperacillin-tazobactam", "3.375 g", "IV", "Every 8 h", 21, "Cholangitis, E. coli bacteremia"),
+		lastGiven("Metoprolol succinate", "50 mg", "PO", "Every 24 h", 27, "Atrial fibrillation"),
+		lastGiven("Insulin lispro", "Sliding scale", "SC", "With meals", 23, "Type 2 diabetes"),
+	], [
+		lastPrn("Acetaminophen", "650 mg", "PO", "Every 6 h as needed", "Pain or fever", 26),
+		lastPrn("Ondansetron", "4 mg", "IV", "Every 6 h as needed", "Nausea", 40),
+	]),
+	// Simmons: dextrose in the ED overnight, glipizide stopped.
+	h3: pastMedicationsFor("h3", 72.5, [
+		lastGiven("Dextrose 10%", "75 mL/h", "IV", "Continuous, stopped at 06:00", 78, "Hypoglycemia from glipizide"),
+		lastGiven("Metformin", "500 mg", "PO", "Every 12 h", 73, "Type 2 diabetes, lower dose"),
+	], [lastPrn("Ondansetron", "4 mg", "IV", "Every 6 h as needed", "Nausea", 90)]),
+	// Powell: on heparin, aspirin and a statin until the transfer; clopidogrel held for surgery.
+	h4: pastMedicationsFor("h4", 121, [
+		lastGiven("Aspirin", "81 mg", "PO", "Every 24 h", 125, "NSTEMI"),
+		lastGiven("Atorvastatin", "80 mg", "PO", "Nightly", 135, "NSTEMI"),
+		lastGiven("Carvedilol", "12.5 mg", "PO", "Every 12 h", 123),
+		lastGiven("Sevelamer", "800 mg", "PO", "With meals", 124, "End-stage kidney disease"),
+		lastGiven("Insulin glargine", "22 units", "SC", "Nightly", 135),
+	], [lastPrn("Nitroglycerin", "0.4 mg", "SL", "Every 5 min as needed, up to 3", "Chest pain", 180)]),
+	// Long: her home medications in the swing bed. Morphine confuses her: acetaminophen only.
+	h5: pastMedicationsFor("h5", 289, [
+		lastGiven("Furosemide", "20 mg", "PO", "Every 24 h", 292, "Heart failure"),
+		lastGiven("Levothyroxine", "75 mcg", "PO", "Every 24 h", 292, "Hypothyroidism"),
+		lastGiven("Vitamin D3", "1,000 units", "PO", "Every 24 h", 292),
+		lastGiven("Enoxaparin", "30 mg", "SC", "Every 24 h", 295, "VTE prophylaxis"),
+	], [lastPrn("Acetaminophen", "650 mg", "PO", "Every 6 h as needed", "Pain", 300)]),
+	// Bailey: thiamine and the phenobarbital taper's last dose; naltrexone started.
+	h6: pastMedicationsFor("h6", 505, [
+		lastGiven("Naltrexone", "50 mg", "PO", "Every 24 h", 507, "Alcohol use disorder"),
+		lastGiven("Thiamine", "100 mg", "PO", "Every 24 h", 507),
+		lastGiven("Folic acid", "1 mg", "PO", "Every 24 h", 507),
+		lastGiven("Lisinopril", "10 mg", "PO", "Every 24 h", 507, "Hypertension"),
+	], [lastPrn("Phenobarbital", "32.4 mg", "PO", "Every 8 h as needed", "CIWA over 10", 560)]),
+	// Gray: antibiotics finished; her home medications restarted. Penicillin allergy.
+	h7: pastMedicationsFor("h7", 96.5, [
+		lastGiven("Apixaban", "2.5 mg", "PO", "Every 12 h", 98, "Atrial fibrillation"),
+		lastGiven("Diltiazem", "120 mg", "PO", "Every 24 h", 98, "Atrial fibrillation"),
+		lastGiven("Levothyroxine", "50 mcg", "PO", "Every 24 h", 98, "Hypothyroidism"),
+		lastGiven("Azithromycin", "500 mg", "PO", "Every 24 h", 98, "Pneumonia, day 5 of 5"),
+	], [lastPrn("Acetaminophen", "650 mg", "PO", "Every 6 h as needed", "Pain or fever", 140)]),
+	// Ward: in Bridgeport's ED, ceftriaxone for the UTI; tamsulosin held while orthostatic. Sulfa allergy.
+	r1: medicationsFor(
+		"r1",
+		[
+			scheduled("Ceftriaxone", "1 g", "IV", daily, 720, "Urinary tract infection"),
+			scheduled("Vitamin D3", "1,000 units", "PO", daily, 300),
+		],
+		[
+			prn("Acetaminophen", "650 mg", "PO", "Every 6 h as needed", "Headache or pain", 420, 2),
+			prn("Ondansetron", "4 mg", "IV", "Every 6 h as needed", "Nausea"),
+		],
+	),
+	// Whitaker: IV furosemide twice a day from the Hospital at home nurse; torsemide held while on it.
+	hah1: medicationsFor(
+		"hah1",
+		[
+			scheduled("Furosemide", "40 mg", "IV", every(12), 150, "Heart failure, given by the program nurse"),
+			scheduled("Potassium chloride", "20 mEq", "PO", every(12), 150, "With furosemide"),
+			scheduled("Sacubitril-valsartan", "49/51 mg", "PO", every(12), 150, "Heart failure"),
+			scheduled("Carvedilol", "12.5 mg", "PO", every(12), 150, "Heart failure"),
+			scheduled("Spironolactone", "25 mg", "PO", daily, 150, "Heart failure"),
+			scheduled("Apixaban", "5 mg", "PO", every(12), 150, "Atrial fibrillation"),
+		],
+		[prn("Acetaminophen", "650 mg", "PO", "Every 6 h as needed", "Pain")],
 	),
 };
 

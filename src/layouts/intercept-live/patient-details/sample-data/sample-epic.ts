@@ -1,4 +1,4 @@
-import { samplePatients } from "../../sample-data/sample-census";
+import { sampleDirectoryPatients } from "../../sample-data/sample-census";
 import { sampleEhrByHospital } from "../../sample-data/sample-ehr";
 import type { PatientRecord } from "../patient-details";
 import { samplePatientBaseRecords } from "./sample-patient-records";
@@ -95,10 +95,20 @@ const profiles: Record<string, HospitalProfile> = {
 const latest = (times: (string | undefined)[]) =>
 	times.reduce<string | undefined>((last, time) => (time && (!last || time > last) ? time : last), undefined);
 
+/** The encounter as the hospital's record names it: inpatient on a unit, or how a past stay ended. */
+function encounterStatus(patient: { unit?: string; status?: string; transferredTo?: string }) {
+	if (patient.status === "discharged" || patient.status === "home-monitoring") return "Discharged";
+	if (patient.status === "transferred") return patient.transferredTo ? `Transferred to ${patient.transferredTo}` : "Transferred";
+	if (patient.status === "pending-reconciliation") return "Emergency visit, not closed";
+	return patient.unit ? `Inpatient · ${patient.unit}` : "Inpatient";
+}
+
 function buildEmr(
 	record: PatientRecord,
 	index: number,
-	patient: { hospital?: string; unit?: string } | undefined = samplePatients.find((item) => item.id === record.id),
+	patient: { hospital?: string; unit?: string; status?: string; transferredTo?: string } | undefined = sampleDirectoryPatients.find(
+		(item) => item.id === record.id,
+	),
 	notes: PatientNote[] = sampleNotesByPatient[record.id]?.notes ?? [],
 ): PatientEmr | undefined {
 	const hospital = patient?.hospital;
@@ -124,7 +134,7 @@ function buildEmr(
 		state: profile.state,
 		checkedAt: minutesAgo(1),
 		encounter: {
-			status: patient.unit ? `Inpatient · ${patient.unit}` : "Inpatient",
+			status: encounterStatus(patient),
 			admittedAt: record.admittedAt,
 			account: `${profile.prefix}-${4400 + index * 37}-${String(1000 + index * 211).slice(-4)}`,
 		},

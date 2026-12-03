@@ -5,10 +5,10 @@ import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 // A 24px band across the grid, on the soft fill (`background-soft`, a step lighter than the header's subtle) with the
-// grid's rule under it, its name 12/18 medium and muted, 12px from the edge. The look only, so a table can put it on a
+// grid's rule under it, its name 12/18 medium and muted, 8px from the edge, as every data grid's cells (Dec 3, 2026). The look only, so a table can put it on a
 // `<th>` (no `flex` there, it would leave table-cell layout).
 const gridSectionVariants = cva(
-	"h-6 border-b border-border bg-background-soft px-3 text-left align-middle text-xs font-medium whitespace-nowrap text-muted-foreground",
+	"h-6 border-b border-border bg-background-soft px-2 text-left align-middle text-xs font-medium whitespace-nowrap text-muted-foreground",
 );
 
 type GridSectionProps = React.ComponentProps<"div"> & {

@@ -756,6 +756,7 @@ function InterceptLive({
 	// opening a patient and coming back, keeps them.
 	const [groupByHospital, setGroupByHospital] = React.useState(false);
 	const [sortBy, setSortBy] = React.useState<PagePreferences["sortBy"]>({});
+	const [sortReversed, setSortReversed] = React.useState<PagePreferences["sortReversed"]>({});
 	const [scope, setScope] = React.useState<PagePreferences["scope"]>({});
 	// Monitoring's Active alerts chip, for the alert toasts' ping.
 	const [activeAlerts, setActiveAlerts] = React.useState(false);
@@ -768,6 +769,8 @@ function InterceptLive({
 			onGroupByHospitalChange: setGroupByHospital,
 			sortBy,
 			onSortByChange: (page, next) => setSortBy((current) => ({ ...current, [page]: next })),
+			sortReversed,
+			onSortReversedChange: (page, next) => setSortReversed((current) => ({ ...current, [page]: next })),
 			scope,
 			onScopeChange: (page, next) => setScope((current) => ({ ...current, [page]: next })),
 			activeAlerts,
@@ -779,7 +782,7 @@ function InterceptLive({
 			monitorView,
 			alertSounds,
 		}),
-		[groupByHospital, sortBy, scope, activeAlerts, currentPage, closedAlertToasts, monitorView, alertSounds],
+		[groupByHospital, sortBy, sortReversed, scope, activeAlerts, currentPage, closedAlertToasts, monitorView, alertSounds],
 	);
 	// Where the current page's side panel renders (PagePanel).
 	const [panelSlot, setPanelSlot] = React.useState<HTMLDivElement | null>(null);

@@ -706,7 +706,9 @@ const daysAgo = (days: number) => hoursAgo(days * 24);
 /**
  * Patients the program treated before, no longer in hospital (PRD Patients CEN-001, CEN-040): on Patients only, never on
  * Monitoring or the census list. Their location is the last one they had; `statusAt` is when they left, `transferredTo`
- * where a transfer went. Synthetic (PRD PC-180). Keep them out of the scenario rosters: none has an alert or a record.
+ * where a transfer went. Nancy Gray went home under her hospital's remote monitoring program: Home monitoring, with
+ * `homeMonitoringProgram`. Synthetic (PRD PC-180). Keep them out of the scenario rosters: none has a live alert. Each
+ * has a record of the stay as it ended (`sample-patient-records.ts`), Michael Price's only partly.
  */
 const samplePastPatients: CensusPatient[] = [
 	{
@@ -827,10 +829,11 @@ const samplePastPatients: CensusPatient[] = [
 		unit: "Med-Surg",
 		levelOfCare: "med-surg",
 		bed: "Bed 5",
-		status: "discharged",
-		statusAt: daysAgo(9),
-		admittedAt: daysAgo(14),
-		lastViewedAt: daysAgo(10),
+		status: "home-monitoring",
+		homeMonitoringProgram: "Chadron Memorial Remote Monitoring",
+		statusAt: daysAgo(4),
+		admittedAt: daysAgo(9),
+		lastViewedAt: daysAgo(5),
 	},
 	{
 		id: "h8",
@@ -853,11 +856,11 @@ const samplePastPatients: CensusPatient[] = [
 
 /**
  * Patients whose census state is uncertain (PRD Patients CEN-031, CEN-040), so the page shows every status. On Patients
- * only, like the past patients: not on the census Monitoring shows, no alert, no record. Synthetic (PRD PC-180).
+ * only, like the past patients: not on the census Monitoring shows, no alert. Synthetic (PRD PC-180).
  * - Rebecca Ward: **Pending reconciliation**. Bridgeport Valley runs without automated ADT (Overlay mode), and her ED
  *   visit was never closed or turned into an admission, so she stays pending until someone confirms it.
  * - Gregory Mason: **Status unknown**. His record came over without a census status (no `status`): the page says so,
- *   never Admitted (SV-08). His location is the last one on file.
+ *   never Admitted (SV-08). His location is the last one on file. No record either: his page keeps every empty state.
  */
 const sampleUncertainStatusPatients: CensusPatient[] = [
 	{
@@ -890,6 +893,36 @@ const sampleUncertainStatusPatients: CensusPatient[] = [
 		bed: "Bed 7",
 		admittedAt: daysAgo(16),
 	},
+];
+
+/**
+ * A patient admitted to a hospital's Hospital at home program (PRD Patients CEN-043): acute inpatient care in her own
+ * home, so her status is **Hospital at home** and her location the program, never her address. On Patients only, like
+ * the past patients: not on the census Monitoring shows, no alert. Synthetic (PRD PC-180).
+ * - Joan Whitaker: heart failure, admitted from Sidney Regional's ED two days ago and sent home under the program.
+ */
+const sampleHospitalAtHomePatients: CensusPatient[] = [
+	{
+		id: "hah1",
+		hospitalId: "sidney",
+		lastName: "Whitaker",
+		firstName: "Joan",
+		mrn: "01207358",
+		sex: "F",
+		age: 76,
+		hospital: "Sidney Regional",
+		unit: "Hospital at home",
+		status: "hospital-at-home",
+		admittedAt: daysAgo(2),
+	},
+];
+
+/** Everyone on Patients: the census, Hospital at home, the past patients and the uncertain statuses, for lookups by id. */
+const sampleDirectoryPatients: CensusPatient[] = [
+	...samplePatients,
+	...sampleHospitalAtHomePatients,
+	...samplePastPatients,
+	...sampleUncertainStatusPatients,
 ];
 
 /** Hayes's card at Scenario 1's early warning (Demo Use Cases, 01:40): NEWS2 10, High, up 5 in 4 h and 6 in 24 h. */
@@ -1381,6 +1414,8 @@ function sampleScenario5LindaCensusAt(stage: Scenario5LindaStage): Partial<Censu
 }
 
 export {
+	sampleDirectoryPatients,
+	sampleHospitalAtHomePatients,
 	samplePastPatients,
 	sampleUncertainStatusPatients,
 	samplePatients,

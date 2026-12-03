@@ -110,7 +110,7 @@ function CulturesTable({ cultures, now }: { cultures: ChartCulture[]; now: numbe
 	const reportSpan = 1 + (columns.previous ? 1 : 0) + (columns.change ? 1 : 0);
 	return (
 		<div ref={ref} className='min-w-0'>
-			<Table size='sm' className='table-fixed [--table-edge:0.75rem] [--table-head-h:2.125rem] [--table-head-py:0]'>
+			<Table size='sm' className='table-fixed [--table-head-h:2.125rem] [--table-head-py:0]'>
 				<TableCaption className='sr-only'>Cultures: latest report, when collected and status</TableCaption>
 				<TableHeader variant='flat'>
 					<TableRow className='hover:bg-transparent'>
@@ -262,6 +262,7 @@ function LabsSection({ chart, summary, keyLabs, trends, encounterStart, trendReq
 	const [request, setRequest] = React.useState(trendRequest);
 	const [charted, setCharted] = React.useState<string[]>([]);
 	const [comparing, setComparing] = React.useState(false);
+	const [offDefault, setOffDefault] = React.useState(false);
 	const onSelectionChange = React.useCallback(
 		(selection: LabTrendsSelection[]) => setCharted(selection.filter((item) => item.drawn).map((item) => item.name)),
 		[],
@@ -302,6 +303,8 @@ function LabsSection({ chart, summary, keyLabs, trends, encounterStart, trendReq
 							trendable.size ? (
 								// "Reset to single test scale view" 8px after the hint while Lab trends compares in relative change
 								// (Intercept-Live `359:12541`, Dec 3, 2026, user's call): back to one unit and scale, the picks kept.
+								// Then "Reset to default view" while the chart differs from it (Dec 3, 2026, user's call): the
+								// suggested tests and their opening mode, the range kept; a 1px rule between the two links.
 								<div className='flex flex-wrap items-center justify-end gap-x-2 gap-y-1'>
 									<LabTrendsShiftHint />
 									{comparing ? (
@@ -312,6 +315,17 @@ function LabsSection({ chart, summary, keyLabs, trends, encounterStart, trendReq
 											onClick={() => setRequest({ action: "actual", id: Date.now() })}
 										>
 											Reset to single test scale view
+										</Button>
+									) : null}
+									{comparing && offDefault ? <span aria-hidden='true' className='mx-1 h-5 w-px bg-border' /> : null}
+									{offDefault ? (
+										<Button
+											variant='link'
+											size='xs'
+											className='h-5 px-0 text-sm font-medium text-link'
+											onClick={() => setRequest({ action: "default", id: Date.now() })}
+										>
+											Reset to default view
 										</Button>
 									) : null}
 								</div>
@@ -325,6 +339,7 @@ function LabsSection({ chart, summary, keyLabs, trends, encounterStart, trendReq
 						request={request}
 						onSelectionChange={onSelectionChange}
 						onComparingChange={setComparing}
+						onDefaultChange={setOffDefault}
 					/>
 				</div>
 			</div>

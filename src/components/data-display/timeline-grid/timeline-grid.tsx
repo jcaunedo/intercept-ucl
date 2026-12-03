@@ -1021,7 +1021,7 @@ function TimelineGrid({
 				>
 					{/* The head: the window and its time columns over the events lane; Previous and Now span both rows. */}
 					<div className={cn(layout.columns, "grid-rows-[56px_32px]")}>
-						<div className='col-start-1 row-start-1 flex min-w-0 items-center border-r border-b border-border px-3 text-sm text-foreground'>
+						<div className='col-start-1 row-start-1 flex min-w-0 items-center border-r border-b border-border pr-3 pl-2 text-sm text-foreground'>
 							<span className='truncate tabular-nums' title={following ? undefined : label}>
 								{label}
 							</span>
@@ -1068,7 +1068,7 @@ function TimelineGrid({
 								</span>
 							) : null}
 						</motion.div>
-						<div className='col-start-1 row-start-2 flex items-center border-r border-b border-border px-3 text-sm text-foreground'>
+						<div className='col-start-1 row-start-2 flex items-center border-r border-b border-border pr-3 pl-2 text-sm text-foreground'>
 							Events
 						</div>
 						<motion.div data-timeline-plot='' className={cn("row-start-2 overflow-hidden border-b border-border", layout.plot)} {...swap}>
@@ -1090,7 +1090,7 @@ function TimelineGrid({
 											    (`bg-muted/50`), so the eye finds which lane the pointer is on (Nov 24, 2026, user's call: the name;
 											    the whole row since Nov 25, 2026). The plot draws it in its backdrop (`Backdrop`), over the "since
 											    you last looked" shading and under the lines. */}
-											<div className='col-start-1 row-start-1 flex min-w-0 items-center justify-between gap-2 border-r border-border px-3 transition-colors group-hover/lane:bg-muted/50'>
+											<div className='col-start-1 row-start-1 flex min-w-0 items-center justify-between gap-2 border-r border-border pr-3 pl-2 transition-colors group-hover/lane:bg-muted/50'>
 												<span className='truncate text-sm font-semibold text-foreground'>{lane.label}</span>
 												<span className='shrink-0 text-xs text-muted-foreground'>{lane.unit}</span>
 											</div>

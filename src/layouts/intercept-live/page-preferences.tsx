@@ -15,6 +15,9 @@ type PagePreferences = {
 	/** Each page's Sort by choice (Oct 31, 2026), by page: the Census and Monitoring offer different sorts. */
 	sortBy: Partial<Record<SortPage, SortOrderId>>;
 	onSortByChange: (page: SortPage, sortBy: SortOrderId) => void;
+	/** Whether each page's sort runs backwards (Dec 3, 2026: a Patients column header clicked a second time). */
+	sortReversed: Partial<Record<SortPage, boolean>>;
+	onSortReversedChange: (page: SortPage, reversed: boolean) => void;
 	/** Each page's My patients chip (Nov 2, 2026), by page, so the alert toasts follow the page on screen. */
 	scope: Partial<Record<SortPage, PatientScope>>;
 	onScopeChange: (page: SortPage, scope: PatientScope) => void;

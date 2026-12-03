@@ -219,9 +219,9 @@ const baseRecords: PatientRecord[] = [
 		isolation: "Droplet isolation",
 		diagnosis: "Severe ARDS from influenza A pneumonia",
 		problems: ["Influenza A", "Obesity", "Hypertension"],
-		admittedAt: hoursAgo(40),
+		admittedAt: hoursAgo(168),
 		admittedFrom: "Emergency department",
-		icuAdmittedAt: hoursAgo(38),
+		icuAdmittedAt: hoursAgo(166),
 		ventilator: {
 			support: "Invasive",
 			mode: "Volume control (AC/VC)",
@@ -448,9 +448,9 @@ const baseRecords: PatientRecord[] = [
 		isolation: "Contact isolation",
 		diagnosis: "Perforated sigmoid diverticulitis, after Hartmann's procedure",
 		problems: ["MRSA wound colonization", "Hypothyroidism"],
-		admittedAt: hoursAgo(84),
+		admittedAt: hoursAgo(144),
 		admittedFrom: "Operating room",
-		icuAdmittedAt: hoursAgo(80),
+		icuAdmittedAt: hoursAgo(140),
 		ventilator: charted("Room air", 90),
 		infusions: [{ drug: "Lactated Ringer's", rate: "100 mL/h", change: { direction: "down", from: "150", at: minutesAgo(360) }, updatedAt: minutesAgo(3) }],
 		labs: [
@@ -695,9 +695,9 @@ const baseRecords: PatientRecord[] = [
 		allergies: [],
 		diagnosis: "Cardiogenic shock after anterior STEMI, on VA-ECMO",
 		problems: ["Ischemic cardiomyopathy", "Acute kidney injury, stage 1", "Hyperlipidemia"],
-		admittedAt: hoursAgo(100),
+		admittedAt: hoursAgo(240),
 		admittedFrom: "Cath lab",
-		icuAdmittedAt: hoursAgo(99),
+		icuAdmittedAt: hoursAgo(239),
 		ventilator: {
 			support: "Invasive",
 			mode: "Pressure control (PC)",
@@ -1282,9 +1282,365 @@ const baseRecords: PatientRecord[] = [
 	},
 ];
 
+/* -------------------------------------------------------------------------- */
+/* The directory's other patients                                             */
+/* -------------------------------------------------------------------------- */
+
+// The patients on Patients who aren't on the census (`sample-census.ts`): past stays (discharged, transferred, home
+// monitoring), an uncertain status and Hospital at home (Dec 3, 2026, user's call: every patient has data to show, a few
+// keep empty states for prototyping). A past patient's record is the stay as it ended: every time falls between the
+// admission and `statusAt`, nothing live (no monitor, oxygen, infusions, timeline or camera, so those keep their empty
+// states), no ICU day. Their medications have no next dose and their orders read Discontinued (`sample-medications.ts`,
+// `sample-orders.ts`). Empty states kept on purpose: Gregory Mason (`u1`, Status unknown) has no record at all, as the
+// hospital never sent one; Michael Price (`h8`) left 45 days ago, so only his chart, discharge summary and team remain
+// (no labs, orders, medications or plan of care); Paula Simmons (`h3`) was an ED visit, so she has no plan of care,
+// imaging or chart background.
+
+/** Minutes in `hours`, for `lab()` and `charted()` on stays that ended days ago. */
+const inHours = (hours: number) => Math.round(hours * 60);
+
+const directoryRecords: PatientRecord[] = [
+	{
+		// Karen Brooks: septic shock from E. coli pyelonephritis, 5 days in the MICU, home on oral antibiotics.
+		id: "h1",
+		account: "B71C0E4",
+		weight: "81 kg",
+		brief: {
+			title: "Discharged home after septic shock from pyelonephritis",
+			text: "Five days in the MICU for septic shock from E. coli pyelonephritis. Off norepinephrine on day 3, lactate back to 1.1. Creatinine down from 2.4 to 1.3, near her baseline of 1.2. Afebrile for 48 h before discharge, home on cefpodoxime to finish 10 days, her daughter staying the first week.",
+			sourceCount: 14,
+			updatedAt: hoursAgo(29.5),
+		},
+		codeStatus: "Full code",
+		allergies: ["Ciprofloxacin"],
+		diagnosis: "Septic shock from E. coli pyelonephritis",
+		problems: ["Type 2 diabetes", "Chronic kidney disease, stage 3a", "Hypertension"],
+		admittedAt: hoursAgo(144),
+		admittedFrom: "Emergency department",
+		labs: [
+			lab("WBC", "8.9", "K/µL", inHours(34), undefined, ["14.2", inHours(58)]),
+			lab("Creatinine", "1.3", "mg/dL", inHours(34), "high", ["1.8", inHours(58)]),
+			lab("Lactate", "1.1", "mmol/L", inHours(82), undefined, ["1.9", inHours(106)]),
+			lab("Potassium", "4.1", "mmol/L", inHours(34), undefined, ["3.6", inHours(58)]),
+			lab("Glucose", "152", "mg/dL", inHours(34), "high", ["218", inHours(58)]),
+		],
+		fallRisk: {
+			scale: "Morse Fall Scale",
+			score: 50,
+			risk: "High risk",
+			assessedAt: hoursAgo(40),
+			previous: { score: 65, at: hoursAgo(110) },
+			precautions: ["Bed alarm on", "Low bed, locked", "Assist of 1 to the bathroom"],
+		},
+		careTeam: [
+			...hospitalStaff("Sidney Regional", ["Grace Holloway", "GH", 8, "online"], ["Ellen Parker", "EP", 9, "away"]),
+			...interceptTeam,
+		],
+	},
+	{
+		// Gary Foster: acute cholangitis from a common bile duct stone. Chadron has no ERCP, so after a night on antibiotics
+		// and a rising bilirubin, Intercept arranged his transfer to Denver Health. DNR, otherwise full treatment.
+		id: "h2",
+		account: "F40D2A9",
+		weight: "88 kg",
+		brief: {
+			title: "Transferred to Denver Health for ERCP",
+			text: "Acute cholangitis from a common bile duct stone on ultrasound. Fever to 39.1 °C and HR 118 on arrival, E. coli in both blood cultures. Better on piperacillin-tazobactam (afebrile after 18 h, lactate 2.6 → 1.6), but bilirubin kept rising, 4.2 → 5.6. Chadron has no ERCP, so he was transferred by ground to Denver Health, accepted by gastroenterology. Apixaban held since admission. DNR; he wants every other treatment.",
+			sourceCount: 19,
+			updatedAt: hoursAgo(20.5),
+			lastViewedAt: hoursAgo(21),
+		},
+		codeStatus: "DNR",
+		codeStatusOrder: { orderedAt: hoursAgo(71), discussedWith: "Patient and his wife; POLST on file: DNR, every other treatment" },
+		allergies: [],
+		diagnosis: "Acute cholangitis from a common bile duct stone",
+		problems: ["Atrial fibrillation", "Heart failure with preserved ejection fraction", "Type 2 diabetes"],
+		admittedAt: hoursAgo(72),
+		admittedFrom: "Emergency department",
+		labs: [
+			lab("Bilirubin", "5.6", "mg/dL", inHours(23), "high", ["4.2", inHours(46)]),
+			lab("WBC", "15.1", "K/µL", inHours(23), "high", ["16.8", inHours(46)]),
+			lab("Lactate", "1.6", "mmol/L", inHours(23), undefined, ["2.6", inHours(70)]),
+			lab("Creatinine", "1.4", "mg/dL", inHours(23), "high", ["1.2", inHours(46)]),
+			lab("INR", "1.5", "", inHours(23), "high", ["1.3", inHours(46)]),
+		],
+		careTeam: [
+			...hospitalStaff("Chadron Memorial", ["Kayla Brandt", "KB", 5, "online"], ["Tom Weller", "TW", 8, "away"]),
+			...interceptTeam,
+		],
+		// What Intercept did: the sepsis alert on arrival, then the transfer when the bilirubin kept rising.
+		activity: [
+			{ id: "h2-a1", at: hoursAgo(69.5), kind: "alert", title: "Critical alert: Sepsis candidate", detail: "Fever 39.1 °C, HR 118, lactate 2.6", by: "Sepsis Sniffer" },
+			{ id: "h2-a2", at: hoursAgo(69.3), kind: "consult", title: "Video consult with Kayla Brandt, RN", detail: "Bedside camera, Bed 2", by: "Joanna Smith" },
+			{ id: "h2-a3", at: hoursAgo(69), kind: "order", title: "Sepsis bundle sent for co-signature", detail: "Blood cultures ×2, piperacillin-tazobactam, 30 mL/kg fluids", by: "Joanna Smith" },
+			{ id: "h2-a4", at: hoursAgo(24.5), kind: "decision", title: "Transfer to Denver Health for ERCP", detail: "Bilirubin 4.2 → 5.6 on antibiotics; no ERCP at Chadron", by: "Joanna Smith" },
+			{ id: "h2-a5", at: hoursAgo(22), kind: "outcome", title: "Transfer accepted", detail: "Denver Health gastroenterology, Dr. Alan Pierce · ground ambulance" },
+			{ id: "h2-a6", at: hoursAgo(20), kind: "outcome", title: "Left Chadron Memorial", detail: "To Denver Health · ground ambulance with a paramedic" },
+		],
+	},
+	{
+		// Paula Simmons: low blood sugar on glipizide as her kidneys slipped, an overnight in Alliance's ED on dextrose.
+		// An ED visit: no plan of care and no imaging, so those keep their empty states.
+		id: "h3",
+		account: "A93E117",
+		weight: "102 kg",
+		brief: {
+			title: "Discharged home after hypoglycemia on glipizide",
+			text: "Found confused at home with a glucose of 38 mg/dL. Glipizide built up as her creatinine rose to 1.6 after a week of vomiting. Kept overnight in the ED on a dextrose infusion: two more lows before midnight, none after. Glipizide stopped, metformin continued at a lower dose, primary care in 3 days.",
+			sourceCount: 7,
+			updatedAt: hoursAgo(72.5),
+			lastViewedAt: hoursAgo(72),
+		},
+		codeStatus: "Full code",
+		allergies: ["Codeine"],
+		diagnosis: "Hypoglycemia from glipizide",
+		problems: ["Type 2 diabetes", "Acute kidney injury", "Hypertension"],
+		admittedAt: hoursAgo(96),
+		admittedFrom: "Ambulance",
+		labs: [
+			lab("Glucose", "112", "mg/dL", inHours(75), undefined, ["38", inHours(95)]),
+			lab("Creatinine", "1.3", "mg/dL", inHours(75), "high", ["1.6", inHours(95)]),
+			lab("Potassium", "3.8", "mmol/L", inHours(75), undefined, ["3.4", inHours(95)]),
+			lab("Hemoglobin A1c", "6.4", "%", inHours(94), "high"),
+		],
+		careTeam: [
+			...hospitalStaff("Alliance Community", ["Ashley Bell", "AB", 7, "online"], ["Brian Keller", "BK", 3, "online"]),
+			...interceptTeam,
+		],
+	},
+	{
+		// Steven Powell: on hemodialysis, an NSTEMI whose cath found three-vessel disease, transferred for bypass surgery.
+		id: "h4",
+		account: "C25F8B0",
+		weight: "94 kg",
+		brief: {
+			title: "Transferred for bypass surgery after NSTEMI",
+			text: "NSTEMI in a patient on hemodialysis. Troponin I peaked at 4.1 ng/mL. The cath showed three-vessel disease, not suited to stents, so cardiac surgery at UCHealth Medical Center of the Rockies accepted him for bypass. Dialyzed the day before transfer, potassium 5.3. On heparin, aspirin and a high-dose statin; clopidogrel held for surgery.",
+			sourceCount: 21,
+			updatedAt: hoursAgo(121),
+		},
+		codeStatus: "Full code",
+		allergies: ["Iodinated contrast"],
+		diagnosis: "NSTEMI with three-vessel coronary artery disease",
+		problems: ["End-stage kidney disease, on hemodialysis", "Type 2 diabetes", "Hypertension"],
+		admittedAt: hoursAgo(192),
+		admittedFrom: "Emergency department",
+		labs: [
+			lab("Troponin I", "2.84", "ng/mL", inHours(126), "high", ["4.10", inHours(150)]),
+			lab("Potassium", "5.3", "mmol/L", inHours(126), "high", ["5.9", inHours(150)]),
+			lab("Hemoglobin", "9.6", "g/dL", inHours(126), "low", ["10.1", inHours(150)]),
+			lab("Creatinine", "6.8", "mg/dL", inHours(126), "high", ["8.4", inHours(150)]),
+		],
+		careTeam: [
+			...hospitalStaff("Sidney Regional", ["Lucy Hart", "LH", 2, "online"], ["Daniel Reyes", "DR", 4, "online"]),
+			...interceptTeam,
+		],
+	},
+	{
+		// Deborah Long: two weeks in Bridgeport's swing bed, getting her strength back after pneumonia. DNR.
+		id: "h5",
+		account: "E8A6D53",
+		weight: "61 kg",
+		brief: {
+			title: "Discharged home after rehab for deconditioning",
+			text: "Two weeks of rehab in a swing bed after community-acquired pneumonia. From a wheelchair to 150 feet with a walker, stairs with one rail. No falls during the stay. Home with her daughter, home health physical therapy twice a week, and her furosemide back at her usual dose. DNR, as her POLST says.",
+			sourceCount: 9,
+			updatedAt: hoursAgo(289),
+		},
+		codeStatus: "DNR",
+		codeStatusOrder: { orderedAt: hoursAgo(620), discussedWith: "Patient and her daughter; POLST on file" },
+		allergies: ["Morphine"],
+		diagnosis: "Deconditioning after community-acquired pneumonia",
+		problems: ["Heart failure with preserved ejection fraction", "Osteoporosis", "Hypothyroidism"],
+		admittedAt: hoursAgo(624),
+		admittedFrom: "Bridgeport Valley inpatient unit",
+		labs: [
+			lab("Hemoglobin", "11.4", "g/dL", inHours(300), "low", ["10.8", inHours(468)]),
+			lab("WBC", "7.2", "K/µL", inHours(300), undefined, ["9.8", inHours(468)]),
+			lab("Creatinine", "0.9", "mg/dL", inHours(300), undefined, ["1.1", inHours(468)]),
+			lab("Sodium", "137", "mmol/L", inHours(300), undefined, ["134", inHours(468)]),
+		],
+		fallRisk: {
+			scale: "Morse Fall Scale",
+			score: 55,
+			risk: "High risk",
+			assessedAt: hoursAgo(310),
+			previous: { score: 75, at: hoursAgo(600) },
+			precautions: ["Bed alarm on", "Walker within reach", "Non-slip socks", "Assist of 1 on stairs"],
+		},
+		careTeam: [
+			...hospitalStaff("Bridgeport Valley", ["Brittany Cole", "BC", 6, "online"], ["Paul Sorensen", "PS", 9, "offline"]),
+			...interceptTeam,
+		],
+	},
+	{
+		// Brian Bailey: alcohol withdrawal delirium, six days in the MICU on phenobarbital, to residential treatment.
+		id: "h6",
+		account: "D3B90C7",
+		weight: "84 kg",
+		brief: {
+			title: "Discharged to residential treatment after alcohol withdrawal",
+			text: "Alcohol withdrawal delirium on day 2 of the stay, treated with phenobarbital in the MICU without intubation. CIWA under 8 for 48 h before discharge. Magnesium and potassium replaced; AST down from 164 to 88. Thiamine for 5 days. Discharged to a residential treatment program in Scottsbluff, naltrexone started.",
+			sourceCount: 12,
+			updatedAt: hoursAgo(505),
+		},
+		codeStatus: "Full code",
+		allergies: [],
+		diagnosis: "Alcohol withdrawal delirium",
+		problems: ["Alcohol use disorder, severe", "Fatty liver disease", "Hypertension"],
+		admittedAt: hoursAgo(648),
+		admittedFrom: "Emergency department",
+		labs: [
+			lab("Magnesium", "1.9", "mg/dL", inHours(510), undefined, ["1.3", inHours(630)]),
+			lab("Potassium", "4.0", "mmol/L", inHours(510), undefined, ["3.1", inHours(630)]),
+			lab("AST", "88", "U/L", inHours(510), "high", ["164", inHours(630)]),
+			lab("Platelets", "132", "K/µL", inHours(510), "low", ["96", inHours(630)]),
+		],
+		careTeam: [
+			...hospitalStaff("Sidney Regional", ["Tara Becker", "TB", 5, "online"], ["Ellen Parker", "EP", 9, "away"]),
+			...interceptTeam,
+		],
+	},
+	{
+		// Nancy Gray: pneumonia with delirium at Chadron, home after 5 days under Chadron Memorial's remote monitoring
+		// program (Home monitoring): a pulse oximeter and a daily call from its nurse. One of Joanna Smith's.
+		id: "h7",
+		account: "F1C7E62",
+		weight: "54 kg",
+		brief: {
+			title: "Home with remote monitoring after pneumonia with delirium",
+			text: "Right lower lobe pneumonia with delirium on top of mild dementia. Needed 4 L of oxygen and a sitter for two nights; back to her baseline by day 4. Sodium corrected from 129 to 134. Finished 5 days of ceftriaxone and azithromycin, off oxygen for 36 h before discharge. Home with her son under Chadron Memorial Remote Monitoring: a pulse oximeter and a daily nurse call for 2 weeks.",
+			sourceCount: 13,
+			updatedAt: hoursAgo(96.5),
+			lastViewedAt: hoursAgo(120),
+		},
+		codeStatus: "Full code",
+		allergies: ["Penicillin"],
+		diagnosis: "Community-acquired pneumonia with delirium",
+		problems: ["Dementia, mild", "Atrial fibrillation", "Hypothyroidism"],
+		admittedAt: hoursAgo(216),
+		admittedFrom: "Emergency department",
+		labs: [
+			lab("WBC", "9.1", "K/µL", inHours(102), undefined, ["15.9", inHours(210)]),
+			lab("Sodium", "134", "mmol/L", inHours(102), "low", ["129", inHours(210)]),
+			lab("Procalcitonin", "0.12", "ng/mL", inHours(102), undefined, ["1.9", inHours(210)]),
+			lab("Creatinine", "0.9", "mg/dL", inHours(102), undefined, ["1.2", inHours(210)]),
+		],
+		careTeam: [
+			...hospitalStaff("Chadron Memorial", ["Kayla Brandt", "KB", 5, "online"], ["Tom Weller", "TW", 8, "away"]),
+			...interceptTeam,
+		],
+		activity: [
+			{ id: "h7-a1", at: hoursAgo(198), kind: "alert", title: "High alert: SpO₂ below 90% for 5 min", detail: "SpO₂ 87% on 2 L, RR 26", by: "Oxygenation" },
+			{ id: "h7-a2", at: hoursAgo(197.8), kind: "consult", title: "Video consult with Kayla Brandt, RN", detail: "Bedside camera, Bed 5", by: "Joanna Smith" },
+			{ id: "h7-a3", at: hoursAgo(197.5), kind: "decision", title: "Keeping at Chadron", detail: "Up to 4 L, SpO₂ 93%; no work of breathing", by: "Joanna Smith" },
+			{ id: "h7-a4", at: hoursAgo(96), kind: "outcome", title: "Discharged home with remote monitoring", detail: "Chadron Memorial Remote Monitoring, 2 weeks" },
+		],
+	},
+	{
+		// Michael Price: MRSA endocarditis of his aortic valve, 45 days ago. An old stay: only his chart, his discharge
+		// summary and his team remain, so Labs, Orders, Medications and the plan of care keep their empty states.
+		id: "h8",
+		account: "C8D41F9",
+		weight: "77 kg",
+		brief: {
+			title: "Discharged after aortic valve replacement for endocarditis",
+			text: "MRSA endocarditis of the native aortic valve with a 12 mm vegetation and severe regurgitation. Aortic valve replaced at Sidney on day 4. Six weeks of IV vancomycin through a PICC, finished at home with infusion nursing. Blood cultures negative since day 3. Cardiology and infectious disease follow-up booked.",
+			sourceCount: 4,
+			updatedAt: hoursAgo(1081),
+		},
+		codeStatus: "Full code",
+		allergies: [],
+		isolation: "Contact isolation",
+		isolationOrder: { reason: "MRSA, blood cultures", orderedAt: hoursAgo(1244) },
+		diagnosis: "MRSA endocarditis of the aortic valve",
+		problems: ["Hypertension", "Hyperlipidemia"],
+		admittedAt: hoursAgo(1248),
+		admittedFrom: "Emergency department",
+		careTeam: [
+			...hospitalStaff("Sidney Regional", ["Lucy Hart", "LH", 2, "online"], ["Daniel Reyes", "DR", 4, "online"]),
+			...interceptTeam,
+		],
+	},
+	{
+		// Rebecca Ward: a fall at home, in Bridgeport's ED overnight. Bridgeport has no automated ADT, so the visit was
+		// never closed or turned into an admission: pending reconciliation. Her care is current.
+		id: "r1",
+		account: "B0E57A4",
+		weight: "70 kg",
+		brief: {
+			title: "Observed after a fall, waiting on a disposition",
+			text: "Fell at home getting up at night, a 4 cm scalp laceration closed with staples. CT head and neck without bleeding or fracture. Urinalysis shows a UTI, on ceftriaxone. Orthostatic on arrival (systolic 134 → 108 standing), better after a liter of fluids. Physical therapy this morning to decide between home with help and a swing bed.",
+			sourceCount: 8,
+			updatedAt: minutesAgo(95),
+			lastViewedAt: hoursAgo(10),
+		},
+		codeStatus: "Full code",
+		allergies: ["Sulfa drugs"],
+		diagnosis: "Fall with scalp laceration",
+		problems: ["Urinary tract infection", "Orthostatic hypotension", "Osteoarthritis"],
+		admittedAt: hoursAgo(14),
+		admittedFrom: "Home",
+		ventilator: charted("Room air", 90),
+		infusions: [{ drug: "Normal saline", rate: "75 mL/h", change: { direction: "down", from: "1,000 mL bolus", at: hoursAgo(12) }, updatedAt: minutesAgo(30) }],
+		labs: [
+			lab("WBC", "12.4", "K/µL", inHours(12.5), "high"),
+			lab("Creatinine", "1.2", "mg/dL", inHours(12.5), "high"),
+			lab("Sodium", "136", "mmol/L", inHours(12.5), undefined),
+			lab("Hemoglobin", "12.8", "g/dL", inHours(12.5), undefined),
+		],
+		fallRisk: {
+			scale: "Morse Fall Scale",
+			score: 65,
+			risk: "High risk",
+			assessedAt: hoursAgo(13),
+			precautions: ["Bed alarm on", "Low stretcher, locked", "Non-slip socks", "Call light in reach"],
+		},
+		careTeam: [
+			...hospitalStaff("Bridgeport Valley", ["Kelsey Morgan", "KM", 4, "online"], ["Ryan Mercer", "RM", 10, "online"]),
+			...interceptTeam,
+		],
+	},
+	{
+		// Joan Whitaker: heart failure, admitted from Sidney's ED two days ago to its Hospital at home program: IV
+		// furosemide twice a day from the program's nurse, a daily video visit with its physician, a scale and a cuff.
+		id: "hah1",
+		account: "A6F03D8",
+		weight: "71 kg",
+		brief: {
+			title: "Heart failure improving at home",
+			text: "Acute on chronic heart failure (EF 30%), day 2 of the Hospital at home program. Down 2.1 kg on IV furosemide twice a day, ankles less swollen, sleeping on two pillows instead of four. SpO₂ 95% on room air at this morning's visit. Creatinine 1.3 from 1.1 and potassium 3.7: both watched daily. Oral torsemide tomorrow if the weight keeps falling.",
+			sourceCount: 11,
+			updatedAt: minutesAgo(140),
+		},
+		codeStatus: "Full code",
+		allergies: ["Lisinopril (angioedema)"],
+		diagnosis: "Acute on chronic heart failure with reduced ejection fraction",
+		problems: ["Atrial fibrillation", "Chronic kidney disease, stage 3a", "Type 2 diabetes"],
+		admittedAt: hoursAgo(48),
+		admittedFrom: "Sidney Regional emergency department",
+		ventilator: charted("Room air", 150),
+		labs: [
+			lab("Creatinine", "1.3", "mg/dL", 200, "high", ["1.1", inHours(28)]),
+			lab("Potassium", "3.7", "mmol/L", 200, undefined, ["4.2", inHours(28)]),
+			lab("Sodium", "136", "mmol/L", 200, undefined, ["134", inHours(28)]),
+			lab("BNP", "890", "pg/mL", inHours(47), "high"),
+		],
+		findings: [
+			{ name: "Weight", value: "71.2", unit: "kg", context: "Admission 73.3 kg", note: "Home scale · 07:10" },
+			{ name: "Blood pressure", value: "112/68", unit: "mmHg", note: "Home cuff · 07:12" },
+		],
+		careTeam: [
+			{ role: "Hospital at home nurse", name: "Erin Lowell", initials: "EL", tone: 7, organization: "Sidney Regional", presence: "online" },
+			{ role: "Attending of record", name: "Helen Foster", initials: "HF", tone: 1, organization: "Sidney Regional", presence: "online" },
+			...interceptTeam,
+		],
+	},
+];
+
 // Every patient's plan of care, from their hospital's record system (`sample-plan-of-care.ts`), and clinical status
 // (`sample-clinical-status.ts`).
-const samplePatientBaseRecords: PatientRecord[] = baseRecords.map((record) => ({
+const samplePatientBaseRecords: PatientRecord[] = [...baseRecords, ...directoryRecords].map((record) => ({
 	...record,
 	planOfCare: samplePlanOfCare(record.id),
 	clinicalStatus: sampleClinicalStatus(record.id),

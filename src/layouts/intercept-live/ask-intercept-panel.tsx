@@ -346,7 +346,7 @@ function AnswerPatientList({
 			animate='animate'
 			exit='exit'
 		>
-			<ul aria-label={list.title} className='mt-1.5 flex flex-col rounded-lg border border-border p-1'>
+			<ul aria-label={list.title} className='mt-1.5 flex flex-col'>
 				{list.patients.map((patient) => {
 					const row = (
 						<>

@@ -1,4 +1,4 @@
-import { samplePatients } from "../../sample-data/sample-census";
+import { sampleDirectoryPatients } from "../../sample-data/sample-census";
 import type { PatientRecord } from "../patient-details";
 import { samplePatientBaseRecords } from "./sample-patient-records";
 import type {
@@ -369,7 +369,7 @@ const abgValues = (values: string) =>
 	});
 
 function buildChart(record: PatientRecord, spec: ChartSpec, turnaround = 40): PatientChart {
-	const patient = samplePatients.find((item) => item.id === record.id);
+	const patient = sampleDirectoryPatients.find((item) => item.id === record.id);
 	const sex = spec.sex ?? (patient?.sex === "M" ? "M" : "F");
 	const rangeOf = (name: string) => {
 		const reference = references[name];
@@ -660,7 +660,7 @@ const chartSpecs: Record<string, ChartSpec> = {
 	p2: {
 		admission:
 			"admitted {on} with influenza A pneumonia that progressed within hours to severe ARDS, requiring intubation. Remains on mechanical ventilation with high oxygen and PEEP needs, without vasopressors, in the setting of obesity and hypertension.",
-		onsets: [40, "2012", "2016"],
+		onsets: [168, "2012", "2016"],
 		medical: ["Obesity · BMI 34", "Hypertension", "Gout"],
 		surgical: ["Right knee arthroscopy · 2010"],
 		social: ["Former smoker, 10 pack-years", "Drinks rarely", "Lives with his wife", "Truck dispatcher"],
@@ -671,9 +671,9 @@ const chartSpecs: Record<string, ChartSpec> = {
 		extras: [["Sodium", "141"], ["Bicarbonate", "25"], ["Glucose", "168"], ["Platelets", "162"], ["INR", "1.1"]],
 		abgBefore: ["pH 7.30 · PaCO₂ 54 · PaO₂ 70 · HCO₃ 25", 6],
 		cultures: [
-			culture("Respiratory viral PCR", 40, "final", "Influenza A detected.", { updatedHours: 37 }),
-			culture("Sputum culture (endotracheal aspirate)", 37, "final", "Normal respiratory flora. No Staphylococcus aureus or Pseudomonas.", { updatedHours: 6 }),
-			culture("Blood cultures ×2 (admission)", 40, "no-growth", "No growth at 24 hours.", { updatedHours: 15 }),
+			culture("Respiratory viral PCR", 168, "final", "Influenza A detected.", { updatedHours: 165 }),
+			culture("Sputum culture (endotracheal aspirate)", 165, "final", "Normal respiratory flora. No Staphylococcus aureus or Pseudomonas.", { updatedHours: 118 }),
+			culture("Blood cultures ×2 (admission)", 168, "final", "No growth at 5 days.", { updatedHours: 48 }),
 		],
 		imaging: [
 			report("Chest X-ray, portable", 8, "Diffuse bilateral opacities, unchanged from yesterday.", "Endotracheal tube 4 cm above the carina. Left internal jugular line tip in the superior vena cava. Diffuse bilateral airspace opacities, no larger than yesterday. No pneumothorax.", sidneyIcu),
@@ -827,7 +827,7 @@ const chartSpecs: Record<string, ChartSpec> = {
 			"admitted {on} with perforated sigmoid diverticulitis and taken straight to the operating room for a Hartmann's procedure. Recovering in the SICU and now off oxygen, with MRSA in the wound swab managed with contact isolation, in the setting of hypothyroidism.",
 		onsets: [30, "2014"],
 		medical: ["Hypothyroidism", "Diverticulitis · 2022, treated without surgery"],
-		surgical: ["Hartmann's procedure · post-op day 3", "Appendectomy · 1995"],
+		surgical: ["Hartmann's procedure · post-op day 5", "Appendectomy · 1995"],
 		social: ["Never smoker", "Alcohol socially", "Married", "Accountant"],
 		home: [["Levothyroxine", "100 mcg by mouth daily", "continued"]],
 		extras: [["Sodium", "139"], ["Bicarbonate", "24"], ["Glucose", "118"], ["Platelets", "286"], ["Albumin", "2.9"]],
@@ -841,14 +841,14 @@ const chartSpecs: Record<string, ChartSpec> = {
 				],
 				updatedHours: 30,
 			}),
-			culture("Peritoneal fluid culture", 82, "final", "Mixed enteric flora.", { organism: "Escherichia coli and Bacteroides fragilis", updatedHours: 40 }),
-			culture("Blood cultures ×2 (admission)", 84, "final", "No growth at 5 days.", { updatedHours: 2 }),
+			culture("Peritoneal fluid culture", 142, "final", "Mixed enteric flora.", { organism: "Escherichia coli and Bacteroides fragilis", updatedHours: 96 }),
+			culture("Blood cultures ×2 (admission)", 144, "final", "No growth at 5 days.", { updatedHours: 24 }),
 		],
 		imaging: [
 			withSections(
 				report(
 					"CT abdomen and pelvis, with contrast",
-					85,
+					145,
 					"1. Perforated sigmoid diverticulitis with free air under the diaphragm and gas beside the sigmoid colon.\n2. 4.1 × 3.2 cm rim-enhancing pelvic collection next to the sigmoid, likely an abscess.\n3. Small amount of free fluid in the pelvis and right paracolic gutter.\n4. No bowel obstruction. No portal venous gas.\n5. Findings called to the surgical team at the time of the study.",
 					"Sigmoid wall thickening with surrounding inflammation and extraluminal gas. 4 cm pelvic fluid collection. Free air under the diaphragm.",
 					sidney,
@@ -971,7 +971,7 @@ const chartSpecs: Record<string, ChartSpec> = {
 	p13: {
 		admission:
 			"admitted {on} with an anterior STEMI treated with PCI to the proximal LAD, complicated by cardiogenic shock requiring VA-ECMO. Remains in the CVICU intubated, on ECMO, epinephrine and norepinephrine, with stage 1 acute kidney injury, in the setting of hyperlipidemia.",
-		onsets: [99, 50, "2015"],
+		onsets: [239, 50, "2015"],
 		medical: ["Hyperlipidemia"],
 		surgical: ["PCI to the proximal LAD · this admission", "VA-ECMO cannulation, right femoral · this admission"],
 		social: ["Former smoker, quit 2020", "Alcohol socially", "Married, two adult sons", "Electrician"],
@@ -1261,6 +1261,257 @@ const chartSpecs: Record<string, ChartSpec> = {
 		extras: [["Sodium", "139"], ["Bicarbonate", "23"], ["Creatinine", "0.7"], ["Hemoglobin", "13.4"]],
 		cultures: [],
 		imaging: [report("Chest X-ray, 2 views", 2.6, "Hyperinflation. No pneumonia or pneumothorax.", "Hyperinflated lungs. No consolidation, effusion or pneumothorax. Normal heart size.", bridgeport)],
+	},
+
+	// The directory's other patients (`sample-patient-records.ts`): their stays as they ended, every time inside the stay.
+	// Brooks: septic shock from E. coli pyelonephritis, home on cefpodoxime. Ciprofloxacin gave her tendon pain.
+	h1: {
+		admission:
+			"admitted {on} with septic shock from E. coli pyelonephritis, needing norepinephrine for 2 days in the MICU, in the setting of type 2 diabetes, CKD stage 3a and hypertension. Discharged home on oral cefpodoxime.",
+		onsets: ["2011", "2019", "2008"],
+		moreProblems: [["Acute kidney injury on CKD", 140]],
+		medical: ["Type 2 diabetes · A1c 7.8% in August", "Chronic kidney disease, stage 3a · baseline creatinine 1.2", "Hypertension", "Recurrent urinary tract infections · 3 in 2026"],
+		surgical: ["Cholecystectomy · 2015", "Right cataract surgery · 2023"],
+		social: ["Never smoker", "No alcohol", "Widowed, lives alone; her daughter lives in Sidney", "Retired bank teller"],
+		home: [
+			["Metformin", "500 mg by mouth twice a day", "held"],
+			["Insulin glargine", "18 units under the skin at bedtime", "changed"],
+			["Amlodipine", "5 mg by mouth daily", "held"],
+			["Atorvastatin", "40 mg by mouth at bedtime", "continued"],
+		],
+		extras: [["Hemoglobin", "10.9"], ["Platelets", "188"], ["Sodium", "139"], ["Bicarbonate", "24"], ["Procalcitonin", "0.31", { minutes: 34 * 60, previous: ["18.6", 140 * 60] }]],
+		cultures: [
+			culture("Blood culture ×2", 143, "final", "E. coli in 2 of 2 bottles, sensitive to ceftriaxone and cefpodoxime, resistant to ciprofloxacin.", { updatedHours: 100 }),
+			culture("Urine culture", 143, "final", "E. coli over 100,000 CFU/mL, same sensitivities.", { updatedHours: 110 }),
+			culture("Blood culture ×2, repeat", 96, "final", "No growth at 5 days.", { updatedHours: 30 }),
+		],
+		imaging: [
+			report("CT abdomen and pelvis, without contrast", 141, "Right pyelonephritis without abscess or obstruction.", "Swollen right kidney with surrounding fat stranding. No stone, hydronephrosis or abscess. Left kidney normal.", sidney),
+			report("Chest X-ray, portable", 139, "Right internal jugular line in good position. Clear lungs.", "Right internal jugular central line tip at the cavoatrial junction. No pneumothorax. Lungs clear.", sidney),
+		],
+	},
+	// Foster: acute cholangitis from a common bile duct stone; transferred to Denver Health for ERCP. Apixaban held.
+	h2: {
+		admission:
+			"admitted {on} with acute cholangitis from a common bile duct stone, E. coli in his blood, in the setting of atrial fibrillation on apixaban, heart failure with preserved ejection fraction and type 2 diabetes. Transferred to Denver Health for ERCP when his bilirubin kept rising on antibiotics.",
+		onsets: ["2018", "2021", "2013"],
+		moreProblems: [["Bacteremia, E. coli", 66]],
+		medical: ["Atrial fibrillation · on apixaban", "Heart failure with preserved ejection fraction · EF 55% in 2025", "Type 2 diabetes · A1c 7.1% in October", "Gallstones · seen on ultrasound, 2022"],
+		surgical: ["Right knee replacement · 2017", "Inguinal hernia repair · 1998"],
+		social: ["Former smoker, quit 1995", "A glass of wine with dinner", "Married, lives with his wife on a farm 12 miles from Chadron", "Retired farmer"],
+		home: [
+			["Apixaban", "5 mg by mouth twice a day", "held"],
+			["Metoprolol succinate", "50 mg by mouth daily", "continued"],
+			["Furosemide", "20 mg by mouth daily", "held"],
+			["Metformin", "1,000 mg by mouth twice a day", "held"],
+		],
+		extras: [
+			["AST", "142"],
+			["ALT", "188"],
+			["Lipase", "48"],
+			["Hemoglobin", "13.1"],
+			["Platelets", "142"],
+			["Procalcitonin", "4.8", { minutes: 46 * 60, previous: ["7.2", 70 * 60] }],
+		],
+		cultures: [
+			culture("Blood culture ×2", 70, "final", "E. coli in 2 of 2 bottles, sensitive to piperacillin-tazobactam and ceftriaxone.", { updatedHours: 30 }),
+			culture("Blood culture ×2, repeat", 46, "preliminary", "No growth at 24 hours.", { updatedHours: 22 }),
+		],
+		imaging: [
+			report("Ultrasound, right upper quadrant", 69, "Dilated common bile duct (11 mm) with a distal stone. Gallstones.", "Common bile duct 11 mm with an echogenic distal stone and shadowing. Multiple gallstones, no gallbladder wall thickening. Liver normal.", chadron),
+			report("Chest X-ray, 1 view", 70, "No pneumonia. Mild cardiomegaly.", "Mild cardiomegaly. No consolidation, effusion or edema.", chadron),
+		],
+	},
+	// Simmons: hypoglycemia on glipizide as her kidneys slipped; an overnight in Alliance's ED. No imaging.
+	h3: {
+		admission:
+			"brought by ambulance {on} confused with a glucose of 38 mg/dL after a week of vomiting, from glipizide building up as her kidney function fell, in the setting of type 2 diabetes and hypertension. Kept overnight in the emergency department on a dextrose infusion.",
+		onsets: ["2016", 95, "2012"],
+		medical: ["Type 2 diabetes · A1c 6.4%", "Hypertension", "Obesity · BMI 38"],
+		surgical: ["Cesarean section · 1998"],
+		social: ["Never smoker", "No alcohol", "Married, lives with her husband in Alliance", "Works at the county clerk's office"],
+		home: [
+			["Glipizide", "10 mg by mouth twice a day", "stopped"],
+			["Metformin", "1,000 mg by mouth twice a day", "changed"],
+			["Losartan", "50 mg by mouth daily", "held"],
+		],
+		extras: [["Sodium", "138"], ["Bicarbonate", "21"], ["BUN", "31"], ["Hemoglobin", "13.2"]],
+		cultures: [],
+		imaging: [],
+	},
+	// Powell: NSTEMI on hemodialysis, three-vessel disease; transferred for bypass surgery. Contrast premedication.
+	h4: {
+		admission:
+			"admitted {on} with an NSTEMI, troponin peaking at 4.1, in the setting of end-stage kidney disease on hemodialysis (Monday, Wednesday, Friday), type 2 diabetes and hypertension. Cardiac catheterization showed three-vessel disease; transferred to UCHealth Medical Center of the Rockies for bypass surgery.",
+		onsets: ["2022", "2004", "2001"],
+		medical: [
+			"End-stage kidney disease · hemodialysis since 2022, left arm fistula",
+			"Type 2 diabetes · on insulin",
+			"Hypertension",
+			"Anemia of kidney disease",
+		],
+		surgical: ["Left arm AV fistula · 2021", "Cardiac catheterization · this admission"],
+		social: ["Former smoker, 30 pack-years, quit 2015", "No alcohol", "Married, lives in Sidney", "Retired from the railroad"],
+		home: [
+			["Insulin glargine", "22 units under the skin at bedtime", "continued"],
+			["Sevelamer", "800 mg by mouth with meals", "continued"],
+			["Carvedilol", "12.5 mg by mouth twice a day", "continued"],
+			["Aspirin", "81 mg by mouth daily", "continued"],
+		],
+		extras: [["Sodium", "136"], ["Platelets", "176"], ["INR", "1.1"], ["aPTT", "68"], ["Glucose", "164"]],
+		cultures: [],
+		imaging: [
+			withSections(
+				report("Cardiac catheterization", 170, "Three-vessel coronary artery disease, best treated with bypass.", "Left main without disease. 90% proximal LAD, 80% circumflex and 95% mid right coronary stenoses, heavily calcified. Ejection fraction 40% on ventriculogram.", "Daniel Reyes, MD, Cardiology"),
+				[
+					{ heading: "Indication", lines: ["NSTEMI, troponin I 4.1."] },
+					{ heading: "Technique", lines: ["Right radial access. 60 mL of contrast after premedication; dialyzed the next morning."] },
+					{ heading: "Findings", lines: ["Left main: no disease.", "LAD: 90% proximal, calcified.", "Circumflex: 80% mid.", "Right coronary: 95% mid.", "Ventriculogram: EF 40%, inferior hypokinesis."] },
+				],
+			),
+			report("Echocardiogram, transthoracic", 180, "Ejection fraction 40% with inferior hypokinesis.", "Mildly reduced left ventricular function, EF 40%, inferior and inferolateral hypokinesis. Mild mitral regurgitation. No effusion.", "Daniel Reyes, MD, Cardiology"),
+		],
+	},
+	// Long: rehab in Bridgeport's swing bed after pneumonia; morphine makes her confused. DNR.
+	h5: {
+		admission:
+			"moved to a swing bed {on} for rehab after 5 days in Bridgeport Valley's inpatient unit with community-acquired pneumonia, weak and walking only a few steps, in the setting of heart failure with preserved ejection fraction, osteoporosis and hypothyroidism.",
+		onsets: ["2020", "2015", "2009"],
+		resolved: [["Community-acquired pneumonia", "This admission"]],
+		medical: ["Heart failure with preserved ejection fraction · EF 60%", "Osteoporosis · T-score −3.0", "Hypothyroidism", "Right wrist fracture · 2019"],
+		surgical: ["Right wrist fracture repair · 2019", "Hysterectomy · 1988"],
+		social: ["Never smoker", "No alcohol", "Widowed; lives in her own house, her daughter next door", "Retired rancher's bookkeeper"],
+		home: [
+			["Furosemide", "20 mg by mouth daily", "continued"],
+			["Levothyroxine", "75 mcg by mouth daily", "continued"],
+			["Alendronate", "70 mg by mouth weekly", "continued"],
+			["Vitamin D3", "1,000 units by mouth daily", "continued"],
+		],
+		extras: [["Potassium", "4.2"], ["Glucose", "102"], ["Albumin", "3.2"], ["TSH", "2.1"]],
+		cultures: [],
+		imaging: [report("Chest X-ray, 2 views", 470, "Right lower lobe pneumonia, clearing.", "Patchy right lower lobe opacity, smaller than on admission. No effusion. Heart size normal.", bridgeport)],
+	},
+	// Bailey: alcohol withdrawal delirium in the MICU, phenobarbital; to residential treatment.
+	h6: {
+		admission:
+			"admitted {on} with alcohol withdrawal that became delirium on day 2, treated with phenobarbital in the MICU, in the setting of severe alcohol use disorder, fatty liver disease and hypertension. Discharged to a residential treatment program.",
+		onsets: ["2014", "2021", "2019"],
+		medical: ["Alcohol use disorder, severe · two earlier withdrawals, no seizures", "Fatty liver disease · on ultrasound, 2021", "Hypertension"],
+		surgical: ["Left ankle fracture repair · 2010"],
+		social: ["Smoker, 1 pack a day", "About 18 drinks a day before admission", "Divorced, lives alone in Sidney", "Works construction"],
+		home: [
+			["Lisinopril", "10 mg by mouth daily", "continued"],
+			["Thiamine", "100 mg by mouth daily", "continued"],
+			["Naltrexone", "50 mg by mouth daily", "changed"],
+		],
+		extras: [["ALT", "64"], ["Bilirubin", "1.4"], ["Hemoglobin", "13.0"], ["Sodium", "138"], ["INR", "1.2"], ["Lipase", "42"]],
+		cultures: [],
+		imaging: [
+			report("CT head, without contrast", 640, "No bleeding or fracture. Mild atrophy.", "No intracranial hemorrhage, mass or fracture. Mild generalized atrophy for age.", sidney),
+			report("Ultrasound, abdomen", 600, "Fatty liver. No cirrhosis or ascites.", "Diffusely echogenic liver, normal size and contour. No ascites. Spleen normal.", sidney),
+		],
+	},
+	// Gray: pneumonia with delirium; home with remote monitoring. Penicillin allergy, so ceftriaxone after a test dose.
+	h7: {
+		admission:
+			"admitted {on} with right lower lobe pneumonia and delirium on top of mild dementia, needing 4 L of oxygen, in the setting of atrial fibrillation and hypothyroidism. Discharged home with her son under Chadron Memorial's remote monitoring program.",
+		onsets: ["2023", "2016", "2004"],
+		moreProblems: [["Delirium", 212], ["Hyponatremia", 210]],
+		medical: ["Dementia, mild · lives with help from her son", "Atrial fibrillation · rate controlled, on apixaban", "Hypothyroidism"],
+		surgical: ["Left hip replacement · 2012", "Bilateral cataract surgery · 2018"],
+		social: ["Never smoker", "No alcohol", "Widowed, lives with her son in Chadron", "Retired postmaster"],
+		home: [
+			["Apixaban", "2.5 mg by mouth twice a day", "continued"],
+			["Diltiazem", "120 mg by mouth daily", "continued"],
+			["Levothyroxine", "50 mcg by mouth daily", "continued"],
+			["Donepezil", "5 mg by mouth at bedtime", "held"],
+		],
+		extras: [["Hemoglobin", "11.8"], ["Potassium", "4.0"], ["Glucose", "110"], ["Albumin", "3.1"]],
+		cultures: [
+			culture("Blood culture ×2", 214, "final", "No growth at 5 days.", { updatedHours: 100 }),
+			culture("Sputum culture", 212, "final", "Streptococcus pneumoniae, sensitive to ceftriaxone.", { updatedHours: 160 }),
+		],
+		imaging: [
+			report("Chest X-ray, 2 views", 214, "Right lower lobe pneumonia.", "Consolidation in the right lower lobe with air bronchograms. No effusion. Heart size normal. Left hip prosthesis noted.", chadron),
+			report("Chest X-ray, 1 view", 120, "Right lower lobe pneumonia, improving.", "Less consolidation in the right lower lobe. No new opacity or effusion.", chadron),
+		],
+	},
+	// Price: MRSA endocarditis, aortic valve replaced. An old stay: no results kept, only the reports.
+	h8: {
+		admission:
+			"admitted {on} with MRSA bacteremia and endocarditis of the native aortic valve, a 12 mm vegetation and severe regurgitation, in the setting of hypertension and hyperlipidemia. Aortic valve replaced on day 4; 6 weeks of IV vancomycin.",
+		onsets: ["2017", "2017"],
+		medical: ["Hypertension", "Hyperlipidemia"],
+		surgical: ["Aortic valve replacement, mechanical · this admission", "Tooth extraction · 2 weeks before admission"],
+		social: ["Never smoker", "A few beers a week", "Married, lives in Gering", "Owns an auto repair shop"],
+		home: [
+			["Warfarin", "5 mg by mouth daily, to INR 2.5–3.5", "changed"],
+			["Metoprolol succinate", "25 mg by mouth daily", "continued"],
+			["Atorvastatin", "40 mg by mouth at bedtime", "continued"],
+		],
+		extras: [],
+		cultures: [
+			culture("Blood culture ×2", 1247, "final", "MRSA in 2 of 2 bottles, sensitive to vancomycin and daptomycin.", { updatedHours: 1220 }),
+			culture("Blood culture ×2, repeat", 1176, "final", "No growth at 5 days.", { updatedHours: 1056 }),
+		],
+		imaging: [
+			report("Echocardiogram, transesophageal", 1236, "Aortic valve vegetation, 12 mm, with severe regurgitation. No abscess.", "12 mm mobile vegetation on the right coronary cusp of the aortic valve. Severe aortic regurgitation. No root abscess. EF 55%.", "Daniel Reyes, MD, Cardiology"),
+			report("Echocardiogram, transthoracic", 1100, "Mechanical aortic valve working normally.", "Well-seated mechanical aortic valve, normal gradients, no leak. EF 55%. No effusion.", "Daniel Reyes, MD, Cardiology"),
+		],
+	},
+	// Ward: a fall at home, a scalp laceration and a UTI; in Bridgeport's ED overnight. Sulfa allergy.
+	r1: {
+		admission:
+			"brought in {on} after a fall at home getting up at night, with a 4 cm scalp laceration, orthostatic on arrival and a urinary tract infection, in the setting of osteoarthritis.",
+		onsets: [13, 13.5, "2014"],
+		medical: ["Osteoarthritis, knees and hips", "Hypertension · diet controlled", "Two falls in 2026, no injuries"],
+		surgical: ["Right knee replacement · 2020"],
+		social: ["Never smoker", "No alcohol", "Widowed, lives alone in Bridgeport; her son in Scottsbluff", "Retired school cook"],
+		home: [
+			["Acetaminophen", "650 mg by mouth every 8 h as needed", "continued"],
+			["Tamsulosin", "0.4 mg by mouth at bedtime", "held"],
+			["Vitamin D3", "1,000 units by mouth daily", "continued"],
+		],
+		extras: [
+			["Urine nitrite", "Positive", { minutes: 12.5 * 60 }],
+			["Urine leukocyte esterase", "Large", { minutes: 12.5 * 60 }],
+			["Urine WBC", "45", { minutes: 12.5 * 60 }],
+			["Potassium", "3.9"],
+			["Glucose", "118"],
+			["Platelets", "214"],
+		],
+		cultures: [culture("Urine culture", 13, "preliminary", "Gram-negative rods over 100,000 CFU/mL; identification to follow.", { updatedHours: 2 })],
+		imaging: [
+			report("CT head, without contrast", 13.4, "No bleeding or fracture.", "No intracranial hemorrhage or skull fracture. Small left parietal scalp hematoma. Mild atrophy.", bridgeport),
+			report("CT cervical spine, without contrast", 13.4, "No fracture. Arthritis.", "No fracture or malalignment. Multilevel degenerative changes.", bridgeport),
+		],
+	},
+	// Whitaker: heart failure in Sidney's Hospital at home program, IV furosemide at home. Lisinopril angioedema.
+	hah1: {
+		admission:
+			"admitted {on} from Sidney Regional's emergency department to its Hospital at home program with acute on chronic heart failure (EF 30%): 3 kg up in a week, swollen legs, breathless lying flat. In the setting of atrial fibrillation, CKD stage 3a and type 2 diabetes.",
+		onsets: ["2019", "2020", "2010"],
+		medical: [
+			"Heart failure with reduced ejection fraction · EF 30% in 2025, ischemic",
+			"Atrial fibrillation · on apixaban",
+			"Chronic kidney disease, stage 3a · baseline creatinine 1.1",
+			"Type 2 diabetes",
+			"Heart attack · 2018, stent to the LAD",
+		],
+		surgical: ["Coronary stent, LAD · 2018", "Implantable defibrillator · 2021"],
+		social: ["Former smoker, quit 2018", "No alcohol", "Lives with her husband in Sidney; he helps with her medications", "Retired nurse's aide"],
+		home: [
+			["Sacubitril-valsartan", "49/51 mg by mouth twice a day", "continued"],
+			["Carvedilol", "12.5 mg by mouth twice a day", "continued"],
+			["Torsemide", "20 mg by mouth daily", "held"],
+			["Spironolactone", "25 mg by mouth daily", "continued"],
+			["Apixaban", "5 mg by mouth twice a day", "continued"],
+		],
+		extras: [["Hemoglobin", "12.1"], ["Magnesium", "1.9"], ["BUN", "34"], ["Glucose", "142"], ["NT-proBNP", "5,240", { minutes: 47 * 60 }]],
+		cultures: [],
+		imaging: [
+			report("Chest X-ray, 2 views", 49, "Pulmonary edema, small effusions. Defibrillator in place.", "Interstitial edema and small bilateral pleural effusions. Enlarged heart. Left chest defibrillator, leads in place.", sidney),
+		],
 	},
 };
 

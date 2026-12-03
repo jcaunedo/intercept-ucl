@@ -23,7 +23,7 @@ const labTileVariants = cva("flex min-w-0 flex-col gap-1 rounded-lg px-3 py-2.5"
 type LabTileFlag = NonNullable<VariantProps<typeof labTileVariants>["flag"]>;
 
 // A tile that opens something darkens one step in its own tone on hover (Nov 30, 2026, user's call), as the flat
-// buttons do; the 2px ring is kept for the pressed (selected) state. Full class names, so Tailwind sees them.
+// buttons do. Pressed has no look of its own (Dec 3, 2026, user's call). Full class names, so Tailwind sees them.
 const hoverFills: Record<LabTileFlag, string> = {
 	none: "has-[>button:hover]:bg-neutral-muted",
 	high: "has-[>button:hover]:bg-severity-high-muted",
@@ -102,8 +102,9 @@ type LabTileProps = Omit<React.ComponentProps<"div">, "children"> &
 		/** What `onOpen` does, read after the lab's name: "view trend" by default. */
 		openLabel?: string;
 		/**
-		 * With `onOpen`, makes the tile a toggle (Nov 25, 2026): `aria-pressed`, and a 2px `foreground` ring while pressed
-		 * (selected). Patient details' Labs tab: pressed while Lab trends shows that lab.
+		 * With `onOpen`, makes the tile a toggle (Nov 25, 2026): `aria-pressed`, for screen readers. No look of its own
+		 * (Dec 3, 2026, user's call; a 2px `foreground` ring until then): the page shows what it selects. Patient details'
+		 * Labs tab: pressed while Lab trends shows that lab.
 		 */
 		pressed?: boolean;
 	};
@@ -166,7 +167,6 @@ function LabTile({
 					onClick={onOpen}
 					className={cn(
 						"absolute inset-0 cursor-pointer rounded-[inherit] transition-shadow duration-160 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none",
-						pressed && "ring-2 ring-foreground",
 					)}
 				/>
 			) : null}

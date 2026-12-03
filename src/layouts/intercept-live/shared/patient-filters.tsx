@@ -25,6 +25,11 @@ type FilterOption<Patient> = {
 	swatch?: string;
 	/** An icon before the label, e.g. the alert action's (Alert status). */
 	icon?: LucideIcon;
+	/**
+	 * A heading the option sits under in a filter bar menu, e.g. "In hospital" (Patients' Status menu). Options with the
+	 * same section are listed together, in their order; one without a section follows after a rule.
+	 */
+	section?: string;
 	/** Matches on live readings: once picked, it keeps the patients who matched then, so cards don't come and go as the
 	 * readings move (PRD MON-013). */
 	live?: boolean;

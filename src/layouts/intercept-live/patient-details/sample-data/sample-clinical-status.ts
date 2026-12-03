@@ -36,6 +36,10 @@ const statuses: Record<string, [status: PatientHeaderClinicalStatusValue, assess
 	p29: ["improving", 8],
 	// Regional West's (Nov 17, 2026): holding on the ventilator until Scenario 5's desaturation.
 	p30: ["stable", 30],
+	// On Patients only (Dec 3, 2026): Rebecca Ward in Bridgeport's ED and Joan Whitaker at home. A past stay has no
+	// clinical status: nobody assesses a patient who's gone.
+	r1: ["stable", 64],
+	hah1: ["improving", 150],
 	// The scenario patients, on arrival.
 	p21: ["deteriorating", 3],
 	p23: ["deteriorating", 3],

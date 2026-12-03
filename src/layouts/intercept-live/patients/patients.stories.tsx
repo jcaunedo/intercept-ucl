@@ -20,7 +20,12 @@ import { interceptLivePages } from "../intercept-live";
 import { clearPrototypeLocation, prototypeShortcuts, resetPrototype, usePrototypeLocation } from "../sample-data/prototype-links";
 import { useSampleLiveFeed, withFeedAlerts } from "../sample-data/use-sample-live-feed";
 import { Patients } from "./patients";
-import { samplePastPatients, samplePatients, sampleUncertainStatusPatients } from "../sample-data/sample-census";
+import {
+	sampleHospitalAtHomePatients,
+	samplePastPatients,
+	samplePatients,
+	sampleUncertainStatusPatients,
+} from "../sample-data/sample-census";
 
 const meta = {
 	title: "Layouts/Intercept Live/Patients",
@@ -64,7 +69,7 @@ const meta = {
 		// The Sidebar's Analytics: the outcomes dashboard, one synthetic month (Scenario 6 ends on it).
 		analytics: { data: sampleOutcomes, onExport: fn() },
 		// The directory: the census, the patients treated before (discharged, transferred) and two with an uncertain status (pending reconciliation, unknown).
-		patients: [...samplePatients, ...samplePastPatients, ...sampleUncertainStatusPatients],
+		patients: [...samplePatients, ...sampleHospitalAtHomePatients, ...samplePastPatients, ...sampleUncertainStatusPatients],
 		monitoringPatients: sampleMonitoringPatients,
 		patientRecords: samplePatientRecords,
 		onPatientDetailsAction: fn(),
@@ -259,7 +264,7 @@ export const AskInterceptSuggestedFollowUps: Story = {
 };
 
 /** Everyone on the sample directory: the census, the patients treated before and two with an uncertain status (pending reconciliation, unknown). */
-const directory = [...samplePatients, ...samplePastPatients, ...sampleUncertainStatusPatients];
+const directory = [...samplePatients, ...sampleHospitalAtHomePatients, ...samplePastPatients, ...sampleUncertainStatusPatients];
 
 /** What the results line says: "34 patients", "11 of 34 patients". */
 const resultsCount = (canvasElement: HTMLElement) =>
@@ -291,14 +296,16 @@ export const TableView: Story = {
 		]);
 		await expect(table.queryByRole("columnheader", { name: "NEWS2" })).toBeNull();
 		await expect(table.getAllByRole("row")).toHaveLength(directory.length + 1);
-		// Every status the data can have shows: Admitted with each level of care (or none, on another unit), Pending
-		// reconciliation, Transferred, Discharged, Status unknown.
+		// Every status the data can have shows: Admitted with each level of care (or none, on another unit), Hospital at
+		// home, Pending reconciliation, Home monitoring, Transferred, Discharged, Status unknown.
 		for (const status of [
 			"Admitted · ICU",
 			"Admitted · Step-down",
 			"Admitted · Med-surg",
 			"Admitted",
+			"Hospital at home",
 			"Pending reconciliation",
+			"Home monitoring",
 			"Transferred",
 			"Discharged",
 			"Status unknown",
@@ -333,6 +340,26 @@ export const StatusDetails: Story = {
 			expect(tooltip).toHaveTextContent("To Denver Health");
 			expect(tooltip).toHaveTextContent(/Transferred .* · \d+ hr ago/);
 		});
+	},
+};
+
+/**
+ * Discharged always says from where: "Discharged from hospital" with when. Home monitoring was discharged too, and names
+ * the program following the patient at home (PRD Patients CEN-040).
+ */
+export const DischargedAndHomeMonitoring: Story = {
+	play: async ({ canvas, userEvent }) => {
+		const table = within(await showTable(canvas, userEvent));
+		// Screen readers hear the details with the badge, so the row's text holds them.
+		const gray = table.getByRole("row", { name: /Gray, Nancy/ });
+		await expect(gray).toHaveTextContent("Home monitoring");
+		await expect(gray).toHaveTextContent(/Discharged from hospital .* · \d+ days ago/);
+		await expect(gray).toHaveTextContent("Followed at home by Chadron Memorial Remote Monitoring");
+		// And sighted users in the tooltip, on hover.
+		await userEvent.hover(within(table.getByRole("row", { name: /Brooks, Karen/ })).getByText("Discharged"));
+		await waitFor(() =>
+			expect(document.querySelector("[data-slot='tooltip-content']")).toHaveTextContent(/^Discharged from hospital .* · Yesterday/),
+		);
 	},
 };
 
@@ -382,11 +409,37 @@ export const MyPatients: Story = {
 	},
 };
 
-/** Admitted: the patients in hospital now. The rest stay on the page until it's pressed: they're still patients. */
+/**
+ * Admitted: the patients admitted now, in hospital or in a Hospital at home program. The rest stay on the page until it's
+ * pressed: they're still patients.
+ */
 export const AdmittedPatients: Story = {
 	play: async ({ canvas, canvasElement, userEvent }) => {
 		await userEvent.click(canvas.getByRole("button", { name: /^Admitted/ }));
-		await waitFor(() => expect(resultsCount(canvasElement)).toBe(`${samplePatients.length} of ${directory.length} patients`));
+		const admitted = samplePatients.length + sampleHospitalAtHomePatients.length;
+		await waitFor(() => expect(resultsCount(canvasElement)).toBe(`${admitted} of ${directory.length} patients`));
+	},
+};
+
+/**
+ * Hospital at home (PRD Patients CEN-043): an admitted patient cared for at home. The status says so with the home icon,
+ * and the location is the program, never an address; the Filters panel lists the status, and search finds it.
+ */
+export const HospitalAtHome: Story = {
+	play: async ({ canvas, canvasElement, userEvent }) => {
+		const row = canvas.getByRole("row", { name: /Whitaker, Joan/ });
+		await expect(row).toHaveTextContent("Hospital at home");
+		await expect(row).toHaveTextContent("Sidney Regional · Hospital at home");
+		await userEvent.click(canvas.getByRole("button", { name: "Filters" }));
+		// The status, not the Unit group's Hospital at home (the program as a place): the same patients, another group.
+		await screen.findAllByRole("checkbox", { name: /^Hospital at home/ });
+		const statusOption = screen.getAllByRole("checkbox", { name: /^Hospital at home/ }).find((box) => box.id.includes("-status-"));
+		if (!statusOption) throw new Error("No Hospital at home status option");
+		await userEvent.click(statusOption);
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
+		await waitFor(() =>
+			expect(resultsCount(canvasElement)).toBe(`${sampleHospitalAtHomePatients.length} of ${directory.length} patients`),
+		);
 	},
 };
 
@@ -504,15 +557,55 @@ export const Sort: Story = {
 		await expect(options).toEqual([
 			"Recently viewed",
 			"Patient name",
+			"Status",
 			"Most recent encounter",
 			"Admission date",
 			"Hospital",
 			"Unit",
+			"Attending",
+			"Clinical context",
 		]);
 		await userEvent.click(screen.getByRole("option", { name: "Patient name" }));
 		const table = within(await showTable(canvas, userEvent));
 		const first = [...directory].sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName))[0];
 		await expect(table.getAllByRole("row")[1]).toHaveTextContent(`${first.lastName}, ${first.firstName}`);
+	},
+};
+
+/**
+ * The column headers sort, as shadcn's data table: a click sorts by the column (its arrow and `aria-sort` say how), a
+ * second click reverses it, and the Sort menu follows. Status orders by level of care, most intensive first; Clinical
+ * context by how many flags, most first.
+ */
+export const SortByColumn: Story = {
+	play: async ({ canvas, userEvent }) => {
+		const table = within(await showTable(canvas, userEvent));
+		const header = (name: string) => table.getByRole("columnheader", { name: new RegExp(`^${name}`) });
+		const firstRow = () => table.getAllByRole("row")[1];
+		const byName = [...directory].sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName));
+		await expect(header("Patient")).toHaveAttribute("aria-sort", "none");
+
+		await userEvent.click(table.getByRole("button", { name: "Patient" }));
+		await waitFor(() => expect(header("Patient")).toHaveAttribute("aria-sort", "ascending"));
+		await expect(firstRow()).toHaveTextContent(`${byName[0].lastName}, ${byName[0].firstName}`);
+		await expect(canvas.getByRole("combobox", { name: "Sort by" })).toHaveTextContent("Patient name");
+
+		await userEvent.click(table.getByRole("button", { name: "Patient" }));
+		await waitFor(() => expect(header("Patient")).toHaveAttribute("aria-sort", "descending"));
+		const last = byName[byName.length - 1];
+		await expect(firstRow()).toHaveTextContent(`${last.lastName}, ${last.firstName}`);
+
+		await userEvent.click(table.getByRole("button", { name: "Status" }));
+		await waitFor(() => expect(header("Status")).toHaveAttribute("aria-sort", "ascending"));
+		await expect(header("Patient")).toHaveAttribute("aria-sort", "none");
+		await expect(firstRow()).toHaveTextContent("Admitted · ICU");
+		await expect(table.getAllByRole("row").at(-1)).toHaveTextContent("Status unknown");
+
+		// Clinical context: the most flags first, patients without any last.
+		await userEvent.click(table.getByRole("button", { name: "Clinical context" }));
+		await waitFor(() => expect(header("Clinical context")).toHaveAttribute("aria-sort", "descending"));
+		await expect(within(firstRow()).getByRole("group")).toBeInTheDocument();
+		await expect(table.getAllByRole("row").at(-1)).toHaveTextContent("None");
 	},
 };
 
@@ -579,7 +672,7 @@ export const LargeDirectory: Story = {
 		await expect(table.getAllByRole("row")).toHaveLength(50 + 1);
 		await userEvent.click(canvas.getByRole("button", { name: "Show 50 more" }));
 		await waitFor(() => expect(table.getAllByRole("row")).toHaveLength(100 + 1));
-		await expect(canvas.getByRole("button", { name: `Show ${total - 100} more` })).toBeInTheDocument();
+		await expect(canvas.getByRole("button", { name: `Show ${Math.min(50, total - 100)} more` })).toBeInTheDocument();
 	},
 };
 

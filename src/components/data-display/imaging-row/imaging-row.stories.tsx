@@ -44,7 +44,7 @@ const abdominalCt: ImagingRowProps = {
 /** The table the rows sit in: a flat header, the Chart's 12px edges and a rule between columns. */
 function ReportsTable({ children }: { children: React.ReactNode }) {
 	return (
-		<Table size='sm' className='min-w-[40rem] table-fixed [--table-edge:0.75rem] [--table-head-h:2.125rem] [--table-head-py:0]'>
+		<Table size='sm' className='min-w-[40rem] table-fixed [--table-head-h:2.125rem] [--table-head-py:0]'>
 			<colgroup>
 				<col className='w-75' />
 				<col />

@@ -749,7 +749,7 @@ function ProblemHistory({ problem, now }: { problem: ChartProblem; now: number |
 function ProblemTable({ problems, now }: { problems: ChartProblem[]; now: number | null }) {
 	const ordered = [...problems.filter(isActiveProblem), ...problems.filter((problem) => !isActiveProblem(problem))];
 	return (
-		<Table size='sm' className='min-w-[40rem] table-fixed [--table-edge:0.75rem] [--table-head-h:2.125rem] [--table-head-py:0]'>
+		<Table size='sm' className='min-w-[40rem] table-fixed [--table-head-h:2.125rem] [--table-head-py:0]'>
 			<TableHeader variant='flat'>
 				<TableRow className='hover:bg-transparent'>
 					<TableHead scope='col' className={cn(problemWidth, "font-medium")}>
@@ -818,7 +818,7 @@ function HistoryTable({
 	const detailSpan = (columns.status ? 1 : 2) + (columns.date ? 0 : 1);
 
 	return (
-		<Table size='sm' className='min-w-[40rem] table-fixed [--table-edge:0.75rem] [--table-head-h:2.125rem] [--table-head-py:0]'>
+		<Table size='sm' className='min-w-[40rem] table-fixed [--table-head-h:2.125rem] [--table-head-py:0]'>
 			<colgroup>
 				<col className={problemWidth} />
 				<col />
@@ -931,7 +931,7 @@ const reportParts = (report: ChartImagingReport) =>
  */
 function ImagingTable({ reports, now }: { reports: ChartImagingReport[]; now: number | null }) {
 	return (
-		<Table size='sm' className='min-w-[40rem] table-fixed [--table-edge:0.75rem] [--table-head-h:2.125rem] [--table-head-py:0]'>
+		<Table size='sm' className='min-w-[40rem] table-fixed [--table-head-h:2.125rem] [--table-head-py:0]'>
 			<colgroup>
 				<col className={problemWidth} />
 				<col />

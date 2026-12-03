@@ -59,17 +59,34 @@ function RelativeTime({ value, missing = "Unknown", className }: { value?: strin
 
 // What each status adds beyond its word, in the badge's tooltip (PRD Patients CEN-040).
 const statusExplanations: Partial<Record<ReturnType<typeof patientStatus>, string>> = {
+	"hospital-at-home": "Admitted, receiving hospital care at home.",
 	"pending-reconciliation": "The hospital's record of this stay needs confirming.",
 	unknown: "The hospital hasn't sent a status for this patient.",
 };
 
-/** The status's details: where a transfer went, when the patient left (exact, then relative), what an uncertain status means. */
+// How the tooltip says the patient left: a discharge always says it was from hospital (PRD Patients CEN-040), so
+// "Discharged" is never read as discharged from Intercept's care; a Home monitoring patient was discharged too.
+const leftWords: Partial<Record<ReturnType<typeof patientStatus>, string>> = {
+	transferred: "Transferred",
+	discharged: "Discharged from hospital",
+	"home-monitoring": "Discharged from hospital",
+};
+
+/**
+ * The status's details: where a transfer went, when the patient left (exact, then relative), the program following a
+ * Home monitoring patient, what an uncertain status means.
+ */
 function statusDetails(patient: DirectoryPatient, now: number) {
 	const status = patientStatus(patient);
 	const left = !patientStatuses[status].inHospital && patient.statusAt ? formatRelativeDate(patient.statusAt, now) : undefined;
 	return [
 		patient.transferredTo ? `To ${patient.transferredTo}` : undefined,
-		left ? `${status === "transferred" ? "Transferred" : status === "discharged" ? "Discharged" : "Left"} ${left.title} · ${left.label}` : undefined,
+		left ? `${leftWords[status] ?? "Left"} ${left.title} · ${left.label}` : undefined,
+		status === "home-monitoring"
+			? patient.homeMonitoringProgram
+				? `Followed at home by ${patient.homeMonitoringProgram}`
+				: "Followed at home by a remote monitoring program"
+			: undefined,
 		statusExplanations[status],
 	].filter((line): line is string => Boolean(line));
 }

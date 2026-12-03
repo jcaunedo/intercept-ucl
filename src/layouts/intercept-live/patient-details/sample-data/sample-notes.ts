@@ -318,7 +318,7 @@ const notesSpecs: Record<string, NotesSpec> = {
 		admitPlan: "Admit to MICU. Lung-protective ventilation, oseltamivir, ceftriaxone and vancomycin until cultures return. Droplet isolation.",
 		nursing: ["Proned at 04:00, supine at 20:00 per protocol. Cisatracurium at 3, train-of-four 2 of 4. Skin intact. SpO₂ 82–86% on FiO₂ 80% this hour; RT and Intercept aware.", 30],
 		rt: "AC/VC, tidal volume 450 mL, rate 26, PEEP 14, FiO₂ 80%. Plateau 31 cmH₂O. Recruitment maneuver tolerated, SpO₂ up 3 points for 20 min. ABG pH 7.27, PaCO₂ 58.",
-		yesterday: "Severe ARDS from influenza A. P/F 96. Continue paralysis and prone positioning. Vancomycin stopped, MRSA swab negative. Oseltamivir day 2.",
+		yesterday: "Severe ARDS from influenza A. P/F 96. Continue paralysis and prone positioning. Vancomycin stopped, MRSA swab negative. Oseltamivir day 6 of 10.",
 		events: "Proned overnight, P/F 110 prone, 78 supine. Fentanyl increased to 100 for ventilator dyssynchrony.",
 		apPlan: "Prone again this afternoon. Hold sedation wean while paralyzed. Daily ABG.",
 		plan: "Prone now rather than at 16:00. If P/F stays under 80 prone, call Sidney's ECMO team for a consult. Conservative fluids.",
@@ -364,7 +364,7 @@ const notesSpecs: Record<string, NotesSpec> = {
 		history: "65-year-old woman with hypothyroidism, 2 days of left lower abdominal pain and fever. CT showed perforated sigmoid diverticulitis. Hartmann's procedure in the operating room.",
 		admitPlan: "Admit to SICU after surgery. Piperacillin-tazobactam, fluids, pain control without codeine (allergy).",
 		nursing: ["Off oxygen since 07:00, SpO₂ 96% on room air. Colostomy pink, small output. Walked to the chair twice. Contact isolation for MRSA in the wound.", 60],
-		yesterday: "Post-op day 2, improving. WBC 16.8, down from 17.6. Wound swab grew MRSA: contact isolation, add vancomycin. Advance diet as tolerated.",
+		yesterday: "Post-op day 5, improving. WBC 16.8, down from 17.6. Wound swab grew MRSA: contact isolation, add vancomycin. Advance diet as tolerated.",
 		events: "Off oxygen this morning. WBC 12.1 from 16.8, lactate normal.",
 		apPlan: "Fluids down to 100 mL/h. Clear diet. Plan transfer to the surgical floor tomorrow.",
 		plan: "Ready for the floor tomorrow if WBC keeps falling. Ask Dr. Grant's surgical team about vancomycin's end date.",
@@ -417,7 +417,7 @@ const notesSpecs: Record<string, NotesSpec> = {
 		admitPlan: "Admit to CVICU on VA-ECMO. Heparin to anti-Xa 0.3–0.5, epinephrine and norepinephrine, targeted temperature 36 °C for 24 hours.",
 		nursing: ["ECMO flow 3.8 L/min, sweep 3. MAP 55 on epinephrine and norepinephrine. Left foot pulses by Doppler. Repeat lactate drawn. Wife updated by phone.", 18],
 		rt: "PC, FiO₂ 40%, PEEP 10. Lung rest settings on ECMO. Tidal volumes 380 mL. Secretions thin.",
-		yesterday: "VA-ECMO day 4. Aortic valve opens every beat. AKI stage 1. Trial of lower ECMO flow tonight if lactate stays under 2.5.",
+		yesterday: "VA-ECMO day 10. Aortic valve opens every beat. AKI stage 1. Trial of lower ECMO flow tonight if lactate stays under 2.5.",
 		events: "Maria Ruiz carried over a concern: ECMO flow cut to 3.8 L/min at 05:30, lactate 2.6 to 3.1. Norepinephrine up to 0.18.",
 		apPlan: "Repeat lactate. If over 3, return flow to 4.2 L/min. Echo this morning.",
 		plan: "Repeat lactate pending. If it's over 3, ask the perfusionist to return flow to 4.2 L/min. Call Dr. Reyes about the night's flow change.",
@@ -785,6 +785,222 @@ const ramirezNotes: PatientNote[] = [
 	},
 ];
 
+/* -------------------------------------------------------------------------- */
+/* The directory's other patients                                             */
+/* -------------------------------------------------------------------------- */
+
+// Past stays, an uncertain status and Hospital at home (`sample-patient-records.ts`): each stay's notes as it ended,
+// ending in its discharge summary or transfer note. Intercept wrote only on the patients it was asked about (Foster,
+// Gray, Simmons: Joanna Smith's); Chadron doesn't take Intercept notes back, Sidney and Alliance do. Michael Price's old
+// stay keeps only its discharge summary.
+
+/** A signed note `hours` ago, from the hospital's record unless `origin` says Intercept. */
+const stayNote = (
+	id: string,
+	type: string,
+	author: PatientNote["author"],
+	hours: number,
+	sections: PatientNote["sections"],
+	origin: PatientNote["origin"] = "hospital",
+): PatientNote => ({ id, type, author, at: hoursAgo(hours), origin, status: "signed", sections });
+
+/** An Intercept note written back to the hospital's record (Sidney, Alliance) 3 minutes after it was signed. */
+const writtenBackNote = (note: PatientNote): PatientNote => ({
+	...note,
+	status: "written-back",
+	writtenBackAt: new Date(Date.parse(note.at) + 3 * 60_000).toISOString(),
+});
+
+const joannaSmith = { name: "Joanna Smith", role: "Intercept intensivist" };
+const sidneyStaff = (name: string, role: string) => ({ name, role, organization: "Sidney Regional" });
+const chadronStaff = (name: string, role: string) => ({ name, role, organization: "Chadron Memorial" });
+const allianceStaff = (name: string, role: string) => ({ name, role, organization: "Alliance Community" });
+const bridgeportStaff = (name: string, role: string) => ({ name, role, organization: "Bridgeport Valley" });
+
+const brooksNotes: PatientNote[] = [
+	stayNote("h1-n1", "Discharge summary", sidneyStaff("Ellen Parker", "MD, Critical care"), 29.5, [
+		{ heading: "Hospital course", text: "Septic shock from E. coli pyelonephritis. Norepinephrine for 2 days, off on day 3. Ceftriaxone, then cefpodoxime once afebrile. AKI on CKD 3a peaked at creatinine 2.4, now 1.3. Glucose 150s–210s on basal-bolus insulin." },
+		{ heading: "Discharge plan", text: "Cefpodoxime 200 mg twice a day to finish 10 days. Metformin held until creatinine is rechecked in 1 week. Amlodipine held while BP runs 110s. Primary care in 5 days, urology referral for recurrent UTIs. Daughter staying the first week." },
+	]),
+	stayNote("h1-n2", "Nursing note", sidneyStaff("Grace Holloway", "RN"), 33, [
+		{ text: "Walked the hall twice with a walker and standby assist, steady. Morse 50, bed alarm on at night. Ate 75% of breakfast. Discharge teaching started with her daughter: antibiotics, blood sugar checks, signs of infection." },
+	]),
+	stayNote("h1-n3", "ICU progress note", sidneyStaff("Ellen Parker", "MD, Critical care"), 82, [
+		{ heading: "Assessment", text: "Off norepinephrine since 18:00, MAP 70s. Lactate 1.1. Afebrile 24 h. Creatinine 1.8 from 2.4, urine 60 mL/h." },
+		{ heading: "Plan", text: "Ceftriaxone to day 5, then cefpodoxime. Remove the central line. Physical therapy. Out of the ICU tomorrow if a bed opens; home from here if not." },
+	]),
+	stayNote("h1-n4", "History and physical", sidneyStaff("Ellen Parker", "MD, Critical care"), 142, [
+		{ heading: "History", text: "66-year-old woman with diabetes and CKD 3a, 3 days of right flank pain and fever, confused this morning. BP 76/40 after 2 L, lactate 4.4, pyuria. Ciprofloxacin last year gave her tendon pain." },
+		{ heading: "Plan", text: "MICU. Norepinephrine to MAP 65, ceftriaxone after cultures, CT for obstruction. Hold metformin and amlodipine." },
+	]),
+];
+
+const fosterNotes: PatientNote[] = [
+	stayNote("h2-n1", "Transfer note", chadronStaff("Tom Weller", "MD, Family medicine"), 20.5, [
+		{ heading: "Reason for transfer", text: "Acute cholangitis from a common bile duct stone; bilirubin rising (4.2 → 5.6) despite 2 days of piperacillin-tazobactam. Needs ERCP, not available at Chadron." },
+		{ heading: "Condition at transfer", text: "Afebrile 18 h, HR 88, BP 128/72, SpO₂ 95% on 2 L. Alert and oriented. Apixaban held since admission (last dose 3 days ago). DNR per POLST; wants every other treatment, ERCP included." },
+		{ heading: "Accepted by", text: "Dr. Alan Pierce, gastroenterology, Denver Health. Ground ambulance with a paramedic. Imaging and records sent." },
+	]),
+	stayNote(
+		"h2-n2",
+		"Tele-ICU progress note",
+		joannaSmith,
+		24.5,
+		[
+			{ heading: "Assessment", text: "Cholangitis improving clinically (afebrile, lactate 1.6) but bilirubin 5.6 from 4.2 and AST/ALT rising: the duct is still blocked. E. coli bacteremia on appropriate antibiotics." },
+			{ heading: "Plan", text: "Transfer for ERCP today. Discussed with Dr. Weller and the patient; he agrees. Continue piperacillin-tazobactam and fluids during transport." },
+		],
+		"intercept",
+	),
+	stayNote("h2-n3", "Nursing note", chadronStaff("Kayla Brandt", "RN"), 30, [
+		{ text: "Afebrile since 06:00. Pain 2/10 in the right upper belly. Skin and eyes more yellow than yesterday. Urine dark. Wife at the bedside, aware a transfer is being discussed." },
+	]),
+	stayNote(
+		"h2-n4",
+		"Tele-ICU consult note",
+		joannaSmith,
+		69,
+		[
+			{ heading: "Reason", text: "Sepsis alert: fever 39.1 °C, HR 118, lactate 2.6." },
+			{ heading: "Assessment", text: "Sepsis from acute cholangitis: Charcot's triad, dilated duct with a stone on ultrasound. DNR per POLST; full treatment otherwise." },
+			{ heading: "Plan", text: "Blood cultures ×2, piperacillin-tazobactam, 30 mL/kg lactated Ringer's. Hold apixaban for a procedure. Repeat lactate in 2 h. Call Denver Health about ERCP if bilirubin rises." },
+		],
+		"intercept",
+	),
+	stayNote("h2-n5", "History and physical", chadronStaff("Tom Weller", "MD, Family medicine"), 71, [
+		{ heading: "History", text: "71-year-old man with atrial fibrillation on apixaban, HFpEF and diabetes. A day of right upper belly pain, fever and shaking chills, then yellow eyes. Temp 39.1 °C, HR 118, BP 104/62." },
+		{ heading: "Plan", text: "Admit to Med-Surg. Antibiotics, fluids, ultrasound. Intercept consulted for the sepsis alert. Code status: DNR, confirmed with him and his wife." },
+	]),
+];
+
+const simmonsNotes: PatientNote[] = [
+	stayNote("h3-n1", "ED discharge note", allianceStaff("Brian Keller", "MD, Emergency medicine"), 72.5, [
+		{ heading: "Course", text: "Glucose 38 on arrival from glipizide with AKI (creatinine 1.6). Dextrose 10% overnight; two lows before midnight, none after. Eating breakfast, glucose 112 off the drip for 6 h. Creatinine 1.3." },
+		{ heading: "Plan", text: "Stop glipizide. Metformin 500 mg twice a day (lower dose until creatinine is rechecked). Hold losartan 3 days. Primary care in 3 days with a BMP. Glucose checks before meals; return for any reading under 70." },
+	]),
+	writtenBackNote(
+		stayNote(
+			"h3-n2",
+			"Tele-ICU consult note",
+			joannaSmith,
+			88,
+			[
+				{ heading: "Reason", text: "Recurrent hypoglycemia overnight in the ED, glucose 52 on dextrose 5%." },
+				{ heading: "Plan", text: "Change to dextrose 10% at 75 mL/h, checks every hour. Glipizide's half-life is longer with her kidney function: expect lows for 24 h. Octreotide if she drops again on D10." },
+			],
+			"intercept",
+		),
+	),
+	stayNote("h3-n3", "ED provider note", allianceStaff("Brian Keller", "MD, Emergency medicine"), 95, [
+		{ heading: "History", text: "54-year-old woman on glipizide and metformin, a week of vomiting from a stomach bug, found confused by her husband. Glucose 38 by EMS, better with dextrose." },
+		{ heading: "Plan", text: "Dextrose infusion, glucose every hour, BMP. Observe in the ED overnight; Intercept to follow." },
+	]),
+];
+
+const powellNotes: PatientNote[] = [
+	stayNote("h4-n1", "Transfer note", sidneyStaff("Daniel Reyes", "MD, Cardiology"), 121, [
+		{ heading: "Reason for transfer", text: "Three-vessel coronary artery disease after NSTEMI, not suited to stents. Accepted by cardiac surgery at UCHealth Medical Center of the Rockies for bypass." },
+		{ heading: "Condition at transfer", text: "Chest pain free 72 h on heparin. Dialyzed yesterday, potassium 5.3. Clopidogrel held 5 days for surgery. Contrast allergy: premedicate. Dialysis schedule Monday, Wednesday, Friday." },
+	]),
+	stayNote("h4-n2", "Cardiac catheterization report", sidneyStaff("Daniel Reyes", "MD, Cardiology"), 170, [
+		{ text: "Right radial access after steroid and antihistamine premedication. LAD 90% proximal, circumflex 80%, right coronary 95%, all calcified. EF 40%. Recommend surgical revascularization; heart team agrees." },
+	]),
+	stayNote("h4-n3", "Dialysis note", sidneyStaff("Lucy Hart", "RN"), 145, [
+		{ text: "3.5 h run through the left arm fistula, 2.2 kg off. Potassium 5.9 before. BP steady, no chest pain. Heparin held during the run per cardiology." },
+	]),
+	stayNote("h4-n4", "History and physical", sidneyStaff("Daniel Reyes", "MD, Cardiology"), 190, [
+		{ heading: "History", text: "63-year-old man on hemodialysis with diabetes, 2 h of chest pressure at dialysis. ECG: ST depression V4–V6. Troponin I 0.92." },
+		{ heading: "Plan", text: "CVICU. Heparin, aspirin, clopidogrel, high-dose statin. Cath tomorrow after premedication; dialysis the day after." },
+	]),
+];
+
+const longNotes: PatientNote[] = [
+	stayNote("h5-n1", "Discharge summary", bridgeportStaff("Paul Sorensen", "MD, Family medicine"), 289, [
+		{ heading: "Swing bed course", text: "Two weeks of rehab after community-acquired pneumonia. Physical and occupational therapy twice a day: from a wheelchair to 150 ft with a walker, stairs with one rail. No falls. Weight stable on furosemide 20 mg." },
+		{ heading: "Discharge plan", text: "Home with her daughter next door. Home health PT twice a week for 4 weeks, a shower chair and a raised toilet seat. Primary care in 2 weeks. DNR per POLST." },
+	]),
+	stayNote("h5-n2", "Physical therapy note", bridgeportStaff("Jenna Ross", "PT"), 300, [
+		{ text: "Walked 150 ft with a front-wheeled walker, standby assist. Climbed 12 steps with one rail, contact guard. Timed up and go 19 s, from 34 s on arrival. Safe for home with help." },
+	]),
+	stayNote("h5-n3", "Nursing note", bridgeportStaff("Brittany Cole", "RN"), 320, [
+		{ text: "Up to the bathroom with her walker at night, bed alarm on. Eating well. Lungs clear. Looking forward to going home; daughter visited." },
+	]),
+];
+
+const baileyNotes: PatientNote[] = [
+	stayNote("h6-n1", "Discharge summary", sidneyStaff("Ellen Parker", "MD, Critical care"), 505, [
+		{ heading: "Hospital course", text: "Alcohol withdrawal that became delirium on day 2, treated with a phenobarbital load and taper in the MICU, without intubation. Magnesium, potassium and thiamine replaced. CIWA under 8 for 48 h." },
+		{ heading: "Discharge plan", text: "To a residential treatment program in Scottsbluff. Naltrexone 50 mg daily, thiamine and folate. Liver tests and platelets in 4 weeks. Quitline referral." },
+	]),
+	stayNote("h6-n2", "Social work note", sidneyStaff("Dana Wells", "LCSW"), 530, [
+		{ text: "Motivated for treatment this time. Bed confirmed at the Scottsbluff program for discharge day; his brother will drive him. Employer aware of medical leave." },
+	]),
+	stayNote("h6-n3", "ICU progress note", sidneyStaff("Ellen Parker", "MD, Critical care"), 600, [
+		{ heading: "Assessment", text: "Withdrawal delirium resolving on phenobarbital. Calm, oriented ×3 since this morning. No seizures. Magnesium 1.6 after replacement." },
+		{ heading: "Plan", text: "Continue the phenobarbital taper. Out of the ICU tomorrow if he stays calm. Start talking about treatment options." },
+	]),
+];
+
+const grayNotes: PatientNote[] = [
+	stayNote("h7-n1", "Discharge summary", chadronStaff("Tom Weller", "MD, Family medicine"), 96.5, [
+		{ heading: "Hospital course", text: "Right lower lobe pneumococcal pneumonia with delirium on mild dementia. Up to 4 L of oxygen and a sitter for two nights. Ceftriaxone after a test dose (penicillin rash as a child) and azithromycin, 5 days. Sodium 129 → 134 with fluid restriction. Back to baseline on day 4; off oxygen 36 h." },
+		{ heading: "Discharge plan", text: "Home with her son under Chadron Memorial Remote Monitoring: pulse oximeter twice a day, a nurse call daily for 2 weeks. Restart donepezil. Sodium in 1 week. Primary care in 1 week." },
+	]),
+	stayNote(
+		"h7-n2",
+		"Tele-ICU progress note",
+		joannaSmith,
+		197.5,
+		[
+			{ heading: "Assessment", text: "SpO₂ 87% on 2 L with RR 26, no distress on camera. Right lower lobe pneumonia, day 1 of antibiotics. Delirious overnight, sitter in place." },
+			{ heading: "Plan", text: "Up to 4 L, target SpO₂ 92%. Keep at Chadron: no work of breathing, and a 2 h trip would worsen her delirium. Recheck in 1 h; BiPAP or transfer if she needs more than 6 L." },
+		],
+		"intercept",
+	),
+	stayNote("h7-n3", "Nursing note", chadronStaff("Kayla Brandt", "RN"), 150, [
+		{ text: "Calm and oriented to her son and the hospital today. Slept 6 h without the sitter. Room air since 10:00, SpO₂ 93%. Walked to the chair with her cane." },
+	]),
+	stayNote("h7-n4", "History and physical", chadronStaff("Tom Weller", "MD, Family medicine"), 214, [
+		{ heading: "History", text: "83-year-old woman with mild dementia and AF, 2 days of cough and fever, then confused and not eating. SpO₂ 89% on room air, RR 24, temp 38.6 °C. Sodium 129." },
+		{ heading: "Plan", text: "Admit to Med-Surg. Ceftriaxone after a test dose, azithromycin, oxygen. Delirium precautions, sitter at night. Intercept to follow overnight." },
+	]),
+];
+
+const priceNotes: PatientNote[] = [
+	stayNote("h8-n1", "Discharge summary", sidneyStaff("Daniel Reyes", "MD, Cardiology"), 1081, [
+		{ heading: "Hospital course", text: "MRSA bacteremia and endocarditis of the native aortic valve after a tooth extraction, 12 mm vegetation, severe regurgitation. Mechanical aortic valve replacement on day 4. Blood cultures negative from day 3. Contact isolation for MRSA." },
+		{ heading: "Discharge plan", text: "IV vancomycin through a PICC to finish 6 weeks, with home infusion nursing and weekly levels. Warfarin to INR 2.5–3.5. Cardiology and infectious disease in 2 weeks. Antibiotics before dental work for life." },
+	]),
+];
+
+const wardNotes: PatientNote[] = [
+	stayNote("r1-n1", "ED progress note", bridgeportStaff("Ryan Mercer", "MD, Emergency medicine"), 2, [
+		{ heading: "Assessment", text: "Fall from orthostasis and a UTI. CT head and neck negative. No longer orthostatic after a liter. Laceration closed. Walking with her cane, a little unsteady." },
+		{ heading: "Plan", text: "Ceftriaxone, then cephalexin by mouth. Hold tamsulosin. PT this morning: home with home health if safe, otherwise a swing bed. Disposition and the visit's status to confirm with registration." },
+	]),
+	stayNote("r1-n2", "Nursing note", bridgeportStaff("Kelsey Morgan", "RN"), 5, [
+		{ text: "Slept on and off. Staples clean and dry. To the bathroom with assist of 1, steady. Bed alarm on. Son called, coming this afternoon." },
+	]),
+	stayNote("r1-n3", "ED provider note", bridgeportStaff("Ryan Mercer", "MD, Emergency medicine"), 13.5, [
+		{ heading: "History", text: "68-year-old woman, got up to the bathroom at night and fell, hit the back of her head. No loss of consciousness. Not on blood thinners. Burning with urination for 3 days." },
+		{ heading: "Plan", text: "CT head and C-spine, urinalysis, orthostatic vitals, staple the laceration, liter of saline. Tetanus booster." },
+	]),
+];
+
+const whitakerNotes: PatientNote[] = [
+	stayNote("hah1-n1", "Hospital at home visit note", sidneyStaff("Erin Lowell", "RN"), 2.5, [
+		{ text: "Morning visit. Weight 71.2 kg (73.3 on admission). BP 112/68, HR 78, SpO₂ 95% on room air. Ankles 1+ swelling, from 3+. Slept on two pillows. Furosemide 40 mg IV given. Labs drawn. Husband managing her pills well." },
+	]),
+	stayNote("hah1-n2", "Hospital at home progress note", sidneyStaff("Helen Foster", "MD, Hospital medicine"), 3.5, [
+		{ heading: "Assessment", text: "Acute on chronic HFrEF, day 2 at home. Down 2.1 kg, less orthopnea. Creatinine 1.3 from 1.1, potassium 3.7: acceptable diuresis." },
+		{ heading: "Plan", text: "Furosemide 40 mg IV twice a day today. Potassium chloride 20 mEq. Oral torsemide 40 mg tomorrow if weight falls another 0.5 kg. Daily BMP. Escalate to the hospital for SpO₂ under 90% or SBP under 90." },
+	]),
+	stayNote("hah1-n3", "Hospital at home admission note", sidneyStaff("Helen Foster", "MD, Hospital medicine"), 47, [
+		{ heading: "History", text: "76-year-old woman with ischemic cardiomyopathy (EF 30%), AF and CKD 3a. 3 kg weight gain over a week after running out of torsemide. BNP 890. Chest X-ray: edema and small effusions." },
+		{ heading: "Plan", text: "Admit to Hospital at home: IV furosemide twice a day by the program nurse, daily video visit, scale and cuff at home. Hold torsemide while on IV." },
+	]),
+];
+
 // A hospital that takes Intercept's notes back (`writesBack`) shows it in its notes: some were written to its record, or
 // failed to be. A note signed in the editor follows the same rule (`writeBack`).
 const notesFor = (id: string, notes: PatientNote[]): PatientNotes => ({
@@ -805,6 +1021,16 @@ const sampleNotesByPatient: Record<string, PatientNotes> = {
 	p27: notesFor("p27", jacobsNotes),
 	p28: notesFor("p28", hughesNotes),
 	p29: notesFor("p29", ramirezNotes),
+	h1: notesFor("h1", brooksNotes),
+	h2: notesFor("h2", fosterNotes),
+	h3: notesFor("h3", simmonsNotes),
+	h4: notesFor("h4", powellNotes),
+	h5: notesFor("h5", longNotes),
+	h6: notesFor("h6", baileyNotes),
+	h7: notesFor("h7", grayNotes),
+	h8: notesFor("h8", priceNotes),
+	r1: notesFor("r1", wardNotes),
+	hah1: notesFor("hah1", whitakerNotes),
 	...Object.fromEntries(
 		samplePatientBaseRecords
 			.filter((record) => notesSpecs[record.id])

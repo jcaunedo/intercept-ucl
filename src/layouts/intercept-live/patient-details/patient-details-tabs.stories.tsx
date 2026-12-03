@@ -99,6 +99,8 @@ export const Labs: Story = {
 		await expect(canvas.queryByRole("button", { name: "Show test" })).toBeNull();
 		await expect(canvas.queryByRole("button", { name: "Expand lab trends" })).toBeNull();
 		await expect(canvas.getByRole("button", { name: "30d" })).toBeVisible();
+		// The range opens on the whole stay (PDL-AC-19).
+		await expect(canvas.getByRole("button", { name: "Since admission" })).toHaveAttribute("aria-pressed", "true");
 		await expect(legend.getByRole("button", { name: "Lactate", pressed: true })).toBeVisible();
 		// The key lab tiles behave like the legend: pressed while their test is on the chart, a click adds or takes it off.
 		const creatinine = canvas.getByRole("button", { name: "Creatinine, view trend" });
@@ -106,15 +108,23 @@ export const Labs: Story = {
 		// A tile follows the chart, a render after the click.
 		const tilePressed = (tile: HTMLElement, on: boolean) =>
 			waitFor(() => expect(tile).toHaveAttribute("aria-pressed", String(on)));
+		// Every suggested test opens, with no limit: sepsis's and breathing's tests, then the ones out of range now.
+		const suggested = ["Lactate", "WBC", "Procalcitonin", "Creatinine", "Platelets", "pH", "PaCO₂", "PaO₂", "HCO₃", "BUN"]
+			.concat(["Potassium", "Bicarbonate", "Glucose", "Hemoglobin", "Neutrophils", "Fibrinogen", "INR"]);
 		await tilePressed(lactate, true);
-		await tilePressed(creatinine, false);
-		await userEvent.click(creatinine);
 		await tilePressed(creatinine, true);
-		await expect(legend.getByRole("button", { name: "Creatinine", pressed: true })).toBeVisible();
-		await expect(legend.getByRole("button", { name: "Lactate", pressed: true })).toBeVisible();
+		for (const name of suggested)
+			await expect(legend.getByRole("button", { name, pressed: true })).toBeVisible();
+		// On the default view, no "Reset to default view".
+		const resetDefault = () => keyLabs.queryByRole("button", { name: "Reset to default view" });
+		await expect(resetDefault()).toBeNull();
 		await userEvent.click(creatinine);
 		await tilePressed(creatinine, false);
 		await expect(legend.getByRole("button", { name: "Creatinine", pressed: false })).toBeVisible();
+		await expect(legend.getByRole("button", { name: "Lactate", pressed: true })).toBeVisible();
+		await userEvent.click(creatinine);
+		await tilePressed(creatinine, true);
+		await expect(legend.getByRole("button", { name: "Creatinine", pressed: true })).toBeVisible();
 		await userEvent.click(lactate);
 		await tilePressed(lactate, false);
 		await expect(legend.getByRole("button", { name: "Lactate", pressed: false })).toBeVisible();
@@ -180,6 +190,14 @@ export const Labs: Story = {
 		await actual();
 		await expect(legend.getByRole("button", { name: "Lactate", pressed: true })).toBeVisible();
 		await expect(canvas.queryByText("Select laboratory tests to compare their trends over time.")).toBeNull();
+		// Off the default view, "Reset to default view" puts back the suggested tests in relative change, then hides.
+		await waitFor(() => expect(resetDefault()).toBeVisible());
+		await userEvent.click(resetDefault()!);
+		await waitFor(() => expect(resetDefault()).toBeNull());
+		await relative();
+		for (const name of suggested)
+			await expect(legend.getByRole("button", { name, pressed: true })).toBeVisible();
+		await expect(legend.getByRole("button", { name: "Sodium", pressed: false })).toBeVisible();
 		// No "Back to the suggested tests" in the legend and no "Selected, on another scale" line (user's call).
 		await expect(legend.queryByRole("button", { name: "Back to the suggested tests" })).toBeNull();
 		await expect(canvas.queryByText(/^Selected, on another scale/)).toBeNull();

@@ -37,12 +37,14 @@ type PatientLabTrends = {
  * does (a Results row): a drawn test is unselected, a selected one not drawn is charted, any other is selected.
  */
 /**
- * What a page asks of Lab trends: a test to show, toggle, add, pick or compare, or `actual`, out of relative change to
- * the tests' own units on one scale (the picks stay). `id` makes each request new.
+ * What a page asks of Lab trends: a test to show, toggle, add, pick or compare; `actual`, out of relative change to the
+ * tests' own units on one scale (the picks stay); or `default`, back to the default view (the suggested tests and their
+ * opening mode; the range stays, it's the clinician's). `id` makes each request new.
  */
 type LabTrendsRequest =
 	| { test: string; action: "show" | "toggle" | "add" | "pick" | "compare"; id: number }
-	| { action: "actual"; id: number };
+	| { action: "actual"; id: number }
+	| { action: "default"; id: number };
 
 /** One test Lab trends has selected: its line's color and dash, and whether the chart draws it now (Actual values draws one unit). */
 type LabTrendsSelection = { name: string; style: SeriesStyle; drawn: boolean };
@@ -87,39 +89,48 @@ const labTrendProfiles: { id: string; label: string; match: RegExp; tests: strin
 	{ id: "diabetes", label: "diabetes", match: /diabetes/i, tests: ["Glucose"] },
 ];
 
-// Ten at most on the chart (Nov 30, 2026, user's call; six before).
-const maxSelected = 10;
-const defaultCount = 3;
+// No limit on the tests on the chart (Dec 3, 2026, user's call: "auto height will resolve that"; ten at most from Nov 30,
+// six before): the chart grows to fit their labels. The opening view is every suggested test: critical results, the
+// problems' tests, then the other flagged results.
 type TrendWindowId = "24h" | "48h" | "7d" | "30d" | "encounter";
 const trendWindows: { id: TrendWindowId; label: string; minutes?: number }[] = [
 	{ id: "24h", label: "24h", minutes: 24 * 60 },
 	{ id: "48h", label: "48h", minutes: 48 * 60 },
 	{ id: "7d", label: "7d", minutes: 7 * 24 * 60 },
 	{ id: "30d", label: "30d", minutes: 30 * 24 * 60 },
-	{ id: "encounter", label: "Encounter" },
+	// From the hospital admission to now (Dec 3, 2026, user's call: "Since admission", was "Encounter"). The id stays,
+	// so a clinician's stored pick still opens on it.
+	{ id: "encounter", label: "Since admission" },
 ];
 /**
- * The range is the clinician's preference (Dec 1, 2026, user's call): the last one they picked stays when they open
- * another patient and after a reload; 24h until they pick one. Kept in the browser here; an app keeps it with the
- * user's other preferences. Storage can be missing or blocked (a private window), so every read and write is guarded.
+ * The range is the clinician's preference for the day (Dec 3, 2026, user's call: "makes it the default view and then
+ * change, remembers the last user selection, will reset daily"): Lab trends opens on Since admission; the last range
+ * they pick stays when they open another patient and after a reload, until the day ends, then it's Since admission
+ * again. (24h before a pick from Dec 1, kept with no daily reset.) Kept in the browser here, with the day it was
+ * picked; an app keeps it with the user's other preferences. Storage can be missing or blocked (a private window), so
+ * every read and write is guarded.
  */
 const trendWindowKey = "intercept-live.lab-trends.range";
-const defaultTrendWindow: TrendWindowId = "24h";
+const defaultTrendWindow: TrendWindowId = "encounter";
+/** Today in the clinician's time zone, "2026-12-03": a pick from another day is dropped. */
+const today = () => new Date().toLocaleDateString("en-CA");
 /** The last pick in this page, so moving between patients keeps it even where storage is blocked. */
-let pickedTrendWindow: TrendWindowId | undefined;
+let pickedTrendWindow: { id: TrendWindowId; day: string } | undefined;
 function storedTrendWindow(): TrendWindowId {
-	if (pickedTrendWindow) return pickedTrendWindow;
+	if (pickedTrendWindow) return pickedTrendWindow.day === today() ? pickedTrendWindow.id : defaultTrendWindow;
 	try {
 		const stored = typeof window === "undefined" ? null : window.localStorage.getItem(trendWindowKey);
-		return trendWindows.find((item) => item.id === stored)?.id ?? defaultTrendWindow;
+		// "24h@2026-12-03"; a value without a day (kept before Dec 3, 2026) is from another day.
+		const [id, day] = (stored ?? "").split("@");
+		return day === today() ? (trendWindows.find((item) => item.id === id)?.id ?? defaultTrendWindow) : defaultTrendWindow;
 	} catch {
 		return defaultTrendWindow;
 	}
 }
 function storeTrendWindow(id: TrendWindowId) {
-	pickedTrendWindow = id;
+	pickedTrendWindow = { id, day: today() };
 	try {
-		window.localStorage.setItem(trendWindowKey, id);
+		window.localStorage.setItem(trendWindowKey, `${id}@${pickedTrendWindow.day}`);
 	} catch {
 		// Not kept past a reload: the pick still holds across patients until then.
 	}
@@ -133,12 +144,22 @@ const seriesStyles: { color: string; dash?: string }[] = [
 	{ color: "text-chart-4", dash: "7 4" },
 	{ color: "text-chart-2", dash: "7 4" },
 	{ color: "text-foreground", dash: "2 3" },
-	// Seven to ten (Nov 30, 2026, with ten at most): the chart's five colors again, each with a dash it doesn't have
-	// above, so every line is still its own color and dash.
+	// Seven to ten (Nov 30, 2026): the chart's five colors again, each with a dash it doesn't have above, so every line
+	// is still its own color and dash.
 	{ color: "text-chart-1", dash: "7 4" },
 	{ color: "text-chart-3", dash: "2 3" },
 	{ color: "text-chart-5", dash: "7 4" },
 	{ color: "text-chart-4", dash: "2 3" },
+	// Eleven to eighteen (Dec 3, 2026, with no limit): the color and dash pairs left, so eighteen lines are all different;
+	// past them the styles start over (`styleAt`).
+	{ color: "text-chart-4" },
+	{ color: "text-chart-2" },
+	{ color: "text-chart-2", dash: "2 3" },
+	{ color: "text-chart-3", dash: "7 4" },
+	{ color: "text-chart-5", dash: "2 3" },
+	{ color: "text-chart-1", dash: "2 3" },
+	{ color: "text-foreground" },
+	{ color: "text-foreground", dash: "7 4" },
 ];
 const MINUTE = 60_000;
 
@@ -227,25 +248,35 @@ function labTests(chart: PatientChart, trends: PatientLabTrends | undefined): La
 }
 const trendableTests = (chart: PatientChart, trends?: PatientLabTrends) => new Set(labTests(chart, trends).map((test) => test.name));
 
+/**
+ * The suggested tests, two criteria combined (Dec 3, 2026, user's call): the tests the patient's active problems call for
+ * (`labTrendProfiles`) and the tests out of range now, critical first, then furthest out. `names` is their legend order:
+ * critical, the problems' tests, the other flagged ones.
+ */
 function suggestTests(conditions: string[], tests: LabTest[]) {
 	const available = new Set(tests.map((test) => test.name));
 	const kinds: string[] = [];
-	const names: string[] = [];
+	const problem: string[] = [];
 	for (const condition of conditions) {
 		for (const profile of labTrendProfiles) {
 			if (!profile.match.test(condition) || kinds.includes(profile.label)) continue;
-			const picked = profile.tests.filter((name) => available.has(name) && !names.includes(name));
+			const picked = profile.tests.filter((name) => available.has(name) && !problem.includes(name));
 			if (!picked.length) continue;
 			kinds.push(profile.label);
-			names.push(...picked);
+			problem.push(...picked);
 		}
 	}
-	if (names.length) return { names, reason: `Suggested for ${listWords(kinds)}` };
-	const flagged = tests
+	const flaggedTests = tests
 		.filter((test) => test.points.at(-1)?.flag)
-		.sort((a, b) => outsideBy(b) - outsideBy(a))
-		.map((test) => test.name);
-	return { names: flagged.slice(0, 6), reason: "Flagged now" };
+		.sort(
+			(a, b) =>
+				Number(b.points.at(-1)?.flag === "critical") - Number(a.points.at(-1)?.flag === "critical") || outsideBy(b) - outsideBy(a),
+		);
+	const critical = flaggedTests.filter((test) => test.points.at(-1)?.flag === "critical").map((test) => test.name);
+	const flagged = flaggedTests.map((test) => test.name).filter((name) => !critical.includes(name));
+	const names = [...new Set([...critical, ...problem, ...flagged])];
+	const reasons = [kinds.length ? `Suggested for ${listWords(kinds)}` : "", critical.length || flagged.length ? "flagged now" : ""];
+	return { names, problem, critical, flagged, reason: reasons.filter(Boolean).join(" · ") };
 }
 function outsideBy(test: LabTest) {
 	const last = test.points.at(-1);
@@ -257,12 +288,18 @@ function outsideBy(test: LabTest) {
 	return 0;
 }
 const listWords = (words: string[]) => (words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
-function defaultSelection(suggested: string[], tests: LabTest[]) {
-	const byName = new Map(tests.map((test) => [test.name, test]));
-	const trending = suggested.filter((name) => (byName.get(name)?.points.length ?? 0) > 1);
-	const rest = suggested.filter((name) => !trending.includes(name));
-	return [...trending, ...rest].slice(0, defaultCount);
+/** The opening view: every suggested test, in its order. */
+function defaultSelection(suggestion: ReturnType<typeof suggestTests>) {
+	return suggestion.names;
 }
+/** The first line style no picked test uses; past the last, the styles start over (the chart has no limit). */
+const freeSlot = (slots: Record<string, number>) => {
+	const used = new Set(Object.values(slots));
+	let slot = 0;
+	while (used.has(slot)) slot++;
+	return slot;
+};
+const styleAt = (slot: number) => seriesStyles[slot % seriesStyles.length];
 /** One unit, values within 3× of each other; a test without a unit shares with none. */
 function compatible(tests: LabTest[]) {
 	if (tests.length < 2) return true;
@@ -374,13 +411,16 @@ function SeriesSwatch({ style, className }: { style: SeriesStyle; className?: st
 	);
 }
 
+/** The end-of-line labels' spacing: 16px text, 20px apart. */
+const labelGap = 20;
+
 /** One chart of the picked tests, in Actual values or Relative change. Hover or arrow keys through the results. */
 function TrendPlot({
 	series,
 	mode,
 	start,
 	end,
-	height,
+	height: minHeight,
 	events,
 	highlighted,
 	onHighlight,
@@ -406,7 +446,6 @@ function TrendPlot({
 	const labelled = width >= 600;
 	const gutter = { left: 48, right: labelled ? 196 : 16, top: 24, bottom: 6 };
 	const plotRight = width - gutter.right;
-	const plotHeight = height - gutter.top - gutter.bottom;
 	const x = (at: number) => gutter.left + ((at - start) / (end - start || 1)) * (plotRight - gutter.left);
 	const values = drawn.flatMap((item) => item.points.map((point) => point.y));
 	if (mode === "relative") values.push(0);
@@ -419,6 +458,11 @@ function TrendPlot({
 			if (item.test.baseline) values.push(item.test.baseline.value);
 		}
 	const domain = axis(values, { floorAtZero: mode === "actual" });
+	// Taller when the end-of-line labels need it (Dec 3, 2026, user's call): room for every label 20px from the next, so
+	// none is cut off at the bottom. Not taller to keep each label by its line: lines that end close together would push
+	// the chart to twice its height, mostly empty.
+	const height = labelled ? Math.max(minHeight, gutter.top + gutter.bottom + Math.max(0, drawn.length - 1) * labelGap + 12) : minHeight;
+	const plotHeight = height - gutter.top - gutter.bottom;
 	const y = (value: number) => gutter.top + plotHeight - ((value - domain.min) / (domain.max - domain.min || 1)) * plotHeight;
 	const unit = mode === "relative" ? "%" : drawn[0]?.test.unit;
 	const all = drawn.flatMap((item) => item.points.map((point) => ({ item, point })));
@@ -461,7 +505,10 @@ function TrendPlot({
 		set(ordered[next]);
 	};
 	const labels = drawn.map((item) => ({ item, last: item.points.at(-1)!, y: y(item.points.at(-1)!.y) })).sort((a, b) => a.y - b.y);
-	for (let index = 1; index < labels.length; index++) labels[index].y = Math.max(labels[index].y, labels[index - 1].y + 20);
+	// 20px apart downward from their lines' ends, then pulled back up from the bottom edge, so the last one stays inside.
+	for (let index = 1; index < labels.length; index++) labels[index].y = Math.max(labels[index].y, labels[index - 1].y + labelGap);
+	for (let index = labels.length - 1; index >= 0; index--)
+		labels[index].y = Math.min(labels[index].y, index === labels.length - 1 ? height - 9 : labels[index + 1].y - labelGap);
 	const ticks = timeTicks(start, end);
 	const shownEvents = events.filter((event) => Date.parse(event.at) >= start && Date.parse(event.at) <= end);
 
@@ -784,7 +831,7 @@ function PointDetails({
 /**
  * The tests under the chart, as shadcn's chart legend: every test with a numeric result (Nov 30, 2026, user's call: "show
  * all tests here by default"), the suggested ones first, each a toggle, its line's color and dash while drawn, muted
- * otherwise. Hovering one highlights its line. Ten at most are selected. A selected
+ * otherwise. Hovering one highlights its line. Any number can be selected (Dec 3, 2026). A selected
  * test Actual values doesn't draw (it draws the latest pick alone) is muted too (Nov 30, 2026, user's call), and clicking it
  * charts it instead (`onShow`) rather than unselecting it.
  */
@@ -816,7 +863,6 @@ function TestLegend({
 	onHighlight: (name: string | null) => void;
 	children?: React.ReactNode;
 }) {
-	const full = selected.length >= maxSelected;
 	return (
 		<div className='flex flex-col items-center gap-1'>
 			<ul aria-label='Tests on the chart' className='flex flex-wrap items-center justify-center gap-1'>
@@ -829,13 +875,10 @@ function TestLegend({
 							<button
 								type='button'
 								aria-pressed={on}
-								disabled={full && !selected.includes(name)}
 								title={
 									waiting
 										? "Not charted: click to chart it, Shift+click to compare"
-										: full && !on
-											? `Up to ${maxSelected} tests at once`
-											: !on && onCompare
+										: !on && onCompare
 												? "Shift+click to compare with the tests shown"
 												: undefined
 								}
@@ -892,13 +935,15 @@ type LabTrendsProps = {
 	onSelectionChange?: (selection: LabTrendsSelection[]) => void;
 	/** Whether the chart compares in relative change (with a test picked), so a page shows the way back to one scale. */
 	onComparingChange?: (comparing: boolean) => void;
+	/** Whether the chart differs from its default view (other tests, or the other mode), so a page offers the way back. */
+	onDefaultChange?: (changed: boolean) => void;
 };
 /**
  * Lab trends: one chart of the picked tests over a time range, in actual values (one unit and scale) or relative change
  * (to compare tests in other units: Shift+click in the legend; the page's "Reset to single test scale view" returns), beside the
  * legend of every test that drives it. No Show test, mode switch or Expand since Nov 30, 2026 (user's call).
  */
-function LabTrends({ chart, trends, encounterStart, source, request, onFocusChange, onSelectionChange, onComparingChange }: LabTrendsProps) {
+function LabTrends({ chart, trends, encounterStart, source, request, onFocusChange, onSelectionChange, onComparingChange, onDefaultChange }: LabTrendsProps) {
 	const minute = useCurrentMinute();
 	const now = minute ?? Date.now();
 	const titleId = React.useId();
@@ -917,24 +962,24 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 	);
 	// At least one test is always on (Dec 3, 2026, user's call): with nothing suggested, the first test with a trend.
 	const initial = React.useMemo(() => {
-		const picks = defaultSelection(suggestion.names, tests);
+		const picks = defaultSelection(suggestion);
 		const fallback = tests.find((test) => test.points.length > 1) ?? tests[0];
 		return picks.length || !fallback ? picks : [fallback.name];
 	}, [suggestion, tests]);
 	const initialSlots = () => Object.fromEntries(initial.map((name, index) => [name, index]));
 	const [slots, setSlots] = React.useState<Record<string, number>>(initialSlots);
 	const selected = Object.keys(slots).sort((a, b) => slots[a] - slots[b]);
-	const styleOf = (name: string) => (name in slots ? seriesStyles[slots[name]] : undefined);
+	const styleOf = (name: string) => (name in slots ? styleAt(slots[name]) : undefined);
 	const encounter = encounterStart
 		? Date.parse(encounterStart)
 		: Math.min(...tests.flatMap((test) => test.points.map((point) => point.at)), now);
-	// The range opens on the clinician's last pick, for every patient; 24h before they pick one (Dec 1, 2026, user's call;
-	// Encounter or 7d by the length of the stay before). A key lab tile's own range is temporary and isn't kept.
+	// The range opens on the clinician's pick of the day, for every patient; Since admission before they pick one, and
+	// again the next day (`storedTrendWindow`). A key lab tile's own range is temporary and isn't kept.
 	const [windowId, setWindowId] = React.useState<TrendWindowId>(storedTrendWindow);
-	// The mode is the user's (Nov 25, 2026, user's call): Actual values when the first pick shares a unit, Relative
-	// change otherwise, then whatever they choose; picking a test never switches it.
-	const initialMode = (): TrendMode =>
-		compatible(initial.map((name) => byName.get(name)).filter((test): test is LabTest => Boolean(test))) ? "actual" : "relative";
+	// The mode is the user's (Nov 25, 2026, user's call), then whatever they choose; picking a test never switches it. It
+	// opens on the suggested tests (Dec 3, 2026, user's call): Relative change with two or more, so the default view shows
+	// them all whatever their units; Actual values with one, the single test scale view.
+	const initialMode = (): TrendMode => (initial.length > 1 ? "relative" : "actual");
 	const [mode, setMode] = React.useState<TrendMode>(initialMode);
 	const [highlighted, setHighlighted] = React.useState<string | null>(null);
 	const [hover, setHover] = React.useState<Hover | null>(null);
@@ -981,7 +1026,7 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 	const drawnNames = new Set(drawn.map((test) => test.name));
 	const selectionKey = selected.map((name) => `${name}:${slots[name]}:${drawnNames.has(name) ? 1 : 0}`).join("|");
 	React.useEffect(
-		() => onSelectionChange?.(selected.map((name) => ({ name, style: seriesStyles[slots[name]], drawn: drawnNames.has(name) }))),
+		() => onSelectionChange?.(selected.map((name) => ({ name, style: styleAt(slots[name]), drawn: drawnNames.has(name) }))),
 		[selectionKey], // eslint-disable-line react-hooks/exhaustive-deps
 	);
 	// In Actual values the one test drawn is the whole selection (Dec 3, 2026, user's call): no test stays picked out of
@@ -993,14 +1038,17 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 	// Comparing in relative change, for the page's "Reset to single test scale view" after the Shift hint.
 	const comparing = mode === "relative" && picked.length > 0;
 	React.useEffect(() => onComparingChange?.(comparing), [comparing]); // eslint-disable-line react-hooks/exhaustive-deps
+	// Off the default view: other tests picked, or the other mode. The range doesn't count: it's the clinician's
+	// preference, which "Reset to default view" keeps.
+	const changed = selected.length !== initial.length || selected.some((name) => !initial.includes(name)) || mode !== initialMode();
+	React.useEffect(() => onDefaultChange?.(changed), [changed]); // eslint-disable-line react-hooks/exhaustive-deps
 	// Clinical events, the reference range and the baseline always show (Nov 25, 2026, user's call): no chips to hide them.
 	const events = trends?.events ?? [];
 	// A checkbox or a legend toggle picks the test, up to ten, whatever the mode; in Actual values it becomes the unit
 	// the chart draws.
 	const add = (name: string) => {
-		if (name in slots || picked.length >= maxSelected) return;
-		const used = new Set(Object.values(slots));
-		setSlots({ ...slots, [name]: seriesStyles.findIndex((_, index) => !used.has(index)) });
+		if (name in slots) return;
+		setSlots({ ...slots, [name]: freeSlot(slots) });
 		pickLatest(name);
 	};
 	// Shift+click in the legend (Nov 30, 2026, user's call): the test joins the chart (if it isn't on it) and the chart
@@ -1009,7 +1057,6 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 		setNotice(undefined);
 		setFocus(null);
 		if (!(name in slots)) {
-			if (picked.length >= maxSelected) return;
 			add(name);
 			remember(name);
 		}
@@ -1050,23 +1097,30 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 			chooseMode("actual");
 			return;
 		}
+		// "Reset to default view", the Labs tab's link (Dec 3, 2026, user's call): the suggested tests and their opening
+		// mode, as the chart opened; the range kept.
+		if (request.action === "default") {
+			setSlots(initialSlots());
+			setMode(initialMode());
+			setLatest(null);
+			setHistory([]);
+			setAdded([]);
+			setFocus(null);
+			setNotice(undefined);
+			setHighlighted(null);
+			return;
+		}
 		if (!byName.has(request.test)) return;
-		// A key lab tile's Shift+click: the legend's (`compare`), with the cap said out loud, as the legend disables instead.
+		// A key lab tile's Shift+click: the legend's (`compare`).
 		if (request.action === "compare") {
-			if (!(request.test in slots) && selected.length >= maxSelected) {
-				setFocus(null);
-				setNotice(`${maxSelected} at most: turn one off to add ${request.test}`);
-			} else compare(request.test);
+			compare(request.test);
 			return;
 		}
 		// A key lab tile's click: the legend's click, by hand (Dec 3, 2026, user's call: the tiles and the legend behave the
 		// same), so it lets go of an Overview tile's view (`toggle` does).
 		if (request.action === "pick") {
 			if (!(request.test in slots)) {
-				if (selected.length >= maxSelected) {
-					setFocus(null);
-					setNotice(`${maxSelected} at most: turn one off to add ${request.test}`);
-				} else toggle(request.test, true);
+				toggle(request.test, true);
 			} else if (drawnNames.has(request.test)) toggle(request.test, false);
 			else {
 				setNotice(undefined);
@@ -1092,20 +1146,13 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 				setHighlighted(null);
 				return;
 			}
-			if (next.length > maxSelected) {
-				setNotice(`${maxSelected} at most: turn one off to add ${request.test}`);
-				return;
-			}
 			const tests = next.map((name) => byName.get(name)!);
 			next.forEach(remember);
 			// Each test keeps its color while the tiles change; a new one takes the first free.
 			setSlots(() => {
 				const kept = Object.fromEntries(next.filter((name) => focus?.tests.includes(name) && name in slots).map((name) => [name, slots[name]]));
 				for (const name of next)
-					if (!(name in kept)) {
-						const used = new Set(Object.values(kept));
-						kept[name] = seriesStyles.findIndex((_, index) => !used.has(index));
-					}
+					if (!(name in kept)) kept[name] = freeSlot(kept);
 				return kept;
 			});
 			// One unit reads in Actual values; a mix needs Relative change.
@@ -1123,11 +1170,8 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 		}
 		remember(request.test);
 		if (!(request.test in slots)) {
-			if (selected.length >= maxSelected) setNotice(`${maxSelected} at most: remove one to add ${request.test}`);
-			else {
-				add(request.test);
-				setNotice(`${request.test} added`);
-			}
+			add(request.test);
+			setNotice(`${request.test} added`);
 		}
 		setHighlighted(request.test);
 	}, [request?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1277,7 +1321,6 @@ export {
 	LabTrendsShiftHint,
 	labTrendProfiles,
 	labTests,
-	maxSelected as labTrendsMax,
 	parseRange,
 	SeriesSwatch,
 	trendableTests,

@@ -198,7 +198,7 @@ const sampleChartBackground: Record<string, ChartBackground> = {
 	},
 	p7: {
 		headline: "Perforated sigmoid diverticulitis, after a Hartmann's procedure.",
-		surgeryHours: 80,
+		surgeryHours: 141,
 		family: ["Mother · hypothyroidism", "Father · colon cancer at 72"],
 		baseline: working,
 		immunizations: [
@@ -739,6 +739,231 @@ const sampleChartBackground: Record<string, ChartBackground> = {
 				["Symptoms", "Left-sided weakness, slurred speech"],
 				["Anticoagulation", "Off apixaban 4 months, because of the cost"],
 				["Blood pressure", "Uncontrolled hypertension"],
+			],
+		},
+	},
+
+	// The directory's other patients: their stays as they ended (Paula Simmons's ED visit has no background, an empty
+	// state kept on purpose). Problems the stay settled are resolved before the patient left.
+	h1: {
+		headline: "Septic shock from E. coli pyelonephritis, resolved.",
+		family: ["Mother · type 2 diabetes", "Brother · kidney stones"],
+		baseline: [
+			["Mobility", "Independent, no aids"],
+			["Daily activities", "Independent; drives"],
+			["Medication management", "Independent, pill organizer"],
+			["Cognition", "No impairment"],
+		],
+		immunizations: [
+			["Influenza", "Oct 2026"],
+			["COVID-19", "Sep 2026"],
+			["Pneumococcal (PCV20)", "2024"],
+		],
+		devices: [["Lens implant, right eye", "2023"]],
+		condition: {
+			name: "Pyelonephritis",
+			items: [
+				["Organism", "E. coli, resistant to ciprofloxacin"],
+				["Antibiotics", "Cefpodoxime by mouth to day 10"],
+				["Kidneys", "Creatinine 1.3, baseline 1.2"],
+			],
+		},
+		problemChanges: {
+			"Septic shock from E. coli pyelonephritis": [{ status: "resolved", at: 30 }],
+			"Acute kidney injury on CKD": [{ status: "resolved", at: 34 }],
+		},
+	},
+	h2: {
+		headline: "Acute cholangitis from a common bile duct stone, transferred for ERCP.",
+		family: ["Father · gallstones", "Sister · type 2 diabetes"],
+		baseline: independent,
+		immunizations: [
+			["Influenza", "Oct 2026"],
+			["COVID-19", "2025"],
+			["Pneumococcal (PCV20)", "2023"],
+		],
+		devices: [["Right knee prosthesis", "2017"]],
+		condition: {
+			name: "Cholangitis",
+			items: [
+				["Bile duct", "11 mm with a distal stone"],
+				["Antibiotics", "Piperacillin-tazobactam"],
+				["Anticoagulation", "Apixaban held since admission, for ERCP"],
+				["Transfer", "Denver Health gastroenterology, ERCP on arrival"],
+			],
+		},
+	},
+	h4: {
+		headline: "NSTEMI with three-vessel disease, transferred for bypass surgery.",
+		family: ["Father · heart attack at 58", "Mother · type 2 diabetes"],
+		baseline: [
+			["Mobility", "Independent, no aids"],
+			["Daily activities", "Independent; dialysis three times a week"],
+			["Medication management", "Independent"],
+			["Cognition", "No impairment"],
+		],
+		immunizations: [
+			["Influenza", "Oct 2026"],
+			["Hepatitis B", "2022, for dialysis"],
+			["Pneumococcal (PCV20)", "2022"],
+		],
+		devices: [["Left arm AV fistula", "2021"]],
+		condition: {
+			name: "Coronary artery disease",
+			items: [
+				["Cath", "LAD 90%, circumflex 80%, right coronary 95%"],
+				["Heart function", "EF 40%"],
+				["Dialysis", "Monday, Wednesday, Friday; last the day before transfer"],
+				["Antiplatelets", "Aspirin; clopidogrel held for surgery"],
+			],
+		},
+	},
+	h5: {
+		headline: "Rehab for deconditioning after pneumonia.",
+		family: ["Mother · osteoporosis", "Sister · heart failure"],
+		baseline: [
+			["Mobility", "Walked with a cane before the pneumonia"],
+			["Daily activities", "Independent; her daughter shops for her"],
+			["Medication management", "Her daughter fills a weekly organizer"],
+			["Cognition", "No impairment"],
+		],
+		immunizations: [
+			["Influenza", "Oct 2026"],
+			["COVID-19", "2025"],
+			["Pneumococcal (PCV20)", "2021"],
+			["Shingles", "2020"],
+		],
+		devices: [["Plate, right wrist", "2019"]],
+		condition: {
+			name: "Rehabilitation",
+			items: [
+				["Walking", "150 ft with a walker, from a wheelchair"],
+				["Stairs", "One flight with a rail"],
+				["At home", "Home health physical therapy twice a week"],
+			],
+		},
+	},
+	h6: {
+		headline: "Alcohol withdrawal delirium, resolved.",
+		family: ["Father · alcohol use disorder", "Mother · hypertension"],
+		baseline: working,
+		immunizations: [
+			["Influenza", "Not this season"],
+			["Tdap", "2010"],
+			["Hepatitis B", "Not on record"],
+		],
+		devices: [["Plate and screws, left ankle", "2010"]],
+		condition: {
+			name: "Alcohol withdrawal",
+			items: [
+				["Treatment", "Phenobarbital, no intubation"],
+				["Last drink", "The day before admission"],
+				["Next", "Residential treatment in Scottsbluff; naltrexone"],
+			],
+		},
+		problemChanges: { "Alcohol withdrawal delirium": [{ status: "resolved", at: 530 }] },
+	},
+	h7: {
+		headline: "Pneumonia with delirium, home with remote monitoring.",
+		family: ["Mother · dementia", "Brother · atrial fibrillation"],
+		baseline: [
+			["Mobility", "Walks with a cane"],
+			["Daily activities", "Needs help with bathing and meals; her son lives with her"],
+			["Medication management", "Her son gives her medications"],
+			["Cognition", "Mild dementia; knows her family, forgets recent events"],
+		],
+		immunizations: [
+			["Influenza", "Oct 2026"],
+			["COVID-19", "2025"],
+			["Pneumococcal (PCV20)", "2020"],
+		],
+		devices: [
+			["Left hip prosthesis", "2012"],
+			["Lens implants, both eyes", "2018"],
+		],
+		condition: {
+			name: "Pneumonia",
+			items: [
+				["Organism", "Streptococcus pneumoniae"],
+				["Antibiotics", "Ceftriaxone and azithromycin, 5 days, finished"],
+				["Oxygen", "Room air for 36 h before discharge"],
+				["At home", "Pulse oximeter and a daily nurse call, 2 weeks"],
+			],
+		},
+		problemChanges: {
+			Delirium: [{ status: "resolved", at: 140 }],
+			Hyponatremia: [{ status: "resolved", at: 102 }],
+		},
+	},
+	h8: {
+		headline: "MRSA endocarditis of the aortic valve, valve replaced.",
+		family: ["Father · hypertension"],
+		baseline: working,
+		immunizations: [
+			["Influenza", "Not this season"],
+			["Tdap", "2019"],
+		],
+		devices: [["Mechanical aortic valve", "This admission"]],
+		condition: {
+			name: "Endocarditis",
+			items: [
+				["Organism", "MRSA"],
+				["Antibiotics", "IV vancomycin for 6 weeks, finished at home"],
+				["Valve", "Mechanical; warfarin to INR 2.5–3.5"],
+			],
+		},
+	},
+	r1: {
+		headline: "Fall at home with a scalp laceration.",
+		emergencyDepartment: true,
+		family: ["Mother · osteoporosis"],
+		baseline: [
+			["Mobility", "Walks without aids indoors, a cane outside"],
+			["Daily activities", "Independent; her son visits on weekends"],
+			["Medication management", "Independent"],
+			["Cognition", "No impairment"],
+		],
+		immunizations: [
+			["Influenza", "Oct 2026"],
+			["Tdap", "This visit"],
+			["Pneumococcal (PCV20)", "2023"],
+		],
+		devices: [["Right knee prosthesis", "2020"]],
+		condition: {
+			name: "Fall",
+			items: [
+				["Injury", "4 cm scalp laceration, 5 staples"],
+				["CT head and neck", "No bleeding or fracture"],
+				["Cause", "Orthostatic on arrival, UTI"],
+				["Disposition", "Physical therapy to decide home or swing bed"],
+			],
+		},
+	},
+	hah1: {
+		headline: "Heart failure, treated at home.",
+		family: ["Father · heart attack", "Mother · type 2 diabetes"],
+		baseline: [
+			["Mobility", "Independent, no aids"],
+			["Daily activities", "Independent; her husband drives"],
+			["Medication management", "Her husband fills a weekly organizer"],
+			["Cognition", "No impairment"],
+		],
+		immunizations: [
+			["Influenza", "Oct 2026"],
+			["COVID-19", "Sep 2026"],
+			["Pneumococcal (PCV20)", "2022"],
+		],
+		devices: [
+			["Implantable defibrillator", "2021"],
+			["Coronary stent, LAD", "2018"],
+		],
+		condition: {
+			name: "Heart failure",
+			items: [
+				["Ejection fraction", "30%"],
+				["Weight", "71.2 kg, from 73.3 kg on admission; dry weight 69 kg"],
+				["Diuretic", "IV furosemide twice a day at home"],
+				["Program", "Hospital at home: nurse visits twice a day, daily video visit"],
 			],
 		},
 	},

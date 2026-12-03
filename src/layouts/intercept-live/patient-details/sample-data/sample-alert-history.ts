@@ -205,6 +205,80 @@ const sampleAlertHistoryByPatient: Record<string, TriageAlert[]> = {
 			reason: "Treated",
 		}),
 	],
+
+	// The directory's other patients (`sample-patient-records.ts`): their stays' alerts, all during the stay. Simmons,
+	// Long, Price and Whitaker had none.
+	// Brooks: septic shock on arrival.
+	h1: [
+		earlier("h-h1-1", "h1", 141, { severity: "critical", title: "MAP below 65 for 10 min", source: hemodynamics }, {
+			after: 25,
+			reason: "Treated",
+			note: "Norepinephrine started.",
+		}),
+		earlier("h-h1-2", "h1", 104, { severity: "medium", title: "Temperature above 38.5 °C", source: vitals }, {
+			after: 40,
+			reason: "Expected for this patient",
+		}),
+	],
+	// Foster: the sepsis alert on arrival, in step with his activity log.
+	h2: [
+		earlier(
+			"h-h2-1",
+			"h2",
+			69.5,
+			{ severity: "critical", title: "Sepsis candidate", reason: "Fever 39.1 °C, HR 118, lactate 2.6", source: sepsisSniffer },
+			{ after: 30, reason: "Treated", by: "Dr. Joanna Smith", note: "Sepsis bundle co-signed by Dr. Weller." },
+		),
+		earlier("h-h2-2", "h2", 50, { severity: "medium", title: "Heart rate above 110 for 10 min", source: vitals }, {
+			after: 35,
+			reason: "Treated",
+			note: "Fluid bolus; rate 96 after.",
+		}),
+	],
+	// Powell: high potassium before dialysis.
+	h4: [
+		earlier("h-h4-1", "h4", 150, { severity: "high", title: "Potassium 5.9", source: nursing }, {
+			after: 45,
+			reason: "Treated",
+			note: "Dialysis moved up to this morning.",
+		}),
+	],
+	// Bailey: withdrawal delirium.
+	h6: [
+		earlier("h-h6-1", "h6", 620, { severity: "high", title: "CIWA-Ar 24", source: nursing }, {
+			after: 20,
+			reason: "Treated",
+			note: "Phenobarbital load.",
+		}),
+		earlier("h-h6-2", "h6", 618, { severity: "medium", title: "Heart rate above 120 for 10 min", source: vitals }, {
+			after: 50,
+			reason: "Treated",
+		}),
+	],
+	// Gray: her oxygen on night 1, in step with her activity log.
+	h7: [
+		earlier("h-h7-1", "h7", 198, { severity: "high", title: "SpO₂ below 90% for 5 min", source: oxygenation }, {
+			after: 30,
+			reason: "Treated",
+			by: "Dr. Joanna Smith",
+			note: "Oxygen up to 4 L, SpO₂ 93%.",
+		}),
+		earlier("h-h7-2", "h7", 190, { severity: "low", title: "Bed exit", source: bedSensor }, {
+			after: 3,
+			reason: "Treated",
+			by: "Kayla Brandt, RN",
+			note: "Back to bed, sitter in the room.",
+		}),
+	],
+	// Ward: up alone at night in the ED.
+	r1: [
+		earlier("h-r1-1", "r1", 6, { severity: "medium", title: "Bed exit", source: bedSensor }, {
+			after: 2,
+			reason: "Treated",
+			by: "Kelsey Morgan, RN",
+			note: "Walked her to the bathroom.",
+		}),
+	],
 };
 
 export { sampleAlertHistoryByPatient };

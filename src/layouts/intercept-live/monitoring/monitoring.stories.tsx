@@ -6,7 +6,12 @@ import { useLivePatients } from "@/components/data-display/patient-monitor/use-l
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { sampleAlertDetails, samplePatientConsults } from "../alert-panel/sample-data/sample-alert-panel";
-import { samplePastPatients, samplePatients, sampleUncertainStatusPatients } from "../sample-data/sample-census";
+import {
+	sampleHospitalAtHomePatients,
+	samplePastPatients,
+	samplePatients,
+	sampleUncertainStatusPatients,
+} from "../sample-data/sample-census";
 import { sampleDraftQuickRequest } from "../sample-data/sample-quick-request-drafter";
 import { sampleSavedQuickRequests } from "../sample-data/sample-quick-requests";
 import { samplePatientRecords } from "../patient-details/sample-data/sample-patient-details";
@@ -60,7 +65,7 @@ const meta = {
 		escalationTargets: sampleEscalationTargets,
 		onAlertAction: fn(),
 		// The Patients page's directory: the census, the patients treated before and two with an uncertain status.
-		censusPatients: [...samplePatients, ...samplePastPatients, ...sampleUncertainStatusPatients],
+		censusPatients: [...samplePatients, ...sampleHospitalAtHomePatients, ...samplePastPatients, ...sampleUncertainStatusPatients],
 		patientRecords: samplePatientRecords,
 		onPatientDetailsAction: fn(),
 		user: sampleUser,

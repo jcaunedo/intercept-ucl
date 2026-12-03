@@ -161,9 +161,10 @@ function FilterPanel({
 					event.preventDefault();
 					setQuery("");
 				}}
-				// 24px in on every side (the Sheet's own is 32px), and its close button moved to match: centered on the title, its
-				// icon on the content's right edge.
-				className={cn("[&>[data-slot=button]]:top-5 [&>[data-slot=button]]:right-4", className)}
+				// 480px wide, wider than a Sheet's 400px, so option labels and their counts fit on one line (DESIGN.md "Filters
+				// panel"). 24px in on every side (the Sheet's own is 32px), and its close button moved to match: centered on the
+				// title, its icon on the content's right edge.
+				className={cn("w-[480px] [&>[data-slot=button]]:top-5 [&>[data-slot=button]]:right-4", className)}
 				{...props}
 			>
 				<SheetHeader className='p-6'>

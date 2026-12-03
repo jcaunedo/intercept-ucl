@@ -46,6 +46,7 @@ import { cn } from "@/lib/utils";
 import { usePagePreferences, type SortPage } from "../page-preferences";
 import { usePatientNavigation, type PatientNavigation } from "../patient-navigation";
 import { isPressorFlag } from "./pressors";
+import { patientStatusRank, type LevelOfCare, type PatientCensusStatus } from "../patients/patient-status";
 
 // The patient list both Census and Monitoring filter, sort and group, so the two pages behave the same (PRD Monitoring
 // MON-AC-11). Each page adds the data its own card needs.
@@ -101,6 +102,13 @@ type PanelPatient = Pick<
 	encounterOngoing?: boolean;
 	/** When the latest stay started (ongoing) or ended, ISO 8601. For the Most recent encounter sort (Patients). */
 	lastEncounterAt?: string;
+	/** The census status and level of care. For the Status sort (Patients). */
+	status?: PatientCensusStatus;
+	levelOfCare?: LevelOfCare;
+	/** The attending of record's name. For the Attending sort (Patients). */
+	attending?: string;
+	/** How many clinical context flags the patient has (Ventilated, pressors, Dialysis…). For the Clinical context sort (Patients). */
+	clinicalContext?: number;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -247,6 +255,12 @@ const byEncounter = (a: PanelPatient, b: PanelPatient) =>
 const byAdmitted = descending((patient) => time(patient.admittedAt));
 const byUnit = (a: PanelPatient, b: PanelPatient) => (a.unit ?? "\uffff").localeCompare(b.unit ?? "\uffff");
 const byHospital = (a: PanelPatient, b: PanelPatient) => (a.hospital ?? "\uffff").localeCompare(b.hospital ?? "\uffff");
+// Status: most intensive care first, out of hospital after, Status unknown last (PRD Patients CEN-044).
+const byStatus = (a: PanelPatient, b: PanelPatient) => patientStatusRank(a) - patientStatusRank(b);
+// Clinical context: the most flags first (a patient on a ventilator and pressors before one with a fall risk alone).
+const byClinicalContext = descending((patient) => patient.clinicalContext || undefined);
+// Attending A–Z; patients without one last.
+const byAttending = (a: PanelPatient, b: PanelPatient) => (a.attending ?? "\uffff").localeCompare(b.attending ?? "\uffff");
 
 // Sort orders. Alert ranks like the triage queue (severity, band, 4 h rise), then by score; Acuity breaks ties by
 // alert, so both signals count in either lens; then by name, so the order is stable.
@@ -293,6 +307,21 @@ const sortOrders = [
 		compare: (a: PanelPatient, b: PanelPatient) => byHospital(a, b) || byUnit(a, b) || byName(a, b),
 	},
 	{ id: "unit", label: "Unit", compare: (a: PanelPatient, b: PanelPatient) => byUnit(a, b) || byName(a, b) },
+	{
+		id: "status",
+		label: "Status",
+		compare: (a: PanelPatient, b: PanelPatient) => byStatus(a, b) || byEncounter(a, b) || byName(a, b),
+	},
+	{
+		id: "attending",
+		label: "Attending",
+		compare: (a: PanelPatient, b: PanelPatient) => byAttending(a, b) || byName(a, b),
+	},
+	{
+		id: "clinical",
+		label: "Clinical context",
+		compare: (a: PanelPatient, b: PanelPatient) => byClinicalContext(a, b) || byName(a, b),
+	},
 ] as const;
 
 type SortOrderId = (typeof sortOrders)[number]["id"];
@@ -305,8 +334,14 @@ const sortOrderById = (id: SortOrderId) => sortOrders.find((order) => order.id =
  * 30, 2026, Intercept-Live Census `167:5543`): grouping is its own switch. `alertPriority` (the Active alerts chip, Oct
  * 31, 2026, user's call) orders by who to see first (`byAlertPriority`) instead of the sort.
  */
-const panelOrder = (sortBy: SortOrderId, grouped: boolean, alertPriority = false) => {
-	const compare = alertPriority ? byAlertPriority : sortOrderById(sortBy).compare;
+const panelOrder = (sortBy: SortOrderId, grouped: boolean, alertPriority = false, reversed = false) => {
+	const sortCompare = sortOrderById(sortBy).compare;
+	// Reversed (a column header clicked twice, Patients): the sort's order backwards, whole.
+	const compare = alertPriority
+		? byAlertPriority
+		: reversed
+			? (a: PanelPatient, b: PanelPatient) => sortCompare(b, a)
+			: sortCompare;
 	return grouped
 		? (a: PanelPatient, b: PanelPatient) => (a.hospital ?? "").localeCompare(b.hospital ?? "") || compare(a, b)
 		: compare;
@@ -1167,9 +1202,17 @@ function useGrouping(groupedView: GroupedView, onViewChange: () => void) {
 function useSortBy(page: SortPage, initial: SortOrderId) {
 	const preferences = usePagePreferences();
 	const [ownSortBy, setOwnSortBy] = React.useState(initial);
+	const [ownReversed, setOwnReversed] = React.useState(false);
 	const sortBy = preferences ? (preferences.sortBy[page] ?? initial) : ownSortBy;
-	const setSortBy = preferences ? (next: SortOrderId) => preferences.onSortByChange(page, next) : setOwnSortBy;
-	return [sortBy, setSortBy] as const;
+	const reversed = preferences ? Boolean(preferences.sortReversed[page]) : ownReversed;
+	const setReversed = preferences ? (next: boolean) => preferences.onSortReversedChange(page, next) : setOwnReversed;
+	// A new sort starts in its own direction.
+	const setSortBy = (next: SortOrderId) => {
+		if (preferences) preferences.onSortByChange(page, next);
+		else setOwnSortBy(next);
+		setReversed(false);
+	};
+	return [sortBy, setSortBy, reversed, setReversed] as const;
 }
 
 /**

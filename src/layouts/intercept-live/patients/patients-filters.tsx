@@ -1,7 +1,15 @@
 import { isPressorFlag } from "../shared/pressors";
 import { unitFilterGroup, type FilterGroup, type PatientFilters } from "../shared/patient-filters";
 import type { PanelHospital } from "../shared/patient-panel";
-import { levelOfCareOrder, levelsOfCare, patientLevelOfCare, patientStatus, patientStatusOrder, patientStatuses } from "./patient-status";
+import {
+	levelOfCareOrder,
+	levelsOfCare,
+	patientLevelOfCare,
+	patientStatus,
+	patientStatusOrder,
+	patientStatusSection,
+	patientStatuses,
+} from "./patient-status";
 import type { DirectoryPatient } from "./patients-panel";
 
 // Patients' groups for the shared Filters panel (`shared/patient-filters.tsx`; PRD Patients CEN-003): a directory's
@@ -84,10 +92,12 @@ function patientsFilterGroups(
 			id: "status",
 			title: "Patient status",
 			// Admitted splits by level of care, most intensive first, then admitted on another unit (PRD Patients CEN-040).
+			// The Status menu sets this group too, under In hospital and Not in hospital (CEN-044).
 			options: statuses.flatMap((status) => {
 				const { label, icon } = patientStatuses[status];
+				const section = patientStatusSection(status);
 				if (status !== "admitted") {
-					return [{ id: status, label, icon, matches: (patient: DirectoryPatient) => patientStatus(patient) === status }];
+					return [{ id: status, label, icon, section, matches: (patient: DirectoryPatient) => patientStatus(patient) === status }];
 				}
 				const admitted = patients.filter((patient) => patientStatus(patient) === "admitted");
 				const levels = levelOfCareOrder.filter((level) => admitted.some((patient) => patientLevelOfCare(patient) === level));
@@ -96,6 +106,7 @@ function patientsFilterGroups(
 						id: `admitted:${level}`,
 						label: `${label} · ${levelsOfCare[level].label}`,
 						icon,
+						section,
 						matches: (patient: DirectoryPatient) => patientStatus(patient) === "admitted" && patientLevelOfCare(patient) === level,
 					})),
 					...(admitted.some((patient) => !patientLevelOfCare(patient))
@@ -104,6 +115,7 @@ function patientsFilterGroups(
 									id: "admitted:other",
 									label: `${label} · Other unit`,
 									icon,
+									section,
 									matches: (patient: DirectoryPatient) => patientStatus(patient) === "admitted" && !patientLevelOfCare(patient),
 								},
 							]

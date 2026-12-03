@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ChevronDownIcon, CircleDotIcon, LayoutGridIcon, RotateCwIcon, Rows3Icon, XIcon } from "lucide-react";
+import { ChevronDownIcon, LayoutGridIcon, RotateCwIcon, Rows3Icon, XIcon } from "lucide-react";
 
 import { Button } from "@/components/buttons/button";
 import { PatientCensusCard, type PatientCensusCardProps } from "@/components/cards/patient-census-card";
@@ -11,7 +11,9 @@ import {
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
+	DropdownMenuGroup,
 	DropdownMenuItem,
+	DropdownMenuLabel,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/overlays/dropdown-menu";
@@ -39,8 +41,8 @@ import { useLocationFlag } from "../location-state";
 import type { PatientRecord } from "../patient-details/patient-details";
 import { SegmentedToggle, type ToggleOption } from "../monitoring/view-controls";
 import { FiltersButton, FiltersPanel, passesFilters, type FilterGroup, type PatientFilters } from "../shared/patient-filters";
-import { patientStatus, patientStatuses, type LevelOfCare, type PatientCensusStatus } from "./patient-status";
-import { patientsFilterGroups } from "./patients-filters";
+import { isAdmitted, patientStatus, patientStatuses, type LevelOfCare, type PatientCensusStatus } from "./patient-status";
+import { isClinicalContextFlag, patientsFilterGroups } from "./patients-filters";
 import { Attending, LastEncounter, PatientStatus, copyPatientLink, directoryName } from "./patients-parts";
 import { PatientsTable, PatientsTableSkeleton } from "./patients-table";
 
@@ -74,6 +76,11 @@ type CensusPatient = Omit<PatientCensusCardProps, "onOpen" | "href" | "alertRing
 	statusAt?: string;
 	/** Where a transferred patient went, e.g. "Denver Health". */
 	transferredTo?: string;
+	/**
+	 * The remote monitoring program following a Home monitoring patient, as the hospital reports it, e.g. "Chadron
+	 * Memorial Remote Monitoring" (PRD Patients CEN-040). Named in the status's tooltip.
+	 */
+	homeMonitoringProgram?: string;
 	/** When the patient was admitted to the hospital, ISO 8601. Without it, the patient's record's `admittedAt`. */
 	admittedAt?: string;
 	/** On the Virtual Sepsis watch list. */
@@ -133,7 +140,18 @@ const views: ToggleOption<DirectoryView>[] = [
 
 // Sorts (PRD Patients CEN-013), in the menu's order: Recently viewed first (the default). No NEWS2 sort: ranking by acuity
 // is Monitoring's (Nov 17, 2026, user's call).
-const sortOrderIds: readonly SortOrderId[] = ["viewed", "name", "encounter", "admitted", "hospital", "unit"];
+// Status, Attending and Clinical context also sort from their column headers, as Patient (name), Location (hospital) and Last encounter do.
+const sortOrderIds: readonly SortOrderId[] = [
+	"viewed",
+	"name",
+	"status",
+	"encounter",
+	"admitted",
+	"hospital",
+	"unit",
+	"attending",
+	"clinical",
+];
 
 // How many patients show before Show more (PRD Patients CEN-012): the table stays quick past the census's few dozen.
 const pageSize = 50;
@@ -158,11 +176,13 @@ const gridClassName =
 	"@min-[657px]:grid-cols-2 @min-[913px]:grid-cols-3 @min-[1169px]:grid-cols-4 @min-[1617px]:grid-cols-5 @min-[1809px]:grid-cols-6 @min-[2056px]:grid-cols-7 @min-[2352px]:grid-cols-8";
 
 /* -------------------------------------------------------------------------- */
-/* Hospital and Unit menus                                                    */
+/* Status, Hospital and Unit menus                                            */
 /* -------------------------------------------------------------------------- */
 
 /**
- * A filter bar menu over one Filters group (Hospital, Unit): its options as checkboxes, "All …" to clear. The trigger
+ * A filter bar menu over one Filters group (Status, Hospital, Unit): its options as checkboxes, each with its count (as
+ * in the Filters panel: the patients it would show with the other filters as they are), and "All …" to clear. Options
+ * with a `section` sit under its heading (Status: In hospital, Not in hospital), the rest after a rule. The trigger
  * names what's picked: "All hospitals", the one picked, or "2 hospitals". The Filters panel shows the same group.
  */
 function FilterGroupMenu({
@@ -170,12 +190,15 @@ function FilterGroupMenu({
 	picked,
 	allLabel,
 	plural,
+	counts,
 	onPickedChange,
 }: {
 	group: FilterGroup<DirectoryPatient>;
 	picked: string[];
 	allLabel: string;
 	plural: string;
+	/** Each option's count, by option id. */
+	counts: Record<string, number>;
 	onPickedChange: (picked: string[]) => void;
 }) {
 	const label =
@@ -184,6 +207,30 @@ function FilterGroupMenu({
 			: picked.length === 1
 				? (group.options.find((option) => option.id === picked[0])?.label ?? picked[0])
 				: `${picked.length} ${plural}`;
+	// The options in runs: each section's under its heading, in the group's order.
+	const runs: { section?: string; options: typeof group.options }[] = [];
+	for (const option of group.options) {
+		const last = runs.at(-1);
+		if (last && last.section === option.section) last.options.push(option);
+		else runs.push({ section: option.section, options: [option] });
+	}
+	const item = (option: (typeof group.options)[number]) => (
+		<DropdownMenuCheckboxItem
+			key={option.id}
+			checked={picked.includes(option.id)}
+			// Stays open, so several can be picked.
+			onSelect={(event) => event.preventDefault()}
+			onCheckedChange={(checked) =>
+				onPickedChange(checked ? [...picked, option.id] : picked.filter((id) => id !== option.id))
+			}
+		>
+			{option.label}
+			<span className='ml-auto pl-3 text-muted-foreground tabular-nums'>
+				{counts[option.id] ?? 0}
+				<span className='sr-only'> patients</span>
+			</span>
+		</DropdownMenuCheckboxItem>
+	);
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
@@ -194,19 +241,18 @@ function FilterGroupMenu({
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align='start' className='min-w-56'>
 				<DropdownMenuItem onSelect={() => onPickedChange([])}>{allLabel}</DropdownMenuItem>
-				<DropdownMenuSeparator />
-				{group.options.map((option) => (
-					<DropdownMenuCheckboxItem
-						key={option.id}
-						checked={picked.includes(option.id)}
-						// Stays open, so several can be picked.
-						onSelect={(event) => event.preventDefault()}
-						onCheckedChange={(checked) =>
-							onPickedChange(checked ? [...picked, option.id] : picked.filter((id) => id !== option.id))
-						}
-					>
-						{option.label}
-					</DropdownMenuCheckboxItem>
+				{runs.map((run, index) => (
+					<React.Fragment key={run.section ?? `rest-${index}`}>
+						<DropdownMenuSeparator />
+						{run.section ? (
+							<DropdownMenuGroup aria-label={run.section}>
+								<DropdownMenuLabel>{run.section}</DropdownMenuLabel>
+								{run.options.map(item)}
+							</DropdownMenuGroup>
+						) : (
+							run.options.map(item)
+						)}
+					</React.Fragment>
 				))}
 			</DropdownMenuContent>
 		</DropdownMenu>
@@ -216,6 +262,9 @@ function FilterGroupMenu({
 /* -------------------------------------------------------------------------- */
 /* Patients                                                                   */
 /* -------------------------------------------------------------------------- */
+
+/** The Admitted chip's icon: the status's own, so the chip and the status badges always match. */
+const AdmittedIcon = patientStatuses.admitted.icon;
 
 /**
  * The Patients page's content: the patient directory. Search first, then My patients and Admitted, the
@@ -250,6 +299,7 @@ function PatientsPanel({
 				admittedAt,
 				encounterOngoing,
 				lastEncounterAt: encounterOngoing ? admittedAt : patient.statusAt,
+				clinicalContext: (patient.tags ?? []).filter((tag) => isClinicalContextFlag(tag.label)).length,
 				onCareTeam: team.some((member) => member.you),
 				attending: team.find((member) => /attending/i.test(member.role))?.name,
 			};
@@ -263,7 +313,9 @@ function PatientsPanel({
 	const [admittedOnly, setAdmittedOnly] = React.useState(false);
 	const [filters, setFilters] = React.useState<PatientFilters>({});
 	const [query, setQuery] = React.useState("");
-	const [sortBy, setSortBy] = useSortBy("patients", "viewed");
+	const [sortBy, setSortBy, sortReversed, setSortReversed] = useSortBy("patients", "viewed");
+	// A column header: its sort, or the same sort backwards when it's already the sort (PRD Patients CEN-013).
+	const sortByColumn = (order: SortOrderId) => (order === sortBy ? setSortReversed(!sortReversed) : setSortBy(order));
 	// Table by default on a desktop; cards where a table can't fit (below md), until the clinician picks one.
 	const wide = useMediaQuery(mediaAbove("md"));
 	const [viewChoice, setViewChoice] = React.useState<DirectoryView | null>(null);
@@ -272,6 +324,7 @@ function PatientsPanel({
 	const [limit, setLimit] = React.useState(pageSize);
 
 	const filterGroups = patientsFilterGroups(patients, hospitals, filters);
+	const statusGroup = filterGroups.find((group) => group.id === "status") as FilterGroup<DirectoryPatient>;
 	const hospitalGroup = filterGroups.find((group) => group.id === "hospital") as FilterGroup<DirectoryPatient>;
 	const unitGroup = filterGroups.find((group) => group.id === "unit") as FilterGroup<DirectoryPatient>;
 	const setGroupPicked = (groupId: string) => (picked: string[]) =>
@@ -288,7 +341,7 @@ function PatientsPanel({
 	// The chips, each a test; a chip's count is with the others as they are.
 	const chips = {
 		mine: (patient: DirectoryPatient) => scope !== "mine" || Boolean(patient.mine),
-		admitted: (patient: DirectoryPatient) => !admittedOnly || patientStatus(patient) === "admitted",
+		admitted: (patient: DirectoryPatient) => !admittedOnly || isAdmitted(patient),
 	};
 	const searched = patients.filter((patient) => matchesDirectorySearch(patient, query));
 	const inPanel = searched.filter((patient) => passesFilters(patient, filterGroups, filters));
@@ -298,11 +351,19 @@ function PatientsPanel({
 		inPanel.filter((patient) => passesChips(patient, key) && matches(patient)).length;
 	// Before the Filters panel: what its counts count.
 	const inView = searched.filter((patient) => passesChips(patient));
-	const visible = inPanel.filter((patient) => passesChips(patient)).sort(panelOrder(sortBy, false));
+	// A filter bar menu's counts, as the Filters panel's: each option with the other groups as they are.
+	const menuCounts = (group: FilterGroup<DirectoryPatient>) =>
+		Object.fromEntries(
+			group.options.map((option) => [
+				option.id,
+				inView.filter((patient) => passesFilters(patient, filterGroups, filters, group.id) && option.matches(patient)).length,
+			]),
+		);
+	const visible = inPanel.filter((patient) => passesChips(patient)).sort(panelOrder(sortBy, false, false, sortReversed));
 	const shown = visible.slice(0, limit);
 
 	// A new search, filter or sort starts from the first page again.
-	const resultsKey = `${query}|${JSON.stringify(filters)}|${scope}|${admittedOnly}|${sortBy}`;
+	const resultsKey = `${query}|${JSON.stringify(filters)}|${scope}|${admittedOnly}|${sortBy}|${sortReversed}`;
 	React.useEffect(() => setLimit(pageSize), [resultsKey]);
 
 	// Tells the shell what the page shows, so a patient opened here steps through this list (PRD PD-015).
@@ -390,7 +451,15 @@ function PatientsPanel({
 			</div>
 		)
 	) : loadError ? null : view === "table" ? (
-		<PatientsTable patients={shown} onOpenPatient={openPatient} patientHref={patientHref} rowHref={rowHref} />
+		<PatientsTable
+			patients={shown}
+			onOpenPatient={openPatient}
+			patientHref={patientHref}
+			rowHref={rowHref}
+			sortBy={sortBy}
+			sortReversed={sortReversed}
+			onSortColumn={sortByColumn}
+		/>
 	) : (
 		<PanelGrid patients={shown} hospitals={hospitals} grouped={false} className={gridClassName} renderCard={renderCard} />
 	);
@@ -437,21 +506,31 @@ function PatientsPanel({
 							<FilterBarChip
 								pressed={admittedOnly}
 								onPressedChange={setAdmittedOnly}
-								count={chipCount("admitted", (patient) => patientStatus(patient) === "admitted")}
+								count={chipCount("admitted", isAdmitted)}
 							>
-								<CircleDotIcon aria-hidden='true' />
+								<AdmittedIcon aria-hidden='true' />
 								Admitted
 							</FilterBarChip>
 						</FilterBarFilters>
 						<FilterBarControls>
 							<SortSelect value={sortBy} onValueChange={setSortBy} orders={sortOrderIds} />
-							{/* Hospital and Unit filter the directory; they never change the page. Narrower, they're in Filters only. */}
+							{/* Status, Hospital and Unit filter the directory; they never change the page. Status first (PRD Patients CEN-044).
+							    Narrower, they're in Filters only. */}
 							<div className='hidden items-center gap-2 @min-[1400px]:flex'>
+								<FilterGroupMenu
+									group={statusGroup}
+									picked={filters.status ?? []}
+									allLabel='All statuses'
+									plural='statuses'
+									counts={menuCounts(statusGroup)}
+									onPickedChange={setGroupPicked("status")}
+								/>
 								<FilterGroupMenu
 									group={hospitalGroup}
 									picked={filters.hospital ?? []}
 									allLabel='All hospitals'
 									plural='hospitals'
+									counts={menuCounts(hospitalGroup)}
 									onPickedChange={setGroupPicked("hospital")}
 								/>
 								<FilterGroupMenu
@@ -459,6 +538,7 @@ function PatientsPanel({
 									picked={filters.unit ?? []}
 									allLabel='All units'
 									plural='units'
+									counts={menuCounts(unitGroup)}
 									onPickedChange={setGroupPicked("unit")}
 								/>
 							</div>

@@ -507,6 +507,84 @@ const plans: Record<string, PlanSpec> = {
 			item("Swallowing", "No aspiration", "Nothing by mouth until a swallow screen"),
 		],
 	},
+
+	// The directory's other patients (`sample-patient-records.ts`). A past stay's plan as it was last reviewed, on the day
+	// the patient left. Paula Simmons's ED visit and Michael Price's old stay have none (empty states kept on purpose).
+	h1: {
+		source: sidney,
+		reviewedHoursAgo: 31,
+		items: [
+			item("Septic shock from pyelonephritis", "Off pressors, afebrile, lactate normal", "Antibiotics to day 10 · cultures followed", "met"),
+			item("Acute kidney injury on CKD", "Creatinine back near 1.2", "Metformin held · daily BMP", "met"),
+			noFalls("Bed alarm on · assist of 1 to the bathroom", "met"),
+			item("Discharge", "Home with her daughter", "Antibiotic and glucose teaching", "met"),
+		],
+	},
+	h2: {
+		source: chadron,
+		reviewedHoursAgo: 24,
+		items: [
+			item("Acute cholangitis", "Bile duct drained; afebrile", "Piperacillin-tazobactam · ERCP at Denver Health", "not-progressing"),
+			item("Atrial fibrillation", "Rate under 110 off anticoagulation", "Metoprolol · apixaban held for ERCP"),
+			item("Goals of care", "Care in line with his DNR", "Wife updated each day"),
+		],
+	},
+	h4: {
+		source: sidney,
+		reviewedHoursAgo: 126,
+		items: [
+			item("NSTEMI, three-vessel disease", "Chest pain free; revascularized", "Heparin · aspirin · statin · bypass at the receiving hospital"),
+			item("End-stage kidney disease", "Potassium under 5.5, at dry weight", "Hemodialysis Monday, Wednesday, Friday"),
+			item("Transfer", "Accepted for bypass surgery", "Records and imaging sent", "met"),
+		],
+	},
+	h5: {
+		source: bridgeport,
+		reviewedHoursAgo: 292,
+		items: [
+			item("Deconditioning after pneumonia", "Walk 150 ft with a walker, one flight of stairs", "PT and OT twice a day", "met"),
+			noFalls("Bed alarm on · walker within reach", "met"),
+			item("Heart failure", "Weight steady", "Daily weights · furosemide", "met"),
+			item("Discharge", "Home with her daughter", "Home health PT · shower chair", "met"),
+		],
+	},
+	h6: {
+		source: sidney,
+		reviewedHoursAgo: 508,
+		items: [
+			item("Alcohol withdrawal delirium", "CIWA under 8 for 48 h", "Phenobarbital taper · thiamine", "met"),
+			item("Electrolytes", "Magnesium and potassium in range", "Daily replacement protocol", "met"),
+			item("Alcohol use disorder", "A treatment plan he agrees to", "Social work · naltrexone · residential program", "met"),
+		],
+	},
+	h7: {
+		source: chadron,
+		reviewedHoursAgo: 98,
+		items: [
+			item("Community-acquired pneumonia", "SpO₂ 92% or more on room air", "Antibiotics, 5 days · incentive spirometer", "met"),
+			item("Delirium", "Back to her baseline", "Sitter at night · day and night routine · family at the bedside", "met"),
+			item("Hyponatremia", "Sodium 133 or more", "Fluid restriction 1.5 L", "met"),
+			item("Discharge", "Home with remote monitoring", "Pulse oximeter · daily nurse call for 2 weeks", "met"),
+		],
+	},
+	r1: {
+		source: bridgeport,
+		reviewedHoursAgo: 4,
+		items: [
+			noFalls("Bed alarm on · assist of 1 · non-slip socks"),
+			item("Urinary tract infection", "Afebrile, no burning", "Ceftriaxone, then cephalexin by mouth"),
+			item("Disposition", "A safe place to go home to", "PT evaluation this morning · son to visit", "not-progressing"),
+		],
+	},
+	hah1: {
+		source: sidney,
+		reviewedHoursAgo: 3,
+		items: [
+			item("Acute on chronic heart failure", "Down to 69 kg, no orthopnea", "IV furosemide twice a day · daily weights"),
+			item("Kidney function", "Creatinine under 1.5", "Daily BMP"),
+			item("Safety at home", "Escalate early", "Visits twice a day · video visit daily · 24 h nurse line"),
+		],
+	},
 };
 
 /** Who evaluates the plan on rounds: the charge nurse of the unit, by role (the record system names them). */

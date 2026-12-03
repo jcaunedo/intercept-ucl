@@ -217,6 +217,16 @@ function patientOrders(
 	};
 }
 
+/** A past stay's orders, as of when the patient left `leftHours` ago: what was still active then reads Discontinued. */
+function pastOrders(id: string, leftHours: number, spec: Parameters<typeof patientOrders>[1]): PatientOrders {
+	const orders = patientOrders(id, spec);
+	return {
+		...orders,
+		updatedAt: minutesAgo(leftHours * 60),
+		active: orders.active.map((order) => (order.status === "Active" ? { ...order, status: "Discontinued" } : order)),
+	};
+}
+
 const sampleOrdersByPatient: Record<string, PatientOrders> = {
 	p1: sarahOrders,
 
@@ -822,6 +832,122 @@ const sampleOrdersByPatient: Record<string, PatientOrders> = {
 			["nursing", "Peak flow", "Before and after each nebulizer", "Ryan Mercer", 172],
 			["nursing", "Continuous pulse oximetry", "Alarm for SpO₂ under 92%", "Ryan Mercer", 175],
 			["diet", "Regular diet", "", "Ryan Mercer", 100],
+		],
+	}),
+
+	// The directory's other patients (`sample-patient-records.ts`). A past stay's orders as it ended: discontinued when
+	// the patient left, with no agent checks or recommendations since. Michael Price's old stay has none (an empty state).
+	h1: pastOrders("h1", 29.5, {
+		hospital: "sidney",
+		checks: [],
+		active: [
+			["medication", "Cefpodoxime", "200 mg by mouth every 12 h · to day 10", "Ellen Parker", 60 * 60],
+			["medication", "Insulin glargine", "18 units SC nightly", "Ellen Parker", 100 * 60],
+			["medication", "Heparin", "5,000 units SC every 8 h", "Ellen Parker", 142 * 60],
+			["lab", "Basic metabolic panel", "Daily at 05:00", "Ellen Parker", 142 * 60],
+			["nursing", "Fall precautions", "Bed alarm, assist of 1", "Ellen Parker", 110 * 60],
+			["nursing", "Discharge", "Home with daughter · primary care in 5 days", "Ellen Parker", 30 * 60, "Completed"],
+		],
+	}),
+	h2: pastOrders("h2", 20.5, {
+		hospital: "chadron",
+		checks: [],
+		active: [
+			["medication", "Piperacillin-tazobactam", "3.375 g IV every 8 h", "Tom Weller", 69 * 60],
+			["medication", "Lactated Ringer's", "75 mL/h IV", "Tom Weller", 66 * 60],
+			["medication", "Apixaban", "Hold for ERCP", "Tom Weller", 71 * 60],
+			["lab", "Liver panel and CBC", "Daily at 05:00", "Tom Weller", 70 * 60],
+			["respiratory", "Oxygen by nasal cannula", "Titrate to SpO₂ 92% or more", "Tom Weller", 68 * 60],
+			["nursing", "Code status", "DNR · every other treatment", "Tom Weller", 71 * 60],
+			["nursing", "Transfer", "Denver Health gastroenterology · ground ambulance", "Tom Weller", 22 * 60, "Completed"],
+		],
+	}),
+	h3: pastOrders("h3", 72.5, {
+		hospital: "alliance",
+		checks: [],
+		active: [
+			["medication", "Dextrose 10%", "75 mL/h IV", "Brian Keller", 88 * 60, "Completed"],
+			["medication", "Glipizide", "Stop", "Brian Keller", 94 * 60, "Completed"],
+			["lab", "Point-of-care glucose", "Every hour", "Brian Keller", 95 * 60],
+			["lab", "Basic metabolic panel", "Once in the morning", "Brian Keller", 90 * 60, "Resulted"],
+			["nursing", "Discharge", "Home · primary care in 3 days", "Brian Keller", 73 * 60, "Completed"],
+		],
+	}),
+	h4: pastOrders("h4", 121, {
+		hospital: "sidney",
+		checks: [],
+		active: [
+			["medication", "Heparin", "Weight-based infusion IV · anti-Xa goal 0.3–0.7", "Daniel Reyes", 190 * 60],
+			["medication", "Aspirin", "81 mg by mouth daily", "Daniel Reyes", 190 * 60],
+			["medication", "Atorvastatin", "80 mg by mouth nightly", "Daniel Reyes", 190 * 60],
+			["medication", "Clopidogrel", "Hold for bypass surgery", "Daniel Reyes", 168 * 60],
+			["imaging", "Cardiac catheterization", "Premedicate for contrast allergy", "Daniel Reyes", 188 * 60, "Completed"],
+			["nursing", "Hemodialysis", "Monday, Wednesday, Friday · left arm fistula", "Daniel Reyes", 190 * 60],
+			["nursing", "Transfer", "UCHealth Medical Center of the Rockies, cardiac surgery", "Daniel Reyes", 126 * 60, "Completed"],
+		],
+	}),
+	h5: pastOrders("h5", 289, {
+		hospital: "bridgeport",
+		checks: [],
+		active: [
+			["nursing", "Physical therapy", "Twice a day · walker", "Paul Sorensen", 620 * 60],
+			["nursing", "Occupational therapy", "Daily", "Paul Sorensen", 620 * 60],
+			["nursing", "Fall precautions", "Bed alarm on", "Paul Sorensen", 620 * 60],
+			["nursing", "Code status", "DNR", "Paul Sorensen", 620 * 60],
+			["diet", "Heart-healthy diet", "2 g sodium", "Paul Sorensen", 620 * 60],
+			["nursing", "Discharge", "Home · home health PT twice a week", "Paul Sorensen", 292 * 60, "Completed"],
+		],
+	}),
+	h6: pastOrders("h6", 505, {
+		hospital: "sidney",
+		checks: [],
+		active: [
+			["medication", "Phenobarbital", "Taper per protocol", "Ellen Parker", 620 * 60],
+			["medication", "Thiamine", "100 mg by mouth daily", "Ellen Parker", 645 * 60],
+			["lab", "Magnesium and phosphorus", "Daily", "Ellen Parker", 640 * 60],
+			["nursing", "CIWA-Ar", "Every 4 h", "Ellen Parker", 645 * 60],
+			["nursing", "Discharge", "Residential treatment, Scottsbluff", "Ellen Parker", 508 * 60, "Completed"],
+		],
+	}),
+	h7: pastOrders("h7", 96.5, {
+		hospital: "chadron",
+		checks: [],
+		active: [
+			["medication", "Ceftriaxone", "1 g IV daily · after a test dose", "Tom Weller", 213 * 60, "Completed"],
+			["medication", "Azithromycin", "500 mg daily · 5 days", "Tom Weller", 213 * 60, "Completed"],
+			["respiratory", "Oxygen by nasal cannula", "Titrate to SpO₂ 92% or more", "Tom Weller", 213 * 60],
+			["nursing", "Delirium precautions", "Sitter at night, lights on in the day", "Tom Weller", 212 * 60],
+			["nursing", "Fluid restriction", "1.5 L a day", "Tom Weller", 210 * 60],
+			["nursing", "Discharge", "Home · Chadron Memorial Remote Monitoring", "Tom Weller", 98 * 60, "Completed"],
+		],
+	}),
+	// Ward: still in Bridgeport's ED; nothing in the v1 classes applies.
+	r1: patientOrders("r1", {
+		hospital: "bridgeport",
+		checks: [noVentilator("Room air"), nothingToRecommend("Creatinine 1.2 is near her baseline; sodium 136 is in range.")],
+		active: [
+			["medication", "Ceftriaxone", "1 g IV daily", "Ryan Mercer", 760],
+			["medication", "Normal saline", "75 mL/h IV after a 1 L bolus", "Ryan Mercer", 760],
+			["medication", "Tamsulosin", "Hold while orthostatic", "Ryan Mercer", 700],
+			["lab", "Urine culture", "Once", "Ryan Mercer", 800, "Collected"],
+			["imaging", "CT head and cervical spine", "Once", "Ryan Mercer", 810, "Resulted"],
+			["nursing", "Orthostatic vital signs", "Every 4 h", "Ryan Mercer", 760],
+			["nursing", "Physical therapy evaluation", "This morning · home or swing bed", "Ryan Mercer", 300, "Scheduled"],
+			["nursing", "Fall precautions", "Bed alarm, assist of 1", "Ryan Mercer", 800],
+		],
+	}),
+	// Whitaker: Hospital at home; her potassium needs no extra replacement beyond the order with furosemide.
+	hah1: patientOrders("hah1", {
+		hospital: "sidney",
+		checks: [noVentilator("Room air"), nothingToRecommend("Potassium 3.7 with 20 mEq twice a day; creatinine 1.3 is within the diuresis plan.")],
+		active: [
+			["medication", "Furosemide", "40 mg IV twice a day · by the program nurse", "Helen Foster", 2800],
+			["medication", "Potassium chloride", "20 mEq by mouth twice a day", "Helen Foster", 220],
+			["lab", "Basic metabolic panel", "Daily, drawn at the morning visit", "Helen Foster", 2800],
+			["nursing", "Daily weight", "Home scale, before breakfast", "Helen Foster", 2800],
+			["nursing", "Vital signs", "At each visit and by home cuff twice a day", "Helen Foster", 2800],
+			["nursing", "Video visit", "Daily with the program physician", "Helen Foster", 2800],
+			["diet", "Heart-healthy diet", "2 g sodium · 1.5 L fluid", "Helen Foster", 2800],
 		],
 	}),
 };

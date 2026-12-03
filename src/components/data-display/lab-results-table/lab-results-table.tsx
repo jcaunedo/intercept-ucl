@@ -228,7 +228,7 @@ function PreviousCell({ result, now }: { result: LabResult; now: number | null }
 	const { value, at, flag } = result.previous;
 	return (
 		<span className='flex items-center justify-between gap-3'>
-			<span className='font-medium tabular-nums'>
+			<span className='tabular-nums'>
 				{value}
 				{flag ? <span className='sr-only'> ({flagWords[flag]})</span> : null}
 			</span>
@@ -473,8 +473,8 @@ function LabResultsTable({
 	return (
 		<div ref={ref} data-slot='lab-results-table' className={cn("min-w-0", className)} {...props}>
 			<TooltipProvider>
-				{/* Cells 12px from the row's edges; the header 34px, rows 40px. */}
-				<Table size='sm' className='table-fixed [--table-edge:0.75rem] [--table-head-h:2.125rem] [--table-head-py:0]'>
+				{/* Cells 8px from the row's edges (Table `sm`'s, every data grid's; Dec 3, 2026), the header 34px, rows 40px. */}
+				<Table size='sm' className='table-fixed [--table-head-h:2.125rem] [--table-head-py:0]'>
 					<TableCaption className='sr-only'>{caption}</TableCaption>
 					<TableHeader variant='flat'>
 						<TableRow className='hover:bg-transparent'>
@@ -611,8 +611,8 @@ function LabResultRow({
 			<TableCell className={cn(ruled, hasResult(result) && result.flag && flagTints[result.flag])}>
 				{hasResult(result) ? (
 					<span className={cn("flex items-center justify-between gap-3", flag?.className)}>
-						{/* A flagged value semibold, in range medium (intercept.ds `labs-results-grid`, Nov 30, 2026); the flag word regular. */}
-						<span className={cn("tabular-nums", result.flag ? "font-semibold" : "font-medium")}>
+						{/* A flagged value semibold, in range regular (intercept.ds `lab-results-grid-row`, Dec 3, 2026; medium before); the flag word regular. */}
+						<span className={cn("tabular-nums", result.flag && "font-semibold")}>
 							{result.value}
 							{result.unit ? ` ${result.unit}` : null}
 						</span>
