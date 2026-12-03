@@ -95,9 +95,10 @@ type LabTileProps = Omit<React.ComponentProps<"div">, "children"> &
 		note?: React.ReactNode;
 		/**
 		 * Makes the whole tile one button, e.g. to open the lab's trend (Nov 25, 2026): its fill a step darker on hover
-		 * (Nov 30, 2026; a 2px ring until then), the focus ring on keyboard focus. Named "{name}, {openLabel}".
+		 * (Nov 30, 2026; a 2px ring until then), the focus ring on keyboard focus. Named "{name}, {openLabel}". Gets the
+		 * click, so a page can read its modifier keys (Patient details' Labs tab: Shift+click compares).
 		 */
-		onOpen?: () => void;
+		onOpen?: (event: React.MouseEvent<HTMLButtonElement>) => void;
 		/** What `onOpen` does, read after the lab's name: "view trend" by default. */
 		openLabel?: string;
 		/**

@@ -89,32 +89,37 @@ export const Labs: Story = {
 		await userEvent.click(keyLabs.getByRole("button", { name: "Show less" }));
 		await waitFor(() => expect(keyLabs.queryByRole("list", { name: "More labs" })).toBeNull());
 		await expect(canvas.getByRole("heading", { name: "Lab trends" })).toBeVisible();
-		// The tests are a legend under the chart, each a toggle. No Show test, mode switch or Expand: the mode shows under the
-		// legend, a Shift hint in actual values, "Back to actual values" while comparing in relative change.
+		// The tests are a legend under the chart, each a toggle. No Show test, mode switch or Expand: "Back to actual values"
+		// under the legend while comparing in relative change, nothing in actual values. The Shift hint is under the key lab
+		// tiles, on Show more's row.
 		const legend = within(canvas.getByRole("list", { name: "Tests on the chart" }));
-		const actual = () => expect(canvas.getByText(/and click tests to compare their trends/)).toBeVisible();
+		await expect(keyLabs.getByText(/and click tests to compare their trends/)).toBeVisible();
+		const actual = () => expect(canvas.queryByRole("button", { name: "Back to actual values" })).toBeNull();
 		const relative = () => expect(canvas.getByRole("button", { name: "Back to actual values" })).toBeVisible();
 		await expect(canvas.queryByRole("button", { name: "Show test" })).toBeNull();
 		await expect(canvas.queryByRole("button", { name: "Expand lab trends" })).toBeNull();
 		await expect(canvas.getByRole("button", { name: "30d" })).toBeVisible();
 		await expect(legend.getByRole("button", { name: "Lactate", pressed: true })).toBeVisible();
-		// The key lab tiles are toggles, several at once; the last one off puts back the chart from before.
+		// The key lab tiles behave like the legend: pressed while their test is on the chart, a click adds or takes it off.
 		const creatinine = canvas.getByRole("button", { name: "Creatinine, view trend" });
 		const lactate = canvas.getByRole("button", { name: "Lactate, view trend" });
+		// A tile follows the chart, a render after the click.
+		const tilePressed = (tile: HTMLElement, on: boolean) =>
+			waitFor(() => expect(tile).toHaveAttribute("aria-pressed", String(on)));
+		await tilePressed(lactate, true);
+		await tilePressed(creatinine, false);
 		await userEvent.click(creatinine);
-		await expect(creatinine).toHaveAttribute("aria-pressed", "true");
-		await expect(legend.getByRole("button", { name: "Lactate", pressed: false })).toBeVisible();
-		await actual();
-		await userEvent.click(lactate);
-		await expect(lactate).toHaveAttribute("aria-pressed", "true");
+		await tilePressed(creatinine, true);
 		await expect(legend.getByRole("button", { name: "Creatinine", pressed: true })).toBeVisible();
 		await expect(legend.getByRole("button", { name: "Lactate", pressed: true })).toBeVisible();
-		await relative();
 		await userEvent.click(creatinine);
-		await expect(creatinine).toHaveAttribute("aria-pressed", "false");
+		await tilePressed(creatinine, false);
 		await expect(legend.getByRole("button", { name: "Creatinine", pressed: false })).toBeVisible();
 		await userEvent.click(lactate);
-		await expect(lactate).toHaveAttribute("aria-pressed", "false");
+		await tilePressed(lactate, false);
+		await expect(legend.getByRole("button", { name: "Lactate", pressed: false })).toBeVisible();
+		await userEvent.click(lactate);
+		await tilePressed(lactate, true);
 		await expect(legend.getByRole("button", { name: "WBC", pressed: true })).toBeVisible();
 		await expect(legend.getByRole("button", { name: "Procalcitonin", pressed: true })).toBeVisible();
 		// Lactate, WBC and procalcitonin have different units, so the chart opens in relative change. Back to actual values
@@ -141,11 +146,16 @@ export const Labs: Story = {
 		await relative();
 		for (const name of ["Lactate", "WBC", "Procalcitonin", "Creatinine", "Hemoglobin"])
 			await expect(legend.getByRole("button", { name, pressed: true })).toBeVisible();
-		// A key lab tile charts its test alone.
-		await userEvent.click(creatinine);
-		await expect(await legend.findByRole("button", { name: "Creatinine", pressed: true })).toBeVisible();
-		await expect(legend.getByRole("button", { name: "Lactate", pressed: false })).toBeVisible();
-		await userEvent.click(legend.getByRole("button", { name: "Lactate" }));
+		// Shift+click on a key lab tile compares too: back in actual values Lactate is selected but off the chart, and
+		// Shift+click on its tile switches to relative change with it drawn.
+		await userEvent.click(canvas.getByRole("button", { name: "Back to actual values" }));
+		await actual();
+		await tilePressed(lactate, false);
+		await user.keyboard("{Shift>}");
+		await user.click(lactate);
+		await user.keyboard("{/Shift}");
+		await relative();
+		await tilePressed(lactate, true);
 		await expect(legend.getByRole("button", { name: "Lactate", pressed: true })).toBeVisible();
 		// No "Back to the suggested tests" and no "Selected, on another scale" line (user's call).
 		await expect(legend.queryByRole("button", { name: "Back to the suggested tests" })).toBeNull();

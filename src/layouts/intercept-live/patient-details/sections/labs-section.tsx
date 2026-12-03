@@ -15,8 +15,10 @@ import { NoData } from "../section-parts";
 import { type ChartCulture, type ChartResult, type ChartResultPanel, type ChartSectionProps } from "./chart-section";
 import {
 	LabTrends,
+	LabTrendsShiftHint,
 	trendableTests,
 	type LabTrendsRequest,
+	type LabTrendsSelection,
 	type PatientLabTrends,
 } from "./lab-trends";
 
@@ -253,11 +255,16 @@ type LabsSectionProps = ChartSectionProps & {
 
 function LabsSection({ chart, summary, keyLabs, trends, encounterStart, trendRequest }: LabsSectionProps) {
 	const now = useCurrentMinute();
-	// The key lab tiles are toggles (Nov 25, 2026, user's calls): pressed tiles are what Lab trends charts, several at
-	// once; turning the last one off puts back what the chart showed before the first. An Overview tile charts its lab
-	// alone, through `trendRequest`. Changing the tests or the mode by hand lets go of the tiles.
+	// The key lab tiles behave like Lab trends' legend (Dec 3, 2026, user's call): a tile is pressed while its test is on
+	// the chart; a click adds or removes it (a picked test on another scale charts in place of the others), and
+	// Shift+click compares it with the tests shown, in Relative change. An Overview tile charts its lab alone, through
+	// `trendRequest`.
 	const [request, setRequest] = React.useState(trendRequest);
-	const [focused, setFocused] = React.useState<string[]>([]);
+	const [charted, setCharted] = React.useState<string[]>([]);
+	const onSelectionChange = React.useCallback(
+		(selection: LabTrendsSelection[]) => setCharted(selection.filter((item) => item.drawn).map((item) => item.name)),
+		[],
+	);
 	React.useEffect(() => {
 		if (trendRequest) setRequest(trendRequest);
 	}, [trendRequest?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -269,8 +276,12 @@ function LabsSection({ chart, summary, keyLabs, trends, encounterStart, trendReq
 		<li key={lab.name} className='flex'>
 			<KeyLabTile
 				lab={lab}
-				pressed={focused.includes(lab.name)}
-				onOpenTrend={trendable.has(lab.name) ? () => setRequest({ test: lab.name, action: "toggle", id: Date.now() }) : undefined}
+				pressed={charted.includes(lab.name)}
+				onOpenTrend={
+					trendable.has(lab.name)
+						? (event) => setRequest({ test: lab.name, action: event?.shiftKey ? "compare" : "pick", id: Date.now() })
+						: undefined
+				}
 				note={labTileNote(lab)}
 			/>
 		</li>
@@ -280,8 +291,13 @@ function LabsSection({ chart, summary, keyLabs, trends, encounterStart, trendReq
 		<div className='flex min-w-0 flex-col gap-6 @container'>
 			<div className='flex flex-col gap-4'>
 				{summary}
-				<TileGrid label='Key labs' pinned={keyTiles.length} items={[...keyTiles, ...otherTiles].map(tile)} />
-				<LabTrends chart={chart} trends={trends} encounterStart={encounterStart} request={request} onFocusChange={setFocused} />
+				<TileGrid
+					label='Key labs'
+					pinned={keyTiles.length}
+					items={[...keyTiles, ...otherTiles].map(tile)}
+					aside={trendable.size ? <LabTrendsShiftHint /> : undefined}
+				/>
+				<LabTrends chart={chart} trends={trends} encounterStart={encounterStart} request={request} onSelectionChange={onSelectionChange} />
 			</div>
 			{chart.panels.length || chart.cultures.length ? (
 				<Results panels={chart.panels} cultures={chart.cultures} now={now} />

@@ -35,7 +35,7 @@ type PatientLabTrends = {
  * the last one off puts back what was shown before), `add` adds it, `pick` does what clicking the test in the legend
  * does (a Results row): a drawn test is unselected, a selected one on another scale is charted, any other is selected.
  */
-type LabTrendsRequest = { test: string; action: "show" | "toggle" | "add" | "pick"; id: number };
+type LabTrendsRequest = { test: string; action: "show" | "toggle" | "add" | "pick" | "compare"; id: number };
 
 /** One test Lab trends has selected: its line's color and dash, and whether the chart draws it now (Actual values draws one unit). */
 type LabTrendsSelection = { name: string; style: SeriesStyle; drawn: boolean };
@@ -858,6 +858,19 @@ function TestLegend({
 	);
 }
 
+/**
+ * How to compare lab trends: "Hold Shift and click tests to compare their trends", Shift drawn as a key (14px). Under the
+ * key lab tiles on the right, on Show more's row (Dec 3, 2026, user's call; under Lab trends' legend before), since
+ * Shift+click compares from a tile as from the legend.
+ */
+function LabTrendsShiftHint() {
+	return (
+		<p className='flex flex-wrap items-center gap-1 text-sm text-muted-foreground'>
+			Hold <KeyboardKey size='sm'>Shift</KeyboardKey> and click tests to compare their trends
+		</p>
+	);
+}
+
 type LabTrendsProps = {
 	chart: PatientChart;
 	trends?: PatientLabTrends;
@@ -992,7 +1005,16 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 
 	React.useEffect(() => {
 		if (!request || !byName.has(request.test)) return;
-		// A Results row: the legend's click, by hand, so it lets go of the key lab tiles (`toggle` does).
+		// A key lab tile's Shift+click: the legend's (`compare`), with the cap said out loud, as the legend disables instead.
+		if (request.action === "compare") {
+			if (!(request.test in slots) && selected.length >= maxSelected) {
+				setFocus(null);
+				setNotice(`${maxSelected} at most: turn one off to add ${request.test}`);
+			} else compare(request.test);
+			return;
+		}
+		// A key lab tile's click: the legend's click, by hand (Dec 3, 2026, user's call: the tiles and the legend behave the
+		// same), so it lets go of an Overview tile's view (`toggle` does).
 		if (request.action === "pick") {
 			if (!(request.test in slots)) {
 				if (selected.length >= maxSelected) {
@@ -1175,7 +1197,7 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 			{tests.length ? (
 				// One card (Intercept-Live `359:12541`, Nov 30, 2026): the title with the time range on its right, then the chart
 				// across the card's width, the legend of tests 16px under it with its caption 4px under that, and 8px lower the
-				// way to compare: a hint while the chart is in actual values, the way back while it compares in relative change.
+				// way back while it compares in relative change (the Shift hint is under the key lab tiles).
 				// No Show test, mode switch or Expand (user's call): every test is in the legend, Shift+click compares.
 				<div className='flex min-w-0 flex-col gap-4 rounded-card border border-border bg-background p-4 shadow-sm'>
 					<div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2'>
@@ -1190,6 +1212,8 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 								{legend}
 								{caption}
 							</div>
+							{/* The Shift hint is under the key lab tiles (`LabTrendsShiftHint`, Dec 3, 2026, user's call), so only the way
+							    back shows here, while the chart compares in relative change. */}
 							{mode === "relative" && picked.length ? (
 								<div className='flex justify-center'>
 									{/* 14px (Nov 30, 2026, user's call), as the legend's names and the Shift hint. */}
@@ -1197,11 +1221,7 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 										Back to actual values
 									</Button>
 								</div>
-							) : (
-								<p className='flex flex-wrap items-center justify-center gap-1 text-center text-sm text-muted-foreground'>
-									Hold <KeyboardKey size='sm'>Shift</KeyboardKey> and click tests to compare their trends
-								</p>
-							)}
+							) : null}
 						</div>
 					</div>
 				</div>
@@ -1217,6 +1237,7 @@ function LabTrends({ chart, trends, encounterStart, source, request, onFocusChan
 
 export {
 	LabTrends,
+	LabTrendsShiftHint,
 	labTrendProfiles,
 	labTests,
 	maxSelected as labTrendsMax,

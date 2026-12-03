@@ -208,7 +208,8 @@ function KeyLabTile({
 	note,
 }: {
 	lab: PatientLab;
-	onOpenTrend?: () => void;
+	/** Gets the click, so the Labs tab can read Shift (compare, as in Lab trends' legend). */
+	onOpenTrend?: (event?: React.MouseEvent<HTMLButtonElement>) => void;
 	pressed?: boolean;
 	/** The bottom line when there's no previous result (the Labs tab: "No earlier result"). */
 	note?: string;

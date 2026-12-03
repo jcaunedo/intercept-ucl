@@ -101,19 +101,23 @@ const labTileNote = (lab: PatientLab) => (lab.value !== undefined && !lab.previo
 /**
  * A grid of tiles: the `pinned` first ones always (the key labs, the Overview's findings) and other ones until the last
  * row is full (`tilesShown`), then **Show more (n)** at the bottom left (a text link, user's call) opening the rest under
- * them (Expand; a fade under reduced motion), **Show less** closing them. `items` are the grid's `li`s, in order.
+ * them (Expand; a fade under reduced motion), **Show less** closing them; `aside` sits on the right of that row. `items`
+ * are the grid's `li`s, in order.
  */
 function TileGrid({
 	label,
 	items,
 	pinned = 0,
 	moreLabel = "More labs",
+	aside,
 }: {
 	label: string;
 	items: React.ReactNode[];
 	/** How many of the first items always show. */
 	pinned?: number;
 	moreLabel?: string;
+	/** On the right of Show more's row, under the tiles: the Labs tab's Shift hint (Dec 3, 2026). */
+	aside?: React.ReactNode;
 }) {
 	const shown = tilesShown(pinned);
 	const [open, setOpen] = React.useState(false);
@@ -143,17 +147,22 @@ function TileGrid({
 					</motion.div>
 				) : null}
 			</AnimatePresence>
-			{items.length > shown ? (
-				<Button
-					variant='link'
-					size='xs'
-					className='mt-2 px-0 text-sm'
-					aria-expanded={open}
-					aria-controls={moreId}
-					onClick={() => setOpen((value) => !value)}
-				>
-					{open ? "Show less" : `Show more (${items.length - shown})`}
-				</Button>
+			{items.length > shown || aside ? (
+				<div className='mt-2 flex w-full flex-wrap items-center gap-x-4 gap-y-1'>
+					{items.length > shown ? (
+						<Button
+							variant='link'
+							size='xs'
+							className='px-0 text-sm'
+							aria-expanded={open}
+							aria-controls={moreId}
+							onClick={() => setOpen((value) => !value)}
+						>
+							{open ? "Show less" : `Show more (${items.length - shown})`}
+						</Button>
+					) : null}
+					{aside ? <div className='ml-auto'>{aside}</div> : null}
+				</div>
 			) : null}
 		</section>
 	);
