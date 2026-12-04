@@ -1,0 +1,450 @@
+body {
+	font-family: 'Figtree', Arial, sans-serif;
+	color: #363C45;
+}
+
+section {
+	padding: 128px 128px 160px;
+	background: #F6F8FB;
+	display: flex;
+	flex-direction: column;
+	counter-increment: page;
+}
+
+section::after {
+	content: counter(page);
+	position: absolute;
+	right: 128px;
+	bottom: 64px;
+	font-size: 24px;
+	font-weight: 600;
+	color: #5B6270;
+}
+
+.foot {
+	position: absolute;
+	left: 128px;
+	bottom: 64px;
+	width: 1000px;
+	font-size: 24px;
+	color: #5B6270;
+}
+
+/* Heading block: the same place on every content slide */
+.eyebrow {
+	font-size: 24px;
+	font-weight: 700;
+	letter-spacing: 3px;
+	color: #1160E8;
+}
+
+h2 {
+	font-size: 60px;
+	font-weight: 700;
+	line-height: 1.1;
+	color: #0E1626;
+	margin-top: 14px;
+}
+
+.lede {
+	font-size: 30px;
+	line-height: 1.35;
+	color: #5B6270;
+	margin-top: 20px;
+}
+
+.body {
+	margin-top: 44px;
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+}
+
+/* Dark slides: cover, section dividers, close */
+.dark {
+	background: #0E1626;
+	justify-content: center;
+}
+
+.dark::after {
+	color: #B4C0D4;
+}
+
+.dark .eyebrow {
+	color: #7FAAF6;
+}
+
+.dark h1 {
+	font-size: 112px;
+	font-weight: 800;
+	line-height: 1.05;
+	color: #F6F8FB;
+	margin-top: 24px;
+}
+
+.dark h2 {
+	font-size: 96px;
+	font-weight: 800;
+	line-height: 1.05;
+	color: #F6F8FB;
+	margin-top: 24px;
+}
+
+.dark .lede {
+	font-size: 36px;
+	color: #B4C0D4;
+	margin-top: 32px;
+}
+
+.dark .foot {
+	color: #B4C0D4;
+}
+
+.rule {
+	width: 160px;
+	border-top: 6px solid #1160E8;
+	margin-top: 48px;
+}
+
+.meta {
+	font-size: 28px;
+	color: #B4C0D4;
+	margin-top: 32px;
+}
+
+/* Cards */
+.cards2 {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 32px;
+}
+
+.cards3 {
+	display: grid;
+	grid-template-columns: 1fr 1fr 1fr;
+	gap: 32px;
+}
+
+.cards4 {
+	display: grid;
+	grid-template-columns: 1fr 1fr 1fr 1fr;
+	gap: 28px;
+}
+
+.card {
+	background: #FCFDFE;
+	border: 2px solid #D9DEE6;
+	border-radius: 20px;
+	padding: 34px 36px;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.card h3 {
+	font-size: 32px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: #0E1626;
+}
+
+.card .txt {
+	font-size: 26px;
+	line-height: 1.35;
+	color: #4A5260;
+}
+
+.card .tag {
+	font-size: 24px;
+	font-weight: 700;
+	color: #1160E8;
+}
+
+.card .when {
+	font-size: 24px;
+	font-weight: 600;
+	color: #5B6270;
+}
+
+.card-blue {
+	background: #E3ECFD;
+	border: 2px solid #B9CFF8;
+}
+
+.card-dark {
+	background: #0E1626;
+	border: 2px solid #0E1626;
+}
+
+.card-dark h3 {
+	color: #F6F8FB;
+}
+
+.card-dark .txt {
+	color: #B4C0D4;
+}
+
+.card-dark .tag {
+	color: #7FAAF6;
+}
+
+/* Big numbers */
+.stat .num {
+	font-size: 92px;
+	font-weight: 800;
+	line-height: 1;
+	color: #1160E8;
+}
+
+.stat .lbl {
+	font-size: 28px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: #0E1626;
+}
+
+/* Status rows: a name, what exists, a status pill */
+.rows {
+	display: flex;
+	flex-direction: column;
+}
+
+.row {
+	display: grid;
+	grid-template-columns: 430px 1fr 250px;
+	gap: 32px;
+	align-items: center;
+	padding: 13px 0;
+	border-top: 2px solid #D9DEE6;
+}
+
+.row4 {
+	display: grid;
+	grid-template-columns: 120px 430px 1fr 250px;
+	gap: 28px;
+	align-items: center;
+	padding: 13px 0;
+	border-top: 2px solid #D9DEE6;
+}
+
+.row .name,
+.row4 .name {
+	font-size: 27px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: #0E1626;
+}
+
+.row .what,
+.row4 .what {
+	font-size: 24px;
+	line-height: 1.3;
+	color: #4A5260;
+}
+
+.row4 .key {
+	font-size: 24px;
+	font-weight: 700;
+	color: #1160E8;
+}
+
+.pill {
+	font-size: 24px;
+	font-weight: 700;
+	line-height: 1.2;
+	padding: 8px 16px;
+	border-radius: 40px;
+	text-align: center;
+}
+
+.p-done {
+	background: #DDF3E3;
+	color: #125C2A;
+}
+
+.p-part {
+	background: #FDEBD3;
+	color: #7A4100;
+}
+
+.p-none {
+	background: #FDE4E0;
+	color: #9C120B;
+}
+
+.p-info {
+	background: #E3ECFD;
+	color: #0C43A3;
+}
+
+.p-quiet {
+	background: #E8ECF2;
+	color: #363C45;
+}
+
+/* Lists */
+.list {
+	font-size: 28px;
+	line-height: 1.4;
+	color: #363C45;
+	padding-left: 36px;
+}
+
+.list li {
+	margin-top: 12px;
+	margin-bottom: 12px;
+}
+
+.small {
+	font-size: 24px;
+	line-height: 1.35;
+	color: #5B6270;
+}
+
+.note {
+	font-size: 24px;
+	line-height: 1.35;
+	color: #5B6270;
+	margin-top: 24px;
+}
+
+/* Two columns: text beside a screenshot */
+.split {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 56px;
+	align-items: start;
+}
+
+.shot {
+	border: 2px solid #D9DEE6;
+	border-radius: 16px;
+	object-fit: cover;
+}
+
+.cap {
+	font-size: 24px;
+	line-height: 1.3;
+	color: #5B6270;
+	margin-top: 14px;
+}
+
+/* Timeline */
+.track {
+	display: grid;
+	grid-template-columns: 1fr 1fr 1fr 1fr;
+	gap: 28px;
+}
+
+.stop {
+	border-top: 6px solid #B9CFF8;
+	padding-top: 24px;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.stop-now {
+	border-top: 6px solid #1160E8;
+}
+
+.stop .date {
+	font-size: 40px;
+	font-weight: 800;
+	color: #0E1626;
+}
+
+.stop .txt {
+	font-size: 26px;
+	line-height: 1.35;
+	color: #4A5260;
+}
+
+.stop .tag {
+	font-size: 24px;
+	font-weight: 700;
+	color: #1160E8;
+}
+
+/* Question lists */
+.q {
+	display: grid;
+	grid-template-columns: 64px 1fr;
+	gap: 20px;
+	align-items: start;
+	padding: 14px 0;
+	border-top: 2px solid #D9DEE6;
+}
+
+.q .n {
+	font-size: 28px;
+	font-weight: 800;
+	color: #1160E8;
+}
+
+.q .t {
+	font-size: 27px;
+	font-weight: 600;
+	line-height: 1.3;
+	color: #0E1626;
+}
+
+.q .s {
+	font-size: 24px;
+	line-height: 1.3;
+	color: #5B6270;
+	margin-top: 4px;
+}
+
+.row2 {
+	display: grid;
+	grid-template-columns: 430px 1fr;
+	gap: 32px;
+	align-items: center;
+	padding: 13px 0;
+	border-top: 2px solid #D9DEE6;
+}
+
+.row2 .name {
+	font-size: 27px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: #0E1626;
+}
+
+.row2 .what {
+	font-size: 24px;
+	line-height: 1.3;
+	color: #4A5260;
+}
+
+.tight .row {
+	padding: 9px 0;
+}
+
+.stack {
+	display: flex;
+	flex-direction: column;
+	gap: 30px;
+}
+
+.stack h3 {
+	font-size: 32px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: #0E1626;
+}
+
+.stack .txt {
+	font-size: 26px;
+	line-height: 1.35;
+	color: #4A5260;
+	margin-top: 8px;
+}
+
+.card .today {
+	font-size: 24px;
+	font-weight: 600;
+	line-height: 1.3;
+	color: #0C43A3;
+}

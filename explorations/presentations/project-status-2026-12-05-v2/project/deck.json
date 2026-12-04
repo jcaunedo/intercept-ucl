@@ -1,0 +1,77 @@
+{
+  "v": 5,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-04T17:38:41Z"
+  },
+  "lists": "css",
+  "format": {
+    "v": 1,
+    "shared": [
+      "project/deck.css"
+    ]
+  },
+  "title": "Intercept Live — Project Status",
+  "cover": "cover",
+  "order": [
+    "cover",
+    "agenda",
+    "commitment",
+    "timeline",
+    "sec-done",
+    "numbers",
+    "app",
+    "flow",
+    "scenarios",
+    "system",
+    "specs",
+    "sec-scope",
+    "modules",
+    "beyond",
+    "sec-pending",
+    "gaps",
+    "updates",
+    "validation",
+    "sec-clarify",
+    "q-clinical",
+    "q-product",
+    "ideas",
+    "sec-next",
+    "roadmap",
+    "asks",
+    "close"
+  ],
+  "sections": {
+    "s1": {
+      "description": "What this phase committed to deliver, and where today sits on its calendar.",
+      "start": "cover"
+    },
+    "s2": {
+      "description": "What is built today: the app, the six scenarios, the design system and the specs.",
+      "start": "sec-done"
+    },
+    "s3": {
+      "description": "How the work maps to the agreed scope, and what was built beyond it.",
+      "start": "sec-scope"
+    },
+    "s4": {
+      "description": "What is missing or pending: modules not built, design updates open, validation owed.",
+      "start": "sec-pending"
+    },
+    "s5": {
+      "description": "The questions and new ideas that need Intercept's answer.",
+      "start": "sec-clarify"
+    },
+    "s6": {
+      "description": "The road to Dec 20 and Jan 20, and the decisions we ask for today.",
+      "start": "sec-next"
+    }
+  },
+  "faces": {
+    "inter": {
+      "family": "Inter",
+      "href": "https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap"
+    }
+  },
+  "designSystems": []
+}
