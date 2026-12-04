@@ -6,7 +6,8 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 2, 2026
 Created by: Julio Caunedo
-Last updated: Nov 19, 2026
+Last updated: Dec 04, 2026
+Latest update: A pathway's status words are now the care plan's: Recommended (was Suggested), In progress (was Active), Completed, Discontinued and Declined, with Awaiting co-signature as the state of its orders (§6). The rows below and the build still use the old words. Why: one set of words for a pathway wherever it shows (PRD Care plan §3.4).
 Scope: The alert maximized modal of Intercept Live: one alert opened in full from a Monitoring card, an alert toast or a card's "…" menu, with its evidence, a one-click video consult to the bedside and a suggested care pathway.
 Purpose: Defines the modal's structure, behavior, states, data and acceptance criteria, so the build (`src/layouts/intercept-live/alert-panel/`) and the Figma design (intercept.ds `alert-modal`) can be checked against one source.
 -->
@@ -20,7 +21,7 @@ Purpose: Defines the modal's structure, behavior, states, data and acceptance cr
 **Audience:** Intensivists, APPs and Critical Care RNs. The bedside nurse joins its video consult from the room and doesn't use the modal  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** November 19, 2026
+**Last updated:** December 4, 2026
 
 ---
 
@@ -160,6 +161,8 @@ The modal is not the patient's chart. It shows what this alert needs; the patien
 | **Keep or transfer: to decide / keep / transfer requested** | — | Transfer · Keep at {hospital}; then each form's Cancel · Keep / Request transfer; Change decision once decided | Badge "To decide", "Keep at Chadron" or "Transfer requested"; the decision with its reason and time, then the checkpoints (keep) |
 | **Checkpoint missed / transfer avoided** | — | Change decision (missed); none (avoided) | "A checkpoint was missed, so a High alert was raised"; or the Transfer avoided panel |
 | **Social needs: to send / sent / skipped** | — | Who agreed? (The patient · Family · On file), Skip · Send referral (disabled until picked); Skip's Cancel · Skip referral; Undo skip | "Sent to {to} · time" with "Consent: …"; "Skipped: reason"; the badge counts what's left ("2 to send", then Done) |
+
+✅ **Resolved:** a pathway's status words are the care plan's ([care-plan.md](care-plan.md), "3.4 Statuses"): **Recommended** (was Suggested), **In progress** (was Active), **Completed**, **Discontinued** and **Declined**. Awaiting co-signature is the state of its **orders**: accepting a pathway doesn't authorize them, so the pathway's line says they're waiting. ⚠️ **Discrepancy:** the rows above, the requirements and the build still say Suggested, Awaiting co-signature and Active.
 
 ---
 

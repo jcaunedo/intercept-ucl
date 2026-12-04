@@ -6,7 +6,8 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 17, 2026
 Created by: Julio Caunedo
-Last updated: Nov 19, 2026
+Last updated: Dec 04, 2026
+Latest update: A care plan action assigned to the clinician is in their To do, as the same action as on the Care Plan tab (INB-001); which kind and chip it shows under is open (INB-OD-08). Why: settled with the care plan's model (PRD Care plan CPL-025).
 Scope: Intercept Live's Inbox page in the Clinical workspace (src/layouts/intercept-live/inbox/: InboxPanel and its sample items): what's in the queue, To do and Done, the order, each kind's actions, filters, sorting, several at once, and how its alerts relate to Monitoring's. Sources: documents/Intercept Live — Left Nav Spec.md (Inbox), the System Specification §6.21 Work Management and Inbox and §5.6, PRD Sidebar NAV-020 and NAV-042, intercept.ds Inbox table (`1531:7584`).
 Purpose: Records what the first Inbox layout does, so the team can confirm or change it, and lists what's still open.
 -->
@@ -19,7 +20,7 @@ Purpose: Records what the first Inbox layout does, so the team can confirm or ch
 **Audience:** Intensivists and APPs; Critical Care RNs for the work their role gets (INB-OD-05)  
 **Version:** 0.1  
 **Status:** Draft — a first layout in the prototype, pending product validation with Intercept  
-**Last updated:** November 19, 2026
+**Last updated:** December 4, 2026
 
 ---
 
@@ -92,6 +93,8 @@ Every work item waiting on the signed-in clinician, whatever produced it:
 | **Follow-up** | A follow-up after discharge that the readmission risk scheduled, e.g. a nurse phone check on the hub tele-RN's list (PRD Transitions of care TOC-021) | "72-hour nurse phone check · Readmission risk · For Ava Brooks, RN (hub tele-RN)" |
 
 ✅ **Resolved:** a follow-up after discharge is its own kind, **Follow-up** (a chip, "Follow-ups", and a sky Badge). When it's for someone else, its row says who ("For Ava Brooks, RN (hub tele-RN)"); its button, **Open**, opens the patient's Discharge section, where it's recorded; once done it moves to Done "by" whoever did it.
+
+✅ **Resolved:** a care plan action assigned to the signed-in clinician is in their **To do** ([care-plan.md](care-plan.md), "CPL-025 — Actions"). It's the same action as on the patient's Care Plan tab, not a copy: a change of status, a reassignment or completing it shows in both. Opening it opens the patient on the problem it serves. An urgent action still follows the escalation paths; it never relies on the Inbox alone. ⚠️ **Not built.** 🙋 Which kind and chip it shows under (INB-OD-08).
 
 - ⚠️ **Decision needed:** the spec's other work types (eligibility exceptions, credentialing, schedule approvals, integration approvals, audit prompts) belong to other roles; which reach a clinician's Inbox, if any (INB-OD-05).
 
@@ -211,3 +214,4 @@ The Clinical Sidebar's **Inbox** (NAV-020). A shared link opens it with `?page=i
 | INB-OD-05 | 🙋 Which work types reach a clinician (and an RN) vs an operations role | Product, Intercept | §6.21 lists many; INB-001 |
 | INB-OD-06 | 🙋 Which kinds can be done in bulk; assign and reassign (§6.21) | Product, clinicians | INB-040; AL-06 keeps snooze and assign out of the prototype |
 | INB-OD-07 | 🙋 The Sidebar's red count and whether Monitoring's alert dot moves to Inbox | Product, Design | NAV-042; PRD Sidebar's open decision on the alert dot |
+| INB-OD-08 | 🙋 Which kind and chip a care plan action shows under: a new kind, or one of today's | Product, Design | INB-001; PRD Care plan CPL-025 |

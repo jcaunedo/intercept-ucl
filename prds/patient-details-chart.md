@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Dec 1, 2026
-Latest update: Imaging & diagnostic reports use the new **ImagingRow** (intercept.ds `imaging-row`): Study (with a history icon opening the report's preliminary and final reads), Date and Status, then a bar with the impression and who read it that opens into a card with the report's parts. It replaces the trial's full-width report row, so long reports stay readable in the design's own form. Why: user's call, with the Figma component; earlier the same day the full report moved out of the Impression cell after the user asked how long a report could be.
-Recent updates: Earlier on Dec 1, 2026 Family medical history, Imaging & diagnostic reports, Social history and Condition-specific information took the main column's table format, Medical and Surgical history became tables on the problem list's grid with **View full history ↗** (PDC-AC-12), and every side-column card took the Home medications and Functional baseline format (PDC-AC-10, PDC-AC-11). The tab first followed its Figma layout (`368:20876`) the same day: a card per part with "+" (session only, "Added in Intercept"), the problem list with each problem's history, seven new parts, and the **Reason for admission** card (PDC-AC-05).
+Last updated: Dec 04, 2026
+Latest update: A problem's care plan status links to its problem on the Care Plan tab: the care plan keeps its own list of problems, and one that is also a diagnosis here names it (PDC-OD-07). Why: settled with the care plan's model (PRD Care plan §3.3).
+Recent updates: On Dec 1, Imaging & diagnostic reports took the new ImagingRow, with each report's reads behind a history icon; earlier that day the side-column cards and the history tables took one format each, and the tab first followed its Figma layout (`368:20876`), with the problem list's history and the Reason for admission card.
 Scope: The Chart tab of Patient details in Intercept Live (`ChartSection`): the rest of the hospital's record beside the labs, namely the reason for admission, problem list, medical, surgical, family and social history, condition-specific information, imaging and diagnostic reports, allergies, code status, precautions, home medications, functional baseline, immunizations and implanted devices (PD-042). Moved out of PRD Patient details §7.
 Purpose: One place for what the Chart tab shows and does, and what's still undecided about it, so the page PRD keeps only the page.
 -->
@@ -21,7 +21,7 @@ Purpose: One place for what the Chart tab shows and does, and what's still undec
 **Source:** `src/layouts/intercept-live/patient-details/sections/chart-section.tsx` (`ChartSection`, `chartWithRecord`; also the record's data shapes, `PatientChart`, which the Labs tab reads too); rendered by `patient-details.tsx` (`sectionContent`, case `chart`); samples in `patient-details/sample-data/sample-chart.ts` and `sample-chart-background.ts`
 **Figma:** [Intercept-Live › Chart](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=368-20876) (`368:20876`); its new cards hold placeholder text, so their content is proposed here.
 **Status:** Draft — built in the prototype from its first layout; the parts' content is proposed (PDC-OD-01).
-**Last updated:** December 1, 2026
+**Last updated:** December 4, 2026
 
 ---
 
@@ -152,7 +152,7 @@ Report text with study, time and status. ℹ️ Viewing images is out of scope h
 | PDC-OD-02 | It does, as Family medical history. |
 | PDC-OD-03 | 🙋 Whether the tab's source line names the record "EMR", as the Labs tab does, or the hospital's system; it reads "From the EMR (Meditech)" for now. One line for the whole tab, not one per card. |
 | PDC-OD-06 | 🙋 Which "+" entries would write back to the record once write-back is decided (PD-OD-17), and who may add each (a code status change needs the attending). |
-| PDC-OD-07 | 🙋 Whether the care plan status links to its problem on the Care Plan tab (PD-166), and what "+" on a problem offers: add to the problem list, or **Add to care plan** too. |
+| PDC-OD-07 | ~~🙋 Whether the care plan status links to its problem on the Care Plan tab (PD-166),~~ ✅ **Resolved:** it links. The care plan's problems are their own list, and one that is also a diagnosis on the problem list names it, so its care plan status opens it on the Care Plan tab ([care-plan.md](care-plan.md), "3.3 Clinical problems and what surrounds them"). 🙋 Still open: what "+" on a problem offers (add to the problem list, or **Add to care plan** too), and whether the column also shows Not assessed and Resolved (the care plan's progress and lifecycle). |
 | PDC-OD-04 | 🙋 What the card is called for a patient who isn't admitted (seen in the emergency department, or in observation): "Reason for admission", "Reason for visit", or the record's own label. |
 | PDC-OD-05 | 🙋 Where the reason for admission comes from and how it stays current: the H&P's one-liner (written once at admission), a hospital course summary the team updates, or one Intercept drafts from the record for a clinician to confirm. The prototype's reads like an updated hospital course ("remains hospitalized for…"). |
 

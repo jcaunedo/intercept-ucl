@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Nov 25, 2026
-Latest update: the acceptance criteria and open questions are numbered PDR-AC-01 and PDR-OD-01 on, each one moved from Patient details noting its old ID, so they can be cited without clashing with other tabs. Its new criteria and questions, unnumbered until now, got IDs too. Why: each tab gets its own ID prefix (user's call).
-Recent updates: Created the same day from Patient details §9, so each tab has its own PRD.
+Last updated: Dec 04, 2026
+Latest update: An intervention the care plan recommends as an order is this tab's order recommendation: one record, decided once in either place ("Order recommendations on the care plan"). Why: settled with the care plan's model (PRD Care plan CPL-028).
+Recent updates: On Nov 25 the acceptance criteria and open questions were numbered PDR-AC-01 and PDR-OD-01 on, each moved from Patient details noting its old ID; the PRD was created the same day from Patient details §9, so each tab has its own PRD.
 Scope: The Orders tab of Patient details in Intercept Live (`OrdersSection`, src/layouts/intercept-live/patient-details/sections/orders-section.tsx): the AI agents' order recommendations and what the clinician decides on them, the patient's active orders from the hospital's EMR, and who may act on them. Moved out of PRD Patient details (§9 "Orders", its PD-171 row in "3.2.1 Tab review", the Orders row of "Care plan and activity", PD-AC-11 (now PDR-AC-01), PD-AC-12 (now PDR-AC-02), PD-OD-09 (now PDR-OD-01)).
 Purpose: One place for what the Orders tab shows and does, and for the scope-of-practice rules on it, so they aren't spread across the page's PRD or reopened.
 -->
@@ -27,7 +27,7 @@ Purpose: One place for what the Orders tab shows and does, and for the scope-of-
 
 From the hub, the clinician sees what's ordered for the patient at the hospital, and what Intercept's agents recommend adding, with the evidence and protocol behind each. The intensivist or APP decides on each recommendation; a recommendation never becomes an order on its own (Spec §8.5). What's accepted goes to the hospital's EMR for signature where the hospital allows write-back, so the order of record stays the hospital's.
 
-ℹ️ Related specs: the page itself (header, tabs, panels, freshness, data depth, page states, accessibility, audit) is in [patient-details.md](patient-details.md); how a pathway's order set is suggested, edited, accepted and co-signed in the alert is in [alert-maximized-modal.md](alert-maximized-modal.md), "5. Requirements" (AMM-014, AMM-015); how a pathway attaches to the care plan and shows its orders is in [care-plan.md](care-plan.md), "3. Pathways and the care plan"; the patient's medications are in [patient-details-medications.md](patient-details-medications.md).
+ℹ️ Related specs: the page itself (header, tabs, panels, freshness, data depth, page states, accessibility, audit) is in [patient-details.md](patient-details.md); how a pathway's order set is suggested, edited, accepted and co-signed in the alert is in [alert-maximized-modal.md](alert-maximized-modal.md), "5. Requirements" (AMM-014, AMM-015); how a pathway attaches to the care plan and shows its orders is in [care-plan.md](care-plan.md), "3.5 How a pathway moves today"; the patient's medications are in [patient-details-medications.md](patient-details-medications.md).
 
 ## Reaching the tab
 
@@ -98,7 +98,11 @@ A pathway accepted in an alert ([alert-maximized-modal.md](alert-maximized-modal
 | **Orders** | Recommendations › Addressed, and Active orders | The pathway as a **Care pathway** recommendation: accepted by the intensivist (with the edited dose), sent for signature, then signed by the local physician (OE-03, OE-04); once co-signed, its orders are Active, ordered by the intensivist and co-signed by the local physician |
 
 - ⚠️ **Gap:** an order the pathway replaces isn't discontinued: Furosemide IV 120 mg is Active beside the earlier furosemide order.
-- ℹ️ The rest of what a pathway leaves on the page (the care plan, the activity, the note) is in [patient-details.md](patient-details.md), "Care plan and activity" and [care-plan.md](care-plan.md).
+- ℹ️ The rest of what a pathway leaves on the page (the care plan, the activity, the note) is in [patient-details-overview.md](patient-details-overview.md), "Care plan and activity" and [care-plan.md](care-plan.md).
+
+### Order recommendations on the care plan
+
+✅ **Resolved:** an intervention the care plan recommends as an order is this tab's order recommendation: one record, shown on its problem in the Care Plan tab and here, decided once in either place ([care-plan.md](care-plan.md), "CPL-028 — Recommendations"). Its outcome reads the same in both, Elapsed included; care plan recommendations elapse by this tab's rule. ⚠️ **Not built.**
 
 ## Active orders
 
