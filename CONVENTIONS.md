@@ -1,6 +1,6 @@
 # Conventions — `@jcaunedo/intercept-ucl`
 
-How we branch, commit, version and trace work in this repository, and how PRDs are written. These conventions are additive to the build rules in [CLAUDE.md](CLAUDE.md); where this file and CLAUDE.md overlap, CLAUDE.md wins.
+How we branch, commit, version and trace work in this repository, and how component descriptions, token comments and PRDs are written. These conventions are additive to the build rules in [CLAUDE.md](CLAUDE.md); where this file and CLAUDE.md overlap, CLAUDE.md wins.
 
 ## Branches
 
@@ -83,6 +83,33 @@ A version bump in `package.json` **publishes** the package to GitHub Packages. B
 
 - `vX.Y.Z` — a published package version (the release scripts create these).
 - `ref-vN` — a locked reference set (a design/reference snapshot cited by a trace row; Operating Model D1 / G2).
+
+## Descriptions
+
+How a component's description and a token's comment are written. A component's description is the JSDoc above the exported component, and above a prop when the prop needs one; everything in it goes before its Figma line (CLAUDE.md → "Code style"). A token's comment sits in `src/styles/theme.css`.
+
+**Why:** both ship with the package (the types file and the stylesheet), so they're what a developer's editor and a coding agent read in the app that installs it. CLAUDE.md, DESIGN.md, the PRDs and Storybook don't travel with the package.
+
+These rules live here only: CLAUDE.md and the skills point to this section. `ucl-generate-component` and `ucl-ds-sync` apply them, and `ucl-agent-readiness` checks the result. What was decided for Intercept's own components when applying them (the look-alike groups, which rules are requirements, the combinations fixed in code) is in DESIGN.md, under each convention's entry.
+
+**Every component:** the description starts with what the component is for or when to pick it, not what it looks like. A simple component keeps one line. Add a convention below only when its condition is true for the component, and never add a sentence only to raise a readiness score.
+
+| Convention | Applies when | What to write |
+| --- | --- | --- |
+| Look-alikes name each other | Another exported component could be picked for the same job: the same shape, or one built on the other | A sentence that names the other by its export name and says what decides between them ("Use Badge instead when the count comes with a label"). Both components get their side in the same change. One built on another says when to use the generic one; the generic one names its ready-made versions, and doesn't list their job among its own uses |
+| Keys are listed | The component handles keys, in its own code or through a primitive of the base library (CLAUDE.md → "Stack"). A native element's own keys, such as a `<button>`'s Enter and Space, don't count | A "Keyboard:" paragraph that names each key and what it does. One built on another UCL component names only the keys it adds |
+| Rules show how firm they are | The description states a rule about how to use the component | "must", "never", "always" for a requirement: something breaks without it (accessibility, the HTML, the component). "should", "usually" for the expected way. "can", "optional" for an option. A component made of parts says which parts are required |
+| Props that don't combine say so | A prop only works with another one, or does nothing beside one | On the prop or in the description, what happens: "Only with `details`", "does nothing on a link". A component with two modes says which props belong to each |
+| Tokens say what they're for | Every token in `theme.css` | A comment that says what the token is for: beside it, right above it, or opening its group (a run of tokens with no blank line between them). A label ("Icons"), a color value or a Figma path isn't one. A token no component uses says so |
+
+**Write them from the code:**
+
+- **Keys:** read the component's own handlers and the primitive's installed source (`node_modules/@radix-ui/react-<primitive>/dist/index.mjs`, and `react-menu`, `react-roving-focus`, `react-dismissable-layer` and `react-focus-scope`, which the others build on), not the ARIA pattern from memory. Update the paragraph with the behavior, and check it after a Radix upgrade.
+- **Rule strength:** check what the code does before writing "must". Don't raise a rule for emphasis, and give the reason after a requirement when it isn't obvious.
+- **Props that don't combine:** look for a prop read only when another is set, a `compoundVariants` entry, an inline style that beats `className`, and a controlled prop that makes its `default…` twin ignored. When the combination should work, fix the code instead of describing it.
+- **Tokens:** a new token gets its comment in the same change, and a comment that says "no component uses it yet" is updated when one does. The mappings in `@theme inline` (`--color-primary: var(--primary)`) and `.dark`'s overrides need none: the token is described once, where it's declared.
+
+**Keep them:** a resync from Figma or from shadcn changes values and structure, never these descriptions and comments. shadcn's source has no description, so pasting it over a component drops ours.
 
 ## PRD writing
 

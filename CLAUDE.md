@@ -25,7 +25,7 @@ Everything specific to this project is in this section, "Stack", "Figma", and DE
   - **Tables over heading-and-paragraph lists:** when a doc lists items that each have a name and a short description (users, use cases, states, fields, terms), write them as a table, not as a bold heading followed by a paragraph per item.
   - **[prds/glossary.md](prds/glossary.md)**: every product, clinical and platform term with its source. Design system and UCL terms live in Storybook's Glossary page ([src/docs/glossary.mdx](src/docs/glossary.mdx)). Use these terms in specs, PRDs, stories and UI copy, and add new terms to the right one in the same change that introduces them.
 - **[explorations/index.md](explorations/index.md)**: the index of explorations, newest first. Explorations are claude.ai artifacts only, never Storybook stories: each one's source lives in `explorations/<name>/` (git-ignored), built from the real UCL components into one page and published; it moves into `src/` only once it's chosen for the product. A new exploration gets its row in the same change, with its open questions in Notes.
-- **[CONVENTIONS.md](CONVENTIONS.md)**: how work is branched, committed, versioned, tagged and traced, and how PRDs are written (the project profile with its user types, status labels, creation header). Read its "PRD writing" section before creating or editing a PRD.
+- **[CONVENTIONS.md](CONVENTIONS.md)**: how work is branched, committed, versioned, tagged and traced, how a component's description and a token's comment are written ("Descriptions"), and how PRDs are written (the project profile with its user types, status labels, creation header). Read its "PRD writing" section before creating or editing a PRD.
 - **Skills** in `.claude/skills/` (`ucl-setup`, `ucl-ds-sync`, `ucl-generate-component`, `ucl-generate-layout`, `ucl-agent-readiness`, `intercept-copywriter`) are project-agnostic. They read CLAUDE.md and DESIGN.md before they start (plus MOTION.md when the work involves animation) and take every project value (package, Figma file, categories, apps, component APIs, voice) from them. **When a skill and these files disagree, these files win.**
 - **Not defined here?** Ask, then record the answer in the right file so the next run doesn't have to ask again.
 
@@ -167,7 +167,7 @@ Create `src/components/<category>/<name>/` with these files (use `buttons/button
 - Default `variant`/`size` in the parameter list, and set `data-slot='<name>'`, `data-variant` and `data-size` on the root element.
 - Use `asChild` (`Slot` from `@radix-ui/react-slot`) when the component should be able to render as a link or other element.
 - Use tokens through Tailwind utilities (`bg-primary`, `text-foreground-subtle`, `rounded-md`). Never raw hex.
-- A one-line JSDoc on the exported component, ending with its Figma reference (see "Code style"). When another component could be picked for the same job, add a sentence that names it by its export name and says what decides between them, and give that component its side too (DESIGN.md "Look-alike components name each other"). When it answers to keys, its own or a Radix primitive's, add a "Keyboard:" paragraph that names each key and what it does (DESIGN.md "Components that answer to keys list them"). A rule about how to use the component shows how firm it is: "must" / "never" / "always" for a requirement, "should" / "usually" for the expected way, "can" for an option (DESIGN.md "Usage rules show how firm they are"). A prop that only works with another, or does nothing beside one, says so on the prop or in the description (DESIGN.md "Props that don't combine say so").
+- A description (JSDoc) on the exported component, ending with its Figma reference (see "Code style") and written as CONVENTIONS.md → "Descriptions" says. Read that section before writing or changing one.
 
 ### `<name>.stories.tsx`
 
@@ -195,6 +195,7 @@ export { Button, buttonVariants } from "@/components/buttons/button";
 
 - Modify the component file directly. Preserve everything the change doesn't touch.
 - Update stories (and the MDX page, if any) when the API changes.
+- Keep the description true: when a behavior it states changes (a key, a rule, a prop that depends on another, a look-alike), change it in the same edit (CONVENTIONS.md → "Descriptions").
 - Update `src/index.ts` when exports change.
 - Renaming or removing a `cva` variant key, prop or exported type is **breaking** for consuming apps. Call it out.
 - Run `npm run lint` and `npm run build`.
@@ -306,7 +307,7 @@ All tokens live in `src/styles/theme.css`:
 - **Spacing:** Tailwind's default 4px scale. Don't redefine it.
 - **Stacking:** `--z-toast` (60), `--z-floating` (70) and `--z-call` (80, the Toaster while a call rings) in `:root`; modal layers (Dialog, Sheet) are `z-50`. Anything the user opens and floats (popovers, menus, lists, tooltips) takes `z-(--z-floating)`, above the toasts (DESIGN.md "Stacking order").
 
-To add a semantic token, add it to `:root, .dark` (and to `.dark` when its dark value differs), with a comment that says what it's for, beside it, above it or opening its group (DESIGN.md "Tokens say what they're for"), then map it in `@theme inline`. Adding a token is a minor version; renaming or removing one is breaking.
+To add a semantic token, add it to `:root, .dark` (and to `.dark` when its dark value differs), with the comment CONVENTIONS.md → "Descriptions" asks for, then map it in `@theme inline`. Adding a token is a minor version; renaming or removing one is breaking.
 
 ## Motion System
 
