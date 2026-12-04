@@ -168,7 +168,8 @@ The tokens are Intercept's light mode. Add the `dark` class to a parent element,
 ```text
 .claude/                    # Gitignored; synced between machines by claude-sync (links)
   skills/                   # ucl-setup, ucl-ds-sync, ucl-generate-component,
-                            # ucl-generate-layout, intercept-copywriter, …
+                            # ucl-generate-layout, ucl-agent-readiness,
+                            # intercept-copywriter, …
 .github/workflows/
   publish.yml               # Publishes when the package.json version changes
 scripts/

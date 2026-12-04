@@ -179,7 +179,7 @@ type AppHeaderPatientProps = AppHeaderCommonProps & {
 	onOpenMessages?: () => void;
 	/** Whether the messages panel is open: Messages is pressed (its icon unchanged, "Close messages"), its label kept. */
 	messagesOpen?: boolean;
-	/** Unread messages, shown as a Counter on Messages from 1. */
+	/** Unread messages, shown as a Counter on Messages from 1. Only with `onOpenMessages`, and not while `messagesOpen`. */
 	unreadMessages?: number;
 	/**
 	 * Opens the patient's care pathway (Nov 6, 2026): what an alert suggested, its orders and what it runs. Without it,
@@ -724,6 +724,9 @@ function PatientActions({
  * user's menu on the right. `patient`: Back, the patient list, Ask Intercept and a breadcrumb back from a patient's
  * page on the left; the care team, Video consult, Messages, Pathway, a Create menu ("+") and a "…" menu with the
  * patient's actions on the right. Each button calls its own handler; the header holds no state.
+ *
+ * It's the app's bar, on every page. The heading of a patient's page, under it, is PatientHeader; an open conversation's
+ * is MessageHeader.
  *
  * Figma: [intercept.ds › app-header](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1169-318)
  */

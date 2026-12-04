@@ -70,7 +70,7 @@ type ChatMessageProps = React.ComponentProps<"div"> &
 /**
  * One message in a chat thread: who wrote it and when (their 16px avatar, the name, the time), then the text in a
  * bubble. `received` sits on the left on the background with a border; `sent` on the right on `neutral-muted`, the
- * author's avatar after the name.
+ * author's avatar after the name. A conversation's entry in the list of conversations is a ConversationRow.
  *
  * Figma: [intercept.ds › messages](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1635-9631)
  */

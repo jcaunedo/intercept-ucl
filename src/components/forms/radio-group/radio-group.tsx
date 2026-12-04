@@ -7,7 +7,10 @@ import { cn } from "@/lib/utils";
 
 type RadioGroupProps = React.ComponentProps<typeof RadioGroupPrimitive.Root>;
 
-/** A set of options where only one can be selected. Arrow keys move between items. */
+/**
+ * A set of options where only one can be selected, all of them visible. Arrow keys move between items. When the options
+ * should sit in a list that opens (many options, or little room), use Select.
+ */
 function RadioGroup({ className, ...props }: RadioGroupProps) {
 	return <RadioGroupPrimitive.Root data-slot='radio-group' className={cn("grid gap-3", className)} {...props} />;
 }

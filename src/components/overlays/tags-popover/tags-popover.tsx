@@ -262,8 +262,9 @@ function TagsPopoverGroup({ children }: { children: React.ReactNode }) {
  * A patient's tag (a flag) with details: a Badge button that opens them in a popover. The popover stays open wherever
  * the mouse goes, so its text can be selected and copied; a click outside it (the tag included) or Escape closes it
  * (Nov 10, 2026, user's call). In a TagsPopoverGroup, once one is open, hovering another tag of the row opens that one
- * instead. Its clicks, and the popover's, stop at the tag, so on a card they never
- * reach the card's open target. Used by the patient cards' tag rows and PatientHeader; built on Popover.
+ * instead. Its clicks, and the popover's, stop at the tag, so on a card they never reach the card's open target. Used
+ * by the patient cards' tag rows and PatientHeader. For a tag with no details to open, use Badge; for any other content
+ * next to a trigger, Popover, which this is built on.
  */
 function TagsPopover({ label, details, variant = "outline", size = "sm" }: TagsPopoverProps) {
 	const id = React.useId();

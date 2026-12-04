@@ -143,6 +143,20 @@ export const NameAsLink: Story = {
 	},
 };
 
+/**
+ * With `href` and `onOpenPatient`, a link the app follows in place, as the patient cards: a plain click calls
+ * `onOpenPatient`, and Cmd/Ctrl+click opens the page in a new tab.
+ */
+export const NameAsLinkInPlace: Story = {
+	args: { href: "#patient" },
+	play: async ({ args, canvas, userEvent }) => {
+		const link = canvas.getByRole("link", { name: "Hayes, Margaret, open patient" });
+		await expect(link).toHaveAttribute("href", "#patient");
+		await userEvent.click(link);
+		await expect(args.onOpenPatient).toHaveBeenCalled();
+	},
+};
+
 /** Once addressed, the state line under the source; the lifecycle buttons that are left. */
 export const WithStatus: Story = {
 	args: {

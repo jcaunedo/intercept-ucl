@@ -12,7 +12,7 @@ type FilterBarProps = React.ComponentProps<"div">;
 /**
  * The row above a list of records that narrows and arranges it: `FilterBarFilters` on the left (search, then
  * `FilterBarChip`s), `FilterBarControls` on the right (view toggles, sort, the Filters button). What goes in each is up to
- * the page. Give it an `aria-label` ("Patient filters") so screen readers announce the group.
+ * the page. It must have an `aria-label` ("Patient filters"): without one, screen readers don't announce the group.
  *
  * Figma: [intercept.ds › Filter Bar](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1270-288)
  */

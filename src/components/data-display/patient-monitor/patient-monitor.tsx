@@ -440,8 +440,8 @@ type PatientMonitorProps = Omit<React.ComponentProps<"section">, "children"> & {
  * A live bedside monitor: one lane per parameter (HR, SpO₂, ABP, RR), each its waveform (or its last hour with
  * `plot="trends"`) beside its numbers and alarm limits, marking values outside them as the bedside device does. For a
  * page that already shows who the patient is (Patient details, the alert modal); PatientMonitoringCard shows the same
- * monitor in its full view. 240px tall by default; a height in `className` stretches the lanes. Pass an `aria-label`
- * that names the patient.
+ * monitor in its full view. 240px tall by default; a height in `className` stretches the lanes. It must have an
+ * `aria-label` that names the patient: it's how screen readers tell several monitors on a page apart.
  *
  * Figma: [intercept.ds › patient-monitor](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1240-2210)
  */

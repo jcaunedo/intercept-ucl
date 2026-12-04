@@ -9,6 +9,17 @@ import { motion } from "motion/react";
 import { enterTransition, motionDistance, motionScale, useMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
+/**
+ * A form field that picks one value from a list that opens: shadcn's Select on Radix. It must hold a SelectTrigger and
+ * a SelectContent with one SelectItem per option, each with its `value`. The trigger should hold a SelectValue, which
+ * shows the chosen option or its `placeholder`. SelectGroup with a SelectLabel, and SelectSeparator, are optional, to
+ * arrange a long list. For a menu of actions, or of options that aren't a field's value, use DropdownMenu; for a few
+ * options that all stay visible, RadioGroup.
+ *
+ * Keyboard: on the trigger, Enter, Space, ↑ or ↓ opens the list. In the list, ↑ and ↓ move, Home and End go to the first
+ * and last item, Enter or Space picks, and Escape closes it without changing the value. Typing letters jumps to the item
+ * that starts with them (on the closed trigger, it picks that item). Tab doesn't leave the open list.
+ */
 function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
 	return <SelectPrimitive.Root data-slot='select' {...props} />;
 }
@@ -56,7 +67,8 @@ const selectTriggerVariants = cva(
 type SelectTriggerProps = React.ComponentProps<typeof SelectPrimitive.Trigger> & VariantProps<typeof selectTriggerVariants>;
 
 /**
- * The button that opens the list and shows the chosen value. Put a SelectValue inside it.
+ * The button that opens the list and shows the chosen value. It should hold a SelectValue, which shows the chosen
+ * option or its `placeholder`.
  *
  * Figma: none yet. intercept.ds has no Select, so the trigger follows Input (DESIGN.md "Select").
  */

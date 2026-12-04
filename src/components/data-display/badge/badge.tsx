@@ -79,12 +79,6 @@ type BadgeProps = React.ComponentProps<"span"> &
 	};
 
 /**
- * A small label for a status, count or category. Use `asChild` with a link to make it clickable. A leading icon goes
- * first in the children, a trailing one last; `count` adds "· n" after the label, before a trailing icon.
- *
- * Figma: [intercept.ds › badge](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1014-50)
- */
-/**
  * The badge's content in order: a leading icon, the label, the count, then a trailing icon. An element (not text) at
  * either end of several children is an icon; CSS can't tell, since `:first-child` ignores the label's text node.
  */
@@ -105,6 +99,15 @@ function arrangeContent(content: React.ReactNode, count: number | undefined) {
 	};
 }
 
+/**
+ * A small label for a status, count or category. Use `asChild` with a link to make it clickable. A leading icon goes
+ * first in the children, a trailing one last; `count` adds "· n" after the label, before a trailing icon.
+ *
+ * For a bare number on a control (a tab, a nav item, a button), use Counter. For a patient's flag that opens its details,
+ * use TagsPopover; for a filter that toggles, FilterBarChip.
+ *
+ * Figma: [intercept.ds › badge](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1014-50)
+ */
 function Badge({ className, variant = "default", size = "md", asChild = false, count, children, ...props }: BadgeProps) {
 	// With `asChild` the content is the child's (e.g. a link's), so the count and icons are arranged inside it.
 	const child = asChild && React.isValidElement<{ children?: React.ReactNode }>(children) ? children : null;

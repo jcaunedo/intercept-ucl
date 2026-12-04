@@ -87,7 +87,11 @@ const fieldVariants = cva("group/field flex w-full gap-2", {
 type FieldProps = React.ComponentProps<"div"> & VariantProps<typeof fieldVariants>;
 
 /**
- * One form field: a label, its control, and optional helper or error text. Set `data-invalid` when it has an error.
+ * One form field: a label, its control, and optional helper or error text. The FieldLabel's `htmlFor` must match the
+ * control's `id`. For an error, the control must get `aria-invalid` (its red border) and the message goes in a
+ * FieldError. `data-invalid` on the Field is optional: a marker for the app's own styles, which nothing in UCL reads.
+ * Inside a Field, name the control with FieldLabel (Label, laid out with the field); for a control that needs only its
+ * name, with no helper or error text, a Label alone is enough.
  *
  * Figma: [intercept.ds › Input](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1018-8360), Show Label and Show Helper
  */
@@ -114,7 +118,10 @@ function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
 	);
 }
 
-/** The field's label. Wrapping a whole Field in it turns the field into a selectable card. */
+/**
+ * The field's label: Label, laid out with the field. Use it inside a Field in place of a bare Label. Wrapping a whole
+ * Field in it turns the field into a selectable card.
+ */
 function FieldLabel({ className, ...props }: React.ComponentProps<typeof Label>) {
 	return (
 		<Label

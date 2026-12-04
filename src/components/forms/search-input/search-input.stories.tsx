@@ -1,6 +1,6 @@
 import * as React from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor } from "storybook/test";
+import { expect, fn, waitFor } from "storybook/test";
 
 import { SearchInput } from "./search-input";
 
@@ -90,6 +90,19 @@ export const Controlled: Story = {
 	render: (args) => {
 		const [value, setValue] = React.useState("Miller");
 		return <SearchInput {...args} value={value} onValueChange={setValue} />;
+	},
+};
+
+/** A native `onChange` (e.g. a form library's) runs alongside `onValueChange`: neither replaces the other. */
+export const NativeOnChange: Story = {
+	args: { collapsible: false, onChange: fn(), onValueChange: fn() },
+	play: async ({ args, canvas, userEvent }) => {
+		const field = canvas.getByRole("searchbox");
+		await userEvent.type(field, "Mil");
+		await expect(args.onChange).toHaveBeenCalledTimes(3);
+		await expect(args.onValueChange).toHaveBeenLastCalledWith("Mil");
+		// The field keeps its own text, so it still updates.
+		await expect(field).toHaveValue("Mil");
 	},
 };
 

@@ -39,10 +39,13 @@ type CarePlanProblemCardProps = Omit<React.ComponentProps<"section">, "children"
 	 * closes them in place, under the card's content.
 	 */
 	details?: React.ReactNode;
+	/** Whether the details are open, when the page holds that state (with `onDetailsOpenChange`). Only with `details`. */
 	detailsOpen?: boolean;
+	/** Whether they start open, when the card holds the state. Ignored with `detailsOpen`. Only with `details`. */
 	defaultDetailsOpen?: boolean;
+	/** Called when View history opens or closes the details. Only with `details`. */
 	onDetailsOpenChange?: (open: boolean) => void;
-	/** The history button's label. */
+	/** The history button's label ("View history"). Only with `details`. */
 	historyLabel?: string;
 	/** The problem's heading element; the pathways' headings sit one level below. */
 	headingLevel?: HeadingLevel;
@@ -52,7 +55,8 @@ const PathwayHeadingContext = React.createContext<"h3" | "h4" | "h5">("h4");
 
 /**
  * One problem of a patient's plan of care: the problem, how its goal is going, the goal, what the bedside team does toward
- * it, then the pathways that treat it. View history opens its details in place.
+ * it, then the pathways that treat it. View history opens its details in place. Without `details` there's no View
+ * history button, and `detailsOpen`, `defaultDetailsOpen`, `onDetailsOpenChange` and `historyLabel` do nothing.
  *
  * Figma: [intercept.ds › careplan-card](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1590-4164)
  */

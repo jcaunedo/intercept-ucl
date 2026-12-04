@@ -9,7 +9,8 @@ type LabelProps = React.ComponentProps<typeof LabelPrimitive.Root>;
  * Names a form control. Above a field it's medium weight and keeps its color when the field is disabled. After a
  * checkbox or radio it's regular weight; after a switch it stays medium (intercept.ds Switch, Oct 26, 2026). It turns
  * `foreground-subtle` when that control is disabled. The control must come first and carry `peer`. A Switch can also
- * render its own label (`label`).
+ * render its own label (`label`). Label alone is for a control that needs only its name; for a field that also has
+ * helper or error text, use Field and its FieldLabel (this Label, laid out with the field).
  */
 function Label({ className, ...props }: LabelProps) {
 	return (

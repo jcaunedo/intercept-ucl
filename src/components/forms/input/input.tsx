@@ -35,7 +35,9 @@ const inputVariants = cva(
 type InputProps = Omit<React.ComponentProps<"input">, "size"> & VariantProps<typeof inputVariants>;
 
 /**
- * A single-line text field. Pair it with a label; set `aria-invalid` for the error state.
+ * A single-line text field. It must have a label: a Label (a FieldLabel inside a Field) whose `htmlFor` is its `id`, or
+ * an `aria-label` when no label shows. Set `aria-invalid` for the error state. For several lines, use Textarea; to search
+ * or narrow a list, SearchInput; for a chat's message box, ChatComposer.
  *
  * Figma: [intercept.ds › Input](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1018-8360)
  */

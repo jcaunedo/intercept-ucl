@@ -96,7 +96,11 @@ type TypographyProps = React.HTMLAttributes<HTMLElement> &
 		ref?: React.Ref<HTMLElement>;
 	};
 
-/** Text in Intercept's type scale. Pick the element for meaning with `as`, and the look with `size` and `weight`. */
+/**
+ * Text in Intercept's type scale. `as` must be the element the text means (a heading at its level in the page's
+ * outline, `p`, `span`), never one picked for its look: `size` and `weight` set the look, and can differ from the
+ * element's defaults.
+ */
 function Typography({ className, size, weight, as, ...props }: TypographyProps) {
 	const Component = as ?? "p";
 	const heading =

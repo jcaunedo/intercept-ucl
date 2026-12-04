@@ -44,12 +44,22 @@ const collapsedWidths = { md: 36, lg: 42 } as const;
 
 type SearchInputProps = Omit<React.ComponentProps<"input">, "size" | "value" | "defaultValue" | "type"> &
 	VariantProps<typeof searchInputVariants> & {
+		/** The text, controlled (with `onValueChange`). Without it, the field keeps its own. */
 		value?: string;
+		/** The text the field starts with, when it keeps its own. Ignored with `value`. */
 		defaultValue?: string;
+		/**
+		 * Called with the new text on every change: typing, the clear button and Escape. A native `onChange` runs too, on
+		 * typing only.
+		 */
 		onValueChange?: (value: string) => void;
 		/** Closed to the magnifier while empty and not focused (default). `false` keeps the field open. */
 		collapsible?: boolean;
-		/** The open field's width: px (Figma: 240), or a percentage of its container, e.g. `"100%"` to fill it. */
+		/**
+		 * The open field's width: px (Figma: 240), or a percentage of its container, e.g. `"100%"` to fill it. Also the
+		 * width of a field that doesn't collapse. The only way to set it: a width in `className` has no effect, because
+		 * the width is animated.
+		 */
 		expandedWidth?: number | `${number}%`;
 		/** The field's accessible name. Defaults to `placeholder`, then "Search". */
 		label?: string;
@@ -58,7 +68,11 @@ type SearchInputProps = Omit<React.ComponentProps<"input">, "size" | "value" | "
 /**
  * A search field. Empty and unfocused it closes to the magnifier; a click or Tab opens it (Expand, MOTION.md). While
  * it's focused with text, a clear button empties it; Escape clears it, then leaves it. It stays open while it holds
- * text.
+ * text. Use it to search or narrow a list; for any other single-line text, use Input.
+ *
+ * What doesn't combine: a width in `className` has no effect (use `expandedWidth`, which also sizes a field with
+ * `collapsible={false}`). With `value` set, `defaultValue` is ignored. `type` is always `search`. A `disabled` field
+ * that's closed stays closed.
  *
  * Figma: [intercept.ds › Input (Type=Search)](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1222-3378)
  */
@@ -77,6 +91,7 @@ function SearchInput({
 	onFocus,
 	onBlur,
 	onKeyDown,
+	onChange,
 	...props
 }: SearchInputProps) {
 	const resolvedSize = size ?? "md";
@@ -129,7 +144,12 @@ function SearchInput({
 				placeholder={placeholder}
 				disabled={disabled}
 				value={value}
-				onChange={(event) => setValue(event.target.value)}
+				onChange={(event) => {
+					// The app's own handler first, then the field's. Keep `onChange` out of `{...props}` below: spread there, it
+					// replaced this handler, so `onValueChange` never fired and an uncontrolled field stopped updating.
+					onChange?.(event);
+					setValue(event.target.value);
+				}}
 				onFocus={onFocus}
 				onBlur={onBlur}
 				onKeyDown={(event) => {

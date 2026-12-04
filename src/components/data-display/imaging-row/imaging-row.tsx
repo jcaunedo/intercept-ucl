@@ -28,17 +28,24 @@ type ImagingRowProps = {
 	impression: string;
 	/** Who read it, "Neil Carver, MD, Teleradiology", on the bar's right after "Read by". */
 	readBy?: string;
-	/** The report's parts, shown under the impression while open. A one-line part reads "Findings: …". */
+	/**
+	 * The report's parts, shown under the impression while open. A one-line part reads "Findings: …". Without them the
+	 * bar isn't a button and the report can't be opened.
+	 */
 	parts?: ImagingReportPart[];
 	/** The report's history, opened from the icon beside the study. Without it there's no icon. */
 	history?: ImagingReportHistoryEntry[];
-	/** Whether the report is open (controlled). */
+	/** Whether the report is open, controlled (with `onOpenChange`). */
 	open?: boolean;
+	/** Whether it starts open, when the row keeps its own state. Ignored with `open`. */
 	defaultOpen?: boolean;
+	/** Called when the bar opens or closes the report. Never called without `parts`: the bar isn't a button then. */
 	onOpenChange?: (open: boolean) => void;
 	/** How many columns each top cell spans, so the row sits on a wider table's grid (the Chart's). */
 	spans?: { study?: number; date?: number; status?: number };
+	/** The word before the impression ("Impression"). */
 	impressionLabel?: string;
+	/** The words before `readBy` ("Read by"). Only with `readBy`. */
 	readByLabel?: string;
 	className?: string;
 };
@@ -86,7 +93,8 @@ function ReportHistory({ study, history }: { study: string; history: ImagingRepo
 
 /**
  * One imaging or diagnostic report in a table: the study (with its history), when and its status, then a bar with the
- * impression and who read it that opens the report's parts in place. Two table rows: put it in a `TableBody`.
+ * impression and who read it that opens the report's parts in place (without `parts` it doesn't open). It renders two
+ * table rows, so it must go inside a `TableBody`.
  *
  * Figma: [intercept.ds › imaging-row](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1774-11303)
  */

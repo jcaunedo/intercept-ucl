@@ -328,6 +328,9 @@ function AlertBar({
  * as on PatientCensusCard (a ring that pulses until the card is clicked or the alert is addressed), and with `onOpen` or
  * `href` the whole card opens the patient. Draft: the monitor follows PRD Monitoring §3.3, not a Figma design yet.
  *
+ * For a card without the live monitor (a roster of patients), use PatientCensusCard; for the monitor alone, on a page
+ * that already shows the patient, PatientMonitor.
+ *
  * Figma: [intercept.ds › patient-monitoring-card-2](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1232-5403)
  */
 function PatientMonitoringCard({

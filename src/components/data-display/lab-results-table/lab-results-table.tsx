@@ -429,6 +429,7 @@ type LabResultsTableProps = Omit<React.ComponentProps<"div">, "children"> & {
 	caption?: string;
 	/** The "…" button's name, before the test's: "More actions, Lactate". */
 	moreLabel?: string;
+	/** Copy result's label in the "…" menu. Only with `onCopyResult`. */
 	copyLabel?: string;
 };
 
@@ -436,7 +437,8 @@ type LabResultsTableProps = Omit<React.ComponentProps<"div">, "children"> & {
  * Lab results as a grid: Test (its range on the right), Result (its flag in words), Previous (and when), Change, Collected
  * and Status, then a "…" menu per row when the page gives it items (`rowOf`'s `actions`, `onCopyResult`); without them it's
  * read only. Columns after the first have rules between them; Previous, Status, then Change and Collected hide on a
- * narrow container, never the test or its result. Times update each minute.
+ * narrow container, never the test or its result. Times update each minute. For one result on its own (a key labs
+ * panel), use LabTile; for any other data, Table.
  *
  * Figma: [intercept.ds › labs-results-grid](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1757-17347)
  */

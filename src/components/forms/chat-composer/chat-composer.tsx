@@ -48,7 +48,9 @@ type ChatCommand = {
 type ChatComposerProps = Omit<React.ComponentProps<"form">, "onSubmit" | "children"> & {
 	/** The message, controlled. Without it, the composer keeps its own and clears it once sent. */
 	value?: string;
+	/** The message the composer starts with, when it keeps its own. Ignored with `value`. */
 	defaultValue?: string;
+	/** Called with the message each time it changes. */
 	onValueChange?: (value: string) => void;
 	/** Sends the message (Enter, or the Send button). Called with the trimmed text, never empty. */
 	onSubmit?: (message: string) => void;
@@ -64,7 +66,7 @@ type ChatComposerProps = Omit<React.ComponentProps<"form">, "onSubmit" | "childr
 	 * (Firefox), the button falls back to `onDictate`, or isn't shown.
 	 */
 	dictation?: boolean;
-	/** Dictation's language, a BCP 47 tag. */
+	/** Dictation's language, a BCP 47 tag. Only with `dictation`. */
 	dictationLang?: string;
 	/**
 	 * With `dictation`: a phrase ("Hey Intercept"), or several (any of them), that starts dictation hands-free, as the
@@ -83,9 +85,12 @@ type ChatComposerProps = Omit<React.ComponentProps<"form">, "onSubmit" | "childr
 	 * is empty, and Send slides in with the first character.
 	 */
 	onVoice?: () => void;
-	/** An answer is being written: Stop replaces Send, and Enter doesn't send. The field stays editable. */
+	/**
+	 * An answer is being written: Stop replaces Send, and Enter doesn't send. The field stays editable. Pass `onStop` with
+	 * it: without one, Stop shows and does nothing.
+	 */
 	generating?: boolean;
-	/** Stops the answer being written. */
+	/** Stops the answer being written. Only with `generating`. */
 	onStop?: () => void;
 	/**
 	 * Slash commands. With them, a slash button opens the commands menu, and so does typing "/" at the start. Picking
@@ -98,7 +103,7 @@ type ChatComposerProps = Omit<React.ComponentProps<"form">, "onSubmit" | "childr
 	 * the app to open its form.
 	 */
 	onAddCommand?: (name: string) => void;
-	/** The last row's label ("Add command"). */
+	/** The last row's label ("Add command"). Only with `onAddCommand`. */
 	addCommandLabel?: string;
 	disabled?: boolean;
 };
@@ -106,8 +111,9 @@ type ChatComposerProps = Omit<React.ComponentProps<"form">, "onSubmit" | "childr
 /**
  * A message box for a chat: a text field that grows with its text, + and slash commands on the left, and the microphone
  * (dictation) and Send, once there's text, on the right. Enter sends; Shift+Enter starts a new line. While an answer is
- * being written, Stop takes Send's place. The commands menu filters as the command is typed; ↑ ↓ move, Enter or Tab
- * picks, Escape closes it.
+ * being written (`generating`, which needs `onStop`), Stop takes Send's place. The commands menu filters as the command
+ * is typed; ↑ ↓ move, Enter or Tab picks, Escape closes it. For several lines of text in a form, with nothing to send,
+ * use Textarea.
  *
  * Figma: [intercept.ds › ChatComposer](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1683-261)
  */

@@ -33,7 +33,9 @@ const textareaVariants = cva(
 type TextareaProps = React.ComponentProps<"textarea"> & VariantProps<typeof textareaVariants>;
 
 /**
- * A multi-line text field that grows with its content. Pair it with a label; set `aria-invalid` for the error state.
+ * A multi-line text field that grows with its content. It must have a label: a Label (a FieldLabel inside a Field)
+ * whose `htmlFor` is its `id`, or an `aria-label` when no label shows. Set `aria-invalid` for the error state. For one
+ * line, use Input; for a chat's message box, with Send, ChatComposer.
  *
  * Figma: [intercept.ds › Input](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1018-8360), Type=Textarea
  */

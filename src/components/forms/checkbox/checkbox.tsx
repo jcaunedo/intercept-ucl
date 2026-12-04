@@ -9,8 +9,12 @@ import { cn } from "@/lib/utils";
 type CheckboxProps = React.ComponentProps<typeof CheckboxPrimitive.Root>;
 
 /**
- * A checkbox. `checked="indeterminate"` shows the partial state. Put a Label right after it. Focus uses Button's ring
- * and error (`aria-invalid`) uses Input's `destructive` border.
+ * A checkbox, for picking one or several items in a list or a form. `checked="indeterminate"` shows the partial state.
+ * It must have a name: a Label right after it (the checkbox first, so the label follows its disabled state), or an
+ * `aria-label` when no label shows (a table row's checkbox). Focus uses Button's ring and error (`aria-invalid`) uses
+ * Input's `destructive` border. For a single setting that turns on or off, use Switch.
+ *
+ * Keyboard: Space checks and unchecks it. Enter does nothing.
  *
  * Figma: [intercept.ds › Checkbox](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1018-9305)
  */

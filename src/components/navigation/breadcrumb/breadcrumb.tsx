@@ -21,8 +21,10 @@ const breadcrumbListVariants = cva("flex flex-wrap items-center gap-1.5 break-wo
 type BreadcrumbProps = React.ComponentProps<"nav">;
 
 /**
- * Where the current page sits, as a trail of links back up to it. Compose it from BreadcrumbList, BreadcrumbItem,
- * BreadcrumbLink, BreadcrumbPage and BreadcrumbSeparator (shadcn's parts).
+ * Where the current page sits, as a trail of links back up to it (shadcn's parts). It must hold one BreadcrumbList, and
+ * in it a BreadcrumbItem per step, each around a BreadcrumbLink, with a BreadcrumbSeparator between two items. The last
+ * item must be a BreadcrumbPage (the current page, `aria-current`), never a link; a long trail can collapse its middle
+ * into a BreadcrumbEllipsis.
  *
  * Figma: [intercept.ds › Breadcrumb](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1169-563)
  */
@@ -54,7 +56,7 @@ type BreadcrumbLinkProps = React.ComponentProps<"a"> & {
 	asChild?: boolean;
 };
 
-/** A page above the current one. An icon goes first in the children (14px), e.g. a back arrow on the first link. */
+/** A page above the current one. An icon can go first in the children (14px), e.g. a back arrow on the first link. */
 function BreadcrumbLink({ asChild = false, className, ...props }: BreadcrumbLinkProps) {
 	const Component = asChild ? Slot : "a";
 

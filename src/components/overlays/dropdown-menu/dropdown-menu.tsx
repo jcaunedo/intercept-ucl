@@ -41,7 +41,13 @@ const menuItemClassName =
 
 /**
  * shadcn's DropdownMenu on Radix: a button that opens a menu of actions or options (checkbox and radio items).
- * Styled and animated like Select's list.
+ * Styled and animated like Select's list. To pick a form field's value from a list, use Select. The signed-in user's
+ * menu is ready-made, built on this: AccountMenu.
+ *
+ * Keyboard: on the trigger, Enter or Space opens and closes the menu, and ↓ opens it. In the menu, ↑ and ↓ move, Home and
+ * End go to the first and last item, Enter or Space picks, → opens a submenu and ← closes it, and Escape closes the menu
+ * and returns focus to the trigger. Typing letters jumps to the item that starts with them. Tab doesn't leave the open
+ * menu.
  *
  * Figma: none yet. intercept.ds has no menu, so the list follows Select (DESIGN.md "DropdownMenu").
  */

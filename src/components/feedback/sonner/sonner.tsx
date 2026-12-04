@@ -691,7 +691,8 @@ function ToasterActions({
 }
 
 /**
- * The app's toast region: render one, once, near the root, then call `toast()` (or `toastAlert()`) from anywhere.
+ * The app's toast region: render one, once, near the root, then call `toast()` from anywhere for a plain message, or
+ * `toastAlert()` (AlertToast) for a change in a patient's alert or an incoming consult call.
  * shadcn's Radix Sonner, colored by UCL's tokens instead of Sonner's own theme (no `next-themes`), so `.dark` drives it
  * like everything else.
  * Toasts stack bottom right, 16px from the screen's edges, at most eight shown, the newest at the bottom. Collapsed, each one

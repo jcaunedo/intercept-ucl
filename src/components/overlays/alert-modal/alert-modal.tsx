@@ -13,6 +13,7 @@ import { AlertBar } from "@/components/cards/patient-monitoring-card";
 import { PatientMonitor, type PatientMonitorProps } from "@/components/data-display/patient-monitor";
 import { Avatar, AvatarFallback, AvatarImage, type AvatarFallbackProps } from "@/components/data-display/avatar";
 import { fadeVariants, revealVariants, standardTransition, useMotionPreference } from "@/lib/motion";
+import { handleLinkClick } from "@/lib/new-tab-click";
 import { cn } from "@/lib/utils";
 
 type AlertModalSeverity = "critical" | "high" | "medium" | "low";
@@ -59,9 +60,12 @@ type AlertModalProps = Omit<React.ComponentProps<"div">, "title"> &
 		initials?: string;
 		/** The initials' color. */
 		tone?: AvatarFallbackProps["tone"];
-		/** The patient's page: the name becomes a link to it, with an arrow. */
+		/**
+		 * The patient's page: the name becomes a link to it, with an arrow. With `onOpenPatient` too, a plain click calls
+		 * that and Cmd/Ctrl+click opens the page in a new tab, as on the patient cards.
+		 */
 		href?: string;
-		/** Opens the patient: the name becomes a button, with an arrow. */
+		/** Opens the patient: the name becomes a button, with an arrow (a link, with `href`). */
 		onOpenPatient?: () => void;
 		/** Read after the name by screen readers, when it opens the patient. */
 		openPatientLabel?: string;
@@ -76,17 +80,20 @@ type AlertModalProps = Omit<React.ComponentProps<"div">, "title"> &
 		};
 		/** The alert's heading: its reason line, or its title without one. Ignored without `alert`. */
 		title?: React.ReactNode;
-		/** Under the heading: the alert's own title when the heading is its reason line. */
+		/** Under the heading: the alert's own title when the heading is its reason line. Only with `alert`. */
 		description?: React.ReactNode;
-		/** Where the alert comes from, after the source icon ("Source: Rule · Deterioration score"). */
+		/** Where the alert comes from, after the source icon ("Source: Rule · Deterioration score"). Only with `alert`. */
 		source?: React.ReactNode;
-		/** At the end of the source line: an action on the source itself, e.g. Feedback on an AI recommendation (Button `link`). */
+		/**
+		 * At the end of the source line: an action on the source itself, e.g. Feedback on an AI recommendation (Button
+		 * `link`). Only with `source`.
+		 */
 		sourceAction?: React.ReactNode;
-		/** Under the source: who did what and when ("Acknowledged by you · 1:42 AM"). */
+		/** Under the source: who did what and when ("Acknowledged by you · 1:42 AM"). Only with `alert`. */
 		status?: React.ReactNode;
-		/** The alert's lifecycle buttons (Button `neutral` `sm`), one row at equal widths. */
+		/** The alert's lifecycle buttons (Button `neutral` `sm`), one row at equal widths. Only with `alert`. */
 		alertActions?: React.ReactNode;
-		/** Under the lifecycle buttons, inside the alert's panel, e.g. the form an action opens. */
+		/** Under the lifecycle buttons, inside the alert's panel, e.g. the form an action opens. Only with `alert`. */
 		children?: React.ReactNode;
 		/** The heading's element. Inside a Dialog, pass `DialogTitle` so the dialog is named by it. */
 		titleAs?: React.ElementType;
@@ -108,7 +115,7 @@ type AlertModalProps = Omit<React.ComponentProps<"div">, "title"> &
 		monitor?: PatientMonitorProps;
 		/**
 		 * A line right over the monitor about its data, e.g. that its numbers are held in low-bandwidth mode and how old
-		 * they are, so nobody takes them for live.
+		 * they are, so nobody takes them for live. Only with `monitor`.
 		 */
 		monitorStatus?: React.ReactNode;
 		/** The patient's tags, as on their card. Without them there's no row; `[]` says "No tags". */
@@ -218,7 +225,12 @@ function AlertModalClose({
 /**
  * One patient's alert, expanded: who they are (the name opens them), the alert as its bar over a panel in its severity's
  * tones with its heading, source, state and lifecycle actions (with `headerActions` right of the name), the patient's score, live
- * monitor and tags. The panel the alert modal opens with, and a standalone card where one alert needs the room.
+ * monitor and tags. It's a card, not a modal by itself: on a page it stands alone where one alert needs the room, and to
+ * open it over the page it goes inside a Dialog's DialogContent (`titleAs={DialogTitle}`,
+ * `descriptionAs={DialogDescription}`, and `close` a DialogClose around AlertModalClose). For any other content in a
+ * modal window, use Dialog alone.
+ * Without `alert` it shows the patient alone: `title`, `description`, `source`, `status`, `alertActions` and `children`
+ * belong to the alert's panel and don't show.
  *
  * Figma: [intercept.ds › alert-modal](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1355-14776)
  */
@@ -294,7 +306,14 @@ function AlertModal({
 		"group/name inline-flex max-w-full min-w-0 items-center gap-[5px] rounded-md font-display text-2xl font-bold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 	const nameNode = href ? (
-		<a href={href} aria-label={`${name}, ${openPatientLabel}`} className={nameClassName}>
+		<a
+			href={href}
+			// With `onOpenPatient` too, a link the app follows in place, as the patient cards: a plain click calls it,
+			// Cmd/Ctrl+click opens the page in a new tab.
+			onClick={onOpenPatient ? (event) => handleLinkClick(event, href, onOpenPatient) : undefined}
+			aria-label={`${name}, ${openPatientLabel}`}
+			className={nameClassName}
+		>
 			{nameContent}
 		</a>
 	) : onOpenPatient ? (

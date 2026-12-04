@@ -69,7 +69,9 @@ type ConversationRowProps = Omit<React.ComponentProps<"button">, "children"> & {
 
 /**
  * One conversation in a messages list: who it's with and where they work, when the last message came, the last message
- * and the patient it's about. A button that spans the list, a rule under it; put it in a list item.
+ * and the patient it's about. A button that spans the list, a rule under it. It should sit in a list item (`<li>`), so
+ * screen readers count the conversations. The messages inside the open conversation are ChatMessage, under a
+ * MessageHeader.
  *
  * Figma: [intercept.ds › messages / conversation-row](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1615-583)
  */

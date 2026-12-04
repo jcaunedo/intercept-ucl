@@ -10,7 +10,8 @@ import { cn } from "@/lib/utils";
 /**
  * shadcn's Popover on Radix: a trigger that opens a small panel of information or controls next to it. Unlike Tooltip
  * it opens on click, takes focus and can hold interactive content; Escape or a click outside closes it and focus
- * returns to the trigger.
+ * returns to the trigger. Two are ready-made, built on it: TagsPopover for a patient's flag with its details, and
+ * CareTeamPanel for a care team.
  *
  * Figma: [intercept.ds › Popover](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1352-13395)
  */

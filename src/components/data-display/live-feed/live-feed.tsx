@@ -203,9 +203,9 @@ function EntryBody({ entry }: { entry: LiveFeedEntry }) {
 /**
  * A live log of what happens: newest first, by day ("Today", "Yesterday", "Saturday, Nov 7"), each line its time, an
  * icon for what it is (an alert's bell in its severity's color, a green check for a resolution) and what happened.
- * With a `patient`, a line starts with who it's about, as the chat's patient rows. `hiddenKinds` leaves kinds out (pair it
- * with `LiveFeedFilter` in the panel's header). A line that arrives while it's on screen grows in (Reveal); `onSelect`
- * makes a line a button.
+ * With a `patient`, a line starts with who it's about, as the chat's patient rows. `hiddenKinds` leaves kinds out;
+ * LiveFeedFilter, usually in the panel's header, is the control for it, and is optional: the page can set `hiddenKinds`
+ * any other way. A line that arrives while it's on screen grows in (Reveal); `onSelect` makes a line a button.
  */
 function LiveFeed({
 	entries,

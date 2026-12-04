@@ -15,7 +15,17 @@ const TabsContext = React.createContext<{ value?: string; indicatorId: string } 
 type TabsProps = React.ComponentProps<typeof TabsPrimitive.Root>;
 
 /**
- * shadcn's Tabs on Radix. Works controlled (`value` + `onValueChange`) or uncontrolled (`defaultValue`).
+ * Switches between views of the same page or section, one shown at a time: a page's sections with TabsList
+ * `variant="line"` (Inbox, Messages, Schedule), a view inside a section with the `default` track (Schedule's view
+ * switch, Monitoring's alerts). shadcn's Tabs on Radix: it must hold a TabsList with one TabsTrigger per view. A
+ * TabsContent per view, with its trigger's `value`, is the usual way to show it; a page that switches the view itself
+ * from `value` can leave them out. To move to another page, use a link (Sidebar, Breadcrumb); to pick a value in a form,
+ * RadioGroup or Select.
+ *
+ * Controlled (`value` + `onValueChange`) or uncontrolled (`defaultValue`). With `value` set, `defaultValue` is ignored.
+ *
+ * Keyboard: Tab moves onto the active tab, then on to its panel. ← and → (↑ and ↓ with `orientation="vertical"`) move
+ * to the next tab and select it, wrapping at the ends. Home and End go to the first and last tab.
  *
  * Figma: [intercept.ds › Tabs Groups](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1091-94)
  */
@@ -103,7 +113,9 @@ type TabsListProps = React.ComponentProps<typeof TabsPrimitive.List> & VariantPr
 
 /**
  * The row of triggers. `default` is a track with a raised active tab; `line` underlines the active tab, and with
- * `baseline` sets the row on a 1px rule.
+ * `baseline` sets the row on a 1px rule. `baseline` only works with `variant="line"`: on the `default` track it does
+ * nothing. `size` also sets the triggers' padding and label size; a TabsTrigger has no size of its own. It should have
+ * an `aria-label` that says what the tabs switch ("Inbox").
  *
  * Figma: [intercept.ds › Tabs Groups](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1091-94)
  */
@@ -175,8 +187,9 @@ const tabsIndicatorVariants = cva("absolute", {
 type TabsTriggerProps = React.ComponentProps<typeof TabsPrimitive.Trigger>;
 
 /**
- * One tab: a label, a 16px icon before it, or the icon alone (then give the tab an `aria-label`). Counters can follow
- * the label: a count, an alert count, or both, 2px apart.
+ * One tab: a label, a 16px icon before it, or the icon alone (then the tab must have an `aria-label`). Counters can
+ * follow the label: a count, an alert count, or both, 2px apart. It must sit in a TabsList, which gives it its look and
+ * size.
  *
  * Figma: [intercept.ds › Tabs Items](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1090-54)
  */
@@ -229,7 +242,7 @@ function TabsTrigger({ className, value, children, onPointerDown, onKeyDown, onB
 
 type TabsContentProps = React.ComponentProps<typeof TabsPrimitive.Content>;
 
-/** The panel for one tab. */
+/** The panel for one tab: give it its TabsTrigger's `value`. Optional when the page shows the view itself. */
 function TabsContent({ className, ...props }: TabsContentProps) {
 	return <TabsPrimitive.Content data-slot='tabs-content' className={cn("flex-1 outline-none", className)} {...props} />;
 }

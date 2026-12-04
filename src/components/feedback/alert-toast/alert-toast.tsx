@@ -51,8 +51,12 @@ type AlertToastRequester = {
 };
 
 type AlertToastOwnProps = {
+	/** The alert's severity, `resolved`, or `consult-request`: an incoming call, with its own props ("A consult request"). */
 	severity?: AlertToastSeverity;
-	/** What changed, after the time, e.g. "Up from Medium", "Acknowledged". Nothing for a new alert. */
+	/**
+	 * What changed, after the time, e.g. "Up from Medium", "Acknowledged". Nothing for a new alert. Not on a consult
+	 * request.
+	 */
 	change?: string;
 	/**
 	 * Nothing left to do: someone addressed it, it eased or it's resolved. A Critical toast isn't announced as urgent and
@@ -68,7 +72,10 @@ type AlertToastOwnProps = {
 	firedAt?: string | Date;
 	/** Why it matters for this patient, e.g. "Rising RR, SpO₂ decline, positive fluid balance, HFrEF". */
 	reason?: string;
-	/** Repeats of the same condition, shown as "· 3" in the pill when 2 or more: one toast per condition (AL-11). */
+	/**
+	 * Repeats of the same condition, shown as "· 3" in the pill when 2 or more: one toast per condition (AL-11). Not on a
+	 * consult request.
+	 */
 	count?: number;
 	/** "Hayes, Margaret". */
 	patientName: string;
@@ -79,25 +86,28 @@ type AlertToastOwnProps = {
 	photo?: string;
 	initials?: string;
 	tone?: AvatarFallbackProps["tone"];
-	/** Opens the patient. Without it, there's no Open patient button. */
+	/** Opens the patient. Without it, there's no Open patient button. A consult request has none. */
 	onOpen?: () => void;
+	/** The Open patient button's label. Only with `onOpen`. */
 	openLabel?: string;
 	/** @deprecated Ignored since Nov 3, 2026: the toast has no Acknowledge button (user's call). */
 	onAcknowledge?: () => void;
 	/** @deprecated Ignored, with `onAcknowledge`. */
 	acknowledgeLabel?: string;
-	/** Asks Intercept Live about this alert. Without it, there's no Ask Intercept Live button. */
+	/** Asks Intercept Live about this alert. Without it, there's no Ask Intercept Live button. A consult request has none. */
 	onAsk?: () => void;
+	/** The Ask Intercept Live button's label. Only with `onAsk`. */
 	askLabel?: string;
 	/**
 	 * Opens the alert. The whole toast becomes one click target, except its buttons (Open patient, Ask Intercept Live
-	 * and the close button). No icon marks it since Nov 3, 2026; the hover border does.
+	 * and the close button). No icon marks it since Nov 3, 2026; the hover border does. Not on a consult request.
 	 */
 	onOpenAlert?: () => void;
 	/** The click target's name, before the title: "Open alert: Deterioration score crossed threshold". */
 	openAlertLabel?: string;
 	/** Closes the toast; the alert stays in the queue. Without it, there's no close button. A consult request has none. */
 	onClose?: () => void;
+	/** The close button's name. Only with `onClose`. */
 	closeLabel?: string;
 	/** A consult request: who's calling. Shown in the patient's place, with the patient under it. */
 	requester?: AlertToastRequester;
@@ -105,6 +115,7 @@ type AlertToastOwnProps = {
 	latest?: string;
 	/** A consult request: answers the call. */
 	onAnswer?: () => void;
+	/** Answer's label. Only with `onAnswer`. */
 	answerLabel?: string;
 	/**
 	 * A consult request: answers the call on the patient's page instead (Nov 9, 2026, user's call; intercept.ds
@@ -112,9 +123,11 @@ type AlertToastOwnProps = {
 	 * no button.
 	 */
 	onAnswerOnPatientPage?: () => void;
+	/** That button's name and tooltip. Only with `onAnswerOnPatientPage`. */
 	answerOnPatientPageLabel?: string;
 	/** A consult request: declines the call. */
 	onDecline?: () => void;
+	/** Decline's label. Only with `onDecline`. */
 	declineLabel?: string;
 	/**
 	 * A consult request: plays a ringtone while it rings (two soft notes every 2.5 s), until it's answered, declined or
@@ -190,6 +203,8 @@ function CallPerson({
  * call). An unaddressed Critical toast is announced at once (`role='alert'`); the others
  * politely, by the Toaster's live region. `severity="consult-request"` is a hospital calling the hub instead: who's calling,
  * the patient, the reason and the latest values, how long it has rung, and Decline and Answer, on the `neutral` surface.
+ * The two don't mix: a consult request ignores `change`, `count`, `onOpen`, `onAsk`, `onOpenAlert` and `onClose`, and an
+ * alert ignores the props marked "A consult request".
  * Show it with `toastAlert()`; render it directly only for a static preview.
  *
  * Figma: [intercept.ds › alert-toast](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1287-345)

@@ -26,6 +26,9 @@ type TableProps = React.ComponentProps<"table"> & VariantProps<typeof tableVaria
  * 16px-tall text boxes; a 44px
  * heading row). Scrolls sideways when it's wider than its container.
  *
+ * Lab results have their own table, LabResultsTable, built on this one; an imaging report's rows are ImagingRow, inside a
+ * TableBody.
+ *
  * Figma: [intercept.ds › Table Row](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1531-4265)
  */
 function Table({ className, size = "sm", ...props }: TableProps) {

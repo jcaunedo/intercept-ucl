@@ -834,6 +834,10 @@ type TimelineGridProps = Omit<React.ComponentProps<"div">, "children"> & {
  * clinician last looked shaded) and two values: Previous (at the crosshair while it's on, else at the window's start)
  * and Now (live from the monitor where it has one). The page owns the window, the filters, a table view and the legend.
  *
+ * Keyboard: Tab focuses the chart. ← and → move the crosshair one `keyStep` (six with Shift) and read every lane's value
+ * at that moment to screen readers; past an edge they scroll the window, with `onWindowEndChange`. Home and End go to the
+ * window's start and end. Escape turns the crosshair off.
+ *
  * Figma: [intercept.ds › timeline-grid](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1751-17332)
  */
 function TimelineGrid({

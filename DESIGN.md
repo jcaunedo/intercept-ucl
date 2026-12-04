@@ -84,6 +84,115 @@ Each entry says what the rule is, why it exists, and how to apply it. Don't rest
 
 ---
 
+## Look-alike components name each other (`src/components/<category>/<name>/<name>.tsx`)
+
+**Rule (Dec 4, 2026):** when two components could be picked for the same job, each one's description (the JSDoc on the exported component) names the other by its export name and says what decides between them, e.g. Counter's "When the count comes with a label ("Critical · 3"), use Badge and its `count` instead". The sentence goes in the description, before the Figma line.
+
+**Why:** the description ships in the package's types (`dist/index.d.ts`), so it's what a developer's editor and a coding agent in the consuming app read. CLAUDE.md and this file don't travel with the package. Without the sentence, the choice between look-alikes is a guess: a Badge for a bare count, a Dialog for a panel from the edge.
+
+**How to apply:**
+
+- A new component that resembles an existing one gets the sentence, and the existing one gets its side in the same change.
+- Keep the sentence when a description is rewritten or a component is resynced from shadcn (shadcn's source has no description, so pasting it over drops ours).
+- A component built on another is its look-alike too (Dec 4, 2026, after an independent read found seven that didn't say so). The specific one says when to use the generic one: "For any other menu of actions or options, use DropdownMenu, which this is built on". The generic one names its ready-made versions: Sheet → FilterPanel, Dialog → AlertModal, Popover → TagsPopover and CareTeamPanel, DropdownMenu → AccountMenu. Don't list a ready-made component's job among the generic one's uses: Sheet's description named "filters" as a use, which sent a reader to Sheet instead of FilterPanel.
+- The groups on Dec 4, 2026:
+  - Small labels: Badge, Counter, TagsPopover, FilterBarChip
+  - Modal surfaces: Dialog, Sheet, FilterPanel (built on Sheet), AlertModal (a card that goes inside a Dialog)
+  - Panels from a trigger: Popover, Tooltip, SidebarTooltip, CareTeamPanel (built on Popover)
+  - Lists that open, and one of many: DropdownMenu, Select, RadioGroup, Tabs, AccountMenu (built on DropdownMenu)
+  - On or off: Checkbox, Switch
+  - Text fields: Input, Textarea, SearchInput, ChatComposer
+  - Naming a control: Label, Field with its FieldLabel (Label alone for a control that needs only its name)
+  - Patient cards: PatientCensusCard, PatientMonitoringCard, PatientMonitor, CensusList (the census as a narrow list)
+  - Results: Table, LabResultsTable, LabTile, ImagingRow
+  - Messages: ChatMessage, ConversationRow, MessageHeader
+  - Toasts: Toaster with `toast()`, AlertToast with `toastAlert()`
+  - Headers: AppHeader, PatientHeader, MessageHeader
+- To check: the `ucl-agent-readiness` skill lists every component in a group whose description doesn't name another one.
+
+---
+
+## Components that answer to keys list them (`src/components/<category>/<name>/<name>.tsx`)
+
+**Rule (Dec 4, 2026):** a component that handles keys, in its own code or through a Radix primitive, has a "Keyboard:" paragraph in its description (the JSDoc on the exported component, the root of a composed one), before the Figma line. It names each key and what it does, e.g. Tabs: "← and → (↑ and ↓ with `orientation="vertical"`) move to the next tab and select it, wrapping at the ends. Home and End go to the first and last tab."
+
+**Why:** as for look-alikes above, the description is what ships in the package's types. Radix's keys aren't visible from UCL's types at all, so without the paragraph a developer or an agent has to open Radix's source, or guess.
+
+**How to apply:**
+
+- State what the installed code does, not the ARIA pattern from memory: read the key handling in `node_modules/@radix-ui/react-<primitive>/dist/index.mjs` (and `react-menu`, `react-roving-focus`, `react-dismissable-layer`, `react-focus-scope`, which the others build on), and the component's own `onKeyDown`.
+- Update the paragraph in the same change as a key's behavior, and check it after a Radix upgrade.
+- A component built on another UCL component (FilterPanel on Sheet, AccountMenu on DropdownMenu) names only the keys it adds.
+- Written Dec 4, 2026 for Checkbox, Switch, Select, Tabs, Dialog, Sheet, DropdownMenu, Tooltip, CareTeamPanel and TimelineGrid; ChatComposer, SearchInput, RadioGroup, Popover, SidebarTooltip and TagsPopover already named theirs.
+
+---
+
+## Usage rules show how firm they are (`src/components/<category>/<name>/<name>.tsx`)
+
+**Rule (Dec 4, 2026):** a rule in a component's description (the JSDoc) about how to use it says how firm it is, with one of three sets of words:
+
+- **"must", "never", "always":** a requirement. Something breaks without it: accessibility (a control with no name), the HTML (table rows outside a table body) or the component itself.
+- **"should", "usually":** the expected way. A page can do otherwise with a reason.
+- **"can", "optional":** an option.
+
+**Why:** "Put it in a list item", "Pair it with a label" and "Give it an `aria-label`" read alike, so a developer or a coding agent can't tell which one may be dropped when it's inconvenient. The description ships in the package's types, where DESIGN.md and the PRDs don't reach.
+
+**How to apply:**
+
+- State the reason after a requirement when it isn't obvious ("…: without one, screen readers don't announce the group").
+- Don't raise a rule to "must" for emphasis. Check what the code does first: Field's "Set `data-invalid`" turned out to do nothing in UCL (no style reads it), so it's now "optional".
+- Decided Dec 4, 2026 (user's call):
+  - A name for a group or region is a requirement: FilterBar's `aria-label`, and PatientMonitor's `aria-label` naming the patient. The same as a form control's label (Input, Textarea, Checkbox, Switch) and the name around a Counter.
+  - "Sits in a list item" is the expected way, not a requirement: LabTile and ConversationRow say "should".
+- Also requirements: ImagingRow inside a `TableBody`, GridSection `asChild` on a `<th>` in a table, Typography's `as` by meaning, a Breadcrumb ending in a BreadcrumbPage, AvatarBadge's status said in text.
+- **A component made of parts says which parts it must hold and which are optional (Dec 4, 2026).** "Compose it with A, B, C and D" lists a required part and an optional one in the same words, so it's not used. Written from the code and the installed Radix source:
+  - Dialog and Sheet: the content is required, and it must have a name, a DialogTitle / SheetTitle inside it or an `aria-label` (Radix sets `aria-labelledby` only when a title is there). The trigger (left out when the page opens it with `open`), header, description, footer and close are optional.
+  - Select: the trigger and a SelectContent with a SelectItem per option are required; a SelectValue in the trigger is the expected way ("should"); groups, labels and separators are optional.
+  - Tabs: a TabsList with a TabsTrigger per view is required. TabsContent is "usually": most Intercept Live pages (Inbox, Messages, Schedule, Analytics) switch the view themselves from `value` and use none.
+  - Breadcrumb: one BreadcrumbList, a BreadcrumbItem per step and a separator between two items.
+  - LiveFeed: LiveFeedFilter is optional; `hiddenKinds` can be set any other way.
+
+---
+
+## Props that don't combine say so (`src/components/<category>/<name>/<name>.tsx`)
+
+**Rule (Dec 4, 2026):** when a prop only works with another one, or does nothing beside one, its own comment or the component's description says so: "Only with `details`", "`baseline` only works with `variant="line"`", "With `asChild`, `loading` shows no spinner".
+
+**Why:** the types accept every combination, so nothing warns a developer or a coding agent that TabsList `baseline` does nothing on the default track, or that a width class on SearchInput is overridden by its animated width. The description is the only place that reaches them with the package.
+
+**How to apply:**
+
+- Find them in the code, not in the design: a prop read only inside `if (other)`, a cva `compoundVariants` entry, an inline style or animated value that beats `className`, a controlled prop that makes its `default…` twin ignored.
+- Say what happens ("does nothing", "is ignored", "shows no spinner"), not only that it's unsupported.
+- A component with two modes says which props belong to each: AlertToast's consult request ignores the alert's `change`, `count`, `onOpen`, `onAsk`, `onOpenAlert` and `onClose`; AlertModal without `alert` shows none of the alert panel's props; a pending LabTile (no `value`) shows none of a result's.
+- A label prop says which handler shows it ("Only with `onBack`"), and a `default…` prop that it's ignored beside its controlled twin.
+- Written Dec 4, 2026 for Button (`icon-*` sizes, `loading` and `disabled` with `asChild`), TabsList (`baseline`), SearchInput (a width in `className`, `expandedWidth` without `collapsible`) and CarePlanProblemCard (the `details…` props without `details`). The same day, after an independent read of every component's source: AlertToast, AlertModal, AccountMenu, ImagingRow, PatientHeader, LabTile and ChatComposer, and the label and `default…` props of FilterPanel, CareTeamPanel, MessageHeader, LabResultsTable, PatientCensusCard and AppHeader.
+
+**Three were fixed in code instead of described (Dec 4, 2026), because the combination should work:**
+
+- **SearchInput's `onChange`** (`src/components/forms/search-input/search-input.tsx`): the type allows a native `onChange`, and `{...props}` on the input came after the field's own handler, so passing one replaced it: `onValueChange` never fired and an uncontrolled field stopped updating. `onChange` is now taken out of `props` and called first, then the field's `setValue`. Don't let it back into the spread. Story `NativeOnChange` checks it.
+- **AlertModal's `href` with `onOpenPatient`** (`src/components/overlays/alert-modal/alert-modal.tsx`): `href` won and `onOpenPatient` was never called. With both, the name is now a link the app follows in place, through `handleLinkClick`, as the patient cards and MessageHeader's patient name ("Links the app follows in place"). Story `NameAsLinkInPlace` checks it.
+- **AccountMenu's separator** (`src/components/navigation/account-menu/account-menu.tsx`): the rule over Status and My shift showed with `onStatusChange` or `onStartHandoff` alone, though Status also needs `status` and Start handoff `shift`, so it could sit over nothing. It now shows only when one of those rows does (`statusOrShift`).
+
+---
+
+## Tokens say what they're for (`src/styles/theme.css`)
+
+**Rule (Dec 4, 2026):** every token has a comment that says what it's for, in the file itself. The comment sits beside the token, right above it, or opens its group (a run of tokens with no blank line between them). A label ("Icons"), a color value ("#1160e8") or a Figma path ("radius/input: 10px") isn't a description. A token no component uses says so ("No component uses it yet").
+
+**Why:** `theme.css` ships to apps as `<package>/styles`, comments included, so it's the only place a developer or a coding agent in the app can learn that `background-subtle` is a panel's background and `background-soft` a grid's band. The token map below records where each value comes from, but it doesn't travel with the package.
+
+**How to apply:**
+
+- A new token gets its comment in the same change. When a component starts using a token marked unused, update the comment.
+- Keep the blank lines between groups: a group's opening comment covers only the tokens up to the next blank line. Each tone (`brand`, `tone-accent`, `neutral`, `info`…) is its own group for that reason, and the comment above "Tones" explains the steps (`-subtle`, `-muted`, `-defined`, `-prominent`, `-emphasis`, `-strong`) once.
+- Write the purpose from what the code does. Two comments were wrong before this rule: `shadow-card` named SidebarTooltip, which uses `shadow-xl`, and nothing said that `secondary`, `modal`, `card-*`, `emphasis` and `danger` have no component.
+- The mappings in `@theme inline` (`--color-<name>: var(--<name>)`) need no comment of their own: the token is described where it's declared.
+- A Figma sync adds values, never removes these comments. `.dark` only overrides values, so its tokens are described once, in the light block.
+- To check: the `ucl-agent-readiness` skill lists every token without a description.
+
+---
+
 ## Breakpoints include their own width (`src/styles/theme.css`, `src/lib/breakpoints.ts`)
 
 **Rule:** a breakpoint covers widths up to and including its frame width. These are the frames designs are reviewed at:
@@ -451,7 +560,7 @@ Archielabs.ds is retired for this project (Dec 1, 2026; CLAUDE.md "Figma"), so t
 - ⚠️ **Pending (Figma slip):** in `intercept-dark`, `radius/button/lg`, `/md` and `/xl` still point to `radius/2_5` (10px), so the dark mode's buttons are less round than the light mode's. UCL's radius tokens don't change by mode, so code uses 12px in both. Action: point them to `radius/3` in intercept.ds.
 
 - Every size now follows the set. Each label sits in its own padded frame, so the measured positions are: label 8 / 12 / 14 / 18px from the edge at `xs` / `sm` / `md` / `lg` (Figma xs · 24, md · 32, lg · 36, xl · 40); a leading icon 8 / 8 / 10 / 16px from the edge with 4 / 5 / 6 / 8px to the label (`lg` since Nov 11, 2026, below) (`gap-[5px]` at `sm`); labels 12/18 medium at `xs` (`xs/xs -medium`) and 14/20 semibold from `sm` up (`sm/sm -semibold`; `sm` and `lg` were medium); icon-only icons 12 / 16 / 18 / 20px (`icon-md` and `icon-lg` were 16px), text-button icons 16px (12px at `xs`). `xs` keeps 8px on both sides with an icon (it was 6px, shadcn's). The outline's 1px border comes out of the padding at every size now (it was only `md`). Figma's `sm · 28` still has no UCL size.
-- Solid hover is the fill under a 20% layer (it was 90% opacity): ~~✅ **white over `neutral` (Nov 3, 2026, designer's edit: Solid · Brand Hover now `#ffffff` 20%), so it lightens** (`color-mix(in srgb, var(--neutral) 80%, white)`)~~ ✅ **Resolved (Dec 3, 2026, designer's edit, user's call on dark mode):** Solid · Brand Hover (Text, Icon and Circle, every size) is now `palettes/gray/950`, darker than the fill, so `neutral` hovers to the new **`--neutral-hover`** token: gray-950 in light mode, and in dark mode `color-mix(in srgb, var(--neutral) 80%, white)`, the old lighter hover, because Figma binds a primitive that's gray-950 in both modes and the dark mode's fill is light gray with a gray-950 label, which gray-950 would hide. **Keep:** `hover:bg-neutral-hover` and the token's dark value. ⚠️ **Pending (Figma):** bind the hover to a semantic variable (e.g. `tone/neutral/hover`, gray-950 / a lighter step in intercept-dark) instead of the primitive. Black 20% over `destructive` and `brand` (code only). The hidden `Notification Circle` (`brand/accent-1`) in Icon and Circle md · 32 isn't in code. Flat · Brand binds `tone/neutral/subtle` / `tone/neutral/neutral`, hover `tone/neutral/muted`, so `secondary` is neutral now (`bg-neutral-subtle text-neutral hover:bg-neutral-muted`; it was `--secondary`, the brand tint, which other components keep). Outlined hover keeps Figma's translucent `states/hover` (6%, `accent`) and darkens the border to `border-prominent` on text buttons (`input-ring` until Dec 3, 2026); icon buttons keep their resting `border-defined` (see "Button outline border" and the slips below). Disabled uses Figma's tokens instead of 50% opacity: Solid and Flat `disabled` (`states/disabled`), Outlined `background` with an `input-disabled` border (`input/border-disabled`) and no shadow, every label and icon `foreground-subtle`. Loading (`loading` prop): the spinner (lucide `loader-circle`) replaces the label, which screen readers still read; 16px to each side at `xs`, 19px at `sm` (Nov 11, 2026 resync: Figma's 16px padding plus the spinner frame's 3px, 54px wide; the outline 18px), 28px at `md` and `lg` (Figma's padding plus the icon's own frame: 44 / 54 / 72 / 72px wide); the button keeps its look, with `aria-busy` and clicks dropped (not `disabled`, whose tokens would grey it out, unlike Figma).
+- Solid hover is the fill under a 20% layer (it was 90% opacity): ~~✅ **white over `neutral` (Nov 3, 2026, designer's edit: Solid · Brand Hover now `#ffffff` 20%), so it lightens** (`color-mix(in srgb, var(--neutral) 80%, white)`)~~ ✅ **Resolved (Dec 3, 2026, designer's edit, user's call on dark mode):** Solid · Brand Hover (Text, Icon and Circle, every size) is now `palettes/gray/950`, darker than the fill, so `neutral` hovers to the new **`--neutral-hover`** token: gray-950 in light mode, and in dark mode ~~`color-mix(in srgb, var(--neutral) 80%, white)`, the old lighter hover~~ ✅ **Resolved (Dec 4, 2026, user's call):** `--white`, so the light fill turns white on hover, because Figma binds a primitive that's gray-950 in both modes and the dark mode's fill is light gray with a gray-950 label, which gray-950 would hide. **Keep:** `hover:bg-neutral-hover` and the token's dark value. ⚠️ **Pending (Figma):** bind the hover to a semantic variable (e.g. `tone/neutral/hover`, gray-950 / a lighter step in intercept-dark) instead of the primitive. Black 20% over `destructive` and `brand` (code only). The hidden `Notification Circle` (`brand/accent-1`) in Icon and Circle md · 32 isn't in code. Flat · Brand binds `tone/neutral/subtle` / `tone/neutral/neutral`, hover `tone/neutral/muted`, so `secondary` is neutral now (`bg-neutral-subtle text-neutral hover:bg-neutral-muted`; it was `--secondary`, the brand tint, which other components keep). Outlined hover keeps Figma's translucent `states/hover` (6%, `accent`) and darkens the border to `border-prominent` on text buttons (`input-ring` until Dec 3, 2026); icon buttons keep their resting `border-defined` (see "Button outline border" and the slips below). Disabled uses Figma's tokens instead of 50% opacity: Solid and Flat `disabled` (`states/disabled`), Outlined `background` with an `input-disabled` border (`input/border-disabled`) and no shadow, every label and icon `foreground-subtle`. Loading (`loading` prop): the spinner (lucide `loader-circle`) replaces the label, which screen readers still read; 16px to each side at `xs`, 19px at `sm` (Nov 11, 2026 resync: Figma's 16px padding plus the spinner frame's 3px, 54px wide; the outline 18px), 28px at `md` and `lg` (Figma's padding plus the icon's own frame: 44 / 54 / 72 / 72px wide); the button keeps its look, with `aria-busy` and clicks dropped (not `disabled`, whose tokens would grey it out, unlike Figma).
 - Figma's Link · Brand is with no underline and a `tone/neutral/subtle` hover fill. Code takes Figma's color and keeps the underline on hover instead of the fill, since the app's links are inline actions without padding (Add note, Change decision, View on Timeline, Feedback, Pump values). 🔧 **Resynced Nov 11, 2026:** the text is now `tone/brand/brand` in Figma, so `link` is `text-brand` (it was `text-neutral`); every link button in the app turned brand blue.
 - `destructive-secondary`, named like `secondary`: `destructive-subtle` fill, `destructive` label, `destructive-muted` on hover. The alert's End call uses it (it faked it with classes on `outline`).
 - 📌 **Recorded, unchanged:** Figma's Solid · Brand is UCL's `neutral` ("Button: Neutral by default"); `brand` has no Figma style; the label tokens (`tone/neutral/on-neutral`, `tone/brand/on-brand`) are `neutral-foreground` and `destructive-foreground`; Ghost's hover is `accent`; the radii are as resolved above; focus rings are code only (Figma draws no focus state).
@@ -1019,7 +1128,7 @@ Known-good code to check against:
 
 ## Links the app follows in place (`src/lib/new-tab-click.ts`)
 
-**Rule (Nov 24, 2026, user's calls: "the normal behavior of command + click to open in a new tab", "on command + click, move the focus to the new opened tab"):** a Sidebar page, a patient card, a Patients table row, a census list row and a live feed patient line are real `<a href>` links when the app gives them an address, and the app still moves in place on a plain click. Every one goes through `handleLinkClick(event, href, navigate)`:
+**Rule (Nov 24, 2026, user's calls: "the normal behavior of command + click to open in a new tab", "on command + click, move the focus to the new opened tab"):** a Sidebar page, a patient card, a Patients table row, a census list row, a live feed patient line and the patient's name in AlertModal (Dec 4, 2026, with both `href` and `onOpenPatient`) are real `<a href>` links when the app gives them an address, and the app still moves in place on a plain click. Every one goes through `handleLinkClick(event, href, navigate)`:
 
 - A plain click: `event.preventDefault()`, then `navigate()`. Don't drop the `preventDefault`: the link would reload the prototype.
 - Cmd/Ctrl+click: `preventDefault()`, then `openInNewTab(href)`, which calls `window.open` **in a `setTimeout`**, then `focus()`. Don't call it inside the click: a tab opened while Cmd is held goes behind, as the browser's own Cmd+click does, and the user asked to move to it.
@@ -1563,7 +1672,7 @@ A **page title** is Figma's `3xl/3xl -semibold` ("Page Title"). It's still the p
 | `--muted` / `-foreground` | `background/muted` / `foreground/muted` | |
 | `--input` | `input/border` | |
 | `--border-defined` | `border/defined` | Added Oct 27, 2026 (archielabs.ds `semantic`). Intercept: **gray-300** (#c6cbd2), a step darker than `--border` (gray-200 when it was added, gray-300 later the same day). Intercept-dark: gray-600 since Oct 28, 2026 (gray-700, the same as `border/border`, before), so a card's edge shows on the dark page too; theme.css uses graphite-600 there, as for `--border` ("Neutral grays"). PatientCard's resting edge and the outline Button's border (Dec 3, 2026) use it. |
-| `--neutral-hover` | `palettes/gray/950` on Button Solid · Brand Hover (Dec 3, 2026) | Added Dec 3, 2026 (user's call). Intercept: gray-950; intercept-dark: `color-mix(in srgb, var(--neutral) 80%, white)`, lighter than the light fill, since Figma's primitive is the same in both modes and would hide the dark label. The neutral Button's hover. ⚠️ **Pending (Figma):** a semantic variable |
+| `--neutral-hover` | `palettes/gray/950` on Button Solid · Brand Hover (Dec 3, 2026) | Added Dec 3, 2026 (user's call). Intercept: gray-950; intercept-dark: `--white` (Dec 4, 2026, user's call; was `color-mix(in srgb, var(--neutral) 80%, white)`), lighter than the light fill, since Figma's primitive is the same in both modes and would hide the dark label. The neutral Button's hover. ⚠️ **Pending (Figma):** a semantic variable |
 | `--border-prominent` | `border/prominent` | Added Dec 3, 2026 (intercept.ds `semantic`). Intercept: gray-400, the same as `--input-ring`; intercept-dark: gray-600, theme.css graphite-600 ("Neutral grays"), the same as `--border-defined`. The outline Button's border on hover. |
 | `--ring` | `input/ring-focus` | Focus ring. `input/ring` → `--input-ring` (hover) |
 | `--card-foreground`, `--popover-foreground` | `foreground/foreground` | No Figma variable of their own |

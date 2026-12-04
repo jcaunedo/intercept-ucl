@@ -40,8 +40,11 @@ type SwitchProps = React.ComponentProps<typeof SwitchPrimitive.Root> &
 	};
 
 /**
- * An on/off toggle that applies immediately. Give it a `label` (right by default, or `left`): medium weight, muted while
- * off and `foreground` while on. Or put your own Label right after it.
+ * An on/off toggle for a single setting, that applies immediately. It must have a name: its `label` (right by default,
+ * or `left`; medium weight, muted while off and `foreground` while on), your own Label right after it, or an
+ * `aria-label` when no label shows. For picking one or several items in a list or a form, use Checkbox.
+ *
+ * Keyboard: Space or Enter turns it on and off.
  *
  * Figma: [intercept.ds › Switch](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1018-9286)
  */

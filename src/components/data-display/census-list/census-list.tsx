@@ -62,8 +62,9 @@ function censusListPosition(patients: CensusListPatient[], currentId?: string) {
 
 /**
  * The census, the patients in hospital now, as a list to jump between them: each patient's avatar, name, alert pill,
- * location and score line (the patient cards'), the one on screen marked and kept in view. Patients no longer in hospital never show. Intercept Live's
- * census list, on a patient's page (PRD Census list).
+ * location and score line (the patient cards'), the one on screen marked and kept in view. Patients no longer in
+ * hospital never show. Intercept Live's census list, on a patient's page (PRD Census list). It's a narrow list for a
+ * side panel; for the census as a page of cards, use PatientCensusCard.
  *
  * Figma: none yet; intercept.ds draws the header's list button, not the list.
  */

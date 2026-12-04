@@ -16,7 +16,17 @@ import { cn } from "@/lib/utils";
 const SheetOpenContext = React.createContext(false);
 
 /**
- * The sheet's state. Controlled (`open` / `onOpenChange`) or not (`defaultOpen`); the content reads it, so it can
+ * A modal panel that slides in from an edge of the screen, over a scrim (a form or a record's details beside the page).
+ * It must hold a SheetContent, and the content must have a name: a SheetTitle inside it, or an `aria-label` when no
+ * title shows. The rest is optional: SheetTrigger (leave it out when the page opens the sheet itself, with `open`),
+ * SheetHeader around the title and a SheetDescription, SheetFooter for the actions, and SheetClose for a closing button
+ * of your own (the content has its own ×). For a list's filters, use FilterPanel, which is built on it. For a window in
+ * the middle of the screen, use Dialog; for a small panel next to its trigger that doesn't block the page, Popover.
+ *
+ * Keyboard: Escape closes it and returns focus to what opened it. Tab and Shift+Tab stay inside the panel while it's
+ * open.
+ *
+ * This root holds the state, controlled (`open` / `onOpenChange`) or not (`defaultOpen`); the content reads it, so it can
  * animate out before it unmounts.
  */
 function Sheet({ open: openProp, defaultOpen = false, onOpenChange, ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -84,7 +94,7 @@ type SheetContentProps = Omit<React.ComponentProps<typeof SheetPrimitive.Content
  * A modal panel from an edge of the screen, over a scrim that covers the whole app. `side`: `right` (default) | `left`
  * | `top` | `bottom`; a side panel is 400px wide. The scrim fades and the panel slides a short way in from its edge
  * (MOTION.md Dialogs/overlays: `overlayVariants`, and `panelVariants`' distance and timing); both fade only under reduced
- * motion. Name it with a SheetTitle.
+ * motion. It must have a name: a SheetTitle inside it, or an `aria-label` when no title shows.
  *
  * Figma: [Intercept-Live › Filter example](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=205-5447)
  */

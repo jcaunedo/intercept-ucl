@@ -36,7 +36,8 @@ type SidebarTooltipProps = Omit<
 /**
  * Pill-shaped label for a collapsed sidebar item, shown on hover and focus. Built on Radix's tooltip (hover, focus,
  * Escape, `role="tooltip"`) and opens without delay. It contrasts with the page: a dark bubble with light text in light
- * mode, a light one with dark text in dark mode (its tokens invert with the theme).
+ * mode, a light one with dark text in dark mode (its tokens invert with the theme). For the collapsed Sidebar's items
+ * only: anywhere else, use Tooltip.
  *
  * Motion (same as bethere-ucl): fades in while gliding `motionDistance.subtle` (8px) out from the trigger on
  * `enterTransition`, and leaves the same way on the shorter `exitTransition` (MOTION.md "Menus/dropdowns": short fade,

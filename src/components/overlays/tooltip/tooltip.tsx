@@ -26,7 +26,12 @@ function TooltipProvider({ delayDuration = 0, ...props }: React.ComponentProps<t
 	return <TooltipPrimitive.Provider data-slot='tooltip-provider' delayDuration={delayDuration} {...props} />;
 }
 
-/** A short label shown on hover or keyboard focus of its trigger. */
+/**
+ * A short label shown on hover or keyboard focus of its trigger. Text only: for content the user reads at length, copies
+ * or clicks into, use Popover, which opens on click. A collapsed Sidebar's items use SidebarTooltip.
+ *
+ * Keyboard: it shows when its trigger takes focus (Tab), and Escape hides it.
+ */
 function Tooltip(props: React.ComponentProps<typeof TooltipPrimitive.Root>) {
 	return <TooltipPrimitive.Root data-slot='tooltip' {...props} />;
 }

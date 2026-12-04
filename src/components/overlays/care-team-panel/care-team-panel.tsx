@@ -59,17 +59,25 @@ type CareTeamPanelProps = {
 	 * team), only the Intercept team's groups (`kind: "intercept"`), with its own title and description.
 	 */
 	variant?: CareTeamPanelVariant;
+	/** Whether the panel is open, controlled (with `onOpenChange`). */
 	open?: boolean;
+	/** Whether it starts open, when the panel keeps its own state. Ignored with `open`. */
 	defaultOpen?: boolean;
+	/** Called when the panel opens or closes. */
 	onOpenChange?: (open: boolean) => void;
+	/** The panel's title, in place of its variant's (`careTeamPanelCopy`). */
 	title?: string;
+	/** The line under the title, in place of its variant's. */
 	description?: string;
 	/** Each member's video button shows with it (or the member's own), not while they're offline. Closes the panel. */
 	onVideoCall?: (member: CareTeamPanelMember, group: CareTeamPanelGroup) => void;
 	/** Each member's message button shows with it (or the member's own). Closes the panel. */
 	onMessage?: (member: CareTeamPanelMember, group: CareTeamPanelGroup) => void;
+	/** The ×'s accessible name. */
 	closeLabel?: string;
+	/** The link that shows a group's upcoming shift team. Only for a group with `shift.upcoming`. */
 	upcomingLabel?: string;
+	/** The same link while that team shows. Only for a group with `shift.upcoming`. */
 	hideUpcomingLabel?: string;
 	/** The upcoming team's list name, for screen readers. */
 	upcomingTeamLabel?: string;
@@ -85,7 +93,11 @@ type CareTeamPanelProps = {
 /**
  * The patient's care team in a popover from its trigger: one group per team (the hospital's, Intercept's), a rule
  * between them, each person a CareTeamMember with video call and message. A group's shift line can show who comes on
- * next, in place. Outside a patient (`variant="intercept"`) it shows the Intercept team alone.
+ * next, in place. Outside a patient (`variant="intercept"`) it shows the Intercept team alone. For any other small panel
+ * next to its trigger, use Popover, which this is built on.
+ *
+ * Keyboard: Enter or Space on the trigger opens it, and focus moves to the panel. Tab goes through its buttons. Escape
+ * closes it and returns focus to the trigger.
  *
  * Figma: [intercept.ds › care-team-panel](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1784-11143)
  */

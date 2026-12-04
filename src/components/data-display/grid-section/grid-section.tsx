@@ -18,7 +18,8 @@ type GridSectionProps = React.ComponentProps<"div"> & {
 
 /**
  * A section's name across a data grid (Chemistry, Hematology; the Timeline's Monitoring, Pump…): a 24px band between
- * the rows it heads. In a table, use it `asChild` on a `<th scope='rowgroup' colSpan>` inside the row.
+ * the rows it heads. On its own it's a `div`, so in a table it must be used `asChild` on a
+ * `<th scope='rowgroup' colSpan>` inside a row.
  *
  * Figma: [intercept.ds › grid-section](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1758-1257)
  */

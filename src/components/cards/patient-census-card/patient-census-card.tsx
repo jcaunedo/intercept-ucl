@@ -337,6 +337,7 @@ type PatientCensusCardProps = Omit<
 	/**
 	 * The record system the patient's data comes from, e.g. "Epic": a small badge at the end of the location line, so a
 	 * census drawn from several hospitals' systems shows where each patient comes from without changing how they read.
+	 * Only with a location (`hospital`, `unit`, `room` or `bed`): without that line there's nowhere to show it.
 	 */
 	source?: string;
 	/** The highest-priority unresolved alert, or unread messages. */
@@ -398,7 +399,7 @@ type PatientCensusCardProps = Omit<
 	href?: string;
 	/**
 	 * Opens the alert (Intercept Live's alert modal). Makes the alert badge a button, raised above the card's open target,
-	 * so a click on it opens the alert, not the patient. As on PatientMonitoringCard's alert bar.
+	 * so a click on it opens the alert, not the patient. As on PatientMonitoringCard's alert bar. Only with `alert`.
 	 */
 	onOpenAlert?: () => void;
 	/**
@@ -693,7 +694,9 @@ function PatientCardTags({
 
 /**
  * A patient's identity, location, top alert, acuity and vitals in a census or monitoring grid. With `onOpen` or
- * `href` the whole card opens the patient and lifts on hover.
+ * `href` the whole card opens the patient and lifts on hover. When the card should show the live bedside monitor
+ * (waveforms, numbers, alarm limits), use PatientMonitoringCard. For the census as a narrow list in a side panel, to
+ * jump between patients, use CensusList.
  *
  * Figma: [intercept.ds › patient-card](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1058-2360)
  */

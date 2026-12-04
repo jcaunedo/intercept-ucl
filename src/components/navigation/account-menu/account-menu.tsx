@@ -77,26 +77,33 @@ type AccountMenuProps = {
 	/** The button that opens the menu (rendered `asChild`). */
 	children: React.ReactElement;
 	user: AccountMenuUser;
+	/** The user's status: the dot on their avatar and the word after their role. */
 	status?: AccountMenuStatus;
-	/** Shows the Status submenu. */
+	/** Shows the Status submenu, where the user picks one. Only with `status`. */
 	onStatusChange?: (status: AccountMenuStatus) => void;
 	/** The user's workspaces. The Workspace group shows from two. */
 	workspaces?: AccountMenuWorkspace[];
 	/** The current workspace's `id`. */
 	workspace?: string;
+	/** Called with the picked workspace's `id`. Only with two or more `workspaces`. */
 	onWorkspaceChange?: (id: string) => void;
 	/** The shift the user is on. Without it, no My shift and no Start handoff. */
 	shift?: AccountMenuShift;
-	/** Start handoff, under My shift. */
+	/** Start handoff, under My shift. Only with `shift`. */
 	onStartHandoff?: () => void;
+	/** The Preferences submenu: each setting shows with its `on…Change` handler, and the submenu with at least one. */
 	preferences?: AccountMenuPreferences;
 	/** Profile & credentials. */
 	onOpenProfile?: () => void;
 	/** Keyboard shortcuts, with `shortcutsKey` at its end. */
 	onOpenShortcuts?: () => void;
+	/** The key that opens the shortcuts, at the row's end. Only with `onOpenShortcuts`. */
 	shortcutsKey?: string;
+	/** Sign out, last in the menu. */
 	onSignOut?: () => void;
+	/** Whether the menu is open, controlled (with `onOpenChange`). */
 	open?: boolean;
+	/** Whether it starts open, when `open` isn't passed. Ignored with `open`. */
 	defaultOpen?: boolean;
 	onOpenChange?: (open: boolean) => void;
 	/** Where the menu lines up with its button. `end` by default: the button sits at the header's right edge. */
@@ -142,7 +149,9 @@ function RowValue({ children }: { children: React.ReactNode }) {
 /**
  * The signed-in user's menu, from their name in the app header: who they are and their status, then the workspace
  * switcher (from two workspaces), Status, My shift and Start handoff, Preferences, Profile & credentials, Keyboard
- * shortcuts and Sign out. Each part shows only with its data or handler; the menu holds no state of its own.
+ * shortcuts and Sign out. Each part shows only with its data or handler, and two need both: Status its `status` and
+ * `onStatusChange`, Start handoff its `shift` and `onStartHandoff`. The menu holds no state of its own. For any other
+ * menu of actions or options, use DropdownMenu, which this is built on.
  *
  * Figma: none yet (PRD Account menu, ACM-001).
  */
@@ -169,7 +178,8 @@ function AccountMenu({
 }: AccountMenuProps) {
 	const automaticStatus = status === "in-camera" || status === "on-call";
 	const showWorkspaces = workspaces.length > 1;
-	const shiftGroup = shift || onStartHandoff;
+	// The separator shows only over what shows: Status needs its handler and a status, the shift rows a shift.
+	const statusOrShift = Boolean((onStatusChange && status) || shift);
 	const { theme, onThemeChange, monitoringView, onMonitoringViewChange, alertSounds, onAlertSoundsChange } =
 		preferences ?? {};
 	const showPreferences = Boolean(onThemeChange || onMonitoringViewChange || onAlertSoundsChange);
@@ -223,7 +233,7 @@ function AccountMenu({
 					</>
 				)}
 
-				{(onStatusChange || shiftGroup) && <DropdownMenuSeparator />}
+				{statusOrShift && <DropdownMenuSeparator />}
 				{onStatusChange && status && (
 					<DropdownMenuSub>
 						<DropdownMenuSubTrigger>

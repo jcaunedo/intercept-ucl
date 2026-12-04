@@ -15,7 +15,18 @@ import { cn } from "@/lib/utils";
 const DialogOpenContext = React.createContext(false);
 
 /**
- * The dialog's state. Controlled (`open` / `onOpenChange`) or not (`defaultOpen`); the content reads it, so it can
+ * A modal window in the middle of the screen, over a scrim. It must hold a DialogContent, and the content must have a
+ * name: a DialogTitle inside it, or an `aria-label` when no title shows. The rest is optional: DialogTrigger (leave it
+ * out when the page opens the dialog itself, with `open`), DialogHeader around the title and a DialogDescription,
+ * DialogFooter for the actions, and DialogClose for a closing button of your own (the content has its own ×). For a
+ * panel from an edge of the screen (a form beside the page), use Sheet, or FilterPanel for a list's filters; for a small
+ * panel next to its trigger that doesn't block the page, Popover. A patient's alert in a modal is AlertModal, inside the
+ * DialogContent.
+ *
+ * Keyboard: Escape closes it and returns focus to what opened it. Tab and Shift+Tab stay inside the window while it's
+ * open.
+ *
+ * This root holds the state, controlled (`open` / `onOpenChange`) or not (`defaultOpen`); the content reads it, so it can
  * animate out before it unmounts.
  */
 function Dialog({ open: openProp, defaultOpen = false, onOpenChange, ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -58,7 +69,8 @@ type DialogContentProps = Omit<React.ComponentProps<typeof DialogPrimitive.Conte
  * A modal window in the middle of the screen, over a scrim that covers the whole app: 560px wide by default (set another
  * width in `className`), never wider than the screen less 16px a side, and never taller, scrolling inside. The scrim
  * fades and the window rises a short way into place (MOTION.md Dialogs/overlays: `overlayVariants`, and a small
- * distance); both fade only under reduced motion. Name it with a DialogTitle.
+ * distance); both fade only under reduced motion. It must have a name: a DialogTitle inside it, or an `aria-label` when
+ * no title shows.
  */
 function DialogContent({ className, children, showCloseButton = true, closeLabel = "Close", ...props }: DialogContentProps) {
 	const open = React.useContext(DialogOpenContext);

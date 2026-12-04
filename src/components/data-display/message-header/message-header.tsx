@@ -34,6 +34,7 @@ type MessageHeaderProps = Omit<React.ComponentProps<"header">, "children"> & {
 	sentAt?: string | number | Date;
 	/** An urgent clinical message is in it: a solid red Urgent badge on the right. */
 	urgent?: boolean;
+	/** The Urgent badge's word. Only with `urgent`. */
 	urgentLabel?: string;
 	/** The patient it's about: a 40px bar under the header. None leaves it out. */
 	patient?: MessageHeaderPatient;
@@ -57,6 +58,7 @@ type MessageHeaderProps = Omit<React.ComponentProps<"header">, "children"> & {
 	openPatientLabel?: string;
 	/** A Back button before the avatar (a narrow screen showing the conversation alone). */
 	onBack?: () => void;
+	/** The Back button's name. Only with `onBack`. */
 	backLabel?: string;
 	/** Extra props for Back, e.g. a class that hides it once the list shows beside the conversation. */
 	backButtonProps?: Omit<React.ComponentProps<typeof Button>, "onClick">;
@@ -78,7 +80,8 @@ type MessageHeaderProps = Omit<React.ComponentProps<"header">, "children"> & {
  * The open conversation's header: who it's with and where they work, when the last message came and Urgent, then the
  * patient it's about as a bar with a
  * short summary after their place (intercept.ds `about-patient`). The patient's name opens their page (`onOpenPatient`);
- * the rest of the bar opens and closes the patient's details (`onToggleDetails`), or opens the patient too.
+ * the rest of the bar opens and closes the patient's details (`onToggleDetails`), or opens the patient too. For the
+ * app's top bar, use AppHeader; for the heading of a patient's page, PatientHeader.
  *
  * Figma: [intercept.ds › message-header](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1704-19847)
  */

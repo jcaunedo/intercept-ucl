@@ -52,17 +52,24 @@ const filterPanelCount = (value: FilterPanelValue) =>
 /* -------------------------------------------------------------------------- */
 
 type FilterPanelProps = Omit<React.ComponentProps<typeof SheetContent>, "children" | "title" | "defaultValue"> & {
+	/** Whether the panel is open, controlled (with `onOpenChange`). */
 	open?: boolean;
+	/** Whether it starts open, when the panel keeps its own state. Ignored with `open`. */
 	defaultOpen?: boolean;
+	/** Called when the panel opens or closes. */
 	onOpenChange?: (open: boolean) => void;
+	/** The groups of options, in order. */
 	groups: FilterPanelGroup[];
+	/** The picked options, controlled (with `onValueChange`). */
 	value?: FilterPanelValue;
+	/** The options picked at first, when the panel keeps its own. Ignored with `value`. */
 	defaultValue?: FilterPanelValue;
 	/** Each change, as it's made: the list behind can follow it at once. */
 	onValueChange?: (value: FilterPanelValue) => void;
 	title?: string;
 	/** A search over the options, first in the panel. On by default. */
 	searchable?: boolean;
+	/** The search field's placeholder ("Search filters"). Only with `searchable`. */
 	searchPlaceholder?: string;
 	/** What a search that matches nothing says. */
 	noMatchesText?: (query: string) => string;
@@ -70,7 +77,9 @@ type FilterPanelProps = Omit<React.ComponentProps<typeof SheetContent>, "childre
 	countLabel?: string;
 	/** The footer's line, e.g. "5 of 18 patients in this view". */
 	summary?: React.ReactNode;
+	/** Clear all's label, in the footer, which shows only with something picked. */
 	clearLabel?: string;
+	/** Done's label, in the same footer. */
 	doneLabel?: string;
 	/** Done closes the panel; this runs first. */
 	onDone?: () => void;
@@ -79,8 +88,10 @@ type FilterPanelProps = Omit<React.ComponentProps<typeof SheetContent>, "childre
 /**
  * Filters for a list, in a Sheet from the right: an optional search over the options, then the groups, each option a
  * checkbox with its count. Options apply as they're checked, so the list behind follows. With something picked, a
- * footer slides in: the `summary`, **Clear all** and **Done** (closes the panel). Pair it with `FilterPanelButton` in
- * the Filter Bar, with the panel's `id`.
+ * footer slides in: the `summary`, **Clear all** and **Done** (closes the panel). It's usually opened by a
+ * `FilterPanelButton` in the Filter Bar, which should get this panel's `id` as its `panelId`, so screen readers know
+ * what the button opens. For anything else in a panel from the screen's edge (a form, a record's details), use Sheet,
+ * which this is built on.
  *
  * Figma: not drawn in intercept.ds yet; [Intercept-Live › Filter example](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=205-5447)
  */

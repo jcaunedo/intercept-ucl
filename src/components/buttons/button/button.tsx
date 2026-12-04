@@ -5,7 +5,7 @@ import { LoaderCircleIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-// Solid fills darken on hover: the neutral fill to `neutral-hover` (Figma's gray-950; lighter in dark mode, where the fill
+// Solid fills darken on hover: the neutral fill to `neutral-hover` (Figma's gray-950; white in dark mode, where the fill
 // is light), the others under a 20% black layer, the same blend as Figma's overlay. Disabled, every fill is `disabled` and every label `foreground-subtle`, with no opacity.
 
 // The brand fill, shared with its deprecated alias (`default`).
@@ -113,6 +113,11 @@ type ButtonProps = React.ComponentProps<"button"> &
 /**
  * Triggers an action or event, such as submitting a form or moving to the next step. Neutral (dark) by default.
  * `loading` shows a spinner in place of the label (still read by screen readers) and ignores clicks until it's done.
+ *
+ * What doesn't combine: an `icon-*` size is for an icon alone, and the button must then have an `aria-label`. With
+ * `asChild`, `loading` shows no spinner (the child keeps its content; clicks are still ignored), and `disabled` does
+ * nothing on a link, since an `<a>` can't be disabled. `circle` is usually an `icon-*` size. The `default` variant and
+ * the `default` and `icon` sizes are deprecated: use `brand`, `md` and `icon-md`.
  *
  * Figma: [intercept.ds › Button](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1018-4405)
  */

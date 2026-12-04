@@ -42,18 +42,25 @@ type PatientHeaderProps = Omit<React.ComponentProps<"div">, "children"> &
 		 * when it was last assessed: the Clinical status column ("Deteriorating", "Last assessed 2 min ago").
 		 */
 		clinicalStatus?: PatientHeaderClinicalStatus;
-		/** Every alert in a recent window, resolved ones included: "Alerts · 6 alerts in last 12 h". */
+		/**
+		 * Every alert in a recent window, resolved ones included: "Alerts · 6 alerts in last 12 h". Only with `onViewAlerts`:
+		 * it's part of the alerts column's label.
+		 */
 		recentAlerts?: { count: number; period: string };
 		/**
 		 * The patient's worst open alert, with `count` the number of open alerts: the alerts button's count when there's no
-		 * `alertCounts`. Without one, or `resolved`, there are none.
+		 * `alertCounts`. Without one, or `resolved`, there are none. Only with `onViewAlerts`.
 		 */
 		alert?: PatientCensusCardProps["alert"];
-		/** The open alerts by severity, e.g. `{ critical: 1, low: 1 }`: when given, the alerts button counts their total. */
+		/**
+		 * The open alerts by severity, e.g. `{ critical: 1, low: 1 }`: when given, the alerts button counts their total. Only
+		 * with `onViewAlerts`.
+		 */
 		alertCounts?: PatientHeaderAlertCounts;
 		/**
 		 * Shows the alerts button, e.g. to open a panel with the patient's alerts: "2 active alerts" (red) while any is open,
-		 * "No active alerts" (outline) otherwise, so earlier alerts are still a click away.
+		 * "No active alerts" (outline) otherwise, so earlier alerts are still a click away. Without it there's no alerts
+		 * column, and `alert`, `alertCounts`, `recentAlerts` and `alertsOpen` show nothing.
 		 */
 		onViewAlerts?: () => void;
 		/** Whether what the alerts button opens is open (`aria-expanded`). */
@@ -210,6 +217,8 @@ function PatientHeaderColumn({
  * the clinical status with when it was assessed, and the alerts ("2 active alerts" in red, "No active alerts" in
  * outline, with `onViewAlerts`), each shown with its data; then any `actions`. `variant="minimized"` is the same on
  * less room (a smaller avatar and type, no tags, no column labels), animating between the two.
+ *
+ * The app's bar above it, with the page's navigation and the patient's actions, is AppHeader (`variant="patient"`).
  *
  * Figma: [intercept.ds › patient-header](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1746-4050)
  */

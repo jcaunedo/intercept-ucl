@@ -58,8 +58,9 @@ type CounterProps = React.ComponentProps<"span"> &
 	};
 
 /**
- * A small count, e.g. unread items on a tab or nav item, or alerts of one severity. Give the surrounding control an
- * accessible name that includes what is counted ("Messages, 3 unread"); the number alone has no context.
+ * A small count, e.g. unread items on a tab or nav item, or alerts of one severity. The surrounding control must have
+ * an accessible name that includes what is counted ("Messages, 3 unread"): the number alone has no context. When the
+ * count comes with a label ("Critical · 3"), use Badge and its `count` instead.
  *
  * Figma: [intercept.ds › counter](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1092-4013)
  */

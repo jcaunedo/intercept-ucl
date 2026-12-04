@@ -26,8 +26,8 @@ const avatarVariants = cva("group/avatar relative flex shrink-0 rounded-full sel
 type AvatarProps = React.ComponentProps<typeof AvatarPrimitive.Root> & VariantProps<typeof avatarVariants>;
 
 /**
- * A person's picture, with their initials while it loads or when there's none. Compose with AvatarImage,
- * AvatarFallback and an optional AvatarBadge.
+ * A person's picture, with their initials while it loads or when there's none. Compose it with AvatarImage and
+ * AvatarFallback: with an image, always add the fallback too, since a photo can fail to load. AvatarBadge is optional.
  *
  * Figma: [intercept.ds › avatar](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1112-4118)
  */
@@ -112,7 +112,8 @@ type AvatarBadgeProps = React.ComponentProps<"span"> & VariantProps<typeof avata
 
 /**
  * A status dot on the avatar's bottom-right corner, ringed in the background color: green while `online` (default),
- * amber while `away`, pale gray while `offline`. It's decorative: say the status in text too (e.g. in the avatar's alt or a label).
+ * amber while `away`, pale gray while `offline`. It's decorative, so the status must be said in text too (e.g. in the
+ * avatar's alt or a label): color alone doesn't reach everyone.
  */
 function AvatarBadge({ className, presence = "online", ...props }: AvatarBadgeProps) {
 	return (
@@ -128,7 +129,7 @@ function AvatarBadge({ className, presence = "online", ...props }: AvatarBadgePr
 
 /**
  * Avatars overlapping in a row, each ringed in the background color. The first one sits on top, as in Figma.
- * Set the size on each Avatar.
+ * The group doesn't size them: set `size` on each Avatar, always the same one.
  */
 function AvatarGroup({ className, children, ...props }: React.ComponentProps<"div">) {
 	const items = React.Children.toArray(children).filter(React.isValidElement<{ style?: React.CSSProperties }>);

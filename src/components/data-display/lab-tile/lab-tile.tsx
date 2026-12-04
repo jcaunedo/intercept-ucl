@@ -73,7 +73,10 @@ type LabTileProps = Omit<React.ComponentProps<"div">, "children"> &
 	VariantProps<typeof labTileVariants> & {
 		/** The lab, e.g. "Lactate". */
 		name: string;
-		/** The result as written by the lab, e.g. "4.1". Without it the lab is pending: "--". */
+		/**
+		 * The result as written by the lab, e.g. "4.1". Without it the lab is pending: "--", and `unit`, `flag`, `resultedAt`,
+		 * `previous` and `note` don't show.
+		 */
 		value?: string;
 		/** e.g. "mmol/L". */
 		unit?: string;
@@ -84,14 +87,17 @@ type LabTileProps = Omit<React.ComponentProps<"div">, "children"> &
 		 * after a flagged one shows its change in green (Nov 30, 2026).
 		 */
 		previous?: { value: string; at: string; flag?: Exclude<LabTileFlag, "none"> };
-		/** When a pending lab was collected, ISO 8601: "Collected 7:23 AM". */
+		/** When a pending lab was collected, ISO 8601: "Collected 7:23 AM". Only while pending (no `value`). */
 		collectedAt?: string;
 		/**
 		 * The top right in place of the result's age, e.g. a vital's context: "Nitro stops < 110", "Since 8:03 AM", or a stale
 		 * "2 h old" in red. Lets the tile show a finding that isn't a lab.
 		 */
 		meta?: React.ReactNode;
-		/** The bottom line when there's no previous result, e.g. "Charted · Normal", "IPAP/EPAP · FiO₂". */
+		/**
+		 * The bottom line when there's no previous result, e.g. "Charted · Normal", "IPAP/EPAP · FiO₂". Not shown with
+		 * `previous`, nor while pending.
+		 */
 		note?: React.ReactNode;
 		/**
 		 * Makes the whole tile one button, e.g. to open the lab's trend (Nov 25, 2026): its fill a step darker on hover
@@ -111,8 +117,9 @@ type LabTileProps = Omit<React.ComponentProps<"div">, "children"> &
 
 /**
  * One lab result: its name and age, the value with its unit and flag, and the change since the previous result
- * ("▲ +0.5 · Was 2.2 at 2:43 AM"). A pending lab shows "--" and when it was collected. Put it in a list item; a grid of them makes a key
- * labs panel.
+ * ("▲ +0.5 · Was 2.2 at 2:43 AM"). A pending lab (no `value`) shows "--" and when it was collected, and none of a
+ * result's parts. It should sit in a list item (`<li>`), so screen readers count the results; a grid of them makes a key
+ * labs panel. For many results as rows, with their ranges and status, use LabResultsTable.
  *
  * Figma: [intercept.ds › lab-tile](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1405-43)
  */
