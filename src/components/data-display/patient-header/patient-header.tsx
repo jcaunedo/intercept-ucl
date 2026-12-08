@@ -33,6 +33,16 @@ type PatientHeaderProps = Omit<React.ComponentProps<"div">, "children"> &
 	> & {
 		/** The hospital account (encounter) number, after the MRN: "MRN 01033876 · ACCT 6325DF2". */
 		account?: string;
+		/**
+		 * This ICU stay's number, after the account: "· ICU 00042851". One per ICU admission within the encounter, so a
+		 * patient back in the ICU has a new one.
+		 */
+		icuStay?: string;
+		/**
+		 * When the patient was admitted, ISO 8601: last on the ID line, "· Admitted Dec 3" (the year only when it isn't this
+		 * year). Left out, or not a date, it isn't shown.
+		 */
+		admittedAt?: string;
 		/** The early-warning score with its level, e.g. NEWS2 10 High: the first column on the right, named by the score. */
 		acuity?: PatientCensusCardProps["acuity"];
 		/** The score's change in the last 24 h, e.g. +1: the arrow and "1 point up in 24 h" under the score. */
@@ -211,9 +221,9 @@ function PatientHeaderColumn({
 }
 
 /**
- * Heads a patient's page: photo (a circle) beside the name, with sex and age after it, and a line with the MRN and
- * account number and the location after a pin; under them the tags, from the left edge (one line that scrolls
- * sideways). On the right, as wide as the patient's side, columns after rules: the early-warning score with its change,
+ * Heads a patient's page: photo (a circle) beside the name, with sex and age after it, and a line with the MRN, the
+ * account number, the ICU stay's number and the admission date ("Admitted Dec 3"), then the location after a pin; under them the tags, from the left edge
+ * (one line that scrolls sideways). On the right, as wide as the patient's side, columns after rules: the early-warning score with its change,
  * the clinical status with when it was assessed, and the alerts ("2 active alerts" in red, "No active alerts" in
  * outline, with `onViewAlerts`), each shown with its data; then any `actions`. `variant="minimized"` is the same on
  * less room (a smaller avatar and type, no tags, no column labels), animating between the two.
@@ -222,11 +232,22 @@ function PatientHeaderColumn({
  *
  * Figma: [intercept.ds › patient-header](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1746-4050)
  */
+/** "Dec 3", with the year ("Dec 3, 2025") only when it isn't this year; `undefined` for an invalid date. */
+function formatAdmittedDate(iso: string | undefined) {
+	if (!iso) return undefined;
+	const date = new Date(iso);
+	if (Number.isNaN(date.getTime())) return undefined;
+	const thisYear = date.getFullYear() === new Date().getFullYear();
+	return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: thisYear ? undefined : "numeric" }).format(date);
+}
+
 function PatientHeader({
 	lastName,
 	firstName,
 	mrn,
 	account,
+	icuStay,
+	admittedAt,
 	sex,
 	age,
 	hospital,
@@ -257,6 +278,16 @@ function PatientHeader({
 }: PatientHeaderProps) {
 	const minimized = variant === "minimized";
 	const sizes = patientHeaderSizes[variant];
+	// "MRN 01033876 · ACCT 6325DF2 · ICU 00042851 · Admitted Dec 3": each shown with its value, the labels muted.
+	const admittedDate = formatAdmittedDate(admittedAt);
+	const identifiers = (
+		[
+			["MRN", mrn],
+			["ACCT", account],
+			["ICU", icuStay],
+			["Admitted", admittedDate ? <time dateTime={admittedAt}>{admittedDate}</time> : undefined],
+		] satisfies [string, React.ReactNode][]
+	).filter((entry) => Boolean(entry[1]));
 	const { resolve } = useMotionPreference();
 	// Every size change together, at `variantTransition`'s 160ms; near-instant under reduced motion.
 	const sizeTransition = resolve(variantTransition);
@@ -297,7 +328,9 @@ function PatientHeader({
 				className='flex flex-wrap items-center gap-4 pr-10 pl-6'
 			>
 				<div className='flex min-w-0 flex-1 basis-[36rem] flex-col'>
-					<div className='flex min-w-0 items-center gap-4'>
+					{/* The avatar stays at the top when the details line wraps (a narrow page), not centered on the taller block;
+					    2px down, where Figma's centering puts it beside a one-line block. */}
+					<div className='flex min-w-0 items-start gap-4'>
 						{/* 56px (48px minimized), above Avatar's sizes, and Avatar's circle; the initials keep Avatar's proportion
 						    (11px at 32px), as a share of the avatar's width so they shrink with it. */}
 						<motion.div
@@ -305,7 +338,7 @@ function PatientHeader({
 							initial={false}
 							animate={{ width: sizes.avatar, height: sizes.avatar }}
 							transition={sizeTransition}
-							className='@container shrink-0'
+							className='@container mt-0.5 shrink-0'
 						>
 							<Avatar className='size-full'>
 								{photo ? <AvatarImage src={photo} alt='' /> : null}
@@ -348,19 +381,14 @@ function PatientHeader({
 								transition={sizeTransition}
 								className='flex min-w-0 flex-wrap items-center gap-x-3 font-medium text-foreground'
 							>
-								{mrn || account ? (
+								{identifiers.length ? (
 									<p>
-										{mrn ? (
-											<>
-												<span className='text-muted-foreground'>MRN</span> {mrn}
-											</>
-										) : null}
-										{mrn && account ? " · " : null}
-										{account ? (
-											<>
-												<span className='text-muted-foreground'>ACCT</span> {account}
-											</>
-										) : null}
+										{identifiers.map(([label, value], index) => (
+											<React.Fragment key={label}>
+												{index ? " · " : null}
+												<span className='text-muted-foreground'>{label}</span> {value}
+											</React.Fragment>
+										))}
 									</p>
 								) : null}
 								{location ? (

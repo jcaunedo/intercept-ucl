@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Nov 25, 2026
-Latest update: the acceptance criteria and open questions are numbered PDE-AC-01 and PDE-OD-01 on, each one moved from Patient details noting its old ID, so they can be cited without clashing with other tabs. Why: each tab gets its own ID prefix (user's call).
-Recent updates: Created the same day from Patient details §3.2 (and PD-173 in §3.2.1), so each tab has its own PRD.
+Last updated: Dec 07, 2026
+Latest update: the encounter shows the ICU stay ID after the account number, and both now match the Patient header's ACCT and ICU. Why: the header gained the ICU stay ID, and the EMR tab's account number had drifted from the header's.
+Recent updates: on Nov 25, the acceptance criteria and open questions were numbered PDE-AC-01 and PDE-OD-01 on, each moved from Patient details noting its old ID; the PRD was created the same day from Patient details §3.2 (and PD-173 in §3.2.1), so each tab has its own PRD.
 Scope: The EMR tab of Patient details in Intercept Live (`EpicSection`, in sections/epic-section.tsx): the hospital's record for this patient as Intercept receives it, how fresh each part is, and what Intercept wrote back. Moved out of PRD Patient details §3.2.
 Purpose: One place for what the EMR tab is called, shows and does, and what's still undecided about it, so the page PRD keeps only the page.
 -->
@@ -20,7 +20,7 @@ Purpose: One place for what the EMR tab is called, shows and does, and what's st
 **Description:** A status page for the hospital's record of this patient: whether Intercept is receiving it, how fresh each part is, what Intercept may write back, and what it wrote; not a copy of the EMR.
 **Source:** `src/layouts/intercept-live/patient-details/sections/epic-section.tsx` (`EpicSection`, `PatientEmr`); rendered by `patient-details.tsx` (`sectionContent`, case `emr`; the tab's label and empty state in `pendingSections`); samples in `patient-details/sample-data/sample-epic.ts`
 **Status:** Draft — built in the prototype; its name is decided, its contents aren't (PDE-OD-01). No Figma yet.
-**Last updated:** November 25, 2026
+**Last updated:** December 7, 2026
 
 ---
 
@@ -42,7 +42,8 @@ The Labs tab's cards name their source "EMR" for the same reason ([patient-detai
 
 1. **The record**, titled with the system and the hospital ("Meditech at Sidney Regional"), with its state in words beside a dot (**Connected**, **Some data is delayed**, **Not available right now**) and when it was last checked ("checked 1 min ago").
    - A line saying what the record is to Intercept: "Meditech is the record of care. Intercept shows part of it in …, and writes signed Intercept notes back to it." (the last part only where the hospital takes notes back), then what's behind right now ("Behind right now: results, charted vitals.").
-   - The encounter: its status ("Inpatient · MICU"), when the patient was admitted, and the hospital's account number.
+   - The encounter: its status ("Inpatient · MICU"), when the patient was admitted, the hospital's account number and the ICU stay ID, each shown when the record has it. The account number and ICU stay ID are the Patient header's (ACCT, ICU), so both places show the same numbers.
+   - ✅ **Resolved:** the encounter shows the ICU stay ID ("ICU stay 00042851") after the account number, as the Patient header does ([patient-details.md](patient-details.md), PD-010). Side by side on a wide tab (four columns), two per row on a narrower one.
    - **Open chart in Meditech**, where the hospital allows it.
 2. **What Intercept receives**, one row per feed: Admissions and transfers, Results, Charted vitals, Medications, Orders, Notes. Each with what it carries ("Labs, microbiology and imaging reports"), its state (**Up to date**, **Delayed**, **Unavailable**), when it last updated, what Intercept may do with it (**Read**, **Read and write back**, **Read-only at this hospital**), and a note in plain words when there's something to know ("Sidney's lab results are arriving late today. A result that's been drawn may not be here yet; check pending labs before acting on a trend.").
 3. **Written back**: what Intercept wrote to the record, newest first: its title ("Tele-ICU progress note"), who and when, and its status (**Written**, **Failed**, **Waiting**); a failure says what failed and what to do. A time within 12 hours reads as a time, older carries its date ([patient-details.md](patient-details.md), "PD-120 — Freshness").

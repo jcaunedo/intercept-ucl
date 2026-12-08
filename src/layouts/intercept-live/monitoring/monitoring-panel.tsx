@@ -7,12 +7,11 @@ import {
 	ScanEyeIcon,
 	TriangleIcon,
 	Undo2Icon,
-	WifiOffIcon,
 	XIcon,
 	type LucideIcon,
 } from "lucide-react";
 
-import { PatientCensusCard } from "@/components/cards/patient-census-card";
+import { PatientCensusCard, patientCardFlagIcon } from "@/components/cards/patient-census-card";
 import { PatientMonitoringCard, type PatientMonitoringCardProps } from "@/components/cards/patient-monitoring-card";
 import {
 	monitorAlarm,
@@ -31,6 +30,7 @@ import {
 import { FilterBar, FilterBarControls, FilterBarFilters } from "@/components/forms/filter-bar";
 import { SearchInput } from "@/components/forms/search-input";
 import { Switch } from "@/components/forms/switch";
+import { GermIcon } from "@/components/icons/germ-icon";
 import { Typography } from "@/components/typography/typography";
 
 import {
@@ -83,6 +83,8 @@ import {
 import { LiveFeedButton, LiveFeedPanel, useAddressedAlerts } from "../shared/live-feed";
 import type { PatientRecord } from "../patient-details/patient-details";
 import { avatarTone, patientInitials } from "../shared/patient-avatar";
+import { isPressorFlag } from "../shared/pressors";
+import { bySepsisUrgency, sepsisStatusLabels, sepsisStatusOrder, type SepsisFields } from "../shared/sepsis-status";
 import { usePatientTones } from "../shared/patient-tones";
 import {
 	alertFilterGroup,
@@ -129,7 +131,12 @@ type MonitoringPatient = Omit<PanelPatient, "alert"> &
 		| "alarmPriorities"
 		| "acknowledgedAlarms"
 		| "trends"
-	>;
+	> &
+	/**
+	 * Their sepsis status, from their record (`withSepsis`, `shared/sepsis-status.ts`): the Virtual Sepsis page's
+	 * patients, the Sepsis chip's and the Filters panel's Sepsis group's; and what the Sepsis chip orders them by.
+	 */
+	SepsisFields;
 
 /** A monitoring patient with the alert pill worked out from their alerts. */
 type PanelMonitoringPatient = MonitoringPatient & Pick<PanelPatient, "alert">;
@@ -163,6 +170,12 @@ type MonitoringPanelProps = {
 	 * parent page (Virtual Sepsis under Protocols, PRD Sidebar NAV-044). None on Monitoring itself.
 	 */
 	parent?: { label: string; page: string; current: string };
+	/**
+	 * Ranks the cards by sepsis urgency, whatever the sort, as the Sepsis chip does (`bySepsisUrgency`): an overdue
+	 * bundle element, suspected, risk, confirmed. With it the page has no Sort menu and the List's headers don't sort,
+	 * since the order is always this one; Active alerts still ranks by its own while pressed. Virtual Sepsis.
+	 */
+	sepsisOrder?: boolean;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -249,11 +262,13 @@ function useFeedResolutions(alerts: TriageAlert[]) {
 // what needs attention is the triage queue's job, so the Census's other quick views stay there. Acuity sorts are left out too (the score can be hidden from the cards); Group
 // by location is a switch, as on the Census. The Filters panel (Oct 30, 2026, user's call) adds Unit, Highest alert, alarm
 // limits per parameter and the tags.
-// Patient name (the default) and Recently viewed only (Nov 10, 2026, user's call; Alerts, the default since Nov 2, 2026,
-// Recently resolved and Family messages went). Who to see first is the Active alerts chip's order.
-// The List's column headers sort too (Dec 3, 2026, user's call): those sorts aren't offered in the menu; while one is on,
-// the menu shows it, and picking Patient name or Recently viewed there returns to the menu's.
-const sortOrderIds: readonly SortOrderId[] = ["name", "viewed"];
+// Patient name (the default, A–Z), Recently viewed (the most recent first), Alert severity (the highest first), Latest
+// alert (the most recent open alert first), NEWS2 score (the highest first), NEWS2 change (the largest rise first) and
+// Admission date (the most recently admitted first) (Dec 7, 2026, user's call; Patient name and Recently viewed only
+// from Nov 10, 2026). Who to see first is still the Active alerts chip's order, whatever the sort.
+// The List's column headers sort too (Dec 3, 2026, user's call): its vitals' sorts aren't offered in the menu; while one
+// is on, the menu shows it, and picking one of the menu's returns to it.
+const sortOrderIds: readonly SortOrderId[] = ["name", "viewed", "severity", "alert", "acuity", "change", "admitted"];
 
 /** The primary numerics with alarm limits, by the card's labels, and the readings each alarms on (ABP: systolic and MAP). */
 const limitParameters = [
@@ -281,6 +296,15 @@ const isOutsideLimits = (patient: PanelMonitoringPatient) => limitParameters.som
 /** Whether a primary numeric isn't reporting: the card shows "--". */
 const isNotReporting = ({ vitals = {} }: PanelMonitoringPatient) => limitParameters.some(({ id }) => vitals[id] === undefined);
 
+/** Whether the patient has a sepsis status (risk, suspected or confirmed), as the Virtual Sepsis page counts them. */
+const hasSepsis = ({ sepsis }: PanelMonitoringPatient) => Boolean(sepsis);
+
+/** Whether the patient is on pressors, any count ("1 pressor", "2 pressors"), as the Filters panel's Organ support reads it. */
+const isOnPressors = ({ tags = [] }: PanelMonitoringPatient) => tags.some((tag) => isPressorFlag(tag.label));
+
+/** Whether the patient is on a ventilator: the Ventilated flag, as the Filters panel's Organ support reads it. */
+const isVentilated = ({ tags = [] }: PanelMonitoringPatient) => tags.some((tag) => tag.label === "Ventilated");
+
 /** Where a patient's alerts stand after the clinician's actions, for the Filters panel's Alert status. */
 type AlertState = "acknowledged" | "escalated" | "resolved" | "declined";
 
@@ -294,15 +318,17 @@ const alertStateOptions: { id: AlertState; label: string; icon: LucideIcon }[] =
 ];
 
 /**
- * The Filters panel's groups: Unit (the hospital tab's units, plus any picked), Highest alert, Alert status (from
- * `alertStates`, by patient id), Outside alarm limits per parameter with Not reporting, and the tags. The limits options
- * read live numbers, so they hold the patients who matched when picked, as the Outside limits chip does (PRD MON-013).
+ * The Filters panel's groups, by how often they're reached for (Dec 7, 2026, user's call; PRD Monitoring MON-013): Unit
+ * (the hospital tab's units, plus any picked), Highest alert, Alert status (from `alertStates`, by patient id), Sepsis,
+ * Organ support, Outside alarm limits per parameter with Not reporting, then Code status & safety. The limits options
+ * read live numbers, so they hold the patients who matched when picked, as the Outside limits chip does.
  */
 function monitoringFilterGroups(
 	patients: PanelMonitoringPatient[],
 	filters: PatientFilters,
 	alertStates: (patientId: string) => ReadonlySet<AlertState>,
 ): FilterGroup<PanelMonitoringPatient>[] {
+	const [support, ...safety] = tagFilterGroups<PanelMonitoringPatient>();
 	return [
 		unitFilterGroup(patients, filters),
 		alertFilterGroup(),
@@ -316,6 +342,21 @@ function monitoringFilterGroups(
 				matches: (patient: PanelMonitoringPatient) => alertStates(patient.id).has(id),
 			})),
 		},
+		// Sepsis and Organ support right after the alerts (Dec 7, 2026, user's call): the two the clinicians bring up most,
+		// as their flags carry icons (sepsis, the pressors, Ventilated). Sepsis by status, in the order a case moves through; the Sepsis
+		// chip is any of them.
+		{
+			id: "sepsis",
+			title: "Sepsis",
+			options: sepsisStatusOrder.map((status) => ({
+				id: status,
+				label: sepsisStatusLabels[status],
+				icon: GermIcon,
+				matches: (patient: PanelMonitoringPatient) => patient.sepsis === status,
+			})),
+		},
+		support,
+		// After them: it has its own chip (Outside limits), and its options hold the patients who matched when picked.
 		{
 			id: "limits",
 			title: "Outside alarm limits",
@@ -325,24 +366,35 @@ function monitoringFilterGroups(
 				{ id: "missing", label: "Not reporting", live: true, matches: isNotReporting },
 			],
 		},
-		...tagFilterGroups<PanelMonitoringPatient>(),
+		...safety,
 	];
 }
 
 // The panel's status chips, one at a time: patients with an active alert (any severity; resolved alerts and messages
-// don't count), a rising score, the drift a filter finds better than the card's ▲ / ▼ marks on a large panel
-// ("Limits": the monitor's alarm limits), and data gaps.
+// don't count), the patients with sepsis, those on pressors, the ventilated patients, a rising score, and the drift a filter finds better than the card's ▲ / ▼
+// marks on a large panel ("Limits": the monitor's alarm limits).
 const statusFilters: QuickView<PanelMonitoringPatient>[] = [
 	// Live (Nov 2, 2026, user's call), as on the Census: a patient whose alert fires joins at once, as its toast says, and
 	// one whose alert resolves shows "Resolved" in place, then leaves. The view, the count and the summary always agree.
 	{ id: "alerts", label: "Active alerts", icon: BellRingIcon, matches: hasActiveAlert },
+	// The patients with sepsis, the Virtual Sepsis page's (Dec 7, 2026, user's call), before Ventilated: any status, Sepsis
+	// risk, Suspected or Confirmed (the Filters panel's Sepsis group picks one). Sepsis's mark, the germ, as on its flag
+	// and the Patient details Sepsis tab (DESIGN.md "Sepsis is the germ icon"). Held when pressed, like the others. Not on Virtual Sepsis itself, where
+	// every patient has it (`views` in the panel).
+	{ id: "sepsis", label: "Sepsis", icon: GermIcon, matches: hasSepsis },
+	// Patients on pressors, any count (Dec 7, 2026, user's call): shock, and a falling MAP on a vasopressor is a Critical
+	// alert (requirements BR-01), so these are the patients whose next alert is likeliest to be Critical. After Sepsis,
+	// before Ventilated, the flag row's order (PRD Patient card PC-086). The flag's own icon (`droplets`). Held when
+	// pressed, like the others.
+	{ id: "pressors", label: "Pressors", icon: patientCardFlagIcon("1 pressor")!, matches: isOnPressors },
+	// Patients on a ventilator, the Ventilated flag (Dec 7, 2026, user's call; it replaced Not reporting, which stays an
+	// option of the Filters panel's Outside alarm limits). The flag's own icon (`wind`). Held when pressed, like the others;
+	// after Pressors, before Rising score.
+	{ id: "ventilated", label: "Ventilated", icon: patientCardFlagIcon("Ventilated")!, matches: isVentilated },
 	// Deterioration, as the card's score line shows it (Nov 1, 2026, user's call; the Census's chip of the same name).
 	// Held when pressed, like the others, since scores change.
 	{ id: "rising", label: "Rising score", icon: TriangleIcon, matches: hasRisingAcuity },
 	{ id: "limits", label: "Outside limits", icon: GaugeIcon, matches: isOutsideLimits },
-	// A vital that isn't reporting, the card's "--" (Nov 1, 2026, user's call: data gaps are live monitoring data, PRD
-	// Census CEN-OD-07). Held when pressed, like Outside limits.
-	{ id: "missing", label: "Not reporting", icon: WifiOffIcon, matches: isNotReporting },
 ];
 
 // Columns follow the page's width (a container query), fewer while the live feed panel takes room beside the canvas.
@@ -389,8 +441,12 @@ function MonitoringPanel({
 	groupedView = "board",
 	closedResolutions = {},
 	parent,
+	sepsisOrder = false,
 }: MonitoringPanelProps) {
 	const navigation = usePatientNavigation();
+	// The chips this page offers: all of them on Monitoring; on a protocol's page (Virtual Sepsis), not Sepsis, which every
+	// patient there has.
+	const views = parent ? statusFilters.filter((view) => view.id !== "sepsis") : statusFilters;
 	// A hospital tab's alert count, clicked on another page, opens Monitoring on that tab with Active alerts on.
 	const activeAlertsRequest = navigation?.activeAlertsRequest ?? null;
 	const [hospitalId, setHospitalId] = React.useState(() => activeAlertsRequest?.hospitalId ?? "all");
@@ -417,7 +473,7 @@ function MonitoringPanel({
 		!statusFilter ||
 		(statusFilter.ids
 			? statusFilter.ids.has(patient.id)
-			: Boolean(statusFilters.find((view) => view.id === statusFilter.id)?.matches(patient)));
+			: Boolean(views.find((view) => view.id === statusFilter.id)?.matches(patient)));
 	// The Filters panel's options, by group (Unit among them since Oct 30, 2026: the Unit menu moved there).
 	const { filters, setFilters, apply: holdFilters } = usePatientFilters<PanelMonitoringPatient>();
 	// The filter bar's search: name, MRN, unit, room or bed.
@@ -475,10 +531,23 @@ function MonitoringPanel({
 	const canOpenPatient = Boolean(navigation || onOpenPatient);
 	// Every patient's avatar color, the app's (`patient-tones.tsx`), so the page's sort and filters don't change them.
 	const tones = usePatientTones(patientsProp);
+	// When each patient was admitted, from their record when the data doesn't say (the Admission date sort), as on Patients.
+	const admittedAtById = React.useMemo(
+		() => new Map((records ?? []).map((record) => [record.id, record.admittedAt])),
+		[records],
+	);
 	const withAlerts = patientsProp.map((patient) => {
 		const own = alerts.filter((alert) => alert.patientId === patient.id);
-		return { ...patient, alert: alertPill(own), lastAlertAt: lastFiredAt(own.filter(isOpenAlert)) };
+		return {
+			...patient,
+			admittedAt: patient.admittedAt ?? admittedAtById.get(patient.id),
+			alert: alertPill(own),
+			lastAlertAt: lastFiredAt(own.filter(isOpenAlert)),
+		};
 	});
+	// The score's name for the score sorts ("NEWS2 score", "NEWS2 change"), when every patient's score has the same one.
+	const scoreNames = new Set(patientsProp.map((patient) => patient.acuity?.label).filter(Boolean));
+	const scoreName = scoreNames.size === 1 ? ([...scoreNames][0] as string) : undefined;
 	// A new alert re-sorts the panel at once (the cadence otherwise waits 15–30 s).
 	useSortOnNewAlert(withAlerts, sortNow);
 	// A patient whose last alert just resolved keeps its old place for a moment while its card says "Resolved", then sorts
@@ -564,10 +633,15 @@ function MonitoringPanel({
 	// with Active alerts on, which re-sorts under the hand too (useSortPause above).
 	// With Active alerts on, who to see first (severity, acuity band, 4 h rise, time waiting, score), whatever the sort.
 	const alertPriority = statusFilter?.id === "alerts";
+	// With Sepsis on, who needs a sepsis action first (an overdue bundle element, suspected, at risk, confirmed; the one
+	// flagged longest ago first), whatever the sort (Dec 7, 2026, user's call; MON-013). Always on Virtual Sepsis
+	// (`sepsisOrder`), its list being the chip's patients.
+	const sepsisPriority = sepsisOrder || statusFilter?.id === "sepsis";
+	const priority = alertPriority || (sepsisPriority && bySepsisUrgency);
 	const visible = useHeldOrder(
-		[...filtered(assigned)].sort(panelOrder(sortBy, grouped, alertPriority, sortReversed)),
+		[...filtered(assigned)].sort(panelOrder<PanelMonitoringPatient>(sortBy, grouped, priority, sortReversed)),
 		sorts,
-		`${sortBy}:${sortReversed}:${grouped}:${alertPriority}`,
+		`${sortBy}:${sortReversed}:${grouped}:${alertPriority}:${sepsisPriority}`,
 	);
 	// Tells the shell what the page shows, so a patient opened from an alert, a toast or the chat gets this list too.
 	const setPageList = navigation?.setPageList;
@@ -589,11 +663,12 @@ function MonitoringPanel({
 	// blaming the filters.
 	const emptyHospital = hospitalId !== "all" && !patients.some((patient) => patient.hospitalId === hospitalId) ? singleHospital : undefined;
 
-	// Active alerts re-sorts by who to see first on the click itself: the cards land in their places, no glide.
+	// Active alerts and Sepsis re-sort on the click itself (their own order): the cards land in their places, no glide.
 	const [snapOrder, snapNextOrder] = useSnapOrder();
+	const ordersByChip = (id?: string | null) => id === "alerts" || id === "sepsis";
 	const pressStatusFilter = (id: string | null) => {
-		if (id === "alerts" || statusFilter?.id === "alerts") snapNextOrder();
-		const filter = statusFilters.find((view) => view.id === id);
+		if (ordersByChip(id) || ordersByChip(statusFilter?.id)) snapNextOrder();
+		const filter = views.find((view) => view.id === id);
 		const matching = (matches: (patient: PanelMonitoringPatient) => boolean) =>
 			new Set(patients.filter(matches).map((patient) => patient.id));
 		setStatusFilter(
@@ -605,7 +680,7 @@ function MonitoringPanel({
 							id: filter.id,
 							ids: matching(filter.matches),
 							counted: Object.fromEntries(
-								statusFilters.filter((view) => view.id !== "alerts").map((view) => [view.id, matching(view.matches)]),
+								views.filter((view) => view.id !== "alerts").map((view) => [view.id, matching(view.matches)]),
 							),
 						},
 		);
@@ -647,9 +722,15 @@ function MonitoringPanel({
 		lastViewedAt: _lastViewedAt,
 		lastResolvedAt: _lastResolvedAt,
 		lastAlertAt: _lastAlertAt,
+		// The sepsis status and what the Sepsis chip orders by: the layout's, not the card's.
+		sepsis: _sepsis,
+		sepsisSince: _sepsisSince,
+		sepsisOverdue: _sepsisOverdue,
 		acuity,
 		trajectory,
 		tags,
+		// When the patient was admitted: the Admission date sort's, not a card's (neither card shows it).
+		admittedAt: _admittedAt,
 		...card
 	}: PanelMonitoringPatient) => {
 		const moreActions = patientCardActions(navigation, {
@@ -817,7 +898,7 @@ function MonitoringPanel({
 									count={located(patients).filter((patient) => patient.mine).length}
 								/>
 								<QuickViewChips
-									views={statusFilters}
+									views={views}
 									value={statusFilter?.id ?? null}
 									onValueChange={pressStatusFilter}
 									patients={located(assigned)}
@@ -827,11 +908,26 @@ function MonitoringPanel({
 							{/* Sort first (Nov 17, 2026, user's call), then the view controls (PRD MON-015): card monitor, monitor view,
 							    then density. Filters is right of the search. */}
 							<FilterBarControls>
-								<SortSelect
-									value={sortBy}
-									onValueChange={setSortBy}
-									orders={sortOrderIds.includes(sortBy) ? sortOrderIds : [...sortOrderIds, sortBy]}
-								/>
+								{/* None where the order is always sepsis urgency (Virtual Sepsis): it would never apply. */}
+								{!sepsisOrder && (
+									// With Active alerts on, the order is the chip's, which is Alert severity's; with Sepsis on, the chip's
+									// own, Sepsis urgency, which the menu doesn't offer (Dec 7, 2026, user's calls). The menu shows it,
+									// disabled, and the clinician's own sort comes back when the chip is off.
+									<SortSelect
+										value={alertPriority ? "severity" : sortBy}
+										onValueChange={setSortBy}
+										lockedReason={
+											alertPriority
+												? "Active alerts sorts by alert severity"
+												: sepsisPriority
+													? "Sepsis sorts by sepsis urgency"
+													: undefined
+										}
+										lockedLabel={!alertPriority && sepsisPriority ? "Sepsis urgency" : undefined}
+										orders={sortOrderIds.includes(sortBy) ? sortOrderIds : [...sortOrderIds, sortBy]}
+										scoreName={scoreName}
+									/>
+								)}
 								<MonitorPlotToggle value={plot} onValueChange={setPlot} density={density} monitorView={monitorView} />
 								<MonitorViewToggle
 									density={density}
@@ -854,10 +950,11 @@ function MonitoringPanel({
 							hospitals={hospitals}
 							grouped={grouped}
 							onOpenPatient={canOpenPatient ? openPatient : undefined}
-							// With Active alerts on, the order follows the alerts whatever the sort (MON-013): no header shows one.
-							sortBy={alertPriority ? undefined : sortBy}
-							sortReversed={sortReversed}
-							onSortColumn={sortByColumn}
+							// With Active alerts on, the order is Alert severity's, so the Alert header shows it; with Sepsis on, the
+							// chip's own order, so no header shows one. Either way the headers don't sort meanwhile (MON-013).
+							sortBy={alertPriority ? "severity" : priority ? undefined : sortBy}
+							sortReversed={alertPriority ? false : sortReversed}
+							onSortColumn={priority ? undefined : sortByColumn}
 						/>
 					) : board ? (
 						<PanelBoard

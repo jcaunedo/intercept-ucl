@@ -24,6 +24,9 @@ const meta = {
 		tone: 1,
 		mrn: "01033876",
 		account: "6325DF2",
+		icuStay: "00042851",
+		// Local time (no zone): "Admitted Dec 3" (with the year once it isn't this year).
+		admittedAt: "2026-12-03T14:20:00",
 		sex: "F",
 		age: 59,
 		hospital: "Sidney Regional",
@@ -162,13 +165,15 @@ export const TotalOnly: Story = {
 	args: { alertCounts: undefined, alert: { variant: "critical", count: 3 }, recentAlerts: undefined },
 };
 
-/** No score, no status, no account and no alerts button: the patient's side alone. */
+/** No score, no status, no account, ICU stay or admission date, and no alerts button: the patient's side alone. */
 export const Minimal: Story = {
 	args: {
 		acuity: undefined,
 		trajectory: undefined,
 		clinicalStatus: undefined,
 		account: undefined,
+		icuStay: undefined,
+		admittedAt: undefined,
 		alertCounts: undefined,
 		recentAlerts: undefined,
 		onViewAlerts: undefined,

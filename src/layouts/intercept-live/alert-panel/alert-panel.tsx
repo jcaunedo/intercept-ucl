@@ -101,6 +101,7 @@ import {
 } from "./consult-messages";
 import { OverflowOffer, type AlertOverflow } from "./overflow";
 import { usePatientTone } from "../shared/patient-tones";
+import { withSepsisFlag, type SepsisRecord } from "../shared/sepsis-status";
 import { InterpreterPrompt, type ConsultInterpreter } from "./interpreter";
 import { KeepOrTransferPanel, type KeepOrTransfer, type KeepOrTransferDecision } from "./keep-or-transfer";
 import {
@@ -192,10 +193,15 @@ type AlertDetailData = {
 	/** The patient's tags, as on their card. Without them there's no tag row; `[]` says "No tags". */
 	tags?: PatientCardTag[];
 	/**
-	 * The flag that holds the key findings in the alert panel's tag row, named for what the alert says, e.g. "CHF
-	 * exacerbation". Without it, the alert's title ("Sepsis candidate").
+	 * The flag that holds the key findings in the alert panel's tag row, named for what the alert says, short, e.g. "CHF
+	 * exacerbation". Without it, the alert's own `flag`, then its title.
 	 */
 	flag?: string;
+	/**
+	 * The patient's sepsis case or screen, from their record: their sepsis status's flag leads the tag row, in place of a
+	 * sepsis alert's flag, as on their card (`withSepsisFlag`).
+	 */
+	sepsis?: SepsisRecord;
 	/** History and labs, for the consult. */
 	history: AlertDetailFact[];
 	bedside?: AlertDetailBedside;
@@ -378,9 +384,10 @@ const actions: Record<AlertDetailAction, { label: string; icon: LucideIcon }> = 
 
 /**
  * The alert's key findings as a flag, first in the alert panel's tag row (Nov 3, 2026, user's calls): named for what the
- * alert says (`flag`, else its title: "Sepsis candidate", not "Sepsis", since a flag reads as a fact about the patient and
- * the alert may be wrong). Its popover lists the reason line's phrases with their numbers, or the alert's own evidence,
- * under its recommendation, with its source. Only while the alert is open; none without findings. The patient's
+ * alert is about, in a word or two (Dec 7, 2026, user's call: "PEEP", not "PEEP differs from the active order"; the
+ * detail's `flag`, else the alert's, else its title). Its popover says the rest: the alert's title, then the reason
+ * line's phrases with their numbers, or the alert's own evidence, under its recommendation, with its source. A sepsis
+ * alert's flag gives way to the patient's sepsis status (`withSepsisFlag`). Only while the alert is open; none without findings. The patient's
  * Monitoring card shows it too (`withAlertFlags`).
  */
 /**
@@ -397,9 +404,10 @@ function findingsFlag(data: AlertDetailData): PatientCardTag | undefined {
 	const evidence = alert.evidence ?? [];
 	if (!isOpenAlert(alert) || (!reasons.length && !evidence.length && !alert.recommendation)) return undefined;
 	return {
-		label: data.flag ?? alert.title,
+		label: data.flag ?? alert.flag ?? alert.title,
 		details: {
-			description: alert.recommendation,
+			// The title, which the short flag leaves out, leads; then what to do.
+			description: [alert.title, alert.recommendation].filter(Boolean).join(". "),
 			// One line each: the popover sets a value apart on the right, which suits a reading, not a sentence.
 			items: reasons.length
 				? reasons.map((reason) => ({
@@ -1805,7 +1813,7 @@ function AlertPanelContent({
 			tone={toneOf(data.alert.patientId, data.patient.tone)}
 			monitor={connectionMonitor.monitor}
 			monitorStatus={connectionMonitor.monitorStatus}
-			tags={alertFlag ? [alertFlag, ...(data.tags ?? [])] : data.tags}
+			tags={withSepsisFlag(alertFlag ? [alertFlag, ...(data.tags ?? [])] : data.tags, data.sepsis)}
 			onOpenPatient={onOpenPatient}
 			titleAs={titleAs}
 			descriptionAs={descriptionAs}
@@ -2271,9 +2279,10 @@ function alertPanelRenderer({
 			const consult = consults.find((item) => item.patientId === target.patientId);
 			if (consult) {
 				const [flagged] = withFlagDetails([{ id: consult.patientId, tags: consult.tags }], records);
+				const record = records?.find((item) => item.id === consult.patientId);
 				return (
 					<PatientConsultDialog
-						data={{ ...consult, tags: consult.tags && flagged.tags }}
+						data={{ ...consult, tags: withSepsisFlag(consult.tags && flagged.tags, record) }}
 						open={open}
 						onOpenChange={onOpenChange}
 						onOpenPatient={openPatient}
@@ -2295,7 +2304,13 @@ function alertPanelRenderer({
 				.length + (gone && Date.now() - Date.parse(alert.firedAt) < DAY_MS ? 1 : 0);
 		// The flags open their details, as on the patient's card.
 		const [flagged] = withFlagDetails([{ id: alert.patientId, tags: detail.tags }], records);
-		const data = { ...detail, alert, inLast24h: detail.inLast24h ?? inLast24h, tags: detail.tags && flagged.tags };
+		const data = {
+			...detail,
+			alert,
+			inLast24h: detail.inLast24h ?? inLast24h,
+			tags: detail.tags && flagged.tags,
+			sepsis: detail.sepsis ?? records?.find((record) => record.id === alert.patientId),
+		};
 		return (
 			<AlertPanelDialog
 				data={data}

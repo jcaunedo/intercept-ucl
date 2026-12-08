@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/data-display/avatar";
+import { orderPatientCardTags, patientCardFlagIcon } from "@/components/cards/patient-census-card";
 import { Badge } from "@/components/data-display/badge";
 import {
 	Table,
@@ -74,7 +75,8 @@ function PatientsTableRow({
 	const identity = directoryIdentity(patient);
 	const place = directoryPlace(patient);
 	const inHospital = patientStatuses[patientStatus(patient)].inHospital;
-	const flags = (patient.tags ?? []).filter((tag) => isClinicalContextFlag(tag.label));
+	// The cards' order (PatientCardTags): Ventilated first, so it's never one of the flags past the column's two.
+	const flags = orderPatientCardTags((patient.tags ?? []).filter((tag) => isClinicalContextFlag(tag.label)));
 	const open = () => onOpenPatient(patient.id);
 
 	// Every row keeps its bottom rule, the last one included: the table has no frame around it.
@@ -157,15 +159,25 @@ function PatientsTableRow({
 						{/* The same flags as the patient cards' (PatientCardTags): a flag with details opens them in its popover, one
 						    open at a time, the mouse swapping between them once one is open. Its clicks stay off the row. */}
 						<TagsPopoverGroup>
-							{flags.slice(0, maxFlags).map((tag) =>
-								tag.details ? (
-									<TagsPopover key={tag.label} label={tag.label} variant={tag.variant} details={tag.details} size='xs' />
+							{flags.slice(0, maxFlags).map((tag) => {
+								const Icon = patientCardFlagIcon(tag.label);
+								const icon = Icon ? <Icon aria-hidden='true' /> : undefined;
+								return tag.details ? (
+									<TagsPopover
+										key={tag.label}
+										label={tag.label}
+										icon={icon}
+										variant={tag.variant}
+										details={tag.details}
+										size='xs'
+									/>
 								) : (
 									<Badge key={tag.label} variant={tag.variant ?? "outline"} size='xs' className='shrink-0'>
+										{icon}
 										{tag.label}
 									</Badge>
-								),
-							)}
+								);
+							})}
 						</TagsPopoverGroup>
 						{flags.length > maxFlags ? (
 							<Badge variant='ghost' size='xs' aria-hidden='true' title={flags.slice(maxFlags).map((tag) => tag.label).join(", ")}>

@@ -1,5 +1,4 @@
 import * as React from "react";
-import type { LucideIcon } from "lucide-react";
 
 import {
 	FilterPanel,
@@ -23,8 +22,8 @@ type FilterOption<Patient> = {
 	matches: (patient: Patient) => boolean;
 	/** A severity dot before the label (Highest alert). */
 	swatch?: string;
-	/** An icon before the label, e.g. the alert action's (Alert status). */
-	icon?: LucideIcon;
+	/** An icon before the label, e.g. the alert action's (Alert status) or sepsis's germ. */
+	icon?: React.ComponentType<React.SVGProps<SVGSVGElement>>;
 	/**
 	 * A heading the option sits under in a filter bar menu, e.g. "In hospital" (Patients' Status menu). Options with the
 	 * same section are listed together, in their order; one without a section follows after a rule.
@@ -143,8 +142,9 @@ function tagFilterGroups<Patient extends FilterablePatient>(): FilterGroup<Patie
 		{
 			id: "support",
 			title: "Organ support",
-			// On pressors matches any count ("1 pressor", "2 pressors").
-			options: ["Ventilated", "NIV", "On pressors", "ECMO", "Dialysis"].map((label) => ({
+			// In the flag row's order, Ventilated, pressors, ECMO (PRD Patient card PC-086), then NIV and Dialysis (Dec 7, 2026,
+			// user's call). On pressors matches any count ("1 pressor", "2 pressors").
+			options: ["Ventilated", "On pressors", "ECMO", "NIV", "Dialysis"].map((label) => ({
 				id: label,
 				label,
 				matches:

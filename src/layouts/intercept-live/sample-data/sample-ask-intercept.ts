@@ -1237,7 +1237,7 @@ function answerForCensus(topic: Topic | undefined, question: string, scope: Pati
 			};
 		}
 		case "sepsis": {
-			const cases = scope.filter((patient) => patient.record?.sepsis || patient.census.sepsisWatch);
+			const cases = scope.filter((patient) => patient.record?.sepsis);
 			return {
 				text: cases.length
 					? `${cases.length} patient${cases.length === 1 ? " is" : "s are"} on sepsis watch${among}:\n${list(

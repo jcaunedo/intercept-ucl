@@ -11,6 +11,7 @@ import {
 	PatientCardScore,
 	PatientCardSource,
 	PatientCardTags,
+	patientCardIdentity,
 	patientCardInteractiveClassName,
 	patientCardOpenTargetClassName,
 	usePatientCardActionsReveal,
@@ -390,8 +391,7 @@ function PatientMonitoringCard({
 	const tagsClip = useExpandClip();
 
 	const name = `${lastName}, ${firstName}`;
-	const demographics = [sex, age].filter((part) => part !== undefined && part !== "").join(", ");
-	const identity = [mrn, demographics].filter(Boolean).join(" - ");
+	const identity = patientCardIdentity({ mrn, sex, age });
 	const roomAndBed = room && bed ? `${room} - ${bed}` : (room ?? bed);
 	const placeInHospital = [unit, roomAndBed].filter(Boolean).join(" · ");
 	// The "…" menu shows while the pointer is on the card, keyboard focus is in it or its menu is open.
@@ -670,7 +670,13 @@ function PatientMonitoringCard({
 						exit='exit'
 						className='flex min-w-0 flex-col'
 					>
-						<PatientCardTags tags={tags} name={name} size={cardSize} openRef={interactive ? openRef : undefined} />
+						<PatientCardTags
+							tags={tags}
+							name={name}
+							size={cardSize}
+							openRef={interactive ? openRef : undefined}
+							bleed
+						/>
 					</motion.div>
 				) : null}
 			</AnimatePresence>

@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Nov 25, 2026
-Latest update: the acceptance criteria and open questions are numbered PDS-AC-01 and PDS-OD-01 on, each one moved from Patient details noting its old ID, so they can be cited without clashing with other tabs. Its new criteria and questions, unnumbered until now, got IDs too. Why: each tab gets its own ID prefix (user's call).
-Recent updates: Created the same day from Patient details §11, so each tab has its own PRD.
+Last updated: Dec 07, 2026
+Latest update: The tab shows once the patient has a sepsis case (Sepsis suspected or Sepsis confirmed, or one rejected or excluded); a patient at Sepsis risk has no tab, their flag's popover listing the screen's indicators (PDS-OD-02 settled). Why: the user's three sepsis states (PRD Patient card PC-086); risk means nothing is being evaluated yet.
+Recent updates: the acceptance criteria and open questions are numbered PDS-AC-01 and PDS-OD-01 on, each one moved from Patient details noting its old ID, so they can be cited without clashing with other tabs. Its new criteria and questions, unnumbered until now, got IDs too. Why: each tab gets its own ID prefix (user's call).
 Scope: The Sepsis tab of Patient details in Intercept Live (`SepsisSection`, src/layouts/intercept-live/patient-details/sections/sepsis-section.tsx): one patient's sepsis screening or tracked case, its criteria, the SEP-1 bundle and the hospital's protocol, and what the clinician can do there. Moved out of PRD Patient details (§11 "Sepsis", PD-080; the tab review's PD-168; PD-AC-14 (now PDS-AC-01)). The Virtual Sepsis page is PRD Virtual Sepsis.
 Purpose: One place for what the Sepsis tab shows and lets the clinician do, so the tab, Virtual Sepsis and the alert's hour-1 bundle agree, and the decisions behind it aren't reopened.
 -->
@@ -43,7 +43,7 @@ Ways in:
 
 Back and the link behave as for every tab ([patient-details.md](patient-details.md), "3.1 Entry points").
 
-⚠️ **Discrepancy:** in the prototype the tab shows for every patient **on sepsis watch** (the census flag), with or without a case. A patient on sepsis watch with no case yet (Rosa Medina, Scenario 3) gets the tab with the empty state "No sepsis screening yet". The PRD shows it only with a screening or tracking event (PDS-AC-01); the glossary's **Sepsis watch** says their page has the tab. See Open Questions.
+~~⚠️ **Discrepancy:** in the prototype the tab shows for every patient **on sepsis watch** (the census flag), with or without a case. A patient on sepsis watch with no case yet (Rosa Medina, Scenario 3) gets the tab with the empty state "No sepsis screening yet". The PRD shows it only with a screening or tracking event (PDS-AC-01); the glossary's **Sepsis watch** says their page has the tab. See Open Questions.~~ ✅ **Resolved:** the tab shows once the patient has a sepsis case: **Sepsis suspected** (a candidate), **Sepsis confirmed** (tracked), or a case rejected or excluded (the decision stays readable). A patient at **Sepsis risk** (Sepsis Sniffer's indicators, no case yet) has no tab; their sepsis flag's popover lists the indicators (PRD Patient card PC-086). The census flag is gone.
 
 ⚠️ **Discrepancy:** Virtual Sepsis's cards open the patient's page without picking this tab (the page's `section` option isn't passed), and no header tag links here yet.
 
@@ -131,7 +131,7 @@ The Critical Care RN sees the case read-only; in place of Validate and Reject th
 | Tracking | Who validated and when, the bundle by window with "n of n addressed" and each element's status, the hospital's protocol | Decline an open element (intensivist or APP) |
 | An element overdue | The element and "Overdue by …" in the critical color with its icon; the summary counts the overdue elements | Decline it with a rationale |
 | Rejected or excluded | Who decided, when, the reason or exclusion and the note; the criteria; the bundle and protocol say tracking stopped | Read |
-| No case yet | ⚠️ Shown only on a patient on sepsis watch with no case (Discrepancy, "Reaching the tab"): "No sepsis screening yet" | Read |
+| No case yet | ~~⚠️ Shown only on a patient on sepsis watch with no case (Discrepancy, "Reaching the tab"): "No sepsis screening yet"~~ ✅ **Resolved:** not shown: without a case there's no tab ("Reaching the tab") | Read |
 
 ## Accessibility
 
@@ -158,7 +158,7 @@ The Critical Care RN sees the case read-only; in place of Validate and Reject th
 | ID | Question |
 |---|---|
 | PDS-OD-01 | 🙋 Which sepsis states surface here vs. only in Virtual Sepsis, and in which words (PRD OD-09, [patient-card.md](patient-card.md)). |
-| PDS-OD-02 | 🙋 Does a patient on sepsis watch with no case yet get the tab (with an empty state), or only once there's a candidate or a tracked case? |
+| PDS-OD-02 | ~~🙋 Does a patient on sepsis watch with no case yet get the tab (with an empty state), or only once there's a candidate or a tracked case?~~ ✅ **Resolved:** only once there's a case; Sepsis risk has no tab ("Reaching the tab"). |
 | PDS-OD-03 | 🙋 Validate and Reject, or the Requirements' **confirm** and **exclude** (VS-03)? |
 | PDS-OD-04 | 🙋 The reject reasons and the SEP-1 exclusions offered: the prototype's four reasons and four exclusions need clinical review; how do the population exclusions applied at screening (VS-02: liver failure, OB, pediatric, oncology) show here? |
 | PDS-OD-05 | 🙋 Who confirms or changes time zero (VS-04 "proposed then confirmed by a reviewer", PD-168 "changed, with a reason"), and what the tab shows until then. |

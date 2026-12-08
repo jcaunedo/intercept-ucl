@@ -28,7 +28,7 @@ const badgeVariants = cva(
 				// Solid, Destructive
 				destructive: "bg-destructive text-white [a&]:hover:bg-destructive/90",
 				// Outline, Neutral
-				outline: "border-border bg-background text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+				outline: "border-border-defined bg-background text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
 				// Ghost, Neutral
 				ghost: "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
 				// Link, Brand. Always underlined (shadcn underlines on hover only).

@@ -94,6 +94,7 @@ const baseRecords: PatientRecord[] = [
 		id: "p1",
 		photo: samplePatientPhotos.p1,
 		account: "6325DF2",
+		icuStay: "00042851",
 		weight: "64 kg",
 		unreadMessages: 3,
 		// The brief Intercept-Live draws (`157:9660`), in step with her alerts and values.
@@ -205,6 +206,7 @@ const baseRecords: PatientRecord[] = [
 		id: "p2",
 		photo: samplePatientPhotos.p2,
 		account: "7B13550",
+		icuStay: "00043181",
 		weight: "92 kg",
 		unreadMessages: 1,
 		brief: {
@@ -257,6 +259,7 @@ const baseRecords: PatientRecord[] = [
 	{
 		id: "p3",
 		account: "2DC2762",
+		icuStay: "00043537",
 		weight: "71 kg",
 		brief: {
 			title: "Improving on day 3 of treatment",
@@ -307,6 +310,7 @@ const baseRecords: PatientRecord[] = [
 	{
 		id: "p4",
 		account: "C126FE6",
+		icuStay: "00043830",
 		weight: "84 kg",
 		unreadMessages: 2,
 		brief: {
@@ -348,6 +352,7 @@ const baseRecords: PatientRecord[] = [
 		id: "p5",
 		photo: samplePatientPhotos.p5,
 		account: "CC80E64",
+		icuStay: "00044149",
 		weight: "61 kg",
 		brief: {
 			title: "SpO₂ not reporting",
@@ -393,6 +398,7 @@ const baseRecords: PatientRecord[] = [
 	{
 		id: "p6",
 		account: "29AB8A3",
+		icuStay: "00044494",
 		weight: "70 kg",
 		brief: {
 			title: "Confused after hip surgery, hemoglobin falling",
@@ -434,6 +440,7 @@ const baseRecords: PatientRecord[] = [
 	{
 		id: "p7",
 		account: "DAC78AD",
+		icuStay: "00044776",
 		weight: "66 kg",
 		brief: {
 			title: "Improving after surgery",
@@ -469,6 +476,7 @@ const baseRecords: PatientRecord[] = [
 	{
 		id: "p8",
 		account: "F014E5C",
+		icuStay: "00045084",
 		weight: "88 kg",
 		brief: {
 			title: "Stable after a bleeding ulcer was clipped",
@@ -502,6 +510,7 @@ const baseRecords: PatientRecord[] = [
 	{
 		id: "p9",
 		account: "822FD5A",
+		icuStay: "00045418",
 		weight: "78 kg",
 		unreadMessages: 2,
 		brief: {
@@ -552,6 +561,7 @@ const baseRecords: PatientRecord[] = [
 	{
 		id: "p10",
 		account: "5F412B6",
+		icuStay: "00045778",
 		weight: "74 kg",
 		brief: {
 			title: "Low blood pressure on rising pressors",
@@ -588,6 +598,7 @@ const baseRecords: PatientRecord[] = [
 	{
 		id: "p11",
 		account: "16D619B",
+		icuStay: "00046075",
 		weight: "79 kg",
 		unreadMessages: 1,
 		brief: {
@@ -626,6 +637,7 @@ const baseRecords: PatientRecord[] = [
 	{
 		id: "p12",
 		account: "BFF30D1",
+		icuStay: "00046398",
 		weight: "52 kg",
 		brief: {
 			title: "Respiratory rate not reporting",
@@ -671,6 +683,7 @@ const baseRecords: PatientRecord[] = [
 	{
 		id: "p13",
 		account: "85AADCC",
+		icuStay: "00046658",
 		weight: "95 kg",
 		unreadMessages: 4,
 		brief: {
@@ -735,6 +748,7 @@ const baseRecords: PatientRecord[] = [
 	{
 		id: "p14",
 		account: "083EDBA",
+		icuStay: "00047033",
 		weight: "68 kg",
 		brief: {
 			title: "New atrial fibrillation, rate controlled",
@@ -769,6 +783,7 @@ const baseRecords: PatientRecord[] = [
 		// her score crosses into High: the Prototype menu's Scenario 1 plays that (`sampleScenario1Record`).
 		id: "p15",
 		account: "BA82902",
+		icuStay: "00047345",
 		weight: "78 kg",
 		brief: {
 			title: "Needing more oxygen overnight",
@@ -834,6 +849,7 @@ const baseRecords: PatientRecord[] = [
 		// Hayes's neighbor on the med-surg floor, with the same night nurse: pneumonia, improving on day 3.
 		id: "p16",
 		account: "9E2AAE6",
+		icuStay: "00047683",
 		weight: "71 kg",
 		brief: {
 			title: "Pneumonia improving",
@@ -871,6 +887,7 @@ const baseRecords: PatientRecord[] = [
 		// On the same floor, stable: cellulitis improving on day 2 of IV antibiotics.
 		id: "p19",
 		account: "F0EDB06",
+		icuStay: "00047958",
 		weight: "84 kg",
 		brief: {
 			title: "Cellulitis improving",
@@ -900,6 +917,7 @@ const baseRecords: PatientRecord[] = [
 		// On the same floor, stable: kidney injury from dehydration, back toward his baseline on IV fluids.
 		id: "p20",
 		account: "F270140",
+		icuStay: "00048259",
 		weight: "88 kg",
 		brief: {
 			title: "Kidney injury improving",
@@ -932,6 +950,7 @@ const baseRecords: PatientRecord[] = [
 		id: "p17",
 		photo: samplePatientPhotos.p17,
 		account: "6EFA3B6",
+		icuStay: "00048586",
 		weight: "62 kg",
 		brief: {
 			title: "Score rising after bowel surgery",
@@ -968,6 +987,7 @@ const baseRecords: PatientRecord[] = [
 		id: "p18",
 		photo: samplePatientPhotos.p18,
 		account: "B33CB99",
+		icuStay: "00048939",
 		weight: "74 kg",
 		brief: {
 			title: "Ketoacidosis resolving",
@@ -1003,6 +1023,7 @@ const baseRecords: PatientRecord[] = [
 		// Right hip hemiarthroplasty after a fall on the ice, post-op day 1: stable on 2 L while she gets moving.
 		id: "p22",
 		account: "09A0F85",
+		icuStay: "00049229",
 		weight: "61 kg",
 		brief: {
 			title: "Recovering after hip surgery",
@@ -1045,6 +1066,7 @@ const baseRecords: PatientRecord[] = [
 		// Diverticulitis, improving on day 2 of IV antibiotics.
 		id: "p25",
 		account: "D0CAB9F",
+		icuStay: "00049545",
 		weight: "92 kg",
 		brief: {
 			title: "Diverticulitis improving",
@@ -1075,6 +1097,7 @@ const baseRecords: PatientRecord[] = [
 		// Influenza A with viral pneumonia, day 1: on 2 L, the fever gone overnight. DNR, as her POLST says.
 		id: "p26",
 		account: "E23BCF2",
+		icuStay: "00049887",
 		weight: "58 kg",
 		brief: {
 			title: "Influenza pneumonia, slightly better",
@@ -1108,6 +1131,7 @@ const baseRecords: PatientRecord[] = [
 		// A swing bed for rehab after a knee replacement at Sidney Regional; going home with his wife.
 		id: "p27",
 		account: "825ACFC",
+		icuStay: "00050166",
 		weight: "86 kg",
 		brief: {
 			title: "Rehab after knee replacement, on track",
@@ -1145,6 +1169,7 @@ const baseRecords: PatientRecord[] = [
 		// Observation for an upper GI bleed from ibuprofen: hemoglobin holding, endoscopy next.
 		id: "p28",
 		account: "8FC5C29",
+		icuStay: "00050471",
 		weight: "70 kg",
 		brief: {
 			title: "GI bleed, hemoglobin holding",
@@ -1182,6 +1207,7 @@ const baseRecords: PatientRecord[] = [
 		// In Bridgeport's ED with an asthma attack, better after three nebulizers; likely home tonight.
 		id: "p29",
 		account: "0C655EB",
+		icuStay: "00050802",
 		weight: "66 kg",
 		brief: {
 			title: "Asthma attack improving",
@@ -1214,6 +1240,7 @@ const baseRecords: PatientRecord[] = [
 		// light sedation. At 03:10 he desaturates: the Prototype menu's Scenario 5 plays that (`sampleScenario5WalterRecordAt`).
 		id: "p30",
 		account: "9E41C07",
+		icuStay: "00051159",
 		weight: "128 kg",
 		brief: {
 			title: "Holding on the ventilator, day 2",
@@ -1304,6 +1331,7 @@ const directoryRecords: PatientRecord[] = [
 		// Karen Brooks: septic shock from E. coli pyelonephritis, 5 days in the MICU, home on oral antibiotics.
 		id: "h1",
 		account: "B71C0E4",
+		icuStay: "00051453",
 		weight: "81 kg",
 		brief: {
 			title: "Discharged home after septic shock from pyelonephritis",
@@ -1342,6 +1370,7 @@ const directoryRecords: PatientRecord[] = [
 		// and a rising bilirubin, Intercept arranged his transfer to Denver Health. DNR, otherwise full treatment.
 		id: "h2",
 		account: "F40D2A9",
+		icuStay: "00051773",
 		weight: "88 kg",
 		brief: {
 			title: "Transferred to Denver Health for ERCP",
@@ -1383,6 +1412,7 @@ const directoryRecords: PatientRecord[] = [
 		// An ED visit: no plan of care and no imaging, so those keep their empty states.
 		id: "h3",
 		account: "A93E117",
+		icuStay: "00052119",
 		weight: "102 kg",
 		brief: {
 			title: "Discharged home after hypoglycemia on glipizide",
@@ -1412,6 +1442,7 @@ const directoryRecords: PatientRecord[] = [
 		// Steven Powell: on hemodialysis, an NSTEMI whose cath found three-vessel disease, transferred for bypass surgery.
 		id: "h4",
 		account: "C25F8B0",
+		icuStay: "00052402",
 		weight: "94 kg",
 		brief: {
 			title: "Transferred for bypass surgery after NSTEMI",
@@ -1440,6 +1471,7 @@ const directoryRecords: PatientRecord[] = [
 		// Deborah Long: two weeks in Bridgeport's swing bed, getting her strength back after pneumonia. DNR.
 		id: "h5",
 		account: "E8A6D53",
+		icuStay: "00052711",
 		weight: "61 kg",
 		brief: {
 			title: "Discharged home after rehab for deconditioning",
@@ -1477,6 +1509,7 @@ const directoryRecords: PatientRecord[] = [
 		// Brian Bailey: alcohol withdrawal delirium, six days in the MICU on phenobarbital, to residential treatment.
 		id: "h6",
 		account: "D3B90C7",
+		icuStay: "00053046",
 		weight: "84 kg",
 		brief: {
 			title: "Discharged to residential treatment after alcohol withdrawal",
@@ -1506,6 +1539,7 @@ const directoryRecords: PatientRecord[] = [
 		// program (Home monitoring): a pulse oximeter and a daily call from its nurse. One of Joanna Smith's.
 		id: "h7",
 		account: "F1C7E62",
+		icuStay: "00053318",
 		weight: "54 kg",
 		brief: {
 			title: "Home with remote monitoring after pneumonia with delirium",
@@ -1542,6 +1576,7 @@ const directoryRecords: PatientRecord[] = [
 		// summary and his team remain, so Labs, Orders, Medications and the plan of care keep their empty states.
 		id: "h8",
 		account: "C8D41F9",
+		icuStay: "00053705",
 		weight: "77 kg",
 		brief: {
 			title: "Discharged after aortic valve replacement for endocarditis",
@@ -1567,6 +1602,7 @@ const directoryRecords: PatientRecord[] = [
 		// never closed or turned into an admission: pending reconciliation. Her care is current.
 		id: "r1",
 		account: "B0E57A4",
+		icuStay: "00054029",
 		weight: "70 kg",
 		brief: {
 			title: "Observed after a fall, waiting on a disposition",
@@ -1606,6 +1642,7 @@ const directoryRecords: PatientRecord[] = [
 		// furosemide twice a day from the program's nurse, a daily video visit with its physician, a scale and a cuff.
 		id: "hah1",
 		account: "A6F03D8",
+		icuStay: "00054290",
 		weight: "71 kg",
 		brief: {
 			title: "Heart failure improving at home",
@@ -1805,6 +1842,7 @@ const sampleScenario2BaseRecord = (): PatientRecord => ({
 	planOfCare: samplePlanOfCare("p21"),
 	clinicalStatus: sampleClinicalStatus("p21"),
 	account: "F7C7964",
+	icuStay: "00054666",
 	weight: "82 kg",
 	brief: {
 		title: "COPD exacerbation, out of home oxygen",
@@ -2006,6 +2044,7 @@ const sampleScenario3BaseRecord = (): PatientRecord => ({
 	planOfCare: samplePlanOfCare("p23"),
 	clinicalStatus: sampleClinicalStatus("p23"),
 	account: "B8837D8",
+	icuStay: "00054979",
 	weight: "68 kg",
 	brief: {
 		title: "Possible urosepsis, blood pressure falling",
@@ -2238,6 +2277,7 @@ const sampleScenario4BaseRecord = (): PatientRecord => ({
 	planOfCare: samplePlanOfCare("p24"),
 	clinicalStatus: sampleClinicalStatus("p24"),
 	account: "0DD16F0",
+	icuStay: "00055229",
 	weight: "70 kg",
 	brief: {
 		title: "Ketoacidosis after rationing insulin",
@@ -2469,6 +2509,7 @@ const sampleScenario5LindaBaseRecord = (): PatientRecord => ({
 	planOfCare: samplePlanOfCare("p31"),
 	clinicalStatus: sampleClinicalStatus("p31"),
 	account: "4B7E2D9",
+	icuStay: "00055594",
 	weight: "72 kg",
 	brief: {
 		title: "Acute stroke, inside the thrombolysis window",

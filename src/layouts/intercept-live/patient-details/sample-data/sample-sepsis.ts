@@ -1,11 +1,12 @@
+import type { SepsisScreen } from "../patient-details";
 import type { SepsisCase, SepsisCriterion } from "../sections/sepsis-section";
 
-// Synthetic data (PRD Patient details PD-150): a case for each patient on sepsis watch in the Census, in step with
-// their record, live values and orders (`sample-orders.ts`). Three states:
-// - Sarah Miller (`p1`), a candidate flagged 2 min ago. Time zero is 2 h 30 min ago; the 3-hour elements are done or
+// Synthetic data (PRD Patient details PD-150): a case for each patient with Sepsis suspected or Sepsis confirmed, in step with
+// their record, live values and orders (`sample-orders.ts`). Three cases:
+// - Sarah Miller (`p1`), Sepsis suspected: a candidate flagged 2 min ago. Time zero is 2 h 30 min ago; the 3-hour elements are done or
 //   declined and the 6-hour ones are due. 64 kg, so 30 mL/kg is 1,920 mL. Penicillin allergy: vancomycin and aztreonam.
-// - William Harris (`p9`), a candidate early in screening: lactate 2.6 with MAP 64, fluids and cultures still open.
-// - Patricia Moore (`p10`), validated and tracking: most elements done, fluids declined for end-stage kidney disease,
+// - William Harris (`p9`), Sepsis suspected: a candidate early in screening: lactate 2.6 with MAP 64, fluids and cultures still open.
+// - Patricia Moore (`p10`), Sepsis confirmed: validated and tracking: most elements done, fluids declined for end-stage kidney disease,
 //   and the 6-hour reassessment overdue.
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -387,4 +388,15 @@ const sampleSepsisByPatient: Record<string, SepsisCase> = {
 	p10: mooreSepsis,
 };
 
-export { sampleSepsisByPatient };
+// Sepsis risk (Dec 7, 2026, user's call): a screen with no case yet. Emily Carter (`p5`), status asthmaticus, meets
+// three SIRS criteria and has a lactate over 2, all in step with her monitor and labs; steroids and continuous albuterol
+// may explain them, which is for a clinician to judge.
+const sampleSepsisScreenByPatient: Record<string, SepsisScreen> = {
+	p5: {
+		agent: "Sepsis Sniffer",
+		flaggedAt: minutesAgo(105),
+		indicators: ["Heart rate 102", "Respiratory rate 24", "WBC 13.0 K/µL, up from 9.2", "Lactate 2.4 mmol/L, down from 3.1"],
+	},
+};
+
+export { sampleSepsisByPatient, sampleSepsisScreenByPatient };

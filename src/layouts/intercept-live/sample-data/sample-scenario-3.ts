@@ -250,7 +250,7 @@ const scenario3Beats: ScenarioBeat[] = [
 			return {
 				admit: [
 					{
-						census: { ...sampleScenario3Census(), sepsisWatch: true },
+						census: sampleScenario3Census(),
 						monitoring: sampleScenario3Monitoring(),
 						record: { ...medinaRecord("alert"), sepsis: medinaSepsis() },
 					},

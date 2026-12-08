@@ -5,7 +5,6 @@ import {
 	CircleSlashIcon,
 	CircleXIcon,
 	ClockIcon,
-	HeartCrackIcon,
 	MinusIcon,
 	ShieldIcon,
 	SparklesIcon,
@@ -20,6 +19,7 @@ import { Label } from "@/components/forms/label";
 import { RadioGroup, RadioGroupItem } from "@/components/forms/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/forms/select";
 import { Textarea } from "@/components/forms/textarea";
+import { GermIcon } from "@/components/icons/germ-icon";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { cn } from "@/lib/utils";
 
@@ -466,7 +466,7 @@ function SepsisSection({ sepsis, role = "intensivist", onAction, onOpenVirtualSe
 					className='@min-[60rem]:col-span-2'
 					action={
 						<Button variant='outline' size='sm' onClick={onOpenVirtualSepsis}>
-							<HeartCrackIcon aria-hidden='true' />
+							<GermIcon aria-hidden='true' />
 							Open in Virtual Sepsis
 						</Button>
 					}

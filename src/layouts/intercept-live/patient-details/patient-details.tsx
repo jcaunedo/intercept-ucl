@@ -9,7 +9,6 @@ import {
 	FileTextIcon,
 	FilePenLineIcon,
 	FlaskConicalIcon,
-	HeartCrackIcon,
 	HospitalIcon,
 	LinkIcon,
 	ListChecksIcon,
@@ -33,6 +32,7 @@ import type {
 import type { AvatarFallbackProps } from "@/components/data-display/avatar";
 import { PatientHeader, type PatientHeaderClinicalStatus, type PatientHeaderProps } from "@/components/data-display/patient-header";
 import { EmptyState } from "@/components/feedback/empty-state";
+import { GermIcon } from "@/components/icons/germ-icon";
 import type { CareTeamPanelMember } from "@/components/overlays/care-team-panel";
 import { TagsPopoverActionsProvider, useTagsPopoverActions } from "@/components/overlays/tags-popover";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/navigation/tabs";
@@ -78,6 +78,7 @@ import {
 import { PatientBriefBanner, PatientOverview } from "./patient-overview";
 import { LiveFeedButton } from "../shared/live-feed";
 import { patientFeedEntries, withAlertEvents } from "../shared/live-feed-entries";
+import { withSepsisFlag } from "../shared/sepsis-status";
 import { AlertsSection } from "./sections/alerts-section";
 import { CameraSection, type PatientCamera } from "./sections/camera-section";
 import { CarePlanSection, type OverviewPathway } from "./sections/care-plan-section";
@@ -122,8 +123,15 @@ type PatientDetailsPatient = Pick<
 	| "tags"
 > & {
 	id: string;
-	/** Under sepsis screening or tracking: adds the Sepsis section (PRD PD-080). */
-	sepsisWatch?: boolean;
+};
+
+/** Sepsis Sniffer's indicators for a patient at Sepsis risk: what it found, when, before anyone evaluates them. */
+type SepsisScreen = {
+	agent: string;
+	/** When it flagged them, ISO 8601. */
+	flaggedAt: string;
+	/** One line each, a reading with its value, e.g. "WBC 13.0 K/µL, up from 9.2". */
+	indicators: string[];
 };
 
 /** A ventilator setting: the measured value, and the set value when the two differ (e.g. tidal volume, rate). */
@@ -317,6 +325,8 @@ type PatientRecord = {
 	weight?: string;
 	/** The hospital account (encounter) number, after the MRN in the Patient Header: "ACCT 6325DF2". */
 	account?: string;
+	/** This ICU stay's number, after the account in the Patient Header: "ICU 00042851". */
+	icuStay?: string;
 	/** Unread messages in the patient's thread. */
 	unreadMessages?: number;
 	brief?: PatientBrief;
@@ -359,8 +369,13 @@ type PatientRecord = {
 	orders?: PatientOrders;
 	emr?: PatientEmr;
 	notes?: PatientNotes;
-	/** Only for a patient under sepsis screening or tracking (PRD PD-080). */
+	/** Only for a patient under sepsis screening or tracking (PRD PD-080): Sepsis suspected, then Sepsis confirmed. */
 	sepsis?: SepsisCase;
+	/**
+	 * Sepsis Sniffer's screen before any case is open: the indicators it found, so the patient's Sepsis risk flag can say
+	 * what they are (`shared/sepsis-status.ts`). No Sepsis tab until a case opens.
+	 */
+	sepsisScreen?: SepsisScreen;
 	camera?: PatientCamera;
 	/** Behind the Fall risk, DNR, isolation and ECMO flags' popovers (Nov 5, 2026, user's call: every flag opens one). */
 	fallRisk?: PatientFallRisk;
@@ -494,7 +509,7 @@ type SectionId =
 // Orders · Notes · EMR · Live Camera; Vitals merged into the Timeline the same day), with the empty state each shows when
 // the record has no data for it.
 // Sepsis and Discharge, shown only for some patients, follow Care Plan: they're plans too.
-const pendingSections: { id: Exclude<SectionId, "overview">; label: string; icon: LucideIcon; title: string; description: string }[] = [
+const pendingSections: { id: Exclude<SectionId, "overview">; label: string; icon: React.ComponentType<React.SVGProps<SVGSVGElement>>; title: string; description: string }[] = [
 	{
 		id: "timeline",
 		label: "Timeline",
@@ -526,7 +541,7 @@ const pendingSections: { id: Exclude<SectionId, "overview">; label: string; icon
 	{
 		id: "sepsis",
 		label: "Sepsis",
-		icon: HeartCrackIcon,
+		icon: GermIcon,
 		title: "No sepsis screening yet",
 		description: "Screening criteria, validation and bundle tracking for this patient will appear here.",
 	},
@@ -586,8 +601,8 @@ function patientBadges(patient: PatientDetailsPatient, record?: PatientRecord): 
 	// intercept.ds `Patient Header` (`1191:3147`, Nov 5, 2026): every tag is Badge `outline` (PatientHeader's default),
 	// the words carry the meaning (PRD PD-011); the interventions come first, then the safety tags.
 	return [
-		// Every flag opens its popover here too.
-		...(patient.tags ?? [])
+		// Every flag opens its popover here too. The sepsis status's flag leads, as on the cards (`withSepsisFlag`).
+		...(withSepsisFlag(patient.tags, record) ?? [])
 			.filter(({ label }) => !shown.includes(label.toLowerCase()))
 			.map(({ label, details }) => ({ label, details: details ?? flagDetails(label, record) })),
 		// The safety badges open what's behind them too, as every flag does (Nov 5, 2026, user's call): the code status
@@ -1126,12 +1141,13 @@ function PatientDetailsContent({
 				? () => navigation.openAlert(patient.id, detail.alert.id)
 				: undefined,
 	}));
-	// Sepsis is a section only while the patient is under screening or tracking (PRD PD-080), Discharge only once the
+	// Sepsis is a section only once the patient has a sepsis case, Suspected or Confirmed, or one rejected or excluded
+	// (PRD PD-080; Sepsis risk alone has none: nothing is being evaluated yet), Discharge only once the
 	// discharge workflow has something for it: a transition of care (Scenario 6) or social needs (Scenario 2, step 6).
 	// The hospital's record tab is always "EMR", whatever its system (Meditech, Epic, Cerner…; Nov 11, 2026, user's call);
 	// its empty state names the system when the record knows it.
 	const sections = pendingSections
-		.filter((item) => item.id !== "sepsis" || patient.sepsisWatch)
+		.filter((item) => item.id !== "sepsis" || record?.sepsis)
 		.filter((item) => item.id !== "discharge" || record?.discharge || record?.transition)
 		.map((item) => (item.id === "emr" && record?.emr ? { ...item, title: `Nothing from ${record.emr.name} yet` } : item));
 	const shownSection = sections.some((item) => item.id === section) ? section : "overview";
@@ -1240,6 +1256,8 @@ function PatientDetailsContent({
 						room={patient.room}
 						bed={patient.bed}
 						account={record?.account}
+						icuStay={record?.icuStay}
+						admittedAt={record?.admittedAt}
 						tags={patientBadges(patient, record)}
 						acuity={patient.acuity}
 						trajectory={patient.trajectory}
@@ -1334,7 +1352,7 @@ type PatientDetailsSources = {
 	/** The census's patients: identity, location, acuity and tags. */
 	patients?: PatientDetailsPatient[];
 	/** The monitoring panel's patients: live values, and identity for a patient the census doesn't list. */
-	monitoringPatients?: (Omit<PatientDetailsPatient, "sepsisWatch"> & PatientMonitorData)[];
+	monitoringPatients?: (PatientDetailsPatient & PatientMonitorData)[];
 	records?: PatientRecord[];
 	alerts?: TriageAlert[];
 	escalationTargets?: EscalationTarget[];
@@ -1617,6 +1635,7 @@ export {
 	type PatientFluids,
 	type PatientActionTarget,
 	type PatientRecord,
+	type SepsisScreen,
 	type PatientVentilator,
 	type VentilatorSetting,
 };

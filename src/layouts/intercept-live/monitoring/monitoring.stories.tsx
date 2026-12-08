@@ -97,8 +97,8 @@ async function openLiveFeed(
 /**
  * The screen with a simulated live feed (PRD SV-081): at 8 s, then every 15 to 30 s, a patient's vitals and
  * alerts change; an alert's severity goes up or down (a Medium becomes High, a Critical eases to Medium), a new one
- * fires, another resolves. The cards' alert bars follow. Sorted by Alerts (the default), they move to their new place (Reorder motion) at the panel's next re-sort, 2 s after the page
- * opens, then every 15 to 30 s, the newest alert first; sorted by Patient name, they keep their order. The triage queue reorders right away; the hospital bar says what changed ("Live
+ * fires, another resolves. The cards' alert bars follow. Sorted by Latest alert or Alert severity, they move to their new place (Reorder motion) at the panel's next re-sort, 2 s after the page
+ * opens, then every 15 to 30 s; sorted by Patient name (the default), they keep their order. The triage queue reorders right away; the hospital bar says what changed ("Live
  * feed: …", the page's `liveFeed`). Then it loops. The hospital tabs, the chips and Filters narrow the panel; the queue
  * always shows every alert on it.
  * Margaret Hayes holds at NEWS2 5 until the Prototype menu's "Scenario 1: Heart failure" plays her early warning: her
@@ -558,9 +558,10 @@ export const Static: Story = {
 };
 
 /**
- * Sort by offers Patient name (the default) and Recently viewed, nothing else (Nov 10, 2026, user's call). The Active
- * alerts chip orders the patients by who to see first instead: Miller (Critical), Erickson (High), Lambert (Medium),
- * then the Lows.
+ * Sort by offers Patient name (the default), Recently viewed, Alert severity, Latest alert, NEWS2 score, NEWS2 change and
+ * Admission date (Dec 7, 2026, user's call). NEWS2 score puts Miller (17) first. The Active alerts chip orders the
+ * patients by who to see first, Alert severity's order: Miller (Critical), Erickson (High), Lambert (Medium), then the
+ * Lows; the menu shows Alert severity, disabled, until the chip is off. The Sepsis chip shows Sepsis urgency the same way.
  */
 export const SortOrders: Story = {
 	play: async ({ canvas, userEvent }) => {
@@ -568,10 +569,21 @@ export const SortOrders: Story = {
 		await expect(sort).toHaveTextContent("Patient name");
 		await userEvent.click(sort);
 		const options = await within(document.body).findAllByRole("option");
-		await expect(options.map((option) => option.textContent)).toEqual(["Patient name", "Recently viewed"]);
-		await userEvent.keyboard("{Escape}");
+		await expect(options.map((option) => option.textContent)).toEqual([
+			"Patient name",
+			"Recently viewed",
+			"Alert severity",
+			"Latest alert",
+			"NEWS2 score",
+			"NEWS2 change",
+			"Admission date",
+		]);
 		const names = () =>
 			canvas.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent?.split(",")[0]);
+		await userEvent.click(options[4]);
+		await waitFor(() => expect(names()[0]).toBe("Miller"));
+		await userEvent.click(canvas.getByRole("combobox", { name: "Sort by" }));
+		await userEvent.click(await within(document.body).findByRole("option", { name: "Patient name" }));
 		// Active alerts orders by who to see first instead: Miller (Critical), Erickson (High), Lambert (Medium), then the
 		// Lows by acuity band, Johnson (NEWS2 15, High) first, then the three Low bands by the longest wait: Carlson
 		// (22 min), Hughes (12 min), Anderson (1 min).
@@ -579,6 +591,23 @@ export const SortOrders: Story = {
 		await waitFor(() =>
 			expect(names()).toEqual(["Miller", "Erickson", "Lambert", "Johnson", "Carlson", "Hughes", "Anderson"]),
 		);
+		// Meanwhile the menu shows the chip's order, Alert severity, disabled with the reason; the clinician's sort comes
+		// back when the chip is off.
+		const locked = canvas.getByRole("combobox", { name: "Sort by" });
+		await expect(locked).toHaveTextContent("Alert severity");
+		await expect(locked).toBeDisabled();
+		await expect(locked).toHaveAccessibleDescription("Active alerts sorts by alert severity");
+		await userEvent.click(canvas.getByRole("button", { name: /Active alerts/ }));
+		await waitFor(() => expect(canvas.getByRole("combobox", { name: "Sort by" })).toHaveTextContent("Patient name"));
+		await expect(canvas.getByRole("combobox", { name: "Sort by" })).toBeEnabled();
+		// Sepsis sets its own order, Sepsis urgency, which the menu doesn't offer: shown the same way.
+		await userEvent.click(canvas.getByRole("button", { name: /^Sepsis \d/, pressed: false }));
+		const sepsisLocked = canvas.getByRole("combobox", { name: "Sort by" });
+		await waitFor(() => expect(sepsisLocked).toHaveTextContent("Sepsis urgency"));
+		await expect(sepsisLocked).toBeDisabled();
+		await expect(sepsisLocked).toHaveAccessibleDescription("Sepsis sorts by sepsis urgency");
+		await userEvent.click(canvas.getByRole("button", { name: /^Sepsis \d/, pressed: true }));
+		await waitFor(() => expect(canvas.getByRole("combobox", { name: "Sort by" })).toHaveTextContent("Patient name"));
 	},
 };
 

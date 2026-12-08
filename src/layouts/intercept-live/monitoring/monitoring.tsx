@@ -28,6 +28,7 @@ import {
 import { AlertToasts, useClosedResolutions, type AlertNotice } from "../shared/alert-toasts";
 import { withFlagDetails } from "../shared/flag-details";
 import { useAddressedAlerts } from "../shared/live-feed";
+import { withSepsis } from "../shared/sepsis-status";
 import {
 	MonitoringPanel,
 	type EscalationTarget,
@@ -146,27 +147,24 @@ function Monitoring({
 		() => censusPatients && withFlagDetails(censusPatients, patientRecords),
 		[censusPatients, patientRecords],
 	);
-	// The cards show each open alert's flag first, as its alert panel does.
+	// The cards show each open alert's flag first, as its alert panel does, and the sepsis status's flag before it, in
+	// place of a sepsis alert's (`withSepsis`): `sepsis` on each card, for Virtual Sepsis, the Sepsis chip and filter.
 	const monitoringCards = React.useMemo(
-		() => withAlertFlags(flaggedPatients, alerts, alertDetails),
-		[flaggedPatients, alerts, alertDetails],
+		() => withSepsis(withAlertFlags(flaggedPatients, alerts, alertDetails), patientRecords),
+		[flaggedPatients, alerts, alertDetails, patientRecords],
 	);
 
 	// Virtual Sepsis (Nov 13, 2026, user's calls: "identify the patients we have with sepsis", "use the monitoring card"):
-	// Monitoring's cards, for the patients on sepsis watch (the census's flag) or with a sepsis case in their record,
-	// with their alerts and only the hospitals they're at.
+	// Monitoring's cards, for the patients with a sepsis status, with their alerts and only the hospitals they're at.
 	const sepsis = React.useMemo(() => {
-		const ids = new Set([
-			...(censusPatients ?? []).filter((patient) => patient.sepsisWatch).map((patient) => patient.id),
-			...(patientRecords ?? []).filter((record) => record.sepsis).map((record) => record.id),
-		]);
-		const cards = monitoringCards.filter((patient) => ids.has(patient.id));
+		const cards = monitoringCards.filter((patient) => patient.sepsis);
+		const ids = new Set(cards.map((patient) => patient.id));
 		return {
 			cards,
 			alerts: alerts.filter((alert) => ids.has(alert.patientId)),
 			hospitals: hospitals.filter((hospital) => cards.some((patient) => patient.hospitalId === hospital.id)),
 		};
-	}, [censusPatients, patientRecords, monitoringCards, alerts, hospitals]);
+	}, [monitoringCards, alerts, hospitals]);
 
 	// The conversations read, kept here above the pages, so the Sidebar's Messages dot follows them: it leaves once
 	// nothing is unread (Nov 18, 2026, user's call), and reading survives leaving the Messages page.
@@ -255,7 +253,7 @@ function Monitoring({
 								{
 									id: "virtual-sepsis",
 									name: "Virtual Sepsis",
-									description: "Patients watched for sepsis: candidates to confirm or exclude, and confirmed cases through the bundle",
+									description: "Patients with sepsis: at risk on screening, suspected and being evaluated, and confirmed through the bundle",
 									patients: sepsis.cards.length,
 									alerts: sepsis.alerts.filter(isOpenAlert).length,
 									page: "Virtual Sepsis",
@@ -269,6 +267,8 @@ function Monitoring({
 							hospitals={sepsis.hospitals}
 							patients={sepsis.cards}
 							parent={{ label: "Protocols", page: "Protocols", current: "Virtual Sepsis" }}
+							// Ranked as Monitoring's Sepsis chip ranks them: who needs a sepsis action first (PRD Virtual Sepsis).
+							sepsisOrder
 							alerts={sepsis.alerts}
 							escalationTargets={escalationTargets}
 							onOpenPatient={onOpenPatient}

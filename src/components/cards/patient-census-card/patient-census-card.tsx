@@ -3,10 +3,19 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { BellRingIcon, MapPinIcon, MinusIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
+import {
+	BellRingIcon,
+	DropletsIcon,
+	MapPinIcon,
+	MinusIcon,
+	TrendingDownIcon,
+	TrendingUpIcon,
+	WindIcon,
+} from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage, type AvatarFallbackProps } from "@/components/data-display/avatar";
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
+import { GermIcon } from "@/components/icons/germ-icon";
 import { MessageCircleSolidIcon } from "@/components/icons/message-circle-solid-icon";
 import { TagsPopover, TagsPopoverGroup, type TagsPopoverDetails } from "@/components/overlays/tags-popover";
 import {
@@ -305,6 +314,46 @@ type PatientCardAlertStatus = "active" | "acknowledged" | "escalated";
 /** What a tag's popover says. Same as TagsPopover's details. */
 type PatientCardTagDetails = TagsPopoverDetails;
 
+/** A flag that leads the row: its name, the labels it covers (its name alone by default) and its icon, if it has one. */
+type PatientCardLeadingFlag = {
+	label: string;
+	matches?: (label: string) => boolean;
+	icon?: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+};
+
+/**
+ * The flags that lead a patient's flag row, in this order (Dec 7, 2026, user's calls): what an ICU provider checks
+ * first. A limit on code status (DNR, DNR/DNI), since it decides what the team may do; the sepsis status (a patient has
+ * one at most: Sepsis confirmed, Sepsis suspected or Sepsis risk), with `GermIcon`, sepsis's mark; the pressors ("1
+ * pressor", "2 pressors"), with lucide `droplets`, a drug running into the vein; Ventilated, with lucide `wind`, the live feed's ventilator icon; then ECMO. The rest follow as
+ * given. Every flag row and flag list reads them from here.
+ */
+const patientCardLeadingFlags: readonly PatientCardLeadingFlag[] = [
+	{ label: "DNR", matches: (label) => /^DNR\b/.test(label) },
+	{ label: "Sepsis confirmed", icon: GermIcon },
+	{ label: "Sepsis suspected", icon: GermIcon },
+	{ label: "Sepsis risk", icon: GermIcon },
+	{ label: "Pressors", matches: (label) => /^\d+ pressors?$/.test(label), icon: DropletsIcon },
+	{ label: "Ventilated", icon: WindIcon },
+	{ label: "ECMO" },
+];
+
+/** The leading flag a label is, if any. */
+const leadingFlag = (label: string) =>
+	patientCardLeadingFlags.findIndex((flag) => (flag.matches ? flag.matches(label) : flag.label === label));
+
+/** The icon a flag carries, if it's a leading flag with one. */
+const patientCardFlagIcon = (label: string) => patientCardLeadingFlags[leadingFlag(label)]?.icon;
+
+/** The flags in the order a row shows them: the leading flags first, in their order, then the rest as given. */
+function orderPatientCardTags<Tag extends { label: string }>(tags: readonly Tag[]): Tag[] {
+	const rank = (tag: Tag) => {
+		const index = leadingFlag(tag.label);
+		return index < 0 ? patientCardLeadingFlags.length : index;
+	};
+	return [...tags].sort((a, b) => rank(a) - rank(b));
+}
+
 type PatientCardTag = {
 	label: string;
 	/** Badge variant. Defaults to `outline`. */
@@ -428,6 +477,15 @@ function scoreChange(value: unknown) {
 	const text = String(value).trim().replace(/[−–]/g, "-");
 	const change = Number(text);
 	return text !== "" && Number.isFinite(change) ? change : undefined;
+}
+
+/**
+ * The line under a patient card's name, "MRN: 01033876 - F, 59", each part shown when known. Both patient cards
+ * (PatientCensusCard, PatientMonitoringCard) write it with this, so it reads the same on every card.
+ */
+function patientCardIdentity({ mrn, sex, age }: Pick<PatientCensusCardProps, "mrn" | "sex" | "age">) {
+	const demographics = [sex, age].filter((part) => part !== undefined && part !== "").join(", ");
+	return [mrn ? `MRN: ${mrn}` : undefined, demographics].filter(Boolean).join(" - ");
 }
 
 /**
@@ -602,9 +660,13 @@ function PatientCardTags({
 	name,
 	size = "md",
 	openRef,
+	bleed = false,
 }: {
 	tags: PatientCardTag[];
 	name: string;
+	/** On a card: the row runs through the card's side padding up to its 2px alert ring and hover border, so tags that
+	 * don't fit scroll out at the card's edges, not short of them. Matches the cards' padding (15px, 11px small). */
+	bleed?: boolean;
 	/** The card's size: `sm` (32px) tags on the card, `xs` (24px) on the small card. */
 	size?: "md" | "sm";
 	/** The card's open target. A click on the row is re-sent to it with its modifier keys, so ⌘/Ctrl-click still opens
@@ -660,6 +722,11 @@ function PatientCardTags({
 				// ring (2px, 2px out), taken back by the margin so nothing moves (Nov 10, 2026, user's call: the outline was
 				// cut on keyboard focus). DESIGN.md "Flag details".
 				"-m-1 p-1",
+				// Through the card's side padding to its borders (Dec 7, 2026, user's call: the tags stopped short of the
+				// edge), 1px short of them: the alert ring and the hover border are 2px, drawn over the 1px border, and the
+				// tags must never cover them. The same padding inside the row, so at rest the first tag, and at the end of
+				// the scroll the last, line up with the content. DESIGN.md "Patient census card".
+				bleed && (small ? "-mx-[10px] px-[10px]" : "-mx-[14px] px-[14px]"),
 				openRef && "cursor-pointer",
 				// More to see: the row can be slid with the mouse. It keeps the pointer on hover (Nov 5, 2026, user's call); the
 				// grabbing hand shows only while sliding.
@@ -672,21 +739,25 @@ function PatientCardTags({
 		>
 			{/* One popover open at a time, and once one is open the mouse swaps between them (TagsPopoverGroup). */}
 			<TagsPopoverGroup>
-				{tags.map((tag) =>
-					tag.details ? (
+				{orderPatientCardTags(tags).map((tag) => {
+					const Icon = patientCardFlagIcon(tag.label);
+					const icon = Icon ? <Icon aria-hidden='true' /> : undefined;
+					return tag.details ? (
 						<TagsPopover
 							key={tag.label}
 							label={tag.label}
+							icon={icon}
 							variant={tag.variant}
 							details={tag.details}
 							size={small ? "xs" : "sm"}
 						/>
 					) : (
 						<Badge key={tag.label} variant={tag.variant ?? "outline"} size={small ? "xs" : "sm"} className='shrink-0'>
+							{icon}
 							{tag.label}
 						</Badge>
-					),
-				)}
+					);
+				})}
 			</TagsPopoverGroup>
 		</div>
 	);
@@ -742,8 +813,7 @@ function PatientCensusCard({
 	const alertRing = usePatientCardAlertRing({ alert, interactive, show: showAlertRing });
 	const compact = variant === "compact";
 	const name = `${lastName}, ${firstName}`;
-	const demographics = [sex, age].filter((part) => part !== undefined && part !== "").join(", ");
-	const identity = [mrn, demographics].filter(Boolean).join(" - ");
+	const identity = patientCardIdentity({ mrn, sex, age });
 	const roomAndBed = room && bed ? `${room} - ${bed}` : (room ?? bed);
 	const placeInHospital = [unit, roomAndBed].filter(Boolean).join(" · ");
 	// The "…" menu shows while the pointer is on the card, keyboard focus is in it or its menu is open.
@@ -934,7 +1004,7 @@ function PatientCensusCard({
 			    must keep its top margin. */}
 			{tags ? (
 				<div className='mt-auto'>
-					<PatientCardTags tags={tags} name={name} size={size} openRef={interactive ? openRef : undefined} />
+					<PatientCardTags tags={tags} name={name} size={size} openRef={interactive ? openRef : undefined} bleed />
 				</div>
 			) : null}
 		</motion.article>
@@ -955,6 +1025,10 @@ export {
 	PatientCardSource,
 	PatientCardTags,
 	acuityLevels as patientCardAcuityLevels,
+	patientCardIdentity,
+	orderPatientCardTags,
+	patientCardFlagIcon,
+	patientCardLeadingFlags,
 	scoreChangeSummary,
 	patientCardAlertVariants,
 	patientCardMetricVariants,
@@ -967,6 +1041,7 @@ export {
 	type PatientCardMetricProps,
 	type PatientCardProps,
 	type PatientCensusCardProps,
+	type PatientCardLeadingFlag,
 	type PatientCardTag,
 	type PatientCardTagDetails,
 	type PatientCardVital,

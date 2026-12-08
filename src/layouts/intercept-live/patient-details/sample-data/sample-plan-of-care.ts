@@ -259,7 +259,7 @@ const plans: Record<string, PlanSpec> = {
 				"Diltiazem infusion · telemetry · TSH and echo",
 			),
 			item("Stroke prevention", "Anticoagulation decided and charted", "CHA₂DS₂-VASc 3 · heparin infusion"),
-			item("Code status", "Charted after talking with him", "Discuss on rounds today"),
+			item("Code status", "Charted after talking with her", "Discuss on rounds today"),
 			item("Obstructive sleep apnea", "SpO₂ 92% or more asleep", "Home CPAP at night"),
 		],
 	},

@@ -26,6 +26,7 @@ import { ColumnsLeftAlignedIcon } from "./columns-left-aligned-icon";
 import { ColumnsRightAlignedIcon } from "./columns-right-aligned-icon";
 import { AiSparkleIcon } from "./ai-sparkle-icon";
 import { EyeSolidIcon } from "./eye-solid-icon";
+import { GermIcon } from "./germ-icon";
 import { HeartCrackSolidIcon } from "./heart-crack-solid-icon";
 import { HomeSolidIcon } from "./home-solid-icon";
 import { InboxSolidIcon } from "./inbox-solid-icon";
@@ -139,6 +140,17 @@ export const CircleAlertFilled: Story = {
 			<span>circle-alert-filled</span>
 			<CircleAlertFilledIcon className='size-4 text-severity-critical' />
 			<CircleAlertFilledIcon className='size-6 text-severity-critical' />
+		</div>
+	),
+};
+
+/** germ (intercept.ds, custom): sepsis, in place of lucide `heart-crack`, at 16px and 24px. */
+export const Germ: Story = {
+	render: () => (
+		<div className='flex items-center gap-4 text-sm text-foreground'>
+			<span>germ</span>
+			<GermIcon className='size-4 text-icon' />
+			<GermIcon className='size-6 text-icon' />
 		</div>
 	),
 };

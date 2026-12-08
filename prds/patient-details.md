@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Oct 28, 2026
 Created by: Julio Caunedo
-Last updated: Dec 03, 2026
-Latest update: every patient on Patients now opens a page with data (PD-150): past stays, a pending reconciliation and Hospital at home have records of their own, a past stay's as it ended; Gregory Mason, Michael Price and Paula Simmons keep some empty states for prototyping. Earlier today, PD-091 started linking to the new PRD Care team, which owns the care team panel. Why: pages like Gary Foster's felt empty (user's call).
-Recent updates: on Nov 30, the Patient header started minimizing only while the app header is out of view, growing back when it slides in (PD-016); earlier that day the tabs started sticking under the Patient header as one row. On Nov 25, the app header and the tabs started sliding away while scrolling down (PD-010).
+Last updated: Dec 07, 2026
+Latest update: the Patient header's ID line gained the ICU stay ID after the account number, then the admission date ("MRN 01033876 · ACCT 6325DF2 · ICU 00042851 · Admitted Dec 3", PD-010), both from intercept.ds; every sample patient has both. The avatar stays at the top of the header when the ID and location lines wrap. Why: the ICU stay ID names the ICU stay itself, where the account number names the whole hospital stay; the admission date says how long the patient has been in, at a glance.
+Recent updates: on Dec 3, every patient on Patients started opening a page with data (PD-150), past stays, a pending reconciliation and Hospital at home included, and PD-091 started linking to the new PRD Care team. On Nov 30, the Patient header started minimizing only while the app header is out of view, growing back when it slides in (PD-016); earlier that day the tabs started sticking under the Patient header as one row.
 Scope: The Patient details page of Intercept Live (the patient chart, Spec §5.1 "patient detail view") inside the Provider Desktop: header, alerts, physiology, timeline, labs, medications, orders, notes, sepsis, camera, communication, Ask, handoff.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Patient details page, pending clinical and product validation and the Spec §5-DD.1 deep dive.
 -->
@@ -22,7 +22,7 @@ Purpose: Defines proposed page structure, behavior, states and acceptance criter
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 3, 2026
+**Last updated:** December 7, 2026
 
 ---
 
@@ -252,7 +252,7 @@ Spec §9.1, Principle 4: some things every clinician must see; others they choos
 | Field | Display | Source rule |
 |---|---|---|
 | Name | "Miller, Sarah", the largest text on the page (`h1`) | PC-010 |
-| Identifiers | ~~MRN, and age and sex ("59 F")~~ Sex and age after the name ("Miller, Sarah - F, 59"); then MRN and the hospital account number ("MRN 01033876 · ACCT 6325DF2") | PC-011, PC-012 |
+| Identifiers | ~~MRN, and age and sex ("59 F")~~ Sex and age after the name ("Miller, Sarah - F, 59"); then MRN, the hospital account number the ICU stay ID and the admission date ("MRN 01033876 · ACCT 6325DF2 · ICU 00042851 · Admitted Dec 3"), each shown when the record has it | PC-011, PC-012 |
 | Location | Hospital · Unit · Room - Bed, broad to specific, after a location pin | PC-013, PC-014 |
 | Admission | ICU day ("ICU day 3") and admitting diagnosis, on the Overview's Encounter card with the weight | PC-015 |
 
@@ -261,6 +261,8 @@ Spec §9.1, Principle 4: some things every clinician must see; others they choos
 - ✅ **Resolved:** the name in the breadcrumb is enough while the page is scrolled; the MRN doesn't need to stay on screen. The two identifiers are in the Patient header, a scroll away. (Since then the Patient header sticks at the top while scrolled, PD-016, so both identifiers stay on screen anyway.)
 - ⚠️ **Gap:** admitting diagnosis and problem list aren't in the Patient card data model (PC-015 has encounter fields only). Add them to OD-01.
 - ✅ **Resolved:** the header (intercept.ds Patient Header) shows sex and age after the name, then one line with MRN and the account number (ACCT, the hospital's number for this stay), the location after a pin, and the early-warning score as the patient cards write it. ICU day and weight left the header for the Overview's Encounter card.
+- ✅ **Resolved:** the ICU stay ID follows the account number on the same line ("ICU 00042851", the label muted, as MRN and ACCT), in both the full and the minimized header. It names this ICU stay, one per ICU admission within the hospital encounter: a patient who comes back to the ICU, in the same stay or a new one, gets a new ICU stay ID, while the MRN and (within the stay) the account number stay the same.
+- ✅ **Resolved:** the admission date ends the same line ("Admitted Dec 3": the label muted, the date without a time, the year only when it isn't this year), in both the full and the minimized header; left out when the record doesn't have it. It's the hospital admission, the record's `admittedAt`, the date the Admission date sort on Monitoring and Patients uses. It isn't on the Monitoring card.
 
 ### PD-011 — Safety badges
 

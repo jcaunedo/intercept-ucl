@@ -45,7 +45,6 @@ const censusPatients: CensusPatient[] = [
 			{ label: "Resp. Rate", shortLabel: "RR", value: 30, variant: "destructive", range: "above" },
 		],
 		tags: [{ label: "Ventilated" }, { label: "2 pressors" }],
-		sepsisWatch: true,
 	},
 	{
 		id: "p2",
@@ -248,7 +247,6 @@ const censusPatients: CensusPatient[] = [
 			{ label: "Resp. Rate", shortLabel: "RR", value: 26, variant: "destructive", range: "above" },
 		],
 		tags: [{ label: "Ventilated" }],
-		sepsisWatch: true,
 	},
 	{
 		id: "p10",
@@ -274,7 +272,6 @@ const censusPatients: CensusPatient[] = [
 			{ label: "Resp. Rate", shortLabel: "RR", value: 19 },
 		],
 		tags: [{ label: "1 pressor" }, { label: "Dialysis" }],
-		sepsisWatch: true,
 	},
 	{
 		id: "p11",
@@ -1066,7 +1063,6 @@ const sampleScenario3Census = (): CensusPatient => ({
 		{ label: "Resp. Rate", shortLabel: "RR", value: 24 },
 	],
 	tags: sampleScenario3Flags(),
-	sepsisWatch: true,
 });
 
 /**

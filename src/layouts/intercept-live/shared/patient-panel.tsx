@@ -259,10 +259,9 @@ const byHospital = (a: PanelPatient, b: PanelPatient) => (a.hospital ?? "\uffff"
 const byStatus = (a: PanelPatient, b: PanelPatient) => patientStatusRank(a) - patientStatusRank(b);
 // Clinical context: the most flags first (a patient on a ventilator and pressors before one with a fall risk alone).
 const byClinicalContext = descending((patient) => patient.clinicalContext || undefined);
-// Monitoring's List columns: the worst open alert first (Critical, High…; the newest first within one), and each
-// vital, highest first. A vital is read from the monitoring data (`vitals`, an object of readings; the Census's
-// `vitals` is the card's metric list, so it never matches); ABP sorts by its systolic. Patients without it last.
-const byAlertSeverity = (a: PanelPatient, b: PanelPatient) => byAlert(a, b) || byNewestAlert(a, b);
+// Monitoring's List columns: Alert in the Active alerts chip's order (the `severity` sort), and each vital, highest
+// first. A vital is read from the monitoring data (`vitals`, an object of readings; the Census's `vitals` is the card's
+// metric list, so it never matches); ABP sorts by its systolic. Patients without it last.
 const monitorReading = (key: "hr" | "spo2" | "systolic" | "map" | "rr") => (patient: PanelPatient) => {
 	const vitals = (patient as { vitals?: unknown }).vitals;
 	if (!vitals || Array.isArray(vitals) || typeof vitals !== "object") return undefined;
@@ -279,8 +278,9 @@ const byAttending = (a: PanelPatient, b: PanelPatient) => (a.attending ?? "\ufff
 const sortOrders = [
 	{
 		id: "alert",
-		// "Alerts" (Nov 2, 2026, user's call; "Alert", "Alerts", then "Recent alerts" from Oct 31, 2026).
-		label: "Alerts",
+		// "Latest alert" (Dec 7, 2026, user's call: Monitoring's Sort menu; "Alerts" from Nov 2, 2026, "Alert", "Alerts",
+		// then "Recent alerts" from Oct 31, 2026).
+		label: "Latest alert",
 		// Newest first, not by severity (Oct 31, 2026, user's call): the Active alerts chip orders by severity.
 		compare: (a: PanelPatient, b: PanelPatient) => byNewestAlert(a, b) || byName(a, b),
 	},
@@ -334,7 +334,11 @@ const sortOrders = [
 		label: "Clinical context",
 		compare: (a: PanelPatient, b: PanelPatient) => byClinicalContext(a, b) || byName(a, b),
 	},
-	{ id: "severity", label: "Alert", compare: (a: PanelPatient, b: PanelPatient) => byAlertSeverity(a, b) || byName(a, b) },
+	// "Alert severity" (Dec 7, 2026, user's call): Monitoring's Sort menu offers it, and its List's Alert header sorts by it.
+	// The Active alerts chip's order, who to see first (`byAlertPriority`), without hiding anyone: patients without an open
+	// alert follow (Dec 7, 2026, user's call: the sort and the chip never disagree about who comes first). Newest first is
+	// Latest alert's.
+	{ id: "severity", label: "Alert severity", compare: byAlertPriority },
 	{ id: "hr", label: "HR", compare: byReading("hr") },
 	{ id: "spo2", label: "SpO₂", compare: byReading("spo2") },
 	{ id: "abp", label: "ABP", compare: byReading("systolic") },
@@ -364,19 +368,28 @@ function columnSortDirection(
 /**
  * The panel's order: the sort, and with Group by hospital, hospital by hospital (in name order) first, the sort inside
  * each. PanelGrid and the List tables start a section wherever the hospital changes. Location is no longer a sort (Oct
- * 30, 2026, Intercept-Live Census `167:5543`): grouping is its own switch. `alertPriority` (the Active alerts chip, Oct
- * 31, 2026, user's call) orders by who to see first (`byAlertPriority`) instead of the sort.
+ * 30, 2026, Intercept-Live Census `167:5543`): grouping is its own switch. `priority` replaces the sort: `true` (the
+ * Active alerts chip, Oct 31, 2026, user's call) orders by who to see first (`byAlertPriority`); a comparator orders by
+ * it, then name (Monitoring's Sepsis chip, Dec 7, 2026: `bySepsisUrgency`).
  */
-const panelOrder = (sortBy: SortOrderId, grouped: boolean, alertPriority = false, reversed = false) => {
-	const sortCompare = sortOrderById(sortBy).compare;
+const panelOrder = <Patient extends PanelPatient>(
+	sortBy: SortOrderId,
+	grouped: boolean,
+	priority: boolean | ((a: Patient, b: Patient) => number) = false,
+	reversed = false,
+) => {
+	const sortCompare: (a: Patient, b: Patient) => number = sortOrderById(sortBy).compare;
 	// Reversed (a column header clicked twice, Patients): the sort's order backwards, whole.
-	const compare = alertPriority
-		? byAlertPriority
-		: reversed
-			? (a: PanelPatient, b: PanelPatient) => sortCompare(b, a)
-			: sortCompare;
+	const compare =
+		typeof priority === "function"
+			? (a: Patient, b: Patient) => priority(a, b) || byName(a, b)
+			: priority
+				? byAlertPriority
+				: reversed
+					? (a: Patient, b: Patient) => sortCompare(b, a)
+					: sortCompare;
 	return grouped
-		? (a: PanelPatient, b: PanelPatient) => (a.hospital ?? "").localeCompare(b.hospital ?? "") || compare(a, b)
+		? (a: Patient, b: Patient) => (a.hospital ?? "").localeCompare(b.hospital ?? "") || compare(a, b)
 		: compare;
 };
 
@@ -682,7 +695,8 @@ type PatientScope = "all" | "mine";
 type QuickView<Patient> = {
 	id: string;
 	label: string;
-	icon: LucideIcon;
+	/** A lucide icon, or one of UCL's own (e.g. GermIcon for Sepsis). */
+	icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
 	matches: (patient: Patient) => boolean;
 };
 
@@ -990,27 +1004,45 @@ function SortSelect({
 	onValueChange,
 	orders = sortOrders.map((order) => order.id),
 	scoreName,
+	lockedReason,
+	lockedLabel,
 }: {
 	value: SortOrderId;
 	onValueChange: (value: SortOrderId) => void;
 	orders?: readonly SortOrderId[];
 	/**
-	 * The score's name from the data ("NEWS2"), so the score sorts read "NEWS2" and "NEWS2 change", as the card names it
+	 * The score's name from the data ("NEWS2"), so the score sorts read "NEWS2 score" and "NEWS2 change", as the card names it
 	 * (PRD PC-030). Without it they read "Score" and "Score change".
 	 */
 	scoreName?: string;
+	/**
+	 * Why the menu can't change the order now, e.g. a chip that sets it (Monitoring's Active alerts): the menu shows
+	 * `value` disabled, and this reason in a tooltip and to screen readers. The wrapper takes focus, so keyboard users
+	 * reach the reason too.
+	 */
+	lockedReason?: string;
+	/**
+	 * With `lockedReason`, the order's name shown in place of `value`'s, for an order the menu doesn't offer (Monitoring's
+	 * Sepsis chip: "Sepsis urgency").
+	 */
+	lockedLabel?: string;
 }) {
+	const reasonId = React.useId();
 	const label = (order: (typeof sortOrders)[number]) => {
-		if (scoreName && order.id === "acuity") return scoreName;
+		if (scoreName && order.id === "acuity") return `${scoreName} score`;
 		if (scoreName && order.id === "change") return `${scoreName} change`;
 		return order.label;
 	};
-	return (
-		<Select value={value} onValueChange={(next) => onValueChange(next as SortOrderId)}>
+	const menu = (
+		<Select value={value} onValueChange={(next) => onValueChange(next as SortOrderId)} disabled={Boolean(lockedReason)}>
 			{/* The sort icon, then the order's name (Intercept-Live Census `167:5543`). */}
-			<SelectTrigger aria-label='Sort by' className={menuTriggerClassName}>
+			<SelectTrigger
+				aria-label='Sort by'
+				aria-describedby={lockedReason ? reasonId : undefined}
+				className={menuTriggerClassName}
+			>
 				<ArrowDownUpIcon aria-hidden='true' />
-				<SelectValue />
+				<SelectValue>{lockedReason && lockedLabel ? lockedLabel : undefined}</SelectValue>
 			</SelectTrigger>
 			<SelectContent position='popper' align='start'>
 				{orders
@@ -1022,6 +1054,27 @@ function SortSelect({
 					))}
 			</SelectContent>
 		</Select>
+	);
+	if (!lockedReason) return menu;
+	// A disabled button gets no pointer events, so the tooltip sits on a wrapper that can also take focus. Its own
+	// provider: the Sort menu renders outside the ones the panel's other tooltips have.
+	return (
+		<TooltipProvider>
+			<Tooltip>
+				<TooltipTrigger asChild>
+					<span
+						tabIndex={0}
+						className='inline-flex rounded-input focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none'
+					>
+						{menu}
+						<span id={reasonId} className='sr-only'>
+							{lockedReason}
+						</span>
+					</span>
+				</TooltipTrigger>
+				<TooltipContent side='bottom'>{lockedReason}</TooltipContent>
+			</Tooltip>
+		</TooltipProvider>
 	);
 }
 

@@ -24,7 +24,6 @@ import { sampleNotesByPatient } from "./sample-notes";
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 
 type HospitalProfile = {
-	prefix: string;
 	state: PatientEmr["state"];
 	/** The results feed, given the patient's latest result. */
 	results: (latest?: string) => Pick<EmrFeed, "state" | "updatedAt" | "note">;
@@ -34,14 +33,12 @@ type HospitalProfile = {
 
 const profiles: Record<string, HospitalProfile> = {
 	"Alliance Community": {
-		prefix: "ACH",
 		state: "connected",
 		results: (latest) => ({ state: "current", updatedAt: latest }),
 		vitals: { state: "current", updatedAt: minutesAgo(6) },
 		notes: { access: "write" },
 	},
 	"Sidney Regional": {
-		prefix: "SRMC",
 		state: "delayed",
 		results: (latest) => ({
 			state: "delayed",
@@ -56,7 +53,6 @@ const profiles: Record<string, HospitalProfile> = {
 		notes: { access: "write" },
 	},
 	"Chadron Memorial": {
-		prefix: "CCH",
 		state: "connected",
 		results: (latest) => ({ state: "current", updatedAt: latest }),
 		vitals: {
@@ -70,14 +66,12 @@ const profiles: Record<string, HospitalProfile> = {
 		},
 	},
 	"Regional West": {
-		prefix: "RWMC",
 		state: "connected",
 		results: (latest) => ({ state: "current", updatedAt: latest }),
 		vitals: { state: "current", updatedAt: minutesAgo(4) },
 		notes: { access: "write" },
 	},
 	"Bridgeport Valley": {
-		prefix: "BRG",
 		state: "connected",
 		results: (latest) => ({ state: "current", updatedAt: latest }),
 		vitals: {
@@ -105,7 +99,6 @@ function encounterStatus(patient: { unit?: string; status?: string; transferredT
 
 function buildEmr(
 	record: PatientRecord,
-	index: number,
 	patient: { hospital?: string; unit?: string; status?: string; transferredTo?: string } | undefined = sampleDirectoryPatients.find(
 		(item) => item.id === record.id,
 	),
@@ -136,7 +129,9 @@ function buildEmr(
 		encounter: {
 			status: encounterStatus(patient),
 			admittedAt: record.admittedAt,
-			account: `${profile.prefix}-${4400 + index * 37}-${String(1000 + index * 211).slice(-4)}`,
+			// The Patient Header's numbers: one record, so the two never disagree.
+			account: record.account,
+			icuStay: record.icuStay,
 		},
 		feeds: [
 			{
@@ -191,14 +186,14 @@ function buildEmr(
 }
 
 const sampleEmrByPatient: Record<string, PatientEmr> = Object.fromEntries(
-	samplePatientBaseRecords.flatMap((record, index) => {
-		const emr = buildEmr(record, index);
+	samplePatientBaseRecords.flatMap((record) => {
+		const emr = buildEmr(record);
 		return emr ? [[record.id, emr]] : [];
 	}),
 );
 
 /** A scenario patient's record system, from their card and notes (Scenario 2's Dale Reynolds isn't on the Census yet). */
 const sampleScenarioEmr = (record: PatientRecord, patient: { hospital?: string; unit?: string }, notes: PatientNote[]) =>
-	buildEmr(record, samplePatientBaseRecords.length, patient, notes);
+	buildEmr(record, patient, notes);
 
 export { sampleEmrByPatient, sampleScenarioEmr };

@@ -53,7 +53,8 @@ type PatientEmr = {
 	hospital: string;
 	state: "connected" | "delayed" | "unavailable";
 	checkedAt: string;
-	encounter?: { status: string; admittedAt?: string; account?: string };
+	/** The hospital stay: its status, when it began, the account number and this ICU stay's ID (the Patient Header's). */
+	encounter?: { status: string; admittedAt?: string; account?: string; icuStay?: string };
 	feeds: EmrFeed[];
 	writeBacks: EmrWriteBack[];
 };
@@ -138,10 +139,11 @@ function EpicSection({ emr, onOpenChart }: EpicSectionProps) {
 						{delayed.length ? ` Behind right now: ${delayed.map((feed) => feed.label.toLowerCase()).join(", ")}.` : null}
 					</p>
 					{emr.encounter ? (
-						<dl className='grid gap-x-6 gap-y-3 @min-[40rem]:grid-cols-3'>
+						<dl className='grid gap-x-6 gap-y-3 @min-[40rem]:grid-cols-2 @min-[60rem]:grid-cols-4'>
 							<Detail label='Encounter'>{emr.encounter.status}</Detail>
 							{emr.encounter.admittedAt ? <Detail label='Admitted'>{formatDateTime(emr.encounter.admittedAt)}</Detail> : null}
 							{emr.encounter.account ? <Detail label='Account'>{emr.encounter.account}</Detail> : null}
+							{emr.encounter.icuStay ? <Detail label='ICU stay'>{emr.encounter.icuStay}</Detail> : null}
 						</dl>
 					) : null}
 				</SectionCard>

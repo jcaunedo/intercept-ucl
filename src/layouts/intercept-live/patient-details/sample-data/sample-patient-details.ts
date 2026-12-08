@@ -14,7 +14,7 @@ import { sampleLabsBriefByPatient } from "./sample-labs-brief";
 import { sampleMedicationsByPatient } from "./sample-medications";
 import { sampleNotesByPatient } from "./sample-notes";
 import { sampleOrdersByPatient } from "./sample-orders";
-import { sampleSepsisByPatient } from "./sample-sepsis";
+import { sampleSepsisByPatient, sampleSepsisScreenByPatient } from "./sample-sepsis";
 import { sampleTimelineByPatient } from "./sample-timeline";
 import { sampleVitalsByPatient } from "./sample-vitals";
 
@@ -77,6 +77,7 @@ const samplePatientRecords: PatientRecord[] = samplePatientBaseRecords.map((reco
 		notes: withFunctionalAssessmentNote(sampleNotesByPatient[record.id].notes, sampleChartByPatient[record.id]),
 	},
 	sepsis: sampleSepsisByPatient[record.id],
+	sepsisScreen: sampleSepsisScreenByPatient[record.id],
 	camera: sampleCameraByPatient[record.id],
 }));
 

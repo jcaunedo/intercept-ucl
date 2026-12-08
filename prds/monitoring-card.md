@@ -6,7 +6,8 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 18, 2026
 Created by: Julio Caunedo
-Last updated: Nov 19, 2026
+Last updated: Dec 07, 2026
+Latest update: the identity line labels the MRN, "MRN: 01033876 - F, 59" (PMC-010), as intercept.ds's card now draws it, and the Patients card and Monitoring's List view follow. Why: a bare number under the name could be read as another ID.
 Scope: The Monitoring card (UCL PatientMonitoringCard), one patient on the Monitoring page's panel: identity, location, score, alert bar, live monitor, flags, family messages and the "…" menu.
 Purpose: Collects the card's behavior, states and acceptance criteria in one place. Until now they were spread across PRD Monitoring, PRD Patient card and PRD Patient monitor. Pending clinical and product validation.
 -->
@@ -19,7 +20,7 @@ Purpose: Collects the card's behavior, states and acceptance criteria in one pla
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** November 19, 2026
+**Last updated:** December 7, 2026
 
 ---
 
@@ -80,7 +81,7 @@ Top to bottom:
 
 | Part | What it shows | Rule |
 |---|---|---|
-| **Header** | Avatar, name, "MRN - F, 59"; on the right, the family message icon and the "…" menu | PMC-010, PMC-050, PMC-051 |
+| **Header** | Avatar, name, "MRN: 01033876 - F, 59"; on the right, the family message icon and the "…" menu | PMC-010, PMC-050, PMC-051 |
 | **Location** | Map pin, "Hospital · Unit · Room - Bed", then the record system badge | PMC-011 |
 | **Score line** | Trend arrow, "NEWS2: 7 High · 1 point up in 24 h" | PMC-012 |
 | **Alert bar** | "Critical · 3 in the last 24 h", the time since on the right, or "No active alerts" | PMC-020–PMC-024 |
@@ -91,7 +92,9 @@ Top to bottom:
 
 ### PMC-010 — Identity
 
-The patient's name ("Last, First"), bold, on one line; a name too long for the card truncates, with the full name on hover. Under it, the MRN, then sex and age ("MRN 4471 - F, 59"). Left of them, the patient's avatar (photo or initials in the patient's color), the same as on every other surface (PC-016). No avatar without a photo or initials.
+The patient's name ("Last, First"), bold, on one line; a name too long for the card truncates, with the full name on hover. Under it, the MRN with its label, then sex and age ("MRN: 01033876 - F, 59"). Left of them, the patient's avatar (photo or initials in the patient's color), the same as on every other surface (PC-016). No avatar without a photo or initials.
+
+- ✅ **Resolved:** the MRN carries its label, "MRN: 01033876 - F, 59" (intercept.ds), so the number isn't mistaken for another ID. The Patients card writes the line the same way (PC-011), and so does Monitoring's List view under each name.
 
 ### PMC-011 — Location
 

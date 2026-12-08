@@ -59,6 +59,8 @@ type TagsPopoverDetails = {
 type TagsPopoverProps = {
 	/** The tag's text, and the popover's title. */
 	label: string;
+	/** An icon before the label, e.g. Ventilated's (PatientCardTags gives it). Decorative: hide it from screen readers. */
+	icon?: React.ReactNode;
 	details: TagsPopoverDetails;
 	/** The tag's Badge variant. */
 	variant?: BadgeProps["variant"];
@@ -266,7 +268,7 @@ function TagsPopoverGroup({ children }: { children: React.ReactNode }) {
  * by the patient cards' tag rows and PatientHeader. For a tag with no details to open, use Badge; for any other content
  * next to a trigger, Popover, which this is built on.
  */
-function TagsPopover({ label, details, variant = "outline", size = "sm" }: TagsPopoverProps) {
+function TagsPopover({ label, icon, details, variant = "outline", size = "sm" }: TagsPopoverProps) {
 	const id = React.useId();
 	const group = React.useContext(TagsPopoverGroupContext);
 	// The tag's own button, else the app's for this flag (TagsPopoverActionsProvider).
@@ -332,7 +334,10 @@ function TagsPopover({ label, details, variant = "outline", size = "sm" }: TagsP
 					size={size}
 					className='shrink-0 transition-[color,background-color,border-color,box-shadow] hover:border-foreground hover:bg-accent data-[state=open]:border-foreground data-[state=open]:bg-accent data-quiet-focus:focus-visible:ring-0 data-quiet-focus:focus-visible:ring-offset-0'
 				>
-					<button type='button'>{label}</button>
+					<button type='button'>
+						{icon}
+						{label}
+					</button>
 				</Badge>
 			</PopoverTrigger>
 			{/* React sends a portal's events up its component tree, so the popover's clicks stop here too. */}

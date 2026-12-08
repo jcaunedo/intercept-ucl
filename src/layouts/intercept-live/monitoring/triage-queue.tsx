@@ -62,6 +62,12 @@ type TriageAlert = {
 	patientId: string;
 	severity: TriageAlertSeverity;
 	title: string;
+	/**
+	 * What the alert is about, in a word or two: the flag it puts first in the patient's flag row, e.g. "PEEP", "MAP",
+	 * "Bed exit" (Dec 7, 2026, user's call: flags stay short; the popover says the rest, the title included). Without
+	 * it, the title.
+	 */
+	flag?: string;
 	/** Why it matters for this patient, in a few words, e.g. "Rising work of breathing, positive fluid balance, HFrEF". */
 	reason?: string;
 	source: TriageAlertSource;

@@ -377,6 +377,7 @@ export { MonitorViewMinimizedIcon } from "@/components/icons/monitor-view-minimi
 export { ShieldSolidIcon } from "@/components/icons/shield-solid-icon";
 // ChatComposer's commands button: a short slash (intercept.ds, custom).
 export { SlashCommandIcon } from "@/components/icons/slash-command-icon";
+export { GermIcon } from "@/components/icons/germ-icon";
 export { SparklesSolidIcon } from "@/components/icons/sparkles-solid-icon";
 export { SquareActivitySolidIcon } from "@/components/icons/square-activity-solid-icon";
 // ChatComposer's Stop: a filled rounded square (intercept.ds, custom).

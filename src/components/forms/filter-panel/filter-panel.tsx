@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ListFilterIcon, type LucideIcon } from "lucide-react";
+import { ListFilterIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
@@ -27,8 +27,8 @@ type FilterPanelOption = {
 	count?: number;
 	/** A color dot before the label, as a background class, e.g. "bg-severity-critical". */
 	swatch?: string;
-	/** An icon before the label. */
-	icon?: LucideIcon;
+	/** An icon before the label: a lucide icon or one of UCL's own (e.g. `GermIcon`). */
+	icon?: React.ComponentType<React.SVGProps<SVGSVGElement>>;
 };
 
 /** A group of options, under an uppercase legend. Options in a group usually match any; groups match all. */

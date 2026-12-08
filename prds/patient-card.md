@@ -6,7 +6,8 @@ status: proposed — confirm with Carlos
 <!--
 Created: Oct 22, 2026
 Created by: Julio Caunedo
-Last updated: Nov 24, 2026
+Last updated: Dec 07, 2026
+Latest update: **Leading flags**, in order: DNR, the sepsis flag, pressors, Ventilated, ECMO, then the rest, on every flag row. The **Sepsis flag** (PC-086): one per patient, with the germ icon, named for the status: **Sepsis risk**, **Sepsis suspected** or **Sepsis confirmed**, from their record; an open sepsis alert's flag merges into it. The pressors flag carries lucide `droplets` (a drug running into the vein; liquid and flow), Ventilated keeps lucide `wind`, and the MRN under the name carries its label, "MRN: 01033876 - F, 59" (PC-011). Why: the user's calls: what an ICU provider checks first reads first, the three sepsis states stay apart, and the number isn't mistaken for another ID.
 Scope: The Patient card component (compact and expanded variants) for Provider Desktop / Tele-Critical Care Clinical Surveillance.
 Purpose: Defines proposed presentation behavior, states and acceptance criteria for the Patient card, pending clinical and product validation.
 -->
@@ -19,7 +20,7 @@ Purpose: Defines proposed presentation behavior, states and acceptance criteria 
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** November 24, 2026
+**Last updated:** December 7, 2026
 
 ---
 
@@ -211,13 +212,15 @@ The card shows an initials avatar next to the name. It adds a human element and 
 
 **Data type:** String
 
-**Display:** Hospital-authorized identifier, potentially masked.
+**Display:** Hospital-authorized identifier, potentially masked. On the card, under the name, with its label and then sex and age: "MRN: 01033876 - F, 59".
 
 **Requirements:**
 
 - Keep MRNs scoped to their originating hospital tenant.
 - Never treat an MRN as a globally unique patient identifier.
 - Follow hospital policies governing whether the full identifier is displayed.
+
+- ✅ **Resolved:** the MRN carries its label on the card ("MRN: 01033876 - F, 59"), as on the Monitoring card (PRD Monitoring card, PMC-010), so the two cards write the line the same way.
 
 **Scenarios:** Available, masked, unavailable, restricted.
 
@@ -959,6 +962,23 @@ For cases requiring tracking, support:
 
 ---
 
+### PC-086 — Sepsis flag
+
+✅ **Resolved:** a patient with sepsis has one **sepsis flag**, first in their flag row, before Ventilated, with the germ icon (sepsis's mark across the app). It's named for the patient's sepsis status, and every status starts with "Sepsis", so the flags read together when scanning a page:
+
+| Flag | Meaning | From |
+|---|---|---|
+| **Sepsis risk** | Clinical indicators suggest potential sepsis; nobody is evaluating them yet | Sepsis Sniffer's screen, before any case opens |
+| **Sepsis suspected** | Sepsis is being actively evaluated | An open case: a candidate not yet validated or rejected |
+| **Sepsis confirmed** | Sepsis has been clinically established | A case a clinician validated, its bundle tracked |
+
+- **From the record.** The status comes from the patient's sepsis case or screen, so the flag, Monitoring's Sepsis chip and Filters, the Patients table, Virtual Sepsis and the patient's page always agree. A case rejected or excluded ends it: no flag.
+- **One per patient.** An open sepsis alert's flag ("Sepsis candidate", "Septic shock") gives way to it: the flag keeps the status's name, and its popover shows where the case stands, then the alert's findings.
+- **Popover** (Flag details): where the case stands ("Being evaluated: not yet validated or ruled out", "Validated by …; the bundle is being tracked"), then SIRS and organ dysfunction met ("3 of 4 met"), the bundle's elements done and overdue, its source and age ("Sepsis Sniffer · 16 min ago"). For Sepsis risk, the indicators the screen found, one per line.
+- **Everywhere a flag row shows:** the Monitoring card, the patient's page header, the alert modal and the Patients table's Clinical context.
+- ℹ️ The sample: Emily Carter (Sepsis risk), William Harris and Sarah Miller (Sepsis suspected), Patricia Moore and, in Scenario 3, Rosa Medina (Sepsis confirmed).
+- ⚠️ **Pending:** the three names are working terms; the team settles the final ones, and how they map to PC-080's screening states and PC-081's validation states (Sepsis risk is close to "Candidate identified" before review, Sepsis suspected to "Awaiting validation", Sepsis confirmed to "Confirmed").
+
 ## 12. Data availability and freshness
 
 ### PC-090 — Freshness state
@@ -1233,6 +1253,8 @@ The full set of Patient card scenarios for design and prototype work. They are l
 | P7 | Multi-site | Site badge visible (Sidney); hidden in single-site setups |
 
 - ℹ️ Each tag shows as a pill (UCL Badge). In P1, the **Ventilated** pill means invasive mechanical ventilation only (PC-050). A patient on noninvasive ventilation (a BiPAP or CPAP mask, no tube) gets its own **NIV** pill, never "Ventilated". Neither pill shows for room air or supplemental oxygen.
+- ✅ **Resolved:** when a patient has the **Ventilated** flag, it's ~~always the first flag in the row~~ ~~✅ **Resolved:** the first flag in the row after the sepsis flag (PC-086)~~ ✅ **Resolved:** among the leading flags below, with a ventilator icon (the wind icon the live feed uses for ventilator changes, and Monitoring's Ventilated chip) before its label. The other flags keep their order. The same wherever the flag row shows: the Patients and Monitoring cards, the patient's page header, the alert modal, Messages' patient details, and the Patients table's Flags column, where it's never one of the flags hidden past the first two.
+- ✅ **Resolved:** the flags an ICU provider checks first lead every flag row, in this order, then the rest as they come: **DNR** (or DNR/DNI: a limit on code status decides what the team may do in a crisis), the **sepsis flag** (PC-086), the **pressors** ("1 pressor", "2 pressors": shock), **Ventilated**, **ECMO**. ~~Sepsis and Ventilated carry their icons (the germ, the wind); the others have none yet.~~ ✅ **Resolved:** sepsis, the pressors and Ventilated carry icons (the germ; droplets, for a drug running into the vein; the wind), so the clinicians' main concerns stand out; DNR and ECMO have none. The pressors stay before Ventilated: a patient on pressors is in shock now, while ventilation is often stable for days. The same wherever a flag row shows, the patient's page header included, where a DNR safety badge now leads too. ⚠️ **Pending:** confirm the order with the clinical team; whether DNR should look different from the condition flags (P3's red outline) is open.
 - The pressor flag says how many are running, "1 pressor", "2 pressors" (it was "On pressors"): the pressors among the patient's continuous infusions (PC-060), from epinephrine, phenylephrine, norepinephrine, vasopressin, dopamine, dobutamine and angiotensin II (Giapreza). The Organ support quick view and Filters still group them as On pressors, any count.
 - A continuous infusion that's high-risk gets its own flag, as **Insulin infusion** has: **3% NaCl** (hypertonic saline). In the sample, Grace Whitfield (right MCA stroke, early swelling) is on it.
 - A click on a flag opens a popover and doesn't open the patient: what the bedside team changed in the last 12 hours ("Epinephrine drip increased by 75% in the last 3 hours", "FiO₂ increased from 40% to 60% in the last 2 hours"), what's behind it now (the pressors and their rates; the ventilator's mode and settings; a high-risk drip's rate and the lab watched with it: sodium for 3% NaCl, glucose for insulin) and its source and age ("Pump · 1 min ago"). The rule is PC-064. ~~It closes as soon as the pointer leaves the flag; on touch or with the keyboard, with Escape or a tap outside.~~ **It stays open until a click outside.** Once clicked, the popover stays open wherever the mouse goes, so the clinician can select and copy its text. A click anywhere outside it closes it, the flag that opened it included, and so does Escape. ℹ️ Tried the same day: closing once the mouse left both the flag and the popover; dropped. **That click only closes it.** A click outside an open flag popover closes it and does nothing else: on a card it doesn't open the patient, on a button it doesn't act, and the next click works as usual. Meanwhile everything outside the popover and its flag shows the plain arrow cursor, the card it belongs to included, so nothing looks clickable. **Swap on hover.** Once a flag's popover is open, moving the mouse onto another flag in the same row opens that flag's popover in its place, no click needed; one popover is open at a time. Hover alone, with none open, opens nothing. **Tab steps along the row.** While a flag's popover is open, Tab opens the next flag's popover in the row and moves focus to that flag, looping from the last back to the first (1, 2, 3, 4, 1…); Shift+Tab goes back. The same as moving the mouse along the row. The same on the Monitoring card and the Patient details header. ~~What the flag means ("Drips that raise blood pressure, running now")~~: removed on Nov 4, 2026, the audience knows it; ~~a flag with nothing behind it in the record (DNR, isolation, Fall risk, ECMO) is a plain pill~~. Fall risk shows the latest fall assessment (Morse score, precautions, who assessed), DNR the code status order (who ordered it, who it was discussed with), isolation its reason, ECMO the console's settings; a change in the last 12 hours leads, as for the others. A flag the record has nothing on says so. ⚠️ **Gap:** confirm the real feeds behind them (nursing assessment, code status and isolation orders, ECMO console).

@@ -17,6 +17,7 @@ import { worstOpenSeverity } from "../monitoring/triage-queue";
 import { AnalyticsPanel, type AnalyticsPanelProps } from "../analytics/analytics-panel";
 import { InboxPanel, type InboxPanelProps } from "../inbox/inbox-panel";
 import { PatientTonesProvider, usePatientToneStore } from "../shared/patient-tones";
+import { withSepsis } from "../shared/sepsis-status";
 import type { TransitionDecision } from "../patient-details/sections/transition-section";
 import { MessagesPanel, type MessagesPanelProps } from "../messages/messages-panel";
 import { SchedulePanel, type SchedulePanelProps } from "../schedule/schedule-panel";
@@ -148,15 +149,20 @@ function Patients({
 	// One avatar color per patient on every page, toast and alert (`shared/patient-tones.tsx`): dealt over everyone the
 	// layout knows, the directory and the monitors, and kept as patients come and go.
 	const toneStore = usePatientToneStore(React.useMemo(() => [...patients, ...(monitoringPatients ?? [])], [patients, monitoringPatients]));
-	const flaggedPatients = React.useMemo(() => withFlagDetails(patients, patientRecords), [patients, patientRecords]);
+	// Each one's sepsis status leads their flags (`withSepsis`), for the table's Clinical context and the Filters panel.
+	const flaggedPatients = React.useMemo(
+		() => withSepsis(withFlagDetails(patients, patientRecords), patientRecords),
+		[patients, patientRecords],
+	);
 	const flaggedMonitoringPatients = React.useMemo(
 		() => monitoringPatients && withFlagDetails(monitoringPatients, patientRecords),
 		[monitoringPatients, patientRecords],
 	);
-	// Monitoring's cards show each open alert's flag first, as its alert panel does. The Census shows no alerts.
+	// Monitoring's cards show each open alert's flag first, as its alert panel does, and the sepsis status's flag before
+	// it, carrying `sepsis` for the Sepsis chip. The Census shows no alerts.
 	const monitoringCards = React.useMemo(
-		() => flaggedMonitoringPatients && withAlertFlags(flaggedMonitoringPatients, alerts, alertDetails),
-		[flaggedMonitoringPatients, alerts, alertDetails],
+		() => flaggedMonitoringPatients && withSepsis(withAlertFlags(flaggedMonitoringPatients, alerts, alertDetails), patientRecords),
+		[flaggedMonitoringPatients, alerts, alertDetails, patientRecords],
 	);
 
 	return (

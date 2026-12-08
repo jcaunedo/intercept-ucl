@@ -6,7 +6,8 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 13, 2026
 Created by: Julio Caunedo
-Last updated: Nov 20, 2026
+Last updated: Dec 07, 2026
+Latest update: Who's on the page (VSP-001): every patient with a sepsis status from their record, **Sepsis risk**, **Sepsis suspected** or **Sepsis confirmed**, each card showing it as its first flag; the census's sepsis watch flag is gone, and a rejected or excluded case leaves the page. The cards rank by who needs a sepsis action first, as Monitoring's Sepsis chip ranks them (VSP-002): an overdue bundle element, then suspected, at risk, confirmed, the one flagged longest ago first; the page has no Sort menu. Why: the user's calls: three clinical states, told apart at a glance, and the most urgent first.
 Scope: The Virtual Sepsis page in Intercept Live (Sidebar › Protocols › Virtual Sepsis): which patients it lists, how it shows them, and what it doesn't do yet. Governs the "Virtual Sepsis" page in `monitoring/monitoring.tsx`. The patient's own Sepsis tab is PRD Patient details'.
 Purpose: the page was built on Nov 13, 2026 from the Monitoring page; this PRD records what it does and lists what the spec asks of it that's still open.
 -->
@@ -20,7 +21,7 @@ Purpose: the page was built on Nov 13, 2026 from the Monitoring page; this PRD r
 **Audience:** Intensivists, APPs and Critical Care RNs; intensivists and APPs confirm or exclude sepsis  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** November 20, 2026
+**Last updated:** December 7, 2026
 
 ---
 
@@ -70,12 +71,12 @@ The spec makes Virtual Sepsis the first Intelligence-layer module: it "continuou
 
 ### VSP-001 — Who's on the page
 
-A patient is on the page when they're **on sepsis watch** (the census's flag, the Census's Sepsis watch filter) or their record has a **sepsis case** (a Sniffer candidate, or a case the Tracker follows).
+~~A patient is on the page when they're **on sepsis watch** (the census's flag, the Census's Sepsis watch filter) or their record has a **sepsis case** (a Sniffer candidate, or a case the Tracker follows).~~ ✅ **Resolved:** a patient is on the page when they have a **sepsis status**, from their record: **Sepsis risk** (Sepsis Sniffer's indicators, no case yet), **Sepsis suspected** (a case being evaluated) or **Sepsis confirmed** (a validated case the Tracker follows) (PRD Patient card PC-086). The census flag is gone.
 
 ✅ **Resolved:** the page lists those patients from the Monitoring panel, with their alerts, and shows only the hospitals they're at.
 
-- ⚠️ **Decision needed:** a case the clinician **rejected** or **excluded** (VS-03) still puts the patient on the page today. Whether they leave it, leave it after a while, or stay with their state shown is open (VSP-OD-02).
-- ℹ️ In the prototype's default story: Harris, William; Miller, Sarah; and Moore, Patricia, all at Sidney Regional. Medina, Rosa (Scenario 3) joins when her scenario puts her on sepsis watch.
+- ~~⚠️ **Decision needed:** a case the clinician **rejected** or **excluded** (VS-03) still puts the patient on the page today.~~ ✅ **Resolved:** a rejected or excluded case has no status, so the patient leaves the page; whether they should stay a while with their state shown is still VSP-OD-02. Whether they leave it, leave it after a while, or stay with their state shown is open (VSP-OD-02).
+- ℹ️ In the prototype's default story: Carter, Emily (Sepsis risk); Harris, William and Miller, Sarah (Sepsis suspected); Moore, Patricia (Sepsis confirmed), all at Sidney Regional. Medina, Rosa (Scenario 3) joins, Sepsis confirmed, when her scenario opens her case.
 
 ### VSP-002 — Monitoring's cards
 
@@ -85,11 +86,12 @@ A patient is on the page when they're **on sepsis watch** (the census's flag, th
 |---|---|
 | **Hospital tabs** | All hospitals, then each hospital with a sepsis patient, with its patient count and active alert count |
 | **Heading** | The panel summary, e.g. "3 patients at Sidney Regional · 1 active alert" |
-| **Filter bar** | ✅ **Resolved:** Search and Filters (an icon button right of the search), then My patients, Active alerts, Rising score, Outside limits, Not reporting; ~~the views, sort and Filters~~ sort, then the views |
-| **Cards** | Live bedside monitor, NEWS2, the alert bar, flags (e.g. **Sepsis candidate**) |
+| **Filter bar** | ✅ **Resolved:** Search and Filters (an icon button right of the search), then My patients, Active alerts, ~~Rising score, Outside limits, Not reporting~~ ✅ **Resolved:** Ventilated, Rising score, Outside limits (Monitoring's chips but Sepsis, which every patient here has); ~~the views, sort and Filters~~ ~~sort, then the views~~ ✅ **Resolved:** the views, no Sort menu (the order is always the one below) |
+| **Order** | ✅ **Resolved:** by who needs a sepsis action first, as Monitoring's Sepsis chip ranks them (PRD Monitoring MON-013): a patient with an **overdue bundle element**, then **Sepsis suspected**, **Sepsis risk**, **Sepsis confirmed**; within each, the one flagged longest ago first, then by name. The List view's headers don't sort. Active alerts, while pressed, ranks by its own order (who to see first). ⚠️ The order is a product proposal: confirm it with the clinicians |
+| **Cards** | Live bedside monitor, NEWS2, the alert bar, flags, ~~(e.g. **Sepsis candidate**)~~ ✅ **Resolved:** the sepsis flag first (**Sepsis risk**, **Sepsis suspected** or **Sepsis confirmed**) |
 | **Live feed** | The page's alerts only |
 
-Each card opens the patient's page, where **Sepsis** is among the tabs for a patient on sepsis watch.
+Each card opens the patient's page, where **Sepsis** is among the tabs ~~for a patient on sepsis watch~~ ✅ **Resolved:** once the patient has a sepsis case (Sepsis suspected or confirmed; Sepsis risk has no tab yet, PRD Patient details — Sepsis).
 
 ### VSP-003 — Nobody on sepsis watch
 

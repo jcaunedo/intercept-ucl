@@ -1,4 +1,7 @@
+import { GermIcon } from "@/components/icons/germ-icon";
+
 import { isPressorFlag } from "../shared/pressors";
+import { isSepsisFlag } from "../shared/sepsis-status";
 import { unitFilterGroup, type FilterGroup, type PatientFilters } from "../shared/patient-filters";
 import type { PanelHospital } from "../shared/patient-panel";
 import {
@@ -36,6 +39,8 @@ const tagged = (match: (label: string) => boolean) => (patient: DirectoryPatient
 
 // Clinical context: the flags that help tell patients apart in a directory (PRD Patients CEN-003). Secondary.
 const clinicalOptions = [
+	// Any sepsis status, first: sepsis is high priority (Dec 7, 2026, user's call). Monitoring's Filters split it by status.
+	{ id: "sepsis", label: "Sepsis", icon: GermIcon, matches: tagged(isSepsisFlag) },
 	{ id: "ventilated", label: "Ventilated", matches: tagged((label) => label === "Ventilated") },
 	{ id: "pressor", label: "On pressors", matches: tagged(isPressorFlag) },
 	{ id: "dialysis", label: "Dialysis", matches: tagged((label) => label === "Dialysis") },
@@ -46,6 +51,7 @@ const clinicalOptions = [
 
 /** Whether a flag is one the directory shows as clinical context (the table's column, the card's tag row). */
 const isClinicalContextFlag = (label: string) =>
+	isSepsisFlag(label) ||
 	label === "Ventilated" || isPressorFlag(label) || label === "Dialysis" || /isolation/i.test(label) || /^DNR/.test(label) || label === "Fall risk";
 
 /**

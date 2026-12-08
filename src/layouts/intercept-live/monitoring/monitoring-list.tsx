@@ -1,7 +1,7 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
 
-import { PatientCardAlert } from "@/components/cards/patient-census-card";
+import { PatientCardAlert, patientCardIdentity } from "@/components/cards/patient-census-card";
 import {
 	DeviceAlarmValue,
 	MonitorAlarmIcon,
@@ -105,7 +105,8 @@ function reading(patient: MonitoringListPatient, column: Column) {
 /** One patient's row. The name opens the patient; the whole row does too, for the mouse. */
 function ListRow({ patient, onOpenPatient }: { patient: MonitoringListPatient; onOpenPatient?: (id: string) => void }) {
 	const name = `${patient.lastName}, ${patient.firstName}`;
-	const identity = [patient.mrn, [patient.sex, patient.age].filter(Boolean).join(", ")].filter(Boolean).join(" - ");
+	// As on the patient's card: "MRN: 01033876 - F, 59".
+	const identity = patientCardIdentity(patient);
 	const { resolve } = useMotionPreference();
 
 	return (

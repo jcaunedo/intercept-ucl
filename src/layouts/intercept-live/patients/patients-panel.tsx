@@ -83,8 +83,6 @@ type CensusPatient = Omit<PatientCensusCardProps, "onOpen" | "href" | "alertRing
 	homeMonitoringProgram?: string;
 	/** When the patient was admitted to the hospital, ISO 8601. Without it, the patient's record's `admittedAt`. */
 	admittedAt?: string;
-	/** On the Virtual Sepsis watch list. */
-	sepsisWatch?: boolean;
 	/** The acuity score's change over the last 4 h, which ranks patients within an alert severity (DU-09). */
 	scoreChange4h?: number;
 	/** When the patient arrived on their unit, admitted or moved in (ADT), ISO 8601. */

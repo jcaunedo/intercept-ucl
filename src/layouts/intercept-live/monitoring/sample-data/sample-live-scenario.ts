@@ -39,14 +39,14 @@ const sampleLiveScenario: LiveStep[] = [
 		label: "Moore's pressure drifts down: a new Medium alert",
 		vitals: { p10: { hr: 108, systolic: 82, diastolic: 44, map: 57 } },
 		fire: [
-			{ id: "live-1", patientId: "p10", severity: "medium", title: "MAP below 65 mmHg", source: { kind: "rule", name: "Hemodynamics" } },
+			{ id: "live-1", patientId: "p10", severity: "medium", title: "MAP below 65 mmHg", flag: "MAP", source: { kind: "rule", name: "Hemodynamics" } },
 		],
 	},
 	{
 		label: "Thompson's pressor dose climbs: a new Medium alert",
 		vitals: { p4: { hr: 104, systolic: 88, diastolic: 47, map: 61 } },
 		fire: [
-			{ id: "live-2", patientId: "p4", severity: "medium", title: "Norepinephrine up 2 steps in 1 h", source: { kind: "rule", name: "Vasopressors" } },
+			{ id: "live-2", patientId: "p4", severity: "medium", title: "Norepinephrine up 2 steps in 1 h", flag: "Norepinephrine", source: { kind: "rule", name: "Vasopressors" } },
 		],
 	},
 	{
@@ -67,6 +67,7 @@ const sampleLiveScenario: LiveStep[] = [
 				patientId: "p9",
 				severity: "high",
 				title: "PEEP differs from the active order",
+				flag: "PEEP",
 				source: { kind: "ai", name: "Vent-Order Mismatch" },
 				recommendation: "Check the ventilator against the order.",
 				evidence: ["Ventilator PEEP 8 cmH₂O", "Active order: PEEP 10 cmH₂O (James Turner, 10:42)"],
