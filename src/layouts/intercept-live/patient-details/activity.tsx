@@ -100,6 +100,80 @@ type PatientPlanOfCareEvaluation = {
 	note?: string;
 };
 
+/** A goal's progress: a problem's three, plus Not assessed (no assessment yet, or not enough evidence for one). */
+type PatientPlanOfCareGoalStatus = "not-assessed" | PatientPlanOfCareStatus;
+
+/**
+ * One goal of a problem (PRD Care plan CPL-015): what success looks like, its own progress, the reading that tells, and
+ * the progress Intercept suggests for a clinician to confirm (CPL-017).
+ */
+type PatientPlanOfCareGoal = {
+	/** Stable within the problem, so a confirmed suggestion keeps to its goal. */
+	id: string;
+	/** "Resting heart rate under 110 bpm". */
+	goal: string;
+	status: PatientPlanOfCareGoalStatus;
+	/** The reading that tells how it's going: "Latest HR", "88 bpm", when it was taken. */
+	latest?: { label: string; value: string; at?: string };
+	/** In place of a reading: "Waiting on the echo". */
+	note?: string;
+	/** A progress Intercept suggests, waiting for a clinician: the progress and why. */
+	suggestion?: { status: PatientPlanOfCareStatus; text: string };
+};
+
+/** An intervention's status, only when verified clinical information supports it (an order, an administration). */
+type PatientPlanOfCareInterventionStatus = "planned" | "active" | "on-hold" | "completed" | "discontinued";
+
+/** One intervention (CPL-019): what the team does toward the problem's goals. */
+type PatientPlanOfCareIntervention = {
+	name: string;
+	/** "Treatment", "Monitoring", "Prevention". */
+	kind?: string;
+	/** The order's dose or setting: "10 mg/h", "Alarm over 130". */
+	detail?: string;
+	/** The goals it supports, in words: "the heart rate goal". */
+	supports?: string;
+	status?: PatientPlanOfCareInterventionStatus;
+};
+
+/**
+ * One investigation: a test ordered to work the problem up (a lab, imaging), with its order's status as the Orders tab
+ * names it ("Scheduled", "Collected", "Resulted") and its result once there is one.
+ */
+type PatientPlanOfCareInvestigation = {
+	name: string;
+	/** "Lab", "Imaging". */
+	kind: string;
+	status: string;
+	/** When it was collected or done. */
+	at?: string;
+	/** "2.1 mIU/L, normal". */
+	result?: string;
+};
+
+/** An action's status (PRD Care plan §3.4). Overdue isn't one: it's a timing indicator beside Pending or In progress. */
+type PatientPlanOfCareActionStatus = "pending" | "in-progress" | "completed" | "cancelled";
+
+/**
+ * One action (CPL-025): a task to be done for the problem, with the team responsible, the clinician when one is
+ * assigned, and when it's due. The same record shows on the problem's card, in its Up next, on the Overview's Up next
+ * and in the assignee's Inbox.
+ */
+type PatientPlanOfCareAction = {
+	id: string;
+	/** What to do: "Decide rate or rhythm control with cardiology". */
+	title: string;
+	status: PatientPlanOfCareActionStatus;
+	/** When it's due. None: no due time, after the ones that have one. */
+	dueAt?: string;
+	/** The team responsible: the Intercept team or the hospital's. */
+	team: "intercept" | "hospital";
+	/** The clinician assigned, when there is one: "Ellen Parker, MD". */
+	assignee?: string;
+	/** Where it comes from, when it isn't the problem itself: "Rounds", "Anticoagulation pathway". */
+	source?: string;
+};
+
 /** One problem of the plan of care, with its goal and what the team does toward it. */
 type PatientPlanOfCareItem = {
 	/** Stable within the plan, so a pathway can name the problem it treats (`problemId`), e.g. `heart-failure`. */
@@ -110,6 +184,23 @@ type PatientPlanOfCareItem = {
 	goal: string;
 	/** What the team does toward it: "Nicardipine titration · neuro checks every hour". */
 	interventions?: string;
+	/**
+	 * Its goals, each with its own progress, when the record has them one by one (PRD Care plan CPL-015). Without them,
+	 * `goal` is its one goal, at the problem's progress.
+	 */
+	goals?: PatientPlanOfCareGoal[];
+	/** Its interventions one by one, with their kind and status. Without them, `interventions` split at " · ", no status. */
+	interventionList?: PatientPlanOfCareIntervention[];
+	/** The tests ordered for it: to work it up, or to keep its treatment safe (a blood count before anticoagulation). */
+	investigations?: PatientPlanOfCareInvestigation[];
+	/**
+	 * The pathways the hospital's plan runs for it, started there rather than from an alert (e.g. its anticoagulation
+	 * protocol). The tab shows them in the problem's Pathways section; `problemId` is this problem's `id` whatever it says.
+	 */
+	pathways?: NonNullable<PatientCarePlan["pathway"]>[];
+	/** Its actions (CPL-025), done or not: the card's Actions and Up next show the open ones. */
+	actions?: PatientPlanOfCareAction[];
+	/** Its overall progress, set by clinical judgment, never counted from its goals (CPL-016). */
 	status: PatientPlanOfCareStatus;
 	/** When the bedside team last evaluated this problem, when it differs from the plan's review (`reviewedAt`). */
 	evaluatedAt?: string;
@@ -158,7 +249,7 @@ type PathwayStatus = NonNullable<PatientCarePlan["pathway"]>["status"];
 // The alert panel's words and colors for the same states.
 const pathwayStatuses: Record<PathwayStatus, { label: string; variant: BadgeProps["variant"] }> = {
 	pending: { label: "Awaiting co-signature", variant: "amber" },
-	active: { label: "Active", variant: "green" },
+	active: { label: "In progress", variant: "green" },
 	completed: { label: "Completed", variant: "secondary" },
 	declined: { label: "Declined", variant: "secondary" },
 };
@@ -198,7 +289,7 @@ function pathwayLine(pathway: NonNullable<PatientCarePlan["pathway"]>, now: numb
 		case "active":
 			return pathway.cosigner && pathway.cosignedAt
 				? `Co-signed by ${pathway.cosigner} · ${formatWhen(pathway.cosignedAt, now)}. Orders active.`
-				: `Active · ${formatWhen(pathway.at, now)}`;
+				: `In progress · ${formatWhen(pathway.at, now)}`;
 		default:
 			return `Sent${by} to ${pathway.cosigner ?? "the local physician"} for co-signature · ${formatWhen(pathway.at, now)}`;
 	}
@@ -414,7 +505,14 @@ export {
 	type PatientPathwayRunning,
 	type PatientPathwaySuggestion,
 	type PatientPlanOfCare,
+	type PatientPlanOfCareAction,
+	type PatientPlanOfCareActionStatus,
 	type PatientPlanOfCareEvaluation,
+	type PatientPlanOfCareGoal,
+	type PatientPlanOfCareGoalStatus,
+	type PatientPlanOfCareIntervention,
+	type PatientPlanOfCareInterventionStatus,
+	type PatientPlanOfCareInvestigation,
 	type PatientPlanOfCareItem,
 	type PatientPlanOfCareStatus,
 };

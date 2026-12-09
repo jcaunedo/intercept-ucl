@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Oct 28, 2026
 Created by: Julio Caunedo
-Last updated: Dec 07, 2026
-Latest update: the Patient header's ID line gained the ICU stay ID after the account number, then the admission date ("MRN 01033876 · ACCT 6325DF2 · ICU 00042851 · Admitted Dec 3", PD-010), both from intercept.ds; every sample patient has both. The avatar stays at the top of the header when the ID and location lines wrap. Why: the ICU stay ID names the ICU stay itself, where the account number names the whole hospital stay; the admission date says how long the patient has been in, at a glance.
-Recent updates: on Dec 3, every patient on Patients started opening a page with data (PD-150), past stays, a pending reconciliation and Hospital at home included, and PD-091 started linking to the new PRD Care team. On Nov 30, the Patient header started minimizing only while the app header is out of view, growing back when it slides in (PD-016); earlier that day the tabs started sticking under the Patient header as one row.
+Last updated: Dec 09, 2026
+Latest update: the Care Plan tab's actions (PD-167): an All chip leads the status chips and Met problems list with the others, no longer folded behind Show met. Why: the user's call, so All shows what its count says (PRD Care plan CPL-010).
+Recent updates: on Dec 7, the Patient header's ID line gained the ICU stay ID after the account number, then the admission date (PD-010). On Dec 3, every patient on Patients started opening a page with data (PD-150), past stays, a pending reconciliation and Hospital at home included.
 Scope: The Patient details page of Intercept Live (the patient chart, Spec §5.1 "patient detail view") inside the Provider Desktop: header, alerts, physiology, timeline, labs, medications, orders, notes, sepsis, camera, communication, Ask, handoff.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Patient details page, pending clinical and product validation and the Spec §5-DD.1 deep dive.
 -->
@@ -22,7 +22,7 @@ Purpose: Defines proposed page structure, behavior, states and acceptance criter
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 7, 2026
+**Last updated:** December 9, 2026
 
 ---
 
@@ -209,7 +209,7 @@ Each tab has its own PRD; this one keeps the page around them (header, tabs, pan
 | PD-164 | **Timeline** | ℹ️ Moved to [patient-details-timeline.md](patient-details-timeline.md) | | |
 | PD-165 | **Labs** | ℹ️ Moved to [patient-details-labs.md](patient-details-labs.md) | | |
 | PD-166 | **Chart** | ℹ️ Moved to [patient-details-chart.md](patient-details-chart.md) | | |
-| PD-167 | **Care Plan** | Chips, Show met, View history, Review / Open pathway; problems read-only | **Update progress** on each problem: record its status with a note, propose a goal or intervention change ([care-plan.md](care-plan.md) CPL-014). Keep or transfer's checkpoints can be recorded (Passed or Missed, with the value). A bundle or task line can be marked done here | ⚠️ Not built |
+| PD-167 | **Care Plan** | Chips (All, then by status; ~~Show met~~: Met problems list with the others), View history, Review / Open pathway; problems read-only | **Update progress** on each problem: record its status with a note, propose a goal or intervention change ([care-plan.md](care-plan.md) CPL-014). Keep or transfer's checkpoints can be recorded (Passed or Missed, with the value). A bundle or task line can be marked done here | ⚠️ Not built |
 | PD-168 | **Sepsis** | ℹ️ Moved to [patient-details-sepsis.md](patient-details-sepsis.md) | | |
 | PD-169 | **Discharge** | Send to clinic; referrals Send, Skip, Undo skip | **Edit** the primary-care handoff before sending. A follow-up can be **Marked done** or **Rescheduled**. A High readmission risk shows its follow-ups | ⚠️ Not built |
 | PD-170 | **Medications** | ℹ️ Moved to [patient-details-medications.md](patient-details-medications.md) | | |

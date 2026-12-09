@@ -26,7 +26,7 @@ import {
 	OverviewCard,
 	RowTime,
 } from "./section-parts";
-import { CarePlanCard, pathwaySummary, type OverviewPathway } from "./sections/care-plan-section";
+import { CarePlanCard, pathwaySummary, pathwayUpNext, type OverviewPathway, type UpNextItem } from "./sections/care-plan-section";
 import { trendableTests } from "./sections/lab-trends";
 
 // The Overview (PRD Patient details §5; Intercept-Live `149:4464`, rebuilt Nov 9, 2026): what matters about the patient
@@ -109,44 +109,10 @@ function PatientBriefBanner({
 /* Up next, Now and the log                                                   */
 /* -------------------------------------------------------------------------- */
 
-type UpNextItem = { id: string; at: string; title: string; detail?: string };
-
-/** What the pathway has due: the bundle's open elements, the protocol's checks, and the open bedside tasks once sent. */
-function pathwayUpNext({ detail, status }: OverviewPathway): UpNextItem[] {
-	const { bundle, protocol, tasks } = detail;
-	const sent = status === "pending" || status === "active";
-	return [
-		...(bundle?.elements ?? []).flatMap((element) =>
-			element.status === "pending" || element.status === "in-progress"
-				? [
-						{
-							id: `bundle-${element.id}`,
-							at: new Date(Date.parse(bundle!.startedAt) + (element.dueAfter ?? 60) * MINUTE).toISOString(),
-							title: element.label,
-							detail: `Hour-1 sepsis bundle · ${element.target}`,
-						},
-					]
-				: [],
-		),
-		// The checks open now (due or overdue), then only the next one coming.
-		...(protocol && !protocol.stopped
-			? [
-					...protocol.checks.filter((check) => check.status === "due" || check.status === "overdue"),
-					...protocol.checks.filter((check) => check.status === "upcoming").slice(0, 1),
-				]
-			: []
-		).map((check) => ({ id: `dka-${check.id}`, at: check.at, title: `Hour ${check.hour} check`, detail: protocol!.title })),
-		...(tasks && sent ? tasks.tasks : []).flatMap((task) =>
-			task.status === "open" && task.dueAt
-				? [{ id: `task-${task.id}`, at: task.dueAt, title: task.title, detail: `${task.assignee} · ${task.from}` }]
-				: [],
-		),
-	];
-}
-
 /**
  * What's due in the next hours, soonest first: scheduled medications, the care plan's checkpoints not yet recorded,
- * order recommendations waiting with a due time, and what the pathway has due (its bundle, protocol checks and tasks).
+ * order recommendations waiting with a due time, what the pathway has due (its bundle, protocol checks and tasks) and the
+ * care plan's actions.
  */
 function upNextItems(record: PatientRecord | undefined, now: number, pathway?: OverviewPathway): UpNextItem[] {
 	const until = now + UP_NEXT_HOURS * HOUR;
@@ -181,6 +147,14 @@ function upNextItems(record: PatientRecord | undefined, now: number, pathway?: O
 				: [],
 		),
 		...(pathway ? pathwayUpNext(pathway) : []),
+		// The care plan's actions (PRD Care plan CPL-025), the same records its problems' Up next and Actions show.
+		...(record?.planOfCare?.items ?? []).flatMap((problem) =>
+			(problem.actions ?? []).flatMap((action) =>
+				action.dueAt && (action.status === "pending" || action.status === "in-progress")
+					? [{ id: `action-${problem.id}-${action.id}`, at: action.dueAt, title: action.title, detail: problem.problem }]
+					: [],
+			),
+		),
 	];
 	// Overdue items stay until they're done; the rest only within the window.
 	return items.filter((item) => Date.parse(item.at) <= until).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));

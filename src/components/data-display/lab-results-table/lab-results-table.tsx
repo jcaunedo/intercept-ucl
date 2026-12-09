@@ -280,7 +280,7 @@ function ChangeCell({ result }: { result: LabResult }) {
 			? labTileFlags[result.flag].className
 			: "text-severity-high-prominent"
 		: change.better
-			? "text-success-prominent"
+			? "text-success-ink"
 			: "text-icon-subtle";
 	const words = change.direction === "up" ? "Up" : change.direction === "down" ? "Down" : "No change";
 	const meaning = changeMeaning(change, result);

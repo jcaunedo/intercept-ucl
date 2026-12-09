@@ -1,18 +1,46 @@
 import * as React from "react";
-import { ChevronDownIcon, CircleAlertIcon, CircleCheckIcon, GitForkIcon, InfoIcon, TrendingUpIcon, type LucideIcon } from "lucide-react";
 import { AnimatePresence } from "motion/react";
+import {
+	ChevronDownIcon,
+	CircleAlertIcon,
+	CircleCheckIcon,
+	ClockIcon,
+	InfoIcon,
+	LightbulbIcon,
+	MessageSquarePlusIcon,
+	PencilIcon,
+	PlusIcon,
+	TriangleAlertIcon,
+	type LucideIcon,
+} from "lucide-react";
 
 import { Button } from "@/components/buttons/button";
-import { CarePlanPathway, CarePlanProblemCard, carePlanProblemStatuses } from "@/components/cards/care-plan-problem-card";
+import {
+	CarePlanItem,
+	CarePlanPathway,
+	CarePlanPathwayHeadings,
+	CarePlanProblemCard,
+	CarePlanProblemSection,
+	CarePlanSuggestion,
+	carePlanActionStatuses,
+	carePlanGoalStatuses,
+	carePlanInterventionStatuses,
+	carePlanProblemStatuses,
+} from "@/components/cards/care-plan-problem-card";
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
-import { FilterBar, FilterBarChip, FilterBarFilters } from "@/components/forms/filter-bar";
+import { FilterBar, FilterBarChip, FilterBarControls, FilterBarFilters } from "@/components/forms/filter-bar";
+import { Label } from "@/components/forms/label";
+import { RadioGroup, RadioGroupItem } from "@/components/forms/radio-group";
+import { SearchInput } from "@/components/forms/search-input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/forms/select";
+import { Textarea } from "@/components/forms/textarea";
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/overlays/sheet";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { formatRelativeDate } from "@/lib/relative-date";
 import { cn } from "@/lib/utils";
 
 import type { AlertDetailData } from "../../alert-panel/alert-panel";
-import { Expand } from "../../alert-panel/care-pathway";
-import type { CarePathwayStatus } from "../../alert-panel/care-pathway";
+import { Expand, type CarePathwayStatus } from "../../alert-panel/care-pathway";
 import {
 	pathwayLine,
 	pathwayStatuses,
@@ -20,6 +48,10 @@ import {
 	type PatientPathwayRunning,
 	type PatientPathwaySuggestion,
 	type PatientPlanOfCare,
+	type PatientPlanOfCareGoal,
+	type PatientPlanOfCareGoalStatus,
+	type PatientPlanOfCareIntervention,
+	type PatientPlanOfCareInvestigation,
 	type PatientPlanOfCareItem,
 	type PatientPlanOfCareStatus,
 } from "../activity";
@@ -38,6 +70,7 @@ import {
 	freshness,
 	latest,
 	NoData,
+	orderStatusVariants,
 	OverviewCard,
 } from "../section-parts";
 
@@ -178,6 +211,42 @@ function RunningLine({ item }: { item: PatientPathwayRunning }) {
 	);
 }
 
+/** One thing due, as Up next lists it: the Overview's card, and a problem's actions. */
+type UpNextItem = { id: string; at: string; title: string; detail?: string };
+
+/** What the pathway has due: the bundle's open elements, the protocol's checks, and the open bedside tasks once sent. */
+function pathwayUpNext({ detail, status }: OverviewPathway): UpNextItem[] {
+	const { bundle, protocol, tasks } = detail;
+	const sent = status === "pending" || status === "active";
+	return [
+		...(bundle?.elements ?? []).flatMap((element) =>
+			element.status === "pending" || element.status === "in-progress"
+				? [
+						{
+							id: `bundle-${element.id}`,
+							at: new Date(Date.parse(bundle!.startedAt) + (element.dueAfter ?? 60) * MINUTE).toISOString(),
+							title: element.label,
+							detail: `Hour-1 sepsis bundle · ${element.target}`,
+						},
+					]
+				: [],
+		),
+		// The checks open now (due or overdue), then only the next one coming.
+		...(protocol && !protocol.stopped
+			? [
+					...protocol.checks.filter((check) => check.status === "due" || check.status === "overdue"),
+					...protocol.checks.filter((check) => check.status === "upcoming").slice(0, 1),
+				]
+			: []
+		).map((check) => ({ id: `dka-${check.id}`, at: check.at, title: `Hour ${check.hour} check`, detail: protocol!.title })),
+		...(tasks && sent ? tasks.tasks : []).flatMap((task) =>
+			task.status === "open" && task.dueAt
+				? [{ id: `task-${task.id}`, at: task.dueAt, title: task.title, detail: `${task.assignee} · ${task.from}` }]
+				: [],
+		),
+	];
+}
+
 /* -------------------------------------------------------------------------- */
 /* CarePlanCard                                                               */
 /* -------------------------------------------------------------------------- */
@@ -279,8 +348,8 @@ function CarePlanCard({
 							title={suggestion.title}
 							detail={`${suggestion.orders === 1 ? "1 order" : `${suggestion.orders} orders`} waiting for your review`}
 							aside={
-								<Badge variant='yellow' size='xs'>
-									Needs review
+								<Badge variant={recommendedBadge.variant} size='xs'>
+									{recommendedBadge.label}
 								</Badge>
 							}
 						>
@@ -354,7 +423,7 @@ function CarePlanCard({
 type PathwayBlockData = {
 	key: string;
 	title: string;
-	/** Needs review (suggested), Awaiting co-signature, Active, Declined; or, for what runs without a pathway, In progress / Overdue. */
+	/** Recommended (suggested), Awaiting co-signature, In progress, Declined; or, for what runs without a pathway, In progress / Overdue. */
 	badge: { label: string; variant: BadgeProps["variant"] };
 	suggested: boolean;
 	/** Under the title: the orders waiting for review, or where the pathway is, with when. */
@@ -384,7 +453,7 @@ const alertEvent = (detail: AlertDetailData, pathwayTitle?: string): ProblemEven
 	key: `${detail.alert.id}-alert`,
 	at: detail.alert.firedAt,
 	title: `${severityWords[detail.alert.severity] ?? "An"} alert: ${detail.alert.title}`,
-	detail: pathwayTitle ? `Suggested the ${pathwayTitle}` : undefined,
+	detail: pathwayTitle ? `Recommended the ${pathwayTitle}` : undefined,
 	by: detail.alert.source.name,
 });
 
@@ -436,15 +505,32 @@ function pathwayOrders(state: RecordedPathway | undefined, orders: { name: strin
 	return orders.map((order) => ({ ...order, status }));
 }
 
-/** The tab's chips, in the problems' order: what needs the clinician first, then each status. */
-type CarePlanFilterId = "review" | PatientPlanOfCareStatus;
+/**
+ * The Summary's filters (PRD Care plan CPL-010), chips in the filter bar: each applies one, All problems clears it. One
+ * at a time, as Monitoring's quick views.
+ */
+type CarePlanFilterId = "attention" | "not-progressing" | "actions-due" | "recommendations" | "met";
 
-const carePlanFilters: { id: CarePlanFilterId; label: string; icon: LucideIcon; empty: string }[] = [
-	{ id: "review", label: "Needs review", icon: GitForkIcon, empty: "No pathway is waiting for review." },
+/** The Summary's chips, in Figma's order, each with what its filter says when nothing matches. */
+const summaryIndicators: { id: CarePlanFilterId | null; label: string; icon?: LucideIcon; empty: string }[] = [
+	{ id: null, label: "All problems", empty: "Care plan not received from the record system yet." },
+	{ id: "attention", label: "Requires attention", icon: TriangleAlertIcon, empty: "Nothing requires your attention." },
 	{ id: "not-progressing", label: "Not progressing", icon: CircleAlertIcon, empty: "Every problem is progressing or met." },
-	{ id: "progressing", label: "Progressing", icon: TrendingUpIcon, empty: "No problem is progressing." },
+	{ id: "actions-due", label: "Actions due", icon: ClockIcon, empty: "No action is due in the next hour." },
+	{ id: "recommendations", label: "Pending recommendations", icon: LightbulbIcon, empty: "No recommendation is waiting for review." },
 	{ id: "met", label: "Met", icon: CircleCheckIcon, empty: "No problem is met yet." },
 ];
+
+/**
+ * How soon an action counts in Actions due: overdue, or due within the hour, as Up next turns its due time amber. An
+ * assumption until clinical prioritization sets it (PRD Care plan §9).
+ */
+const ACTION_DUE_WITHIN = HOUR;
+
+/** The badge beside a goal's suggested progress, waiting for the clinician's review. */
+const needsReviewBadge = { label: "Needs review", variant: "yellow" } as const;
+// A pathway waiting for the clinician's decision: its status, Recommended (PRD Care plan §3.4), the alert panel's word and color.
+const recommendedBadge = { label: "Recommended", variant: "yellow" } as const;
 
 /** Where each problem sits: one with a pathway waiting for review first, then not progressing, progressing, met. */
 const problemOrder: Record<PatientPlanOfCareStatus, number> = { "not-progressing": 1, progressing: 2, met: 3 };
@@ -477,7 +563,7 @@ function pathwayBlocks(
 			blocks.push({
 				key,
 				title: suggestion.title,
-				badge: { label: "Needs review", variant: "yellow" },
+				badge: recommendedBadge,
 				suggested: true,
 				line: `${ordersLabel(suggestion.orders)} waiting for your review`,
 				extra: suggestion.source,
@@ -569,6 +655,32 @@ function pathwayBlocks(
 			orders: pathwayOrders(recorded, recorded.orders),
 		});
 	}
+	// The pathways the hospital's plan runs for a problem, started there, not from an alert: no panel to open them in.
+	for (const problem of planOfCare?.items ?? [])
+		(problem.pathways ?? []).forEach((pathway, index) => {
+			const key = `${problem.id}-pathway-${index}`;
+			const state = withCompletion({ ...pathway, problemId: problem.id }, planOfCare);
+			blocks.push({
+				key,
+				title: state.title,
+				badge: pathwayStatuses[state.status],
+				suggested: false,
+				// Who started it and when, rather than its badge again ("In progress · 11:48 AM").
+				line:
+					state.status === "active" && !state.cosignedAt
+						? [`Started${state.by ? ` by ${state.by}` : ""}`, formatWhen(state.at, now)].filter(Boolean).join(" · ")
+						: pathwayLine(state, now),
+				extra: ordersLabel(state.orders.length),
+				running: [],
+				problemId: problem.id,
+				// Started by the hospital, so no "sent for co-signature": its start, then what follows it.
+				events: [
+					{ key: `${key}-started`, at: state.at, title: `${state.title} started`, by: state.by },
+					...decidedEvents(key, state).filter((event) => event.key !== `${key}-sent`),
+				],
+				orders: pathwayOrders(state, state.orders),
+			});
+		});
 	return blocks;
 }
 
@@ -605,36 +717,265 @@ function problemHistory(item: PatientPlanOfCareItem, blocks: PathwayBlockData[])
 	return [...evaluations, ...blocks.flatMap((block) => block.events)].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
+/** A goal's key within the page's session, so a confirmed or dismissed suggestion stays with its patient and problem. */
+const goalKey = (recordId: string | undefined, item: PatientPlanOfCareItem, goal: PatientPlanOfCareGoal) => `${recordId ?? ""}:${item.id}:${goal.id}`;
+
 /**
- * One problem of the plan of care: the problem and how it's going, its goal, what the bedside team does toward it, when
- * it was last evaluated, then the pathways that treat it (UCL's CarePlanProblemCard). Its View history button opens its
- * details in place (Nov 20, 2026, user's call: read-only, the plan is the hospital's): its history, newest first, and the orders
- * its pathways placed.
+ * What the clinician did with a goal's suggestion this session: confirmed it (the goal takes its progress), dismissed it,
+ * or revised it (recorded another progress through Update progress).
+ */
+type GoalDecision = { decision: "confirmed" | "dismissed" | "revised"; at: string };
+
+/** A problem's goals: its own, one by one, or its one goal at the problem's progress when the record has them as one line. */
+function goalsOf(item: PatientPlanOfCareItem): PatientPlanOfCareGoal[] {
+	return item.goals ?? [{ id: "goal", goal: item.goal, status: item.status }];
+}
+
+/** Its goals as they stand after the session's decisions: a confirmed suggestion's progress taken, a decided one gone. */
+function goalsNow(recordId: string | undefined, item: PatientPlanOfCareItem, decisions: Record<string, GoalDecision>) {
+	return goalsOf(item).map((goal) => {
+		const decided = decisions[goalKey(recordId, item, goal)];
+		if (!decided || !goal.suggestion) return goal;
+		return {
+			...goal,
+			status: decided.decision === "confirmed" ? goal.suggestion.status : goal.status,
+			suggestion: undefined,
+		};
+	});
+}
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** A problem's interventions: its own, one by one, or its line split at " · ", with no status (none is verified). */
+function interventionsOf(item: PatientPlanOfCareItem): PatientPlanOfCareIntervention[] {
+	if (item.interventionList) return item.interventionList;
+	return (item.interventions ?? "")
+		.split(" · ")
+		.filter(Boolean)
+		.map((name) => ({ name: capitalize(name) }));
+}
+
+/** The suggestion's confirm button, in the words of the progress it suggests. */
+const confirmLabels: Record<PatientPlanOfCareStatus, string> = {
+	met: "Confirm goal met",
+	progressing: "Confirm progressing",
+	"not-progressing": "Confirm not progressing",
+};
+
+/** A reading's label muted, its value and time in the text color: "Latest HR: 88 bpm · 10:42 AM". */
+function GoalReading({ latest }: { latest: NonNullable<PatientPlanOfCareGoal["latest"]> }) {
+	return (
+		<>
+			{latest.label}:{" "}
+			<span className='text-foreground'>
+				{latest.value}
+				{latest.at ? ` · ${formatTime(latest.at)}` : null}
+			</span>
+		</>
+	);
+}
+
+/** An investigation's line: its kind, then when it was collected and that the result is pending, or its result. */
+function investigationLine(investigation: PatientPlanOfCareInvestigation, now: number | null) {
+	const when = investigation.at && now !== null ? `${investigation.status} ${ago(investigation.at, now)}` : undefined;
+	return [investigation.kind, investigation.result ?? (when ? `${when}, result pending` : undefined)].filter(Boolean).join(" · ");
+}
+
+/** One of a problem's open actions, from its plan of care or from what the pathway that treats it has due. */
+type ProblemAction = {
+	key: string;
+	title: string;
+	status: "pending" | "in-progress";
+	dueAt?: string;
+	/** Who does it and where it comes from: "Hospital team · Ellen Parker, MD · Rounds", or the pathway's line. */
+	detail?: string;
+};
+
+const teamWords = { intercept: "Intercept team", hospital: "Hospital team" } as const;
+
+/**
+ * A problem's open actions (PRD Care plan CPL-025), soonest due first (overdue ones lead), those without a due time last:
+ * its own, and what the pathways that treat it have due (their bundle, protocol checks and bedside tasks), the same
+ * records the Overview's Up next lists.
+ */
+function problemActions(item: PatientPlanOfCareItem, pathways: OverviewPathway[]): ProblemAction[] {
+	const own: ProblemAction[] = (item.actions ?? []).flatMap((action) =>
+		action.status === "pending" || action.status === "in-progress"
+			? [
+					{
+						key: `${item.id}-${action.id}`,
+						title: action.title,
+						status: action.status,
+						dueAt: action.dueAt,
+						detail: [teamWords[action.team], action.assignee, action.source].filter(Boolean).join(" · "),
+					},
+				]
+			: [],
+	);
+	const fromPathways: ProblemAction[] = pathways
+		.filter((pathway) => pathway.detail.problemId === item.id)
+		.flatMap((pathway) => pathwayUpNext(pathway))
+		.map((due) => ({ key: due.id, title: due.title, status: "pending", dueAt: due.at, detail: due.detail }));
+	const dueOrder = (action: ProblemAction) => (action.dueAt ? Date.parse(action.dueAt) : Number.MAX_SAFE_INTEGER);
+	return [...own, ...fromPathways].sort((a, b) => dueOrder(a) - dueOrder(b));
+}
+
+const isOverdue = (action: ProblemAction, now: number | null) => now !== null && !!action.dueAt && Date.parse(action.dueAt) < now;
+const isDue = (action: ProblemAction, now: number | null) =>
+	now !== null && !!action.dueAt && Date.parse(action.dueAt) - now <= ACTION_DUE_WITHIN;
+
+/** A progress update recorded this session (CPL-014): the problem's progress, each goal's, the note, a proposed change. */
+type ProgressUpdate = {
+	at: string;
+	status: PatientPlanOfCareStatus;
+	goals: Record<string, PatientPlanOfCareGoalStatus>;
+	note?: string;
+	/** A new goal or intervention, proposed until the hospital's attending accepts or declines it. */
+	proposal?: { goal?: string; intervention?: string };
+};
+
+/** What the clinician added to a problem this session: progress updates and clinical updates (CPL-061), oldest first. */
+type ProblemSession = { updates: ProgressUpdate[]; notes: { at: string; text: string }[] };
+
+/** When the problem was last assessed and by whom: this session's update, else the record's latest evaluation. */
+function lastAssessment(item: PatientPlanOfCareItem, session: ProblemSession | undefined, reviewedAt: string | undefined) {
+	const update = session?.updates.at(-1);
+	if (update) return { at: update.at, by: "You" };
+	const evaluation = [...(item.history ?? [])].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+	if (evaluation) return { at: evaluation.at, by: evaluation.by };
+	const at = item.evaluatedAt ?? reviewedAt;
+	return at ? { at } : undefined;
+}
+
+/** This session's progress updates, proposals and clinical updates, as lines of the problem's history. */
+function sessionEvents(item: PatientPlanOfCareItem, session: ProblemSession | undefined): ProblemEvent[] {
+	if (!session) return [];
+	return [
+		...session.updates.flatMap((update, index): ProblemEvent[] => [
+			{ key: `${item.id}-update-${index}`, at: update.at, title: "Evaluated", detail: update.note, by: "You", status: update.status },
+			...(update.proposal
+				? [
+						{
+							key: `${item.id}-proposal-${index}`,
+							at: update.at,
+							title: "Proposed a change to the plan",
+							detail: [
+								update.proposal.goal ? `Goal: ${update.proposal.goal}` : undefined,
+								update.proposal.intervention ? `Intervention: ${update.proposal.intervention}` : undefined,
+								"Awaiting the attending",
+							]
+								.filter(Boolean)
+								.join(" · "),
+							by: "You",
+						},
+					]
+				: []),
+		]),
+		...session.notes.map((note, index) => ({ key: `${item.id}-note-${index}`, at: note.at, title: "Clinical update", detail: note.text, by: "You" })),
+	];
+}
+
+/** A proposed goal or intervention, under the established ones: marked, so it never reads as part of the plan yet. */
+const proposedBadge = { label: "Proposed · Awaiting the attending", variant: "outline" } as const;
+
+const addButton = (label: string) => (
+	// Inert in the prototype: the forms to add a goal, an intervention or a problem aren't designed yet (PRD Care plan).
+	<Button variant='neutral' size='sm'>
+		<PlusIcon aria-hidden='true' />
+		{label}
+	</Button>
+);
+
+/**
+ * One problem of the plan of care (Intercept-Live Care Plan `440:22439`, Dec 9, 2026): the problem, its goals in short and
+ * what waits for review, View history and its progress, then its Goals (each with its progress, its reading and
+ * Intercept's suggestion), Interventions, Investigations and Pathways, each opening on its own. View history opens its
+ * details in place (read-only, the plan is the hospital's): its history, newest first, and the orders its pathways placed.
  */
 function ProblemCard({
 	item,
-	evaluatedAt,
+	goals,
 	blocks,
+	actions,
+	evaluations,
+	proposals,
+	lastAssessed,
 	now,
+	onDecideGoal,
+	onReviseGoal,
+	onUpdateProgress,
+	onAddUpdate,
 }: {
+	/** The problem, its progress as it stands after this session's updates. */
 	item: PatientPlanOfCareItem;
-	evaluatedAt?: string;
+	/** Its goals as they stand (`goalsNow`). */
+	goals: PatientPlanOfCareGoal[];
 	blocks: PathwayBlockData[];
+	/** Its open actions, soonest due first (`problemActions`). */
+	actions: ProblemAction[];
+	/** The session's lines for its history: decisions on its goals' suggestions, progress and clinical updates. */
+	evaluations: ProblemEvent[];
+	/** The goals and interventions proposed this session, awaiting the attending. */
+	proposals: { goals: string[]; interventions: string[] };
+	lastAssessed?: { at: string; by?: string };
 	now: number | null;
+	onDecideGoal: (goal: PatientPlanOfCareGoal, decision: "confirmed" | "dismissed") => void;
+	/** Revise assessment: Update progress, the goal set to the progress Intercept suggests, for the clinician to change. */
+	onReviseGoal: (goal: PatientPlanOfCareGoal) => void;
+	onUpdateProgress: () => void;
+	onAddUpdate: () => void;
 }) {
-	const history = problemHistory(item, blocks);
+	const history = [...evaluations, ...problemHistory(item, blocks)].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+	const next = actions[0];
+	const nextChip = next?.dueAt && now !== null ? dueChip(next.dueAt, now) : undefined;
 	const orders = blocks.flatMap((block) => block.orders.map((order) => ({ ...order, key: `${block.key}-${order.name}` })));
+	const interventions = interventionsOf(item);
+	const investigations = item.investigations ?? [];
+	const toReview = goals.filter((goal) => goal.suggestion).length + blocks.filter((block) => block.suggested).length;
 	return (
 		<CarePlanProblemCard
 			problem={item.problem}
 			status={item.status}
-			goal={item.goal}
-			interventions={item.interventions}
-			footer={evaluatedAt && now !== null ? `Evaluated ${ago(evaluatedAt, now)}` : undefined}
+			goals={{ met: goals.filter((goal) => goal.status === "met").length, total: goals.length }}
+			toReview={toReview}
+			// The soonest action, overdue first (CPL-026): shown open or collapsed, and never made up.
+			upNext={
+				next ? (
+					<>
+						<span className='font-medium'>{next.title}</span>
+						{nextChip ? (
+							<Badge variant={nextChip.variant} size='xs'>
+								{nextChip.label}
+							</Badge>
+						) : null}
+					</>
+				) : (
+					<span className='text-muted-foreground'>No next action documented</span>
+				)
+			}
+			footer={
+				<>
+					<span>
+						{lastAssessed
+							? `Last assessed ${now === null ? formatWhen(lastAssessed.at, now) : ago(lastAssessed.at, now)}${lastAssessed.by ? ` · ${lastAssessed.by}` : ""}`
+							: "Not assessed yet"}
+					</span>
+					<span className='flex flex-wrap gap-2'>
+						<Button variant='outline' size='sm' onClick={onAddUpdate}>
+							<MessageSquarePlusIcon aria-hidden='true' />
+							Add update
+						</Button>
+						<Button variant='outline' size='sm' onClick={onUpdateProgress}>
+							<PencilIcon aria-hidden='true' />
+							Update progress
+						</Button>
+					</span>
+				</>
+			}
 			details={
 				<div className='flex flex-col gap-4'>
 					<div className='flex flex-col gap-1'>
-						<h4 className='text-sm font-semibold text-foreground'>History</h4>
+						<h3 className='text-sm font-semibold text-foreground'>History</h3>
 						<ul className='flex flex-col'>
 							{history.map((event) => (
 								<li key={event.key} className='flex items-start gap-4 border-b border-border py-2.5 first:border-t'>
@@ -660,7 +1001,7 @@ function ProblemCard({
 					</div>
 					{orders.length ? (
 						<div className='flex flex-col gap-1'>
-							<h4 className='text-sm font-semibold text-foreground'>Orders</h4>
+							<h3 className='text-sm font-semibold text-foreground'>Orders</h3>
 							<ul className='flex flex-col'>
 								{orders.map((order) => (
 									<li key={order.key} className='flex items-start justify-between gap-3 border-b border-border py-2.5 first:border-t'>
@@ -689,7 +1030,92 @@ function ProblemCard({
 				</div>
 			}
 		>
-			{blocks.length ? blocks.map((block) => <PathwayBlock key={block.key} block={block} />) : null}
+			<CarePlanProblemSection
+				title='Goals'
+				count={goals.length}
+				// Every section starts closed, a review included (user's call, Dec 9, 2026): the card's "n to review" and the
+				// Needs review chip say where one waits.
+				action={addButton("Add goal")}
+			>
+				{goals.map((goal) => (
+					<CarePlanItem
+						key={goal.id}
+						title={goal.goal}
+						badges={[carePlanGoalStatuses[goal.status], ...(goal.suggestion ? [needsReviewBadge] : [])]}
+						detail={goal.latest ? <GoalReading latest={goal.latest} /> : goal.note}
+					>
+						{goal.suggestion ? (
+							<CarePlanSuggestion
+								confirmLabel={confirmLabels[goal.suggestion.status]}
+								onDismiss={() => onDecideGoal(goal, "dismissed")}
+								onRevise={() => onReviseGoal(goal)}
+								onConfirm={() => onDecideGoal(goal, "confirmed")}
+							>
+								{goal.suggestion.text}
+							</CarePlanSuggestion>
+						) : null}
+					</CarePlanItem>
+				))}
+				{proposals.goals.map((goal, index) => (
+					<CarePlanItem key={`proposed-${index}`} title={goal} badges={[proposedBadge]} />
+				))}
+			</CarePlanProblemSection>
+			<CarePlanProblemSection
+				title='Interventions'
+				count={interventions.length}
+				action={addButton("Add intervention")}
+			>
+				{interventions.map((intervention) => (
+					<CarePlanItem
+						key={intervention.name}
+						title={intervention.name}
+						badges={intervention.status ? [carePlanInterventionStatuses[intervention.status]] : undefined}
+						detail={
+							[intervention.kind, intervention.detail, intervention.supports ? `Supports ${intervention.supports}` : undefined]
+								.filter(Boolean)
+								.join(" · ") || undefined
+						}
+					/>
+				))}
+				{proposals.interventions.map((intervention, index) => (
+					<CarePlanItem key={`proposed-${index}`} title={intervention} badges={[proposedBadge]} />
+				))}
+			</CarePlanProblemSection>
+			{investigations.length ? (
+				<CarePlanProblemSection title='Investigations' count={investigations.length}>
+					{investigations.map((investigation) => (
+						<CarePlanItem
+							key={investigation.name}
+							title={investigation.name}
+							badges={[{ label: investigation.status, variant: orderStatusVariants[investigation.status] ?? "secondary" }]}
+							detail={investigationLine(investigation, now)}
+						/>
+					))}
+				</CarePlanProblemSection>
+			) : null}
+			{blocks.length ? (
+				<CarePlanProblemSection title='Pathways' count={blocks.length} list={false}>
+					{blocks.map((block) => (
+						<PathwayBlock key={block.key} block={block} />
+					))}
+				</CarePlanProblemSection>
+			) : null}
+			{/* Its open actions (CPL-025), each with its status and, beside it, how soon it's due or how overdue. */}
+			{actions.length ? (
+				<CarePlanProblemSection title='Actions' count={actions.length}>
+					{actions.map((action) => {
+						const chip = action.dueAt && now !== null ? dueChip(action.dueAt, now) : undefined;
+						return (
+							<CarePlanItem
+								key={action.key}
+								title={action.title}
+								badges={[carePlanActionStatuses[action.status], ...(chip ? [chip] : [])]}
+								detail={[action.dueAt ? `Due ${formatWhen(action.dueAt, now)}` : "No due time", action.detail].filter(Boolean).join(" · ")}
+							/>
+						);
+					})}
+				</CarePlanProblemSection>
+			) : null}
 		</CarePlanProblemCard>
 	);
 }
@@ -766,126 +1192,553 @@ function DispositionCard({ transfer, now }: { transfer: NonNullable<PatientCareP
 	);
 }
 
+/** Words a problem matches in the search: the problem, its goals, interventions, investigations and pathways. */
+function problemText(item: PatientPlanOfCareItem, blocks: PathwayBlockData[]) {
+	return [
+		item.problem,
+		...goalsOf(item).map((goal) => goal.goal),
+		...interventionsOf(item).map((intervention) => intervention.name),
+		...(item.investigations ?? []).map((investigation) => investigation.name),
+		...blocks.map((block) => block.title),
+	]
+		.join(" ")
+		.toLowerCase();
+}
+
+const countLabel = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+/* -------------------------------------------------------------------------- */
+/* Update progress and Add update                                             */
+/* -------------------------------------------------------------------------- */
+
+const goalStatusOrder: PatientPlanOfCareGoalStatus[] = ["not-assessed", "not-progressing", "progressing", "met"];
+const problemStatusOrder: PatientPlanOfCareStatus[] = ["not-progressing", "progressing", "met"];
+
 /**
- * The Care Plan tab (Nov 20, 2026, user's call: problem-centered): a summary line and the plan's sources, then a card per
- * problem of the plan of care, a pathway waiting for review first, then not progressing, progressing and met, each with
- * the pathways that treat it inside; the pathways that treat no problem on the plan; then keep or transfer.
+ * Update progress's form (PRD Care plan CPL-014): each goal's progress, with its reading or note beside it as the
+ * evidence; the problem's overall progress, set by clinical judgment; a note, required when a progress changes (the
+ * history's reason for change); and, closed by default, a goal or intervention to propose. Mounted each time the panel
+ * opens, so it starts from the problem as it stands. `reviseGoalId`: the goal whose suggestion was revised, set to the
+ * suggested progress.
+ */
+function UpdateProgressForm({
+	formId,
+	status,
+	goals,
+	reviseGoalId,
+	onSave,
+}: {
+	formId: string;
+	status: PatientPlanOfCareStatus;
+	goals: PatientPlanOfCareGoal[];
+	reviseGoalId?: string;
+	onSave: (update: Omit<ProgressUpdate, "at">) => void;
+}) {
+	const fieldId = React.useId();
+	const initialGoals = Object.fromEntries(
+		goals.map((goal) => [goal.id, goal.id === reviseGoalId && goal.suggestion ? goal.suggestion.status : goal.status]),
+	) as Record<string, PatientPlanOfCareGoalStatus>;
+	const [overall, setOverall] = React.useState(status);
+	const [goalStatuses, setGoalStatuses] = React.useState(initialGoals);
+	const [note, setNote] = React.useState("");
+	const [proposing, setProposing] = React.useState(false);
+	const [proposedGoal, setProposedGoal] = React.useState("");
+	const [proposedIntervention, setProposedIntervention] = React.useState("");
+	const [missingNote, setMissingNote] = React.useState(false);
+	const noteRef = React.useRef<HTMLTextAreaElement>(null);
+	const changed = overall !== status || goals.some((goal) => goalStatuses[goal.id] !== goal.status);
+	const noteHelpId = `${fieldId}-note-help`;
+
+	return (
+		<form
+			id={formId}
+			aria-label='Update progress'
+			noValidate
+			className='flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto border-t border-border px-8 py-6 scrollbar-soft'
+			onSubmit={(event) => {
+				event.preventDefault();
+				if (changed && !note.trim()) {
+					setMissingNote(true);
+					noteRef.current?.focus();
+					return;
+				}
+				const goal = proposing ? proposedGoal.trim() : "";
+				const intervention = proposing ? proposedIntervention.trim() : "";
+				onSave({
+					status: overall,
+					goals: goalStatuses,
+					note: note.trim() || undefined,
+					proposal: goal || intervention ? { goal: goal || undefined, intervention: intervention || undefined } : undefined,
+				});
+			}}
+		>
+			<fieldset className='flex flex-col gap-4'>
+				<legend className='mb-3 text-sm font-semibold text-foreground'>Goals</legend>
+				{goals.map((goal) => (
+					<div key={goal.id} className='flex items-start justify-between gap-4'>
+						<div className='flex min-w-0 flex-col gap-0.5'>
+							<Label htmlFor={`${fieldId}-${goal.id}`}>{goal.goal}</Label>
+							{goal.latest || goal.note ? (
+								<span className='text-sm text-muted-foreground'>{goal.latest ? <GoalReading latest={goal.latest} /> : goal.note}</span>
+							) : null}
+							{goal.suggestion ? (
+								<span className='text-sm text-muted-foreground'>Intercept suggests {carePlanGoalStatuses[goal.suggestion.status].label}</span>
+							) : null}
+						</div>
+						<Select
+							value={goalStatuses[goal.id]}
+							onValueChange={(value) => setGoalStatuses((current) => ({ ...current, [goal.id]: value as PatientPlanOfCareGoalStatus }))}
+						>
+							<SelectTrigger id={`${fieldId}-${goal.id}`} size='sm' className='w-40 shrink-0'>
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{goalStatusOrder.map((value) => (
+									<SelectItem key={value} value={value}>
+										{carePlanGoalStatuses[value].label}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+					</div>
+				))}
+			</fieldset>
+			<fieldset className='flex flex-col gap-3'>
+				<legend className='mb-1 text-sm font-semibold text-foreground'>Overall progress</legend>
+				<p className='text-sm text-muted-foreground'>Your clinical judgment of the problem, not a count of its goals.</p>
+				<RadioGroup value={overall} onValueChange={(value) => setOverall(value as PatientPlanOfCareStatus)} className='grid gap-3'>
+					{problemStatusOrder.map((value) => (
+						<div key={value} className='flex items-center gap-2'>
+							<RadioGroupItem id={`${fieldId}-overall-${value}`} value={value} />
+							<Label htmlFor={`${fieldId}-overall-${value}`}>{carePlanProblemStatuses[value].label}</Label>
+						</div>
+					))}
+				</RadioGroup>
+			</fieldset>
+			<div className='flex flex-col gap-2'>
+				<Label htmlFor={`${fieldId}-note`}>{changed ? "Note" : "Note (optional)"}</Label>
+				<Textarea
+					ref={noteRef}
+					id={`${fieldId}-note`}
+					value={note}
+					onChange={(event) => {
+						setNote(event.target.value);
+						if (event.target.value.trim()) setMissingNote(false);
+					}}
+					aria-invalid={missingNote || undefined}
+					aria-describedby={noteHelpId}
+					placeholder='E.g. Heart rate under 110 for 2 h on diltiazem 10 mg/h'
+				/>
+				<p id={noteHelpId} className={cn("text-sm", missingNote ? "text-destructive" : "text-muted-foreground")}>
+					{missingNote
+						? "Add a note: why the progress changed."
+						: "Required when a progress changes. It shows in the problem's history as the reason."}
+				</p>
+			</div>
+			<div className='flex flex-col items-start gap-3'>
+				<Button type='button' variant='ghost' size='sm' aria-expanded={proposing} onClick={() => setProposing(!proposing)} className='-ml-2'>
+					<ChevronDownIcon aria-hidden='true' className={cn("transition-transform duration-160 motion-reduce:transition-none", proposing && "rotate-180")} />
+					Propose a change to the plan
+				</Button>
+				<AnimatePresence initial={false}>
+					{proposing ? (
+						<Expand key='proposal' className='w-full'>
+							<div className='flex flex-col gap-4'>
+								<p className='text-sm text-muted-foreground'>
+									It shows as proposed on the card until the hospital's attending accepts or declines it.
+								</p>
+								<div className='flex flex-col gap-2'>
+									<Label htmlFor={`${fieldId}-proposed-goal`}>New goal</Label>
+									<Textarea
+										id={`${fieldId}-proposed-goal`}
+										value={proposedGoal}
+										onChange={(event) => setProposedGoal(event.target.value)}
+										placeholder='E.g. Sinus rhythm restored'
+									/>
+								</div>
+								<div className='flex flex-col gap-2'>
+									<Label htmlFor={`${fieldId}-proposed-intervention`}>New intervention</Label>
+									<Textarea
+										id={`${fieldId}-proposed-intervention`}
+										value={proposedIntervention}
+										onChange={(event) => setProposedIntervention(event.target.value)}
+										placeholder='E.g. Cardiology consult for cardioversion'
+									/>
+								</div>
+							</div>
+						</Expand>
+					) : null}
+				</AnimatePresence>
+			</div>
+		</form>
+	);
+}
+
+/**
+ * Add update's form (PRD Care plan CPL-061): an observation, concern or discussion the team should know, changing
+ * nothing in the plan. It shows in the problem's history; it isn't a note (not signed, not written to the record).
+ */
+function AddUpdateForm({ formId, onSave }: { formId: string; onSave: (text: string) => void }) {
+	const fieldId = React.useId();
+	const [text, setText] = React.useState("");
+	return (
+		<form
+			id={formId}
+			aria-label='Add update'
+			className='flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto border-t border-border px-8 py-6 scrollbar-soft'
+			onSubmit={(event) => {
+				event.preventDefault();
+				if (text.trim()) onSave(text.trim());
+			}}
+		>
+			<Label htmlFor={`${fieldId}-text`}>Update</Label>
+			<Textarea
+				id={`${fieldId}-text`}
+				value={text}
+				onChange={(event) => setText(event.target.value)}
+				aria-describedby={`${fieldId}-help`}
+				placeholder='E.g. Family asked to be called before any cardioversion'
+				className='min-h-32'
+				autoFocus
+			/>
+			<p id={`${fieldId}-help`} className='text-sm text-muted-foreground'>
+				The team sees it in this problem's history. It isn't a note: it isn't signed or written to the record.
+			</p>
+		</form>
+	);
+}
+
+/** Which panel is open, for which problem; Update progress from Revise assessment names the goal it revises. */
+type ProblemPanel = { kind: "progress" | "update"; itemId: string; reviseGoalId?: string };
+
+/**
+ * The side panel a problem's Update progress and Add update open (PRD Care plan CPL-005: review and decisions happen in
+ * a side panel, the page staying where it was): the form, then Cancel and Save.
+ */
+function ProblemPanelSheet({
+	open,
+	onOpenChange,
+	panel,
+	item,
+	goals,
+	onSaveProgress,
+	onSaveUpdate,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	panel: ProblemPanel | null;
+	item?: PatientPlanOfCareItem;
+	goals: PatientPlanOfCareGoal[];
+	onSaveProgress: (update: Omit<ProgressUpdate, "at">, reviseGoalId?: string) => void;
+	onSaveUpdate: (text: string) => void;
+}) {
+	const formId = React.useId();
+	const progress = panel?.kind === "progress";
+	return (
+		<Sheet open={open} onOpenChange={onOpenChange}>
+			<SheetContent className='w-[480px]'>
+				<SheetHeader>
+					<SheetTitle>{progress ? "Update progress" : "Add update"}</SheetTitle>
+					<SheetDescription>{item?.problem}</SheetDescription>
+				</SheetHeader>
+				{item && panel ? (
+					progress ? (
+						<UpdateProgressForm
+							formId={formId}
+							status={item.status}
+							goals={goals}
+							reviseGoalId={panel.reviseGoalId}
+							onSave={(update) => onSaveProgress(update, panel.reviseGoalId)}
+						/>
+					) : (
+						<AddUpdateForm formId={formId} onSave={onSaveUpdate} />
+					)
+				) : null}
+				<SheetFooter className='flex-row justify-end border-t border-border'>
+					<SheetClose asChild>
+						<Button variant='outline' size='md'>
+							Cancel
+						</Button>
+					</SheetClose>
+					<Button type='submit' form={formId} variant='neutral' size='md'>
+						Save
+					</Button>
+				</SheetFooter>
+			</SheetContent>
+		</Sheet>
+	);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Summary                                                                    */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The Summary (PRD Care plan CPL-010; Intercept-Live Filter Bar `432:10590`): treatment progress, outstanding work and
+ * decisions waiting, as the filter bar's chips after the search, each with its count, 0 included. One at a time: a
+ * chip shows only its problems, pressing it again (or All problems) shows the whole plan.
+ */
+function CarePlanSummaryChips({
+	counts,
+	filter,
+	onFilterChange,
+}: {
+	counts: Record<CarePlanFilterId | "active", number>;
+	filter: CarePlanFilterId | null;
+	onFilterChange: (filter: CarePlanFilterId | null) => void;
+}) {
+	return summaryIndicators.map(({ id, label, icon: Icon }) => (
+		<FilterBarChip
+			key={id ?? "all"}
+			count={counts[id ?? "active"]}
+			pressed={filter === id}
+			onPressedChange={(pressed) => onFilterChange(pressed ? id : null)}
+		>
+			{Icon ? <Icon aria-hidden='true' /> : null}
+			{label}
+		</FilterBarChip>
+	));
+}
+
+/* -------------------------------------------------------------------------- */
+/* CarePlanSection                                                            */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The Care Plan tab (Intercept-Live Care Plan `440:22439`, Dec 9, 2026; problem-centered since Nov 20, 2026): the filter
+ * bar (search, the Summary's chips, which are the filters, and Add problem), then two columns: the clinical problems, a card
+ * each, a problem waiting for review first, then not progressing, progressing and met, each with its goals,
+ * interventions, investigations, the pathways that treat it and its actions; and beside them the pathways that treat no
+ * problem on the plan, then keep or transfer. Where the plan comes from under the problems. A problem's Update progress
+ * and Add update open a side panel; what they record lasts the session.
  */
 function CarePlanSection({ record, pathways = [] }: { record?: PatientRecord; pathways?: OverviewPathway[] }) {
 	const now = useCurrentMinute();
 	const planOfCare = record?.planOfCare;
 	const transfer = record?.carePlan?.transfer;
 	const blocks = pathwayBlocks(record?.carePlan, planOfCare, pathways, now);
-	const items = planOfCare?.items ?? [];
-	const problemIds = new Set(items.map((item) => item.id));
+	const problemIds = new Set((planOfCare?.items ?? []).map((item) => item.id));
 	const blocksFor = (id: string) => blocks.filter((block) => block.problemId === id);
 	const unlinked = blocks.filter((block) => !block.problemId || !problemIds.has(block.problemId));
-	const needsReview = (id: string) => blocksFor(id).some((block) => block.suggested);
+	// What the clinician did with Intercept's suggestions this session, and what they recorded with Update progress and
+	// Add update, per patient and problem.
+	const [decisions, setDecisions] = React.useState<Record<string, GoalDecision>>({});
+	const [sessions, setSessions] = React.useState<Record<string, ProblemSession>>({});
+	const problemKey = (item: PatientPlanOfCareItem) => `${record?.id ?? ""}:${item.id}`;
+	const sessionOf = (item: PatientPlanOfCareItem) => sessions[problemKey(item)];
+	// Each problem as it stands: its progress from this session's latest update.
+	const items = (planOfCare?.items ?? []).map((item) => {
+		const update = sessions[`${record?.id ?? ""}:${item.id}`]?.updates.at(-1);
+		return update ? { ...item, status: update.status } : item;
+	});
+	// Its goals as they stand: a decided suggestion, then the latest update's progress unless a decision came after it.
+	const goalsFor = (item: PatientPlanOfCareItem) => {
+		const update = sessionOf(item)?.updates.at(-1);
+		return goalsNow(record?.id, item, decisions).map((goal) => {
+			const decided = decisions[goalKey(record?.id, item, goal)];
+			const status = update?.goals[goal.id];
+			return status && (!decided || Date.parse(update.at) >= Date.parse(decided.at)) ? { ...goal, status } : goal;
+		});
+	};
+	const actionsFor = (item: PatientPlanOfCareItem) => problemActions(item, pathways);
+	const goalReviews = (item: PatientPlanOfCareItem) => goalsFor(item).filter((goal) => goal.suggestion).length;
+	const needsReview = (item: PatientPlanOfCareItem) => goalReviews(item) > 0 || blocksFor(item.id).some((block) => block.suggested);
+	const decideGoal = (item: PatientPlanOfCareItem, goal: PatientPlanOfCareGoal, decision: GoalDecision["decision"], at = new Date().toISOString()) =>
+		setDecisions((current) => ({ ...current, [goalKey(record?.id, item, goal)]: { decision, at } }));
+	// The session's decisions as lines of the problem's history, with the evaluations and the pathways' steps.
+	const decisionEvents = (item: PatientPlanOfCareItem): ProblemEvent[] =>
+		goalsOf(item).flatMap((goal) => {
+			const decided = decisions[goalKey(record?.id, item, goal)];
+			if (!decided || !goal.suggestion) return [];
+			const key = `${item.id}-${goal.id}-${decided.decision}`;
+			return [
+				decided.decision === "confirmed"
+					? { key, at: decided.at, title: `${goal.goal}: confirmed`, detail: "Suggested by Intercept", by: "You", status: goal.suggestion.status }
+					: {
+							key,
+							at: decided.at,
+							title: decided.decision === "revised" ? "Intercept's suggestion revised" : "Intercept's suggestion dismissed",
+							detail: goal.goal,
+							by: "You",
+						},
+			];
+		});
+
+	// Update progress and Add update: one side panel, its content kept while it slides out.
+	const [panel, setPanel] = React.useState<ProblemPanel | null>(null);
+	const [panelOpen, setPanelOpen] = React.useState(false);
+	const openPanel = (next: ProblemPanel) => {
+		setPanel(next);
+		setPanelOpen(true);
+	};
+	const panelItem = panel ? items.find((item) => item.id === panel.itemId) : undefined;
+	const addToSession = (item: PatientPlanOfCareItem, change: (session: ProblemSession) => ProblemSession) =>
+		setSessions((current) => {
+			const key = problemKey(item);
+			return { ...current, [key]: change(current[key] ?? { updates: [], notes: [] }) };
+		});
+
 	const problems = items
 		.map((item, index) => ({ item, index }))
 		.sort(
 			(a, b) =>
-				Number(needsReview(b.item.id)) - Number(needsReview(a.item.id)) ||
+				Number(needsReview(b.item)) - Number(needsReview(a.item)) ||
 				problemOrder[a.item.status] - problemOrder[b.item.status] ||
 				a.index - b.index,
 		)
 		.map(({ item }) => item);
-	// Met problems fold away under the others (Nov 20, 2026, user's call), behind "Show met (n)", as the Alerts panel's
-	// resolved alerts: unless one has a pathway waiting for review, or every problem is met (nothing to fold under).
-	const [showMet, setShowMet] = React.useState(false);
-	const folded = problems.filter((item) => item.status === "met" && !needsReview(item.id));
-	const foldMet = folded.length > 0 && folded.length < problems.length;
-	const shownProblems = foldMet ? problems.filter((item) => !folded.includes(item)) : problems;
-	const problemCard = (item: PatientPlanOfCareItem) => (
-		<ProblemCard key={item.id} item={item} evaluatedAt={item.evaluatedAt} blocks={blocksFor(item.id)} now={now} />
-	);
-	const updated = latest([record?.carePlan?.pathway?.at, record?.carePlan?.pathway?.cosignedAt, transfer?.at]);
-	// The chips (Nov 20, 2026, user's call: Monitoring's quick views): one at a time, each narrowing the plan to what it
-	// names, pressed again to show everything. Every chip shows its count, 0 included.
+
+	// The Summary's indicators are the filters (CPL-010). Requires attention: a recommendation waiting for review (the one
+	// case the PRD defines) or an overdue action (an assumption, until clinical prioritization sets the criteria).
 	const [filter, setFilter] = React.useState<CarePlanFilterId | null>(null);
-	const matches = (id: CarePlanFilterId, item: PatientPlanOfCareItem) => (id === "review" ? needsReview(item.id) : item.status === id);
-	const counts: Record<CarePlanFilterId, number> = {
-		review: blocks.filter((block) => block.suggested).length,
+	const [query, setQuery] = React.useState("");
+	const search = query.trim().toLowerCase();
+	const requiresAttention = (item: PatientPlanOfCareItem) => needsReview(item) || actionsFor(item).some((action) => isOverdue(action, now));
+	const matches = (id: CarePlanFilterId, item: PatientPlanOfCareItem) =>
+		id === "attention"
+			? requiresAttention(item)
+			: id === "not-progressing"
+				? item.status === "not-progressing"
+				: id === "actions-due"
+					? actionsFor(item).some((action) => isDue(action, now))
+					: id === "met"
+						? item.status === "met"
+						: needsReview(item);
+	// An action counts once, whichever problems it serves.
+	const dueActions = new Map(items.flatMap((item) => actionsFor(item).filter((action) => isDue(action, now)).map((action) => [action.key, action])));
+	const goalRecommendations = items.reduce((sum, item) => sum + goalReviews(item), 0);
+	const pathwayRecommendations = blocks.filter((block) => block.suggested).length;
+	const unlinkedWaiting = unlinked.filter((block) => block.suggested).length;
+	const counts: Record<CarePlanFilterId | "active", number> = {
+		active: items.length,
+		attention: items.filter(requiresAttention).length + unlinkedWaiting,
 		"not-progressing": items.filter((item) => item.status === "not-progressing").length,
-		progressing: items.filter((item) => item.status === "progressing").length,
+		"actions-due": dueActions.size,
+		recommendations: goalRecommendations + pathwayRecommendations,
 		met: items.filter((item) => item.status === "met").length,
 	};
-	const filtered = filter ? problems.filter((item) => matches(filter, item)) : [];
-	// Under a filter, only its pathways that aren't tied to a problem: the ones waiting for review.
-	const shownUnlinked = filter === null ? unlinked : filter === "review" ? unlinked.filter((block) => block.suggested) : [];
+	const shown = problems.filter(
+		(item) => (!filter || matches(filter, item)) && (!search || problemText(item, blocksFor(item.id)).includes(search)),
+	);
+	// Under Requires attention or Pending recommendations, the additional pathways waiting for review; under a search,
+	// those it matches.
+	const shownUnlinked = unlinked.filter(
+		(block) =>
+			(filter === null || ((filter === "attention" || filter === "recommendations") && block.suggested)) &&
+			(!search || block.title.toLowerCase().includes(search)),
+	);
+	const narrowed = filter !== null || search !== "";
+	const problemCard = (item: PatientPlanOfCareItem) => {
+		const session = sessionOf(item);
+		const updates = session?.updates ?? [];
+		return (
+			<ProblemCard
+				key={item.id}
+				item={item}
+				goals={goalsFor(item)}
+				blocks={blocksFor(item.id)}
+				actions={actionsFor(item)}
+				evaluations={[...decisionEvents(item), ...sessionEvents(item, session)]}
+				proposals={{
+					goals: updates.flatMap((update) => (update.proposal?.goal ? [update.proposal.goal] : [])),
+					interventions: updates.flatMap((update) => (update.proposal?.intervention ? [update.proposal.intervention] : [])),
+				}}
+				lastAssessed={lastAssessment(item, session, planOfCare?.reviewedAt)}
+				now={now}
+				onDecideGoal={(goal, decision) => decideGoal(item, goal, decision)}
+				onReviseGoal={(goal) => openPanel({ kind: "progress", itemId: item.id, reviseGoalId: goal.id })}
+				onUpdateProgress={() => openPanel({ kind: "progress", itemId: item.id })}
+				onAddUpdate={() => openPanel({ kind: "update", itemId: item.id })}
+			/>
+		);
+	};
+	const updated = latest([record?.carePlan?.pathway?.at, record?.carePlan?.pathway?.cosignedAt, transfer?.at]);
+	const empty = search
+		? `No problem matches “${query.trim()}”.`
+		: (summaryIndicators.find((item) => item.id === filter)?.empty ?? "Care plan not received from the record system yet.");
+	const aside = shownUnlinked.length > 0 || (transfer && !narrowed);
 
 	return (
-		// The filter bar 24px over the plan, as on every Intercept Live page; the plan's cards 16px apart.
+		// The filter bar (the search, then the Summary's chips), then the plan, 24px apart; the columns 24px apart (2 : 1, Figma's).
 		<div className='@container flex flex-col gap-6'>
 			<FilterBar aria-label='Care plan filters'>
 				<FilterBarFilters>
-					{carePlanFilters.map(({ id, icon: Icon, label }) => (
-						<FilterBarChip
-							key={id}
-							count={counts[id]}
-							pressed={filter === id}
-							onPressedChange={(pressed) => setFilter(pressed ? id : null)}
-						>
-							<Icon aria-hidden='true' />
-							{label}
-						</FilterBarChip>
-					))}
+					<SearchInput value={query} onValueChange={setQuery} label='Search the care plan' />
+					{planOfCare ? <CarePlanSummaryChips counts={counts} filter={filter} onFilterChange={setFilter} /> : null}
 				</FilterBarFilters>
+				<FilterBarControls>
+					{/* Inert in the prototype: the form to add a problem isn't designed yet (PRD Care plan). */}
+					<Button variant='neutral' size='md'>
+						<PlusIcon aria-hidden='true' />
+						Add problem
+					</Button>
+				</FilterBarControls>
 			</FilterBar>
-			<div className='flex flex-col gap-4'>
-				{planOfCare ? null : <NoData>Care plan not received from the record system yet.</NoData>}
-				{filter ? (
-					filtered.length || shownUnlinked.length ? (
-						filtered.map(problemCard)
-					) : (
-						<NoData>{carePlanFilters.find((item) => item.id === filter)?.empty}</NoData>
-					)
-				) : (
-					shownProblems.map(problemCard)
-				)}
-				{!filter && foldMet ? (
-					<>
-						<Button variant='ghost' size='xs' aria-expanded={showMet} onClick={() => setShowMet(!showMet)} className='self-start text-link'>
-							<ChevronDownIcon
-								aria-hidden='true'
-								className={cn("transition-transform duration-160 motion-reduce:transition-none", showMet && "rotate-180")}
-							/>
-							{showMet ? "Hide met" : `Show met (${folded.length})`}
-						</Button>
-						<AnimatePresence initial={false}>
-							{showMet ? (
-								<Expand key='met' className='flex flex-col gap-4'>
-									{folded.map(problemCard)}
-								</Expand>
+			<div className={cn("grid items-start gap-6", aside && "@min-[64rem]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]")}>
+				<section aria-labelledby='care-plan-problems' className='flex min-w-0 flex-col gap-2'>
+					{/* Announced when a filter or the search changes the list (CPL-010). */}
+					<h2 id='care-plan-problems' aria-live='polite' className='text-base font-medium text-foreground'>
+						{countLabel(shown.length, "clinical problem", "clinical problems")}
+					</h2>
+					<div className='flex flex-col gap-4'>
+						{planOfCare && shown.length === 0 ? <NoData>{empty}</NoData> : null}
+						{planOfCare ? null : <NoData>Care plan not received from the record system yet.</NoData>}
+						{shown.map((item) => problemCard(item))}
+					</div>
+					{/* Where the plan comes from, under the problems, as the cards' source lines. */}
+					{planOfCare || updated ? (
+						<div className='flex flex-col gap-1'>
+							{planOfCare ? (
+								<CardSource>
+									{now === null ? planOfCare.source : `${planOfCare.source} · reviewed ${ago(planOfCare.reviewedAt, now)}`}
+								</CardSource>
 							) : null}
-						</AnimatePresence>
-					</>
-				) : null}
-				{shownUnlinked.length ? (
-					<OverviewCard title={items.length ? "Other pathways" : "Pathways"}>
-						<div className='flex flex-col gap-3'>
-							{items.length ? <p className='text-sm text-muted-foreground'>Not tied to a problem on the plan of care.</p> : null}
-							{shownUnlinked.map((block) => (
-								<PathwayBlock key={block.key} block={block} />
-							))}
+							{updated ? <CardSource>{freshness("Intercept", updated, now)}</CardSource> : null}
 						</div>
-					</OverviewCard>
-				) : null}
-				{transfer && !filter ? <DispositionCard transfer={transfer} now={now} /> : null}
-				{/* Where the plan comes from, at the bottom of the tab (Nov 20, 2026, user's call), as the cards' source lines. */}
-				{planOfCare || updated ? (
-					<div className='flex flex-col gap-1'>
-						{planOfCare ? (
-							<CardSource>
-								{now === null ? planOfCare.source : `${planOfCare.source} · reviewed ${ago(planOfCare.reviewedAt, now)}`}
-							</CardSource>
+					) : null}
+				</section>
+				{aside ? (
+					<div className='flex min-w-0 flex-col gap-6'>
+						{shownUnlinked.length ? (
+							<section aria-labelledby='care-plan-pathways' className='flex flex-col gap-2'>
+								<h2 id='care-plan-pathways' className='text-base font-medium text-foreground'>
+									{countLabel(shownUnlinked.length, "additional pathway", "additional pathways")}
+								</h2>
+								<CarePlanPathwayHeadings level='h3'>
+									<div className='flex flex-col gap-4 rounded-avatar-square border border-border-muted bg-background-soft p-4'>
+										{shownUnlinked.map((block) => (
+											<PathwayBlock key={block.key} block={block} />
+										))}
+									</div>
+								</CarePlanPathwayHeadings>
+							</section>
 						) : null}
-						{updated ? <CardSource>{freshness("Intercept", updated, now)}</CardSource> : null}
+						{transfer && !narrowed ? <DispositionCard transfer={transfer} now={now} /> : null}
 					</div>
 				) : null}
 			</div>
+			<ProblemPanelSheet
+				open={panelOpen}
+				onOpenChange={setPanelOpen}
+				panel={panel}
+				item={panelItem}
+				goals={panelItem ? goalsFor(panelItem) : []}
+				onSaveProgress={(update, reviseGoalId) => {
+					if (!panelItem) return;
+					const at = new Date().toISOString();
+					const revised = reviseGoalId ? goalsFor(panelItem).find((goal) => goal.id === reviseGoalId) : undefined;
+					if (revised?.suggestion) decideGoal(panelItem, revised, "revised", at);
+					addToSession(panelItem, (session) => ({ ...session, updates: [...session.updates, { ...update, at }] }));
+					setPanelOpen(false);
+				}}
+				onSaveUpdate={(text) => {
+					if (!panelItem) return;
+					addToSession(panelItem, (session) => ({ ...session, notes: [...session.notes, { at: new Date().toISOString(), text }] }));
+					setPanelOpen(false);
+				}}
+			/>
 		</div>
 	);
 }
 
-export { CarePlanCard, CarePlanSection, pathwaySummary, type OverviewPathway };
+export { CarePlanCard, CarePlanSection, pathwaySummary, pathwayUpNext, type OverviewPathway, type UpNextItem };

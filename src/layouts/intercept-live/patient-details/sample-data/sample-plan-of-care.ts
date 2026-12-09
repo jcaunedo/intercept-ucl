@@ -36,6 +36,11 @@ const item = (
 	id = slug(problem),
 ): PatientPlanOfCareItem => ({ id, problem, goal, interventions, status });
 
+/** An ISO time `minutes` before the module loads: when a goal's reading was taken, an investigation collected. */
+const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+/** An ISO time `minutes` after the module loads: when an action is due. */
+const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+
 const sidney = "Meditech";
 const chadron = "Meditech";
 const alliance = "Cerner";
@@ -249,17 +254,120 @@ const plans: Record<string, PlanSpec> = {
 			item("Acute kidney injury, stage 1", "Urine output 0.5 mL/kg/h or more", "Strict intake and output · renal dosing"),
 		],
 	},
+	// Bennett, rate controlled on diltiazem (HR 148 → 88, MAP 77; `sample-vitals.ts`), apixaban started, TSH collected 4 h
+	// ago and the echo scheduled (`sample-orders.ts`). The Care Plan tab as Intercept-Live draws it (Care Plan
+	// `440:22439`): her goals one by one, Intercept suggesting the heart rate goal is met, interventions and investigations.
 	p14: {
 		source: sidney,
 		reviewedHoursAgo: 4,
 		items: [
-			item(
-				"New atrial fibrillation with rapid ventricular response",
-				"HR under 110 at rest",
-				"Diltiazem infusion · telemetry · TSH and echo",
-			),
-			item("Stroke prevention", "Anticoagulation decided and charted", "CHA₂DS₂-VASc 3 · heparin infusion"),
-			item("Code status", "Charted after talking with her", "Discuss on rounds today"),
+			{
+				...item(
+					"New atrial fibrillation with rapid ventricular response",
+					"Resting heart rate under 110 bpm",
+					"Diltiazem infusion · telemetry · TSH and echo",
+				),
+				goals: [
+					{
+						id: "heart-rate",
+						goal: "Resting heart rate under 110 bpm",
+						status: "progressing",
+						latest: { label: "Latest HR", value: "88 bpm", at: ago(2) },
+						suggestion: {
+							status: "met",
+							text: "Resting heart rate has stayed under the 110 bpm target for the last 2 hours, most recently 96, 91 and 88 bpm. Consider marking this goal as met.",
+						},
+					},
+					{ id: "map", goal: "MAP 65 mmHg or more", status: "met", latest: { label: "Latest MAP", value: "77 mmHg", at: ago(2) } },
+					{
+						id: "rhythm",
+						goal: "Rate or rhythm control decided",
+						status: "not-assessed",
+						note: "Echo back: EF about 50%, left atrium mildly enlarged. Not decided yet",
+					},
+				],
+				interventionList: [
+					{ name: "Diltiazem infusion", kind: "Treatment", detail: "10 mg/h", supports: "the heart rate goal", status: "active" },
+					{
+						name: "Continuous telemetry",
+						kind: "Monitoring",
+						detail: "Alarm over 130",
+						supports: "the heart rate and MAP goals",
+						status: "active",
+					},
+				],
+				investigations: [
+					{ name: "TSH", kind: "Lab", status: "Collected", at: ago(240) },
+					// The chart's report: read 2 h ago (sample-chart.ts).
+					{ name: "Transthoracic echo", kind: "Imaging", status: "Resulted", at: ago(120), result: "EF about 50%, left atrium mildly enlarged" },
+				],
+				// The echo is back, so the rhythm decision is next; the heart rate reassessment follows the diltiazem rate.
+				actions: [
+					{
+						id: "rhythm-decision",
+						title: "Decide rate or rhythm control with cardiology",
+						status: "pending",
+						dueAt: inMinutes(45),
+						team: "hospital",
+						assignee: "Ellen Parker, MD",
+						source: "Rounds",
+					},
+					{ id: "diltiazem-reassess", title: "Reassess heart rate on diltiazem 10 mg/h", status: "pending", dueAt: inMinutes(110), team: "intercept" },
+					{ id: "tsh-review", title: "Review the TSH result", status: "pending", team: "intercept" },
+				],
+			},
+			{
+				...item("Stroke prevention", "Anticoagulation decided and charted", "CHA₂DS₂-VASc 2 · apixaban"),
+				goals: [
+					{ id: "anticoagulation", goal: "Anticoagulation decided and charted", status: "met", note: "Apixaban, CHA₂DS₂-VASc 2" },
+					{ id: "bleeding", goal: "No bleeding", status: "progressing", latest: { label: "Latest hemoglobin", value: "13.1 g/dL", at: ago(240) } },
+				],
+				interventionList: [{ name: "Apixaban", kind: "Treatment", detail: "5 mg by mouth twice a day", supports: "the anticoagulation goal", status: "active" }],
+				// Before the first dose: her labs from admission (sample-patient-records.ts, sample-chart.ts).
+				investigations: [
+					{ name: "Complete blood count", kind: "Lab", status: "Resulted", at: ago(240), result: "Hemoglobin 13.1 g/dL · platelets 245" },
+					{ name: "Creatinine", kind: "Lab", status: "Resulted", at: ago(240), result: "0.8 mg/dL, no apixaban dose reduction" },
+				],
+				actions: [
+					{
+						id: "hemoglobin-recheck",
+						title: "Recheck hemoglobin",
+						status: "pending",
+						dueAt: inMinutes(14 * 60),
+						team: "hospital",
+						source: "Atrial fibrillation anticoagulation pathway",
+					},
+				],
+				// Sidney's own protocol, started with her apixaban order (Ellen Parker, sample-orders.ts).
+				pathways: [
+					{
+						title: "Atrial fibrillation anticoagulation pathway",
+						status: "active",
+						at: ago(280),
+						by: "Ellen Parker",
+						orders: [
+							{ name: "Apixaban", dose: "5 mg by mouth twice a day" },
+							{ name: "Complete blood count", dose: "Before the first dose" },
+							{ name: "Creatinine", dose: "Before the first dose" },
+						],
+					},
+				],
+			},
+			{
+				...item("Code status", "Charted after talking with her", "Discuss on rounds today"),
+				// Rounds ran long: the talk is past its time.
+				actions: [
+					{
+						id: "code-status-talk",
+						title: "Talk with her about code status",
+						status: "pending",
+						dueAt: ago(20),
+						team: "hospital",
+						assignee: "Ellen Parker, MD",
+						source: "Rounds",
+					},
+				],
+			},
 			item("Obstructive sleep apnea", "SpO₂ 92% or more asleep", "Home CPAP at night"),
 		],
 	},

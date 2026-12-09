@@ -1,78 +1,208 @@
 import * as React from "react";
-import { GitForkIcon, HistoryIcon } from "lucide-react";
+import {
+	CheckIcon,
+	ChevronsDownUpIcon,
+	ChevronsUpDownIcon,
+	CircleCheckIcon,
+	GitForkIcon,
+	HistoryIcon,
+	PencilIcon,
+	TriangleAlertIcon,
+	XIcon,
+} from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
+import { Counter } from "@/components/data-display/counter";
+import { LogoSymbol } from "@/components/data-display/logo";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/overlays/dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/overlays/tooltip";
 import { expandVariants, fadeVariants, useExpandClip, useMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-/** How a problem's goal is going, in the words of the nursing care plan's evaluation. */
+/** A problem's overall progress, in the words of the nursing care plan's evaluation. */
 type CarePlanProblemStatus = "not-progressing" | "progressing" | "met";
 
-/** Each status's words and Badge tone: Not progressing red, Progressing blue, Met green. */
-const carePlanProblemStatuses: Record<CarePlanProblemStatus, { label: string; variant: BadgeProps["variant"] }> = {
+/** A badge's words and tone. */
+type CarePlanStatusInfo = { label: string; variant: BadgeProps["variant"] };
+
+/** Each progress's words and Badge tone: Not progressing red, Progressing teal, Met green. */
+const carePlanProblemStatuses: Record<CarePlanProblemStatus, CarePlanStatusInfo> = {
 	"not-progressing": { label: "Not progressing", variant: "red" },
-	progressing: { label: "Progressing", variant: "blue" },
+	progressing: { label: "Progressing", variant: "teal" },
 	met: { label: "Met", variant: "green" },
+};
+
+/** A goal's progress: a problem's three, plus Not assessed (no assessment yet, never read as Not progressing). */
+type CarePlanGoalStatus = "not-assessed" | CarePlanProblemStatus;
+
+const carePlanGoalStatuses: Record<CarePlanGoalStatus, CarePlanStatusInfo> = {
+	"not-assessed": { label: "Not assessed", variant: "secondary" },
+	...carePlanProblemStatuses,
+};
+
+/** An intervention's status, shown only when verified clinical information supports it (an order, an administration). */
+type CarePlanInterventionStatus = "planned" | "active" | "on-hold" | "completed" | "discontinued";
+
+/** Active is green, as an active order and an active pathway are. */
+const carePlanInterventionStatuses: Record<CarePlanInterventionStatus, CarePlanStatusInfo> = {
+	planned: { label: "Planned", variant: "secondary" },
+	active: { label: "Active", variant: "green" },
+	"on-hold": { label: "On hold", variant: "amber" },
+	completed: { label: "Completed", variant: "secondary" },
+	discontinued: { label: "Discontinued", variant: "secondary" },
+};
+
+/** An action's status (CPL-025). Overdue isn't a status: show it beside one. */
+type CarePlanActionStatus = "pending" | "in-progress" | "completed" | "cancelled";
+
+/** In progress is green, as a pathway in progress and an active intervention are. */
+const carePlanActionStatuses: Record<CarePlanActionStatus, CarePlanStatusInfo> = {
+	pending: { label: "Pending", variant: "secondary" },
+	"in-progress": { label: "In progress", variant: "green" },
+	completed: { label: "Completed", variant: "secondary" },
+	cancelled: { label: "Cancelled", variant: "secondary" },
 };
 
 type HeadingLevel = "h2" | "h3" | "h4";
 
 const nextHeading: Record<HeadingLevel, "h3" | "h4" | "h5"> = { h2: "h3", h3: "h4", h4: "h5" };
 
+/** The heading level for what sits inside a problem's card: its sections' titles and its pathways' titles. */
+const InnerHeadingContext = React.createContext<"h3" | "h4" | "h5">("h4");
+
+/** A controlled or uncontrolled open state, for the card, its sections and its details. */
+function useOpenState(open: boolean | undefined, defaultOpen: boolean, onOpenChange?: (open: boolean) => void) {
+	const [uncontrolled, setUncontrolled] = React.useState(defaultOpen);
+	const value = open ?? uncontrolled;
+	const setValue = (next: boolean) => {
+		if (open === undefined) setUncontrolled(next);
+		onOpenChange?.(next);
+	};
+	return [value, setValue] as const;
+}
+
+/** What opens and closes in place: Expand, a fade under reduced motion. */
+function Collapsible({ open, children }: { open: boolean; children: React.ReactNode }) {
+	const { prefersReducedMotion } = useMotionPreference();
+	const clip = useExpandClip();
+	return (
+		<AnimatePresence initial={false}>
+			{open ? (
+				<motion.div
+					key='content'
+					{...clip}
+					variants={prefersReducedMotion ? fadeVariants : expandVariants}
+					initial='initial'
+					animate='animate'
+					exit='exit'
+				>
+					{children}
+				</motion.div>
+			) : null}
+		</AnimatePresence>
+	);
+}
+
+/* -------------------------------------------------------------------------- */
+/* CarePlanProblemCard                                                        */
+/* -------------------------------------------------------------------------- */
+
 type CarePlanProblemCardProps = Omit<React.ComponentProps<"section">, "children"> & {
-	/** The problem, e.g. "Septic shock from community-acquired pneumonia". The card's heading. */
+	/** The problem, e.g. "New atrial fibrillation with rapid ventricular response". The card's heading. */
 	problem: React.ReactNode;
-	/** How its goal is going; the badge beside the problem. None: no badge. */
+	/** Its overall progress: the badge on the right. None: no badge. */
 	status?: CarePlanProblemStatus;
-	/** The measurable goal, after "Goal: ". */
-	goal?: React.ReactNode;
-	/** What the bedside team does toward it, muted under the goal. */
-	interventions?: React.ReactNode;
-	/** The pathways that treat it (`CarePlanPathway`), under the goal. */
+	/** Its goals in short, under the problem: "1 of 3 goals met" after a green check. */
+	goals?: { met: number; total: number };
+	/** What waits for the clinician's review (a suggested progress, a pathway): "1 to review" after a warning sign. 0: none. */
+	toReview?: number;
+	/**
+	 * Its most relevant upcoming action, after "Up next:" under the goals, shown whether the card is open or not: the
+	 * action and how soon it's due, or "No next action documented". None: no Up next line.
+	 */
+	upNext?: React.ReactNode;
+	/**
+	 * The words before it.
+	 * @default "Up next"
+	 */
+	upNextLabel?: string;
+	/** Its sections (`CarePlanProblemSection`: Goals, Interventions, Investigations, Pathways, Actions), each its own container, 4px apart. */
 	children?: React.ReactNode;
-	/** Under everything, e.g. "Evaluated 8 hr ago". */
+	/** Whether the sections show, when the page holds that state (with `onOpenChange`). */
+	open?: boolean;
+	/**
+	 * Whether the sections start shown, when the card holds the state. Ignored with `open`.
+	 * @default true
+	 */
+	defaultOpen?: boolean;
+	/** Called when the collapse button shows or hides the sections. */
+	onOpenChange?: (open: boolean) => void;
+	/**
+	 * The collapse button's name while the sections show ("Collapse"), read with the problem.
+	 * @default "Collapse"
+	 */
+	collapseLabel?: string;
+	/**
+	 * The collapse button's name while they're hidden ("Expand"), read with the problem.
+	 * @default "Expand"
+	 */
+	expandLabel?: string;
+	/**
+	 * Under the sections, 16px below them, in a row that wraps: e.g. "Last assessed 8 h ago" on the left and Add update
+	 * and Update progress on the right (`justify-between`). It opens and closes with the sections; without `children` it
+	 * always shows.
+	 */
 	footer?: React.ReactNode;
 	/**
-	 * The problem's details (its history, its pathways' orders). With them, a View history button on the right opens and
-	 * closes them in place, under the card's content.
+	 * The problem's details (its history, its pathways' orders). With them, View history in the header opens them in a
+	 * modal Dialog titled with the problem, which scrolls inside when they're long.
 	 */
 	details?: React.ReactNode;
-	/** Whether the details are open, when the page holds that state (with `onDetailsOpenChange`). Only with `details`. */
+	/** Whether the details' Dialog is open, when the page holds that state (with `onDetailsOpenChange`). Only with `details`. */
 	detailsOpen?: boolean;
-	/** Whether they start open, when the card holds the state. Ignored with `detailsOpen`. Only with `details`. */
+	/** Whether it starts open, when the card holds the state. Ignored with `detailsOpen`. Only with `details`. */
 	defaultDetailsOpen?: boolean;
-	/** Called when View history opens or closes the details. Only with `details`. */
+	/** Called when View history opens the Dialog, or it closes (×, Escape, a click outside). Only with `details`. */
 	onDetailsOpenChange?: (open: boolean) => void;
 	/**
-	 * The history button's label ("View history"). Only with `details`.
+	 * View history's name, in its tooltip. Only with `details`.
 	 * @default "View history"
 	 */
 	historyLabel?: string;
 	/**
-	 * The problem's heading element; the pathways' headings sit one level below.
+	 * The problem's heading element; its sections' and pathways' headings sit one level below.
 	 * @default "h3"
 	 */
 	headingLevel?: HeadingLevel;
 };
 
-const PathwayHeadingContext = React.createContext<"h3" | "h4" | "h5">("h4");
-
 /**
- * For reviewing one problem of a patient's plan of care and whether its goal is being met, e.g. the Care Plan tab's
- * problems. It shows the problem, how its goal is going, the goal, what the bedside team does toward it, then the
- * pathways that treat it. View history opens its details in place. Without `details` there's no View history button,
- * and `detailsOpen`, `defaultDetailsOpen`, `onDetailsOpenChange` and `historyLabel` do nothing.
+ * For reviewing one problem of a patient's care plan, e.g. the Care Plan tab's problems. The header holds the problem,
+ * its goals in short and what waits for review, then on the right its overall progress and two icon buttons, each named
+ * in a tooltip: View history and one that collapses the card to that header (a click anywhere else on the header does
+ * too), and its Up next under the goals, shown open or collapsed. Under it, its sections (`CarePlanProblemSection`), each opening on its own. View history opens the problem's
+ * details in a modal Dialog titled with the problem; the footer (last assessed, its actions) opens and closes with the
+ * sections. Without `details` there's no View history, and `detailsOpen`,
+ * `defaultDetailsOpen`, `onDetailsOpenChange` and `historyLabel` do nothing. Without `children`
+ * there's no collapse button.
  *
- * Figma: [intercept.ds › careplan-card](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1590-4164)
+ * Figma: [Intercept-Live › Care Plan › careplan-card](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=428-9890)
  */
 function CarePlanProblemCard({
 	problem,
 	status,
-	goal,
-	interventions,
+	goals,
+	toReview = 0,
+	upNext,
+	upNextLabel = "Up next",
 	children,
+	open: openProp,
+	defaultOpen = true,
+	onOpenChange,
+	collapseLabel = "Collapse",
+	expandLabel = "Expand",
 	footer,
 	details,
 	detailsOpen,
@@ -83,133 +213,441 @@ function CarePlanProblemCard({
 	className,
 	...props
 }: CarePlanProblemCardProps) {
-	const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultDetailsOpen);
-	const open = detailsOpen ?? uncontrolledOpen;
-	const setOpen = (next: boolean) => {
-		if (detailsOpen === undefined) setUncontrolledOpen(next);
-		onDetailsOpenChange?.(next);
-	};
+	const [open, setOpen] = useOpenState(openProp, defaultOpen, onOpenChange);
+	const [historyOpen, setHistoryOpen] = useOpenState(detailsOpen, defaultDetailsOpen, onDetailsOpenChange);
 	const headingId = React.useId();
-	const detailsId = React.useId();
+	const bodyId = React.useId();
 	const Heading = headingLevel;
 	const statusInfo = status ? carePlanProblemStatuses[status] : undefined;
-	const { prefersReducedMotion } = useMotionPreference();
-	const clip = useExpandClip();
+
+	// A click anywhere on the header opens or closes the card (the collapse button is the control keyboards and screen
+	// readers use), except on its own buttons and links, and except when the click ends selecting text (copying a name).
+	const toggleFromHeader = (event: React.MouseEvent<HTMLDivElement>) => {
+		if (!children) return;
+		if ((event.target as Element).closest("button, a, input, [role='button']")) return;
+		if (window.getSelection()?.toString()) return;
+		setOpen(!open);
+	};
 
 	return (
 		<section
 			data-slot='care-plan-problem-card'
 			data-status={status}
+			data-state={open ? "open" : "closed"}
 			aria-labelledby={headingId}
-			className={cn("flex min-w-0 flex-col gap-3 rounded-card border border-border bg-card px-4 pt-3 pb-3.5 shadow-sm", className)}
+			className={cn("flex min-w-0 flex-col rounded-avatar-square border border-border-muted bg-background-soft px-4 pt-3 pb-4", className)}
 			{...props}
 		>
-			{/* The right padding lines the history button up with the pathways' buttons. */}
-			<div className='flex items-center gap-3 pr-6'>
-				<div className='flex min-w-0 flex-1 flex-col gap-1.5'>
-					{/* The status beside the problem; under it when a long problem leaves no room. */}
-					<div className='flex flex-wrap items-center gap-2'>
-						<Heading id={headingId} className='text-lg font-bold text-foreground'>
-							{problem}
-						</Heading>
-						{statusInfo ? (
-							<Badge variant={statusInfo.variant} size='xs'>
-								{statusInfo.label}
-							</Badge>
-						) : null}
-					</div>
-					{goal || interventions ? (
-						<div className='flex flex-col gap-0.5'>
-							{goal ? <p className='text-base text-foreground'>Goal: {goal}</p> : null}
-							{interventions ? <p className='text-sm text-muted-foreground'>{interventions}</p> : null}
+			{/* The click target reaches the card's edges and down to the sections: the negative margins take in the card's
+			    padding and the 16px over the sections, the padding puts the content back where it was. */}
+			<div
+				data-slot='care-plan-problem-header'
+				onClick={toggleFromHeader}
+				className={cn(
+					"relative z-[1] -mx-4 -mt-3 -mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-3 pb-4",
+					children && "cursor-pointer",
+				)}
+			>
+				<div className='flex min-w-0 flex-col gap-1'>
+					<Heading id={headingId} className='text-xl font-semibold text-foreground'>
+						{problem}
+					</Heading>
+					{goals || toReview > 0 ? (
+						<p className='flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-foreground'>
+							{goals ? (
+								<span className='flex items-center gap-1.5'>
+									<CircleCheckIcon aria-hidden='true' className='size-4 shrink-0 text-success' />
+									{goals.met} of {goals.total} {goals.total === 1 ? "goal" : "goals"} met
+								</span>
+							) : null}
+							{toReview > 0 ? (
+								<span className='flex items-center gap-1.5'>
+									<TriangleAlertIcon aria-hidden='true' className='size-4 shrink-0 text-warning' />
+									{toReview} to review
+								</span>
+							) : null}
+						</p>
+					) : null}
+					{upNext ? (
+						<p data-slot='care-plan-problem-up-next' className='flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-foreground'>
+							<span className='font-medium text-muted-foreground'>{upNextLabel}:</span>
+							{upNext}
+						</p>
+					) : null}
+				</div>
+				{/* The progress, then 16px to the icon buttons, 8px apart: View history, then collapse. */}
+				<div className='ml-auto flex shrink-0 items-center gap-4'>
+					{statusInfo ? (
+						<Badge variant={statusInfo.variant} size='sm'>
+							{statusInfo.label}
+						</Badge>
+					) : null}
+					{details || children ? (
+						<div className='flex items-center gap-2'>
+							{details ? (
+								<IconTooltip label={historyLabel}>
+									<Button
+										variant='ghost'
+										size='icon-md'
+										data-slot='care-plan-problem-history'
+										aria-haspopup='dialog'
+										aria-label={historyLabel}
+										aria-describedby={headingId}
+										onClick={() => setHistoryOpen(true)}
+										className='[&_svg:not([class*=size-])]:size-[18px]'
+									>
+										<HistoryIcon aria-hidden='true' />
+									</Button>
+								</IconTooltip>
+							) : null}
+							{children ? (
+								<IconTooltip label={open ? collapseLabel : expandLabel}>
+									<Button
+										variant='ghost'
+										size='icon-md'
+										aria-expanded={open}
+										aria-controls={bodyId}
+										aria-label={open ? collapseLabel : expandLabel}
+										aria-describedby={headingId}
+										onClick={() => setOpen(!open)}
+										// Hovering the header shows what a click there does: the collapse button takes its hover look, except
+										// over View history, which does something else.
+										className='[[data-slot=care-plan-problem-header]:hover:not(:has([data-slot=care-plan-problem-history]:hover))_&]:bg-accent [[data-slot=care-plan-problem-header]:hover:not(:has([data-slot=care-plan-problem-history]:hover))_&]:text-accent-foreground [&_svg:not([class*=size-])]:size-[18px]'
+									>
+										{open ? <ChevronsDownUpIcon aria-hidden='true' /> : <ChevronsUpDownIcon aria-hidden='true' />}
+									</Button>
+								</IconTooltip>
+							) : null}
 						</div>
 					) : null}
 				</div>
-				{details ? (
-					<Button
-						variant='outline'
-						size='md'
-						aria-expanded={open}
-						aria-controls={detailsId}
-						onClick={() => setOpen(!open)}
-						// While its details are open: the outline button on the hover fill, as the header's open panels.
-						className={cn("shrink-0", open && "bg-accent")}
-					>
-						<HistoryIcon aria-hidden='true' />
-						{historyLabel}
-					</Button>
-				) : null}
 			</div>
 			{children ? (
-				<PathwayHeadingContext.Provider value={nextHeading[headingLevel]}>
-					<div className='flex flex-col gap-3'>{children}</div>
-				</PathwayHeadingContext.Provider>
-			) : null}
-			{details ? (
-				// Always there for `aria-controls`; it takes back the card's gap while closed, and the gap opens with the details.
-				<div id={detailsId} className='-mt-3'>
-					<AnimatePresence initial={false}>
-						{open ? (
-							<motion.div
-								key='details'
-								{...clip}
-								variants={prefersReducedMotion ? fadeVariants : expandVariants}
-								initial='initial'
-								animate='animate'
-								exit='exit'
-							>
-								<div className='pt-3'>{details}</div>
-							</motion.div>
-						) : null}
-					</AnimatePresence>
+				// Always there for `aria-controls`; the 16px gap opens with the sections.
+				<div id={bodyId}>
+					<Collapsible open={open}>
+						<InnerHeadingContext.Provider value={nextHeading[headingLevel]}>
+							<div className='pt-4'>
+								<div className='flex flex-col gap-1'>{children}</div>
+							</div>
+							{footer ? <CardFooter>{footer}</CardFooter> : null}
+						</InnerHeadingContext.Provider>
+					</Collapsible>
 				</div>
 			) : null}
-			{footer ? <div className='text-xs text-muted-foreground'>{footer}</div> : null}
+			{details ? (
+				// Outside the header, so a click inside the Dialog (a portal, whose events still bubble through React) never
+				// reaches the header's toggle. Radix returns focus to View history when it closes.
+				<Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
+					<DialogContent className='w-[640px]' aria-describedby={undefined}>
+						<DialogHeader>
+							<DialogTitle>{problem}</DialogTitle>
+						</DialogHeader>
+						<div className='min-h-0 overflow-y-auto px-6 pb-6'>{details}</div>
+					</DialogContent>
+				</Dialog>
+			) : null}
+			{footer && !children ? <CardFooter>{footer}</CardFooter> : null}
 		</section>
 	);
 }
 
+/** The card's last row: what it holds spread across it, wrapping on a narrow card. */
+function CardFooter({ children }: { children: React.ReactNode }) {
+	return (
+		<div data-slot='care-plan-problem-footer' className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-4 text-sm text-muted-foreground'>
+			{children}
+		</div>
+	);
+}
+
+/** An icon button's name as a tooltip above it, as every icon-only button in the app has (CareTeamMember's). */
+function IconTooltip({ label, children }: { label: string; children: React.ReactElement }) {
+	return (
+		<TooltipProvider>
+			<Tooltip>
+				<TooltipTrigger asChild>{children}</TooltipTrigger>
+				<TooltipContent side='top'>{label}</TooltipContent>
+			</Tooltip>
+		</TooltipProvider>
+	);
+}
+
+/* -------------------------------------------------------------------------- */
+/* CarePlanProblemSection                                                     */
+/* -------------------------------------------------------------------------- */
+
+type CarePlanProblemSectionProps = Omit<React.ComponentProps<"div">, "title"> & {
+	/** "Goals", "Interventions", "Investigations", "Pathways". */
+	title: React.ReactNode;
+	/** How many it holds: a Counter after the title. */
+	count?: number;
+	/** Whether it's open, when the page holds that state (with `onOpenChange`). */
+	open?: boolean;
+	/**
+	 * Whether it starts open, when the section holds the state. Ignored with `open`.
+	 * @default false
+	 */
+	defaultOpen?: boolean;
+	onOpenChange?: (open: boolean) => void;
+	/** Under its items, e.g. an Add goal button. */
+	action?: React.ReactNode;
+	/**
+	 * Its items are `CarePlanItem`s, in a list. `false` for other content, e.g. `CarePlanPathway`s.
+	 * @default true
+	 */
+	list?: boolean;
+};
+
+/** A section row's chevrons: `icon-subtle`, `icon` while the row is hovered or focused, as every bare icon in the app. */
+const sectionChevron =
+	"size-4 shrink-0 text-icon-subtle transition-colors duration-160 group-hover/section-row:text-icon group-focus-visible/section-row:text-icon motion-reduce:transition-none";
+
+/**
+ * One section of a problem's card, a container of its own (a bordered white box): its title and count on a row that
+ * opens and closes it (the chevrons on the right), then its items and its action. Put it in a `CarePlanProblemCard`;
+ * sections stack 4px apart.
+ */
+function CarePlanProblemSection({
+	title,
+	count,
+	open: openProp,
+	defaultOpen = false,
+	onOpenChange,
+	action,
+	list = true,
+	children,
+	className,
+	...props
+}: CarePlanProblemSectionProps) {
+	const [open, setOpen] = useOpenState(openProp, defaultOpen, onOpenChange);
+	const Heading = React.useContext(InnerHeadingContext);
+	const contentId = React.useId();
+	const Items = list ? "ul" : "div";
+	return (
+		<div
+			data-slot='care-plan-problem-section'
+			data-state={open ? "open" : "closed"}
+			className={cn("overflow-hidden rounded-lg border border-border bg-background", className)}
+			{...props}
+		>
+			<Heading>
+				<button
+					type='button'
+					aria-expanded={open}
+					aria-controls={contentId}
+					onClick={() => setOpen(!open)}
+					className='group/section-row flex w-full items-center justify-between gap-2 py-2 pr-4 pl-3 text-left outline-none transition-colors duration-160 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset motion-reduce:transition-none'
+				>
+					<span className='flex min-w-0 items-center gap-2 text-base font-semibold text-foreground'>
+						{title}
+						{count === undefined ? null : (
+							<Counter variant='secondary' aria-hidden='true'>
+								{count}
+							</Counter>
+						)}
+						{count === undefined ? null : <span className='sr-only'>, {count}</span>}
+					</span>
+					{open ? (
+						<ChevronsDownUpIcon aria-hidden='true' className={sectionChevron} />
+					) : (
+						<ChevronsUpDownIcon aria-hidden='true' className={sectionChevron} />
+					)}
+				</button>
+			</Heading>
+			<div id={contentId}>
+				<Collapsible open={open}>
+					<div className='flex flex-col items-start gap-3 pt-2 pr-4 pb-4 pl-3'>
+						{/* Items 12px apart; two one-line items in a row (no line under the title) 4px, as a plain list. */}
+						{children ? (
+							<Items className='flex w-full flex-col gap-3 px-1 [&>[data-single-line]+[data-single-line]]:-mt-2'>{children}</Items>
+						) : null}
+						{action}
+					</div>
+				</Collapsible>
+			</div>
+		</div>
+	);
+}
+
+/* -------------------------------------------------------------------------- */
+/* CarePlanItem                                                               */
+/* -------------------------------------------------------------------------- */
+
+type CarePlanItemProps = Omit<React.ComponentProps<"li">, "title"> & {
+	/** The goal, intervention or investigation: "Resting heart rate under 110 bpm". */
+	title: React.ReactNode;
+	/** Badges beside the title, in order: its status, then indicators such as Needs review. */
+	badges?: CarePlanStatusInfo[];
+	/** The muted line under it: "Latest HR: 88 bpm", "Treatment · Supports the heart rate goal". */
+	detail?: React.ReactNode;
+	/** Under the lines, e.g. a `CarePlanSuggestion`. */
+	children?: React.ReactNode;
+};
+
+/**
+ * One goal, intervention or investigation in a problem's section: a bullet, its name with its badges, a muted line, and
+ * what goes with it (an Intercept suggestion). Put it in a `CarePlanProblemSection`, which lists them.
+ */
+function CarePlanItem({ title, badges, detail, children, className, ...props }: CarePlanItemProps) {
+	return (
+		<li
+			data-slot='care-plan-item'
+			data-single-line={detail || children ? undefined : ""}
+			className={cn("flex items-start gap-3", className)}
+			{...props}
+		>
+			<span aria-hidden='true' className='flex h-6 w-[7px] shrink-0 items-center'>
+				<span className='size-[7px] rounded-full bg-foreground' />
+			</span>
+			<div className='flex min-w-0 flex-1 flex-col gap-2'>
+				<div className='flex flex-col'>
+					<div className='flex flex-wrap items-center gap-1.5'>
+						<span className='text-base font-semibold text-foreground'>{title}</span>
+						{badges?.map((badge) => (
+							<Badge key={badge.label} variant={badge.variant} size='xs'>
+								{badge.label}
+							</Badge>
+						))}
+					</div>
+					{detail ? <p className='text-sm text-muted-foreground'>{detail}</p> : null}
+				</div>
+				{children}
+			</div>
+		</li>
+	);
+}
+
+/* -------------------------------------------------------------------------- */
+/* CarePlanSuggestion                                                         */
+/* -------------------------------------------------------------------------- */
+
+type CarePlanSuggestionProps = React.ComponentProps<"div"> & {
+	/**
+	 * Its title, after Intercept's mark.
+	 * @default "Intercept suggestion"
+	 */
+	label?: string;
+	/** What Intercept suggests and why: "Resting heart rate has stayed under 110 bpm… consider marking this goal as met." */
+	children: React.ReactNode;
+	/** Dismiss: the suggestion goes, nothing else changes. Shown with its handler. */
+	onDismiss?: () => void;
+	/** Revise assessment: record another progress than the one suggested. Shown with its handler. */
+	onRevise?: () => void;
+	/** The suggested change, confirmed: "Confirm goal met". Shown with its handler. */
+	onConfirm?: () => void;
+	/** @default "Dismiss" */
+	dismissLabel?: string;
+	/** @default "Revise assessment" */
+	reviseLabel?: string;
+	/** @default "Confirm goal met" */
+	confirmLabel?: string;
+};
+
+/**
+ * A change Intercept suggests (a goal's progress), for a clinician to confirm: dashed, so it never looks like an
+ * established assessment, with Intercept's mark, the suggestion and its reasons, then Dismiss, Revise assessment and
+ * the confirmation as equal buttons.
+ */
+function CarePlanSuggestion({
+	label = "Intercept suggestion",
+	children,
+	onDismiss,
+	onRevise,
+	onConfirm,
+	dismissLabel = "Dismiss",
+	reviseLabel = "Revise assessment",
+	confirmLabel = "Confirm goal met",
+	className,
+	...props
+}: CarePlanSuggestionProps) {
+	const labelId = React.useId();
+	return (
+		<div
+			role='group'
+			aria-labelledby={labelId}
+			data-slot='care-plan-suggestion'
+			className={cn("flex w-full flex-col gap-1.5 rounded-avatar-square border border-dashed border-input-ring bg-background px-4 pt-2.5 pb-4", className)}
+			{...props}
+		>
+			<p id={labelId} className='flex items-center gap-1.5 text-sm font-semibold text-foreground'>
+				<LogoSymbol aria-hidden='true' className='h-3.5' />
+				{label}
+			</p>
+			<div className='flex flex-col gap-2.5'>
+				<p className='text-base text-foreground'>{children}</p>
+				{onDismiss || onRevise || onConfirm ? (
+					<div className='flex flex-wrap gap-2 [&>*]:min-w-36 [&>*]:flex-1'>
+						{onDismiss ? (
+							<Button variant='outline' size='sm' onClick={onDismiss}>
+								<XIcon aria-hidden='true' />
+								{dismissLabel}
+							</Button>
+						) : null}
+						{onRevise ? (
+							<Button variant='outline' size='sm' onClick={onRevise}>
+								<PencilIcon aria-hidden='true' />
+								{reviseLabel}
+							</Button>
+						) : null}
+						{onConfirm ? (
+							<Button variant='neutral' size='sm' onClick={onConfirm}>
+								<CheckIcon aria-hidden='true' />
+								{confirmLabel}
+							</Button>
+						) : null}
+					</div>
+				) : null}
+			</div>
+		</div>
+	);
+}
+
+/* -------------------------------------------------------------------------- */
+/* CarePlanPathway                                                            */
+/* -------------------------------------------------------------------------- */
+
 type CarePlanPathwayProps = Omit<React.ComponentProps<"div">, "title"> & {
 	/** The pathway, e.g. "Sepsis bundle, hour 1". */
 	title: React.ReactNode;
-	/** Where it is: Needs review, Awaiting co-signature, Active, Completed, Declined… The badge beside the title. */
-	status?: { label: string; variant: BadgeProps["variant"] };
+	/** Where it is: Recommended, Awaiting co-signature, In progress, Completed, Declined… The badge on the right of the title. */
+	status?: CarePlanStatusInfo;
 	/** A suggestion waiting for review: a dashed border, as in the alert. */
 	suggested?: boolean;
 	/** Under the title: the orders waiting for review, or where the pathway is, with when. */
 	line?: React.ReactNode;
 	/** Muted under the line: where a suggestion comes from, how many orders were sent. */
 	extra?: React.ReactNode;
-	/** The way to it, on the right: Review pathway while suggested, Open pathway after. */
+	/** The way to it, under the lines: Review pathway while suggested, Open pathway after. */
 	action?: { label: string; onSelect: () => void };
 	/** What it runs now (a bundle, a protocol, bedside tasks), under the lines. */
 	children?: React.ReactNode;
 };
 
 /**
- * A pathway inside its problem's card: its title and status, where it is, what it runs now, and the way to it on the
- * right. A suggestion is dashed.
+ * A pathway: its title with its status on the right, where it is, what it runs now, and the way to it under them. A
+ * suggestion is dashed. Inside a problem's Pathways section, or on its own (the Care Plan tab's additional pathways).
  *
- * Figma: [intercept.ds › careplan-card › PathwayBlock](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1590-4122)
+ * Figma: [Intercept-Live › Care Plan › PathwayBlock](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=416-7915)
  */
 function CarePlanPathway({ title, status, suggested = false, line, extra, action, children, className, ...props }: CarePlanPathwayProps) {
-	const Heading = React.useContext(PathwayHeadingContext);
+	const Heading = React.useContext(InnerHeadingContext);
 	return (
 		<div
 			data-slot='care-plan-pathway'
 			data-suggested={suggested || undefined}
 			className={cn(
-				"flex items-center gap-2 rounded-lg border bg-background-subtle pt-3 pr-6 pb-4 pl-4",
+				"flex w-full flex-col items-start gap-3 rounded-card border bg-background p-4",
 				suggested ? "border-dashed border-input-ring" : "border-border",
 				className,
 			)}
 			{...props}
 		>
-			<div className='flex min-w-0 flex-1 flex-col gap-1.5'>
-				<div className='flex flex-wrap items-start gap-2'>
-					<Heading className='text-base font-bold text-foreground'>{title}</Heading>
+			<div className='flex w-full min-w-0 flex-col gap-1.5'>
+				<div className='flex items-start gap-2'>
+					<Heading className='min-w-0 flex-1 text-base font-semibold text-foreground'>{title}</Heading>
 					{status ? (
-						<Badge variant={status.variant} size='xs'>
+						<Badge variant={status.variant} size='xs' className='shrink-0'>
 							{status.label}
 						</Badge>
 					) : null}
@@ -223,7 +661,7 @@ function CarePlanPathway({ title, status, suggested = false, line, extra, action
 				{children ? <div className='flex flex-col gap-1'>{children}</div> : null}
 			</div>
 			{action ? (
-				<Button variant='outline' size='md' className='shrink-0' onClick={action.onSelect}>
+				<Button variant='outline' size='sm' onClick={action.onSelect}>
 					<GitForkIcon aria-hidden='true' />
 					{action.label}
 				</Button>
@@ -232,11 +670,33 @@ function CarePlanPathway({ title, status, suggested = false, line, extra, action
 	);
 }
 
+/**
+ * The heading level a pathway outside a problem's card takes (the Care Plan tab's additional pathways), so its title sits
+ * under the column's heading.
+ */
+function CarePlanPathwayHeadings({ level, children }: { level: "h3" | "h4" | "h5"; children: React.ReactNode }) {
+	return <InnerHeadingContext.Provider value={level}>{children}</InnerHeadingContext.Provider>;
+}
+
 export {
+	CarePlanItem,
 	CarePlanPathway,
+	CarePlanPathwayHeadings,
 	CarePlanProblemCard,
+	CarePlanProblemSection,
+	CarePlanSuggestion,
+	carePlanActionStatuses,
+	carePlanGoalStatuses,
+	carePlanInterventionStatuses,
 	carePlanProblemStatuses,
+	type CarePlanActionStatus,
+	type CarePlanGoalStatus,
+	type CarePlanInterventionStatus,
+	type CarePlanItemProps,
 	type CarePlanPathwayProps,
 	type CarePlanProblemCardProps,
+	type CarePlanProblemSectionProps,
 	type CarePlanProblemStatus,
+	type CarePlanStatusInfo,
+	type CarePlanSuggestionProps,
 };

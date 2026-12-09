@@ -29,7 +29,7 @@ import { withGlucose } from "../patient-details/sample-data/sample-glucose";
 // Bridgeport at 23:00: one RN on the inpatient side (Brittany Cole), an APP on call from home (Derek Lawson, PA-C), the
 // hub's tele-RN (Ava Brooks) and intensivist covering remotely. Harbor Point General was renamed Bridgeport for it (Nov 6, 2026, user's call).
 //
-// 1. Protocol launch (the clinician's): he arrives on every page with his Critical alert and the DKA pathway suggested.
+// 1. Protocol launch (the clinician's): he arrives on every page with his Critical alert and the DKA pathway recommended.
 //    Accepting it starts the protocol: the nurse's screen becomes an hourly checklist, and the hub sees the same one.
 // 2. Built-in calculator (once the pathway is accepted): each check's glucose sets the next insulin rate. At 03:00
 //    potassium 3.1 holds insulin and prompts replacement; at 05:00 glucose 238 prompts dextrose.
@@ -205,8 +205,8 @@ const scenario4Beats: ScenarioBeat[] = [
 	{
 		after: "start",
 		// 1. Bridgeport, 23:00: pH 7.08, bicarbonate 6, gap 28, glucose 520, potassium 5.6. Kussmaul breathing, HR 122,
-		// BP 98/58: NEWS2 7, High. His Critical alert comes from the critical labs, with the DKA pathway suggested.
-		label: "Bridgeport: Kessler in severe DKA, pH 7.08. DKA pathway suggested",
+		// BP 98/58: NEWS2 7, High. His Critical alert comes from the critical labs, with the DKA pathway recommended.
+		label: "Bridgeport: Kessler in severe DKA, pH 7.08. DKA pathway recommended",
 		changes: () => {
 			start = lastElevenPm();
 			const detail = sampleScenario4AlertDetail();
@@ -223,7 +223,7 @@ const scenario4Beats: ScenarioBeat[] = [
 						],
 					},
 				],
-				log: [{ patientId: "p24", kind: "alert", title: "Critical labs: severe DKA", detail: "pH 7.08, bicarbonate 6, gap 28. DKA pathway suggested to the hub", by: "Critical labs" }],
+				log: [{ patientId: "p24", kind: "alert", title: "Critical labs: severe DKA", detail: "pH 7.08, bicarbonate 6, gap 28. DKA pathway recommended to the hub", by: "Critical labs" }],
 			};
 		},
 	},

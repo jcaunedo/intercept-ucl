@@ -13,6 +13,9 @@ import { cn } from "@/lib/utils";
  * returns to the trigger. Two are ready-made, built on it: TagsPopover for a patient's flag with its details, and
  * CareTeamPanel for a care team.
  *
+ * This root holds the open state, controlled (`open` / `onOpenChange`) or not (`defaultOpen`); `defaultOpen` is ignored
+ * when `open` is set. The content reads it, so it can animate out before it unmounts.
+ *
  * Figma: [intercept.ds › Popover](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1352-13395)
  */
 function Popover({ open: openProp, defaultOpen = false, onOpenChange, ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) {

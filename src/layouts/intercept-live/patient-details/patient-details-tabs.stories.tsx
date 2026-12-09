@@ -305,8 +305,82 @@ export const Chart: Story = {
 	},
 };
 
-/** Care Plan: the hospital's plan of care, each problem with its goal, interventions and pathways. */
-export const CarePlan: Story = { args: { section: "care-plan" } };
+/**
+ * Care Plan: the hospital's plan of care, the filter bar on top (the search, then the Summary's chips, which are the
+ * filters), then each problem with its
+ * goals, interventions, investigations, pathways and actions.
+ */
+export const CarePlan: Story = {
+	args: { section: "care-plan" },
+	play: async ({ canvasElement }) => {
+		const summary = within(await within(canvasElement).findByRole("group", { name: "Care plan filters" }));
+		const all = summary.getByRole("button", { name: /^All problems/ });
+		const notProgressing = summary.getByRole("button", { name: /^Not progressing/ });
+		await expect(summary.getByRole("button", { name: /^Met/ })).toBeVisible();
+		// All problems is on until another chip is; pressing that one again returns to All.
+		await expect(all).toHaveAttribute("aria-pressed", "true");
+		await userEvent.click(notProgressing);
+		await expect(notProgressing).toHaveAttribute("aria-pressed", "true");
+		await expect(all).toHaveAttribute("aria-pressed", "false");
+		await userEvent.click(notProgressing);
+		await expect(all).toHaveAttribute("aria-pressed", "true");
+		await userEvent.click(all);
+		await expect(all).toHaveAttribute("aria-pressed", "true");
+	},
+};
+
+/**
+ * Care Plan as Intercept-Live draws it (Care Plan `440:22439`): Karen Bennett (`p14`), her goals one by one, and
+ * Intercept suggesting her heart rate goal is met. Confirm goal met takes the goal to Met and adds it to the history.
+ */
+export const CarePlanGoals: Story = {
+	args: { ...patientTab("p14"), section: "care-plan" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		// Every section starts closed: the first card's Goals opens to the suggestion.
+		await expect(canvas.queryByRole("group", { name: "Intercept suggestion" })).toBeNull();
+		await userEvent.click(canvas.getAllByRole("button", { name: /^Goals/ })[0]);
+		const suggestion = await canvas.findByRole("group", { name: "Intercept suggestion" });
+		await userEvent.click(within(suggestion).getByRole("button", { name: "Confirm goal met" }));
+		await waitFor(() => expect(canvas.queryByRole("group", { name: "Intercept suggestion" })).toBeNull());
+		await expect(canvas.getByText("2 of 3 goals met")).toBeVisible();
+		// The suggestion was the one pending recommendation; her overdue code status talk still requires attention.
+		const summary = within(canvas.getByRole("group", { name: "Care plan filters" }));
+		await expect(summary.getByRole("button", { name: /^Pending recommendations\D*0$/ })).toBeVisible();
+		await userEvent.click(summary.getByRole("button", { name: /^Requires attention/ }));
+		await expect(canvas.getByRole("heading", { name: "1 clinical problem" })).toBeVisible();
+		await expect(canvas.getByText(/^Overdue \d+ min$/)).toBeVisible();
+	},
+};
+
+/**
+ * Care Plan, Update progress (PRD Care plan CPL-014): Karen Bennett's code status, recorded Met in the side panel. A
+ * changed progress needs a note; saved, the badge, Last assessed and the problem's history show it.
+ */
+export const CarePlanUpdateProgress: Story = {
+	args: { ...patientTab("p14"), section: "care-plan" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const body = within(canvasElement.ownerDocument.body);
+		const card = within(await canvas.findByRole("region", { name: /^Code status/ }));
+		await expect(card.getByText("Talk with her about code status")).toBeVisible();
+		await userEvent.click(card.getByRole("button", { name: "Update progress" }));
+		const panel = within(await body.findByRole("dialog", { name: "Update progress" }));
+		await userEvent.click(panel.getByRole("radio", { name: "Met" }));
+		await userEvent.click(panel.getByRole("button", { name: "Save" }));
+		// A changed progress needs its reason.
+		await expect(panel.getByText("Add a note: why the progress changed.")).toBeVisible();
+		await userEvent.type(panel.getByRole("textbox", { name: "Note" }), "Full code, confirmed with her and her son");
+		await userEvent.click(panel.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(body.queryByRole("dialog", { name: "Update progress" })).toBeNull());
+		await expect(card.getAllByText("Met", { selector: "[data-slot=badge]" })[0]).toBeVisible();
+		await expect(card.getByText(/Last assessed .* · You/)).toBeVisible();
+		await userEvent.click(card.getByRole("button", { name: "View history" }));
+		const history = within(await body.findByRole("dialog", { name: /^Code status/ }));
+		// The modal fades in, so its lines are visible once it has.
+		await waitFor(() => expect(history.getByText(/Full code, confirmed with her and her son/)).toBeVisible());
+	},
+};
 
 /** Sepsis: her screening and the bundle's elements against time zero. */
 export const Sepsis: Story = { args: { section: "sepsis" } };

@@ -19,7 +19,9 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 /**
  * Heads a group of patients from one hospital, e.g. when the census is sorted by location: the hospital's name over
- * how many patients and active alerts it has.
+ * how many patients and active alerts it has. In a list or a table alike (Monitoring's List puts it in a row's cell
+ * across the table). For a section of a data grid that isn't a hospital (a lab panel, a Timeline group), use
+ * GridSection, the thin band LabResultsTable and TimelineGrid draw.
  *
  * Figma: [intercept.ds › hospital-section-header](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1118-4281)
  */

@@ -1,28 +1,34 @@
+import { PlusIcon } from "lucide-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
-import { CarePlanPathway, CarePlanProblemCard } from "./care-plan-problem-card";
+import { Button } from "@/components/buttons/button";
 
-// Synthetic patient (PRD PC-180): Scenario 3's sepsis, as the Care Plan tab shows it.
-const septicShock = {
-	problem: "Septic shock from community-acquired pneumonia",
-	goal: "MAP 65 mmHg or more, lactate clearing",
-	interventions: "Norepinephrine and vasopressin titration · ceftriaxone and azithromycin",
-};
+import {
+	CarePlanItem,
+	CarePlanPathway,
+	CarePlanProblemCard,
+	CarePlanProblemSection,
+	CarePlanSuggestion,
+	carePlanGoalStatuses,
+	carePlanInterventionStatuses,
+} from "./care-plan-problem-card";
+
+// Synthetic patient (PRD PC-180): new atrial fibrillation with a fast rate, rate controlled on diltiazem, as the Care
+// Plan tab shows it (Intercept-Live Care Plan `440:22439`).
+
+const latest = (label: string, value: string) => (
+	<>
+		{label}: <span className='text-foreground'>{value}</span>
+	</>
+);
 
 const history = (
 	<div className='flex flex-col gap-1'>
 		<h4 className='text-sm font-semibold text-foreground'>History</h4>
 		<ul className='flex flex-col'>
 			<li className='flex items-start gap-4 border-y border-border py-2.5 text-sm'>
-				<span className='w-28 shrink-0 text-muted-foreground tabular-nums'>2:10 AM</span>
-				<span className='flex flex-col'>
-					<span className='font-medium text-foreground'>Critical alert: Sepsis candidate</span>
-					<span className='text-muted-foreground'>Suggested the Sepsis bundle, hour 1 · Intercept</span>
-				</span>
-			</li>
-			<li className='flex items-start gap-4 border-b border-border py-2.5 text-sm'>
-				<span className='w-28 shrink-0 text-muted-foreground tabular-nums'>Nov 19, 8:00 PM</span>
+				<span className='w-28 shrink-0 text-muted-foreground tabular-nums'>8:10 AM</span>
 				<span className='flex flex-col'>
 					<span className='font-medium text-foreground'>Evaluated</span>
 					<span className='text-muted-foreground'>Bedside nurse</span>
@@ -32,95 +38,187 @@ const history = (
 	</div>
 );
 
+const addButton = (label: string) => (
+	<Button variant='neutral' size='sm'>
+		<PlusIcon aria-hidden='true' />
+		{label}
+	</Button>
+);
+
+const goals = (
+	<CarePlanProblemSection title='Goals' count={3} defaultOpen action={addButton("Add goal")}>
+		<CarePlanItem
+			title='Resting heart rate under 110 bpm'
+			badges={[carePlanGoalStatuses.progressing, { label: "Needs review", variant: "yellow" }]}
+			detail={latest("Latest HR", "88 bpm · 10:42 AM")}
+		>
+			<CarePlanSuggestion onDismiss={fn()} onRevise={fn()} onConfirm={fn()}>
+				Resting heart rate has stayed under the 110 bpm target for the last 2 hours, most recently 96, 91 and 88 bpm.
+				Consider marking this goal as met.
+			</CarePlanSuggestion>
+		</CarePlanItem>
+		<CarePlanItem title='MAP 65 mmHg or more' badges={[carePlanGoalStatuses.met]} detail={latest("Latest MAP", "77 mmHg")} />
+		<CarePlanItem title='Rate or rhythm control decided' badges={[carePlanGoalStatuses["not-assessed"]]} detail='Waiting on the echo' />
+	</CarePlanProblemSection>
+);
+
+const interventions = (
+	<CarePlanProblemSection title='Interventions' count={2} defaultOpen action={addButton("Add intervention")}>
+		<CarePlanItem
+			title='Diltiazem infusion'
+			badges={[carePlanInterventionStatuses.active]}
+			detail='Treatment · 10 mg/h · Supports the heart rate goal'
+		/>
+		<CarePlanItem
+			title='Continuous telemetry'
+			badges={[carePlanInterventionStatuses.active]}
+			detail='Monitoring · Alarm over 130 · Supports the heart rate and MAP goals'
+		/>
+	</CarePlanProblemSection>
+);
+
+const investigations = (
+	<CarePlanProblemSection title='Investigations' count={2}>
+		<CarePlanItem title='TSH' badges={[{ label: "Collected", variant: "blue" }]} detail='Lab · Collected 4 h ago, result pending' />
+		<CarePlanItem title='Transthoracic echo' badges={[{ label: "Scheduled", variant: "secondary" }]} detail='Imaging' />
+	</CarePlanProblemSection>
+);
+
+const pathways = (
+	<CarePlanProblemSection title='Pathways' count={1} list={false}>
+		<CarePlanPathway
+			title='Rate control pathway'
+			status={{ label: "Recommended", variant: "yellow" }}
+			suggested
+			line='2 orders waiting for your review'
+			extra='Reference protocol, atrial fibrillation rate control (configurable per hospital)'
+			action={{ label: "Review pathway", onSelect: fn() }}
+		/>
+	</CarePlanProblemSection>
+);
+
 const meta = {
 	title: "Cards/CarePlanProblemCard",
 	component: CarePlanProblemCard,
 	parameters: { layout: "padded" },
 	tags: ["autodocs"],
-	args: { ...septicShock, status: "not-progressing" },
+	args: {
+		problem: "New atrial fibrillation with rapid ventricular response",
+		status: "progressing",
+		goals: { met: 1, total: 3 },
+		toReview: 2,
+		details: history,
+	},
 } satisfies Meta<typeof CarePlanProblemCard>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Figma's card: a problem not progressing, with a pathway waiting for review and its history behind the button. */
+/** Figma's card: Goals and Interventions open, a suggested progress to confirm, Investigations and Pathways closed. */
 export const Default: Story = {
 	args: {
-		details: history,
 		children: (
-			<CarePlanPathway
-				title='Sepsis bundle, hour 1'
-				status={{ label: "Needs review", variant: "yellow" }}
-				suggested
-				line='4 orders waiting for your review'
-				extra='Reference protocol, Surviving Sepsis hour-1 bundle (configurable per hospital)'
-				action={{ label: "Review pathway", onSelect: fn() }}
-			/>
+			<>
+				{goals}
+				{interventions}
+				{investigations}
+				{pathways}
+			</>
 		),
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const button = canvas.getByRole("button", { name: "View history" });
-		await expect(button).toHaveAttribute("aria-expanded", "false");
-		await userEvent.click(button);
-		await expect(button).toHaveAttribute("aria-expanded", "true");
-		// The details expand in, so they're visible once they have.
-		await waitFor(() => expect(canvas.getByText("Critical alert: Sepsis candidate")).toBeVisible());
+		const history = canvas.getByRole("button", { name: "View history" });
+		await expect(history).toHaveAttribute("aria-haspopup", "dialog");
+		await userEvent.click(history);
+		const body = within(canvasElement.ownerDocument.body);
+		const dialog = await body.findByRole("dialog");
+		await waitFor(() => expect(within(dialog).getByText("Evaluated")).toBeVisible());
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+		const investigationsRow = canvas.getByRole("button", { name: /Investigations/ });
+		await expect(investigationsRow).toHaveAttribute("aria-expanded", "false");
+		await userEvent.click(investigationsRow);
+		await waitFor(() => expect(canvas.getByText("TSH")).toBeVisible());
 	},
 };
 
-/** Its history open. */
-export const HistoryOpen: Story = {
-	args: { ...Default.args, defaultDetailsOpen: true },
-};
-
-/** A pathway sent for co-signature: a solid border, Open pathway, and what it runs under its lines. */
-export const SentPathway: Story = {
+/** Every section closed: the card's rows to scan, as Figma's second card. */
+export const SectionsClosed: Story = {
 	args: {
-		details: history,
+		problem: "Stroke prevention",
+		goals: { met: 1, total: 2 },
+		toReview: 0,
 		children: (
-			<CarePlanPathway
-				title='Sepsis bundle, hour 1'
-				status={{ label: "Awaiting co-signature", variant: "amber" }}
-				line='Sent to Dr. Tom Weller · 2:24 AM'
-				extra='4 orders · 1 edited'
-				action={{ label: "Open pathway", onSelect: fn() }}
-			>
-				<p className='text-sm font-medium text-info'>Lactate repeat · In 45 min</p>
-			</CarePlanPathway>
+			<>
+				<CarePlanProblemSection title='Goals' count={2}>
+					<CarePlanItem title='Anticoagulation started' badges={[carePlanGoalStatuses.met]} detail='Apixaban, CHA₂DS₂-VASc 2' />
+					<CarePlanItem title='No bleeding' badges={[carePlanGoalStatuses.progressing]} detail={latest("Latest hemoglobin", "13.1 g/dL")} />
+				</CarePlanProblemSection>
+				<CarePlanProblemSection title='Interventions' count={1}>
+					<CarePlanItem title='Apixaban' badges={[carePlanInterventionStatuses.active]} detail='Treatment · 5 mg by mouth twice a day' />
+				</CarePlanProblemSection>
+			</>
 		),
 	},
 };
 
-/** Progressing, with no pathway, and when the bedside team last evaluated it. */
-export const Progressing: Story = {
-	args: {
-		problem: "Acute kidney injury, stage 2",
-		status: "progressing",
-		goal: "Urine output 0.5 mL/kg/h or more",
-		interventions: "Strict intake and output · renal dosing · no nephrotoxins",
-		footer: "Evaluated 8 hr ago",
-		details: history,
+/** Collapsed to its header: the problem, its goals in short, what waits for review and its progress. */
+export const Collapsed: Story = {
+	args: { ...Default.args, defaultOpen: false },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const toggle = canvas.getByRole("button", { name: "Expand" });
+		await expect(toggle).toHaveAttribute("aria-expanded", "false");
+		await userEvent.click(toggle);
+		await expect(canvas.getByRole("button", { name: "Collapse" })).toHaveAttribute("aria-expanded", "true");
+		// A click anywhere on the header does the same: on the heading, then on the goal count.
+		await userEvent.click(canvas.getByRole("heading", { level: 3 }));
+		await expect(canvas.getByRole("button", { name: "Expand" })).toHaveAttribute("aria-expanded", "false");
+		await userEvent.click(canvas.getByText(/goals met/));
+		await expect(canvas.getByRole("button", { name: "Collapse" })).toHaveAttribute("aria-expanded", "true");
+		// View history opens its modal and leaves the card open.
+		await userEvent.click(canvas.getByRole("button", { name: "View history" }));
+		const body = within(canvasElement.ownerDocument.body);
+		await body.findByRole("dialog");
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+		await expect(canvas.getByRole("button", { name: "Collapse" })).toHaveAttribute("aria-expanded", "true");
 	},
 };
 
-/** Met, without details: no History button. */
-export const Met: Story = {
-	args: {
-		problem: "Hypokalemia",
-		status: "met",
-		goal: "Potassium 3.5–5.0 mEq/L",
-		interventions: "Potassium chloride replaced · recheck in the morning",
-	},
+/** Each progress: Not progressing red, Progressing teal, Met green. */
+export const Statuses: Story = {
+	render: () => (
+		<div className='flex flex-col gap-4'>
+			<CarePlanProblemCard problem='Septic shock from community-acquired pneumonia' status='not-progressing' goals={{ met: 0, total: 2 }} />
+			<CarePlanProblemCard problem='New atrial fibrillation with rapid ventricular response' status='progressing' goals={{ met: 1, total: 3 }} toReview={1} />
+			<CarePlanProblemCard problem='Obstructive sleep apnea' status='met' goals={{ met: 1, total: 1 }} />
+		</div>
+	),
 };
 
-export const AllVariants: Story = {
-	render: (args) => (
-		<div className='flex flex-col gap-3'>
-			<CarePlanProblemCard {...args} {...Default.args} />
-			<CarePlanProblemCard {...args} {...SentPathway.args} status='not-progressing' />
-			<CarePlanProblemCard {...args} {...Progressing.args} />
-			<CarePlanProblemCard {...args} {...Met.args} />
+/** A pathway on its own: suggested (dashed, Review pathway), and sent (solid, Open pathway, what it runs under it). */
+export const Pathways: Story = {
+	render: () => (
+		<div className='flex max-w-lg flex-col gap-4 rounded-avatar-square border border-border-muted bg-background-soft p-4'>
+			<CarePlanPathway
+				title='Hypotension pathway'
+				status={{ label: "Recommended", variant: "yellow" }}
+				suggested
+				line='3 orders waiting for your review'
+				extra='Reference protocol, hypotension (configurable per hospital)'
+				action={{ label: "Review pathway", onSelect: fn() }}
+			/>
+			<CarePlanPathway
+				title='Sepsis bundle, hour 1'
+				status={{ label: "In progress", variant: "green" }}
+				line='Co-signed by Dr. Tom Weller · 1:31 PM. Orders active.'
+				extra='4 orders · 1 edited'
+				action={{ label: "Open pathway", onSelect: fn() }}
+			>
+				<p className='text-sm font-medium text-info'>Hour-1 sepsis bundle · 3 of 5 done · 22 min left</p>
+			</CarePlanPathway>
 		</div>
 	),
 };

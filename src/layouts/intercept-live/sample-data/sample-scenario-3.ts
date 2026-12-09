@@ -203,7 +203,7 @@ function bolusBeat(index: number, volume: number, reassessment: string, delay: n
 		after: "consult",
 		delay,
 		label: last
-			? "Medina: 2,040 mL in, MAP still 62. Vasopressor pathway suggested"
+			? "Medina: 2,040 mL in, MAP still 62. Vasopressor pathway recommended"
 			: `Medina: bolus ${index} in (${volume} mL), tolerated. ${reassessment}`,
 		changes: () => {
 			const at = new Date().toISOString();
@@ -226,7 +226,7 @@ function bolusBeat(index: number, volume: number, reassessment: string, delay: n
 				details: { "live-medina": (detail) => ({ ...addBolus(detail), pathway, tasks }) },
 				log: [
 					{ patientId: "p23", kind: "order", title: `Fluid bolus ${index}: ${volume} mL LR`, detail: `Tolerated: ${reassessment}. 2,040 mL in all, 30 mL/kg`, by: JENNA },
-					{ patientId: "p23", kind: "alert", title: "MAP under 65 after fluids", detail: "MAP 62 after 2,040 mL. Septic shock pathway suggested: peripheral norepinephrine", by: "Care pathway" },
+					{ patientId: "p23", kind: "alert", title: "MAP under 65 after fluids", detail: "MAP 62 after 2,040 mL. Septic shock pathway recommended: peripheral norepinephrine", by: "Care pathway" },
 				],
 			};
 		},

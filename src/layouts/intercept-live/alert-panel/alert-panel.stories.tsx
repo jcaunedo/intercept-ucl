@@ -322,7 +322,8 @@ export const Pathway: Story = {
 		await waitFor(() => expect(pathway.getByText(/Co-signed by Dr. Tom Weller/)).toBeInTheDocument(), {
 			timeout: 6000,
 		});
-		await expect(pathway.getAllByText("Active")).not.toHaveLength(0);
+		// The pathway's badge fades from Awaiting co-signature to In progress.
+		await expect(await pathway.findByText("In progress")).toBeInTheDocument();
 	},
 };
 

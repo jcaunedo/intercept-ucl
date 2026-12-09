@@ -423,7 +423,7 @@ export const VideoConsultAndMessages: Story = {
 
 /**
  * The pathway on the patient's page (Nov 6, 2026): Sarah's open alert suggests a pathway, so her Care plan shows it
- * dashed, "Suggested", with Review pathway (the app header has no Pathway since Nov 9, 2026: it belongs to the alert).
+ * dashed, "Recommended", with Review pathway (the app header has no Pathway since Nov 9, 2026: it belongs to the alert).
  * Review pathway opens the alert panel's Pathway column as a panel right of the page, in Messages' place (Messages takes
  * it back, the Care plan brings it again), where she can edit a dose, accept or decline as on the alert. Accepting sends the orders for co-signature. × closes it.
  */
@@ -441,12 +441,20 @@ export const Pathway: Story = {
 		const canvas = within(canvasElement);
 		await canvas.findByRole("heading", { level: 1, name: "Miller, Sarah" });
 		const overviewPlan = within(canvas.getByRole("region", { name: "Care plan" }));
-		await expect(overviewPlan.getByText("Needs review")).toBeVisible();
+		await expect(overviewPlan.getByText("Recommended")).toBeVisible();
 		// The Overview's card has no way into the pathway (Nov 13, 2026); the Care Plan tab's pathway blocks do.
 		await expect(overviewPlan.queryByRole("button", { name: /pathway/i })).toBeNull();
 		await userEvent.click(canvas.getByRole("tab", { name: "Care Plan" }));
 		const plan = within(await canvas.findByRole("tabpanel", { name: "Care Plan" }));
-		const reviewPathway = async () => (await plan.findAllByRole("button", { name: "Review pathway" }))[0];
+		// Every section starts closed: open the problems' Pathways sections to reach the recommended pathway.
+		const openPathways = async () => {
+			for (const section of plan.queryAllByRole("button", { name: /^Pathways/ }))
+				if (section.getAttribute("aria-expanded") === "false") await userEvent.click(section);
+		};
+		const reviewPathway = async () => {
+			await openPathways();
+			return (await plan.findAllByRole("button", { name: "Review pathway" }))[0];
+		};
 
 		// A suggested pathway's Review pathway opens the panel. The header has no Pathway: it belongs to the alert (Nov 9, 2026).
 		await userEvent.click(await reviewPathway());
@@ -661,19 +669,19 @@ export const CarePlanAndActivity: Story = {
 		await expect(findings.getByText("2 h old")).toBeVisible();
 		await expect(within(canvas.getByRole("region", { name: "Up next" })).getAllByRole("listitem").length).toBeGreaterThan(0);
 
-		// The Care Plan tab: a problem's View history button opens its history and its pathway's orders in place, and closes them.
+		// The Care Plan tab: a problem's View history button opens its history and its pathway's orders in a modal, titled with the problem.
 		await userEvent.click(canvas.getByRole("tab", { name: "Care Plan" }));
 		const tab = within(await canvas.findByRole("tabpanel", { name: "Care Plan" }));
 		const problem = await tab.findByRole("region", { name: /^Acute on chronic heart failure/ });
 		const heartFailure = within(problem).getByRole("button", { name: "View history" });
-		await expect(heartFailure).toHaveAttribute("aria-expanded", "false");
+		await expect(heartFailure).toHaveAttribute("aria-haspopup", "dialog");
 		await userEvent.click(heartFailure);
-		await expect(heartFailure).toHaveAttribute("aria-expanded", "true");
-		// The details expand in, so they're visible once they have.
-		await waitFor(() => expect(tab.getByText("Co-signed by Dr. Tom Weller")).toBeVisible());
-		await waitFor(() => expect(tab.getByText("Furosemide IV")).toBeVisible());
-		await waitFor(() => expect(tab.getByText("Edited")).toBeVisible());
-		await userEvent.click(heartFailure);
-		await waitFor(() => expect(tab.queryByText("Co-signed by Dr. Tom Weller")).toBeNull());
+		const page = within(canvasElement.ownerDocument.body);
+		const history = within(await page.findByRole("dialog", { name: /^Acute on chronic heart failure/ }));
+		await waitFor(() => expect(history.getByText("Co-signed by Dr. Tom Weller")).toBeVisible());
+		await expect(history.getByText("Furosemide IV")).toBeVisible();
+		await expect(history.getByText("Edited")).toBeVisible();
+		await userEvent.click(history.getByRole("button", { name: /close/i }));
+		await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
 	},
 };

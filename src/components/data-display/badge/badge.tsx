@@ -37,6 +37,7 @@ const badgeVariants = cva(
 				blue: "bg-badge-blue text-badge-blue-foreground [a&]:hover:bg-badge-blue/80",
 				green: "bg-badge-green text-badge-green-foreground [a&]:hover:bg-badge-green/80",
 				sky: "bg-badge-sky text-badge-sky-foreground [a&]:hover:bg-badge-sky/80",
+				teal: "bg-badge-teal text-badge-teal-foreground [a&]:hover:bg-badge-teal/80",
 				purple: "bg-badge-purple text-badge-purple-foreground [a&]:hover:bg-badge-purple/80",
 				red: "bg-badge-red text-badge-red-foreground [a&]:hover:bg-badge-red/80",
 				pink: "bg-badge-pink text-badge-pink-foreground [a&]:hover:bg-badge-pink/80",
@@ -79,7 +80,7 @@ type BadgeProps = React.ComponentProps<"span"> &
 	Omit<BadgeVariantProps, "variant" | "size"> & {
 		/**
 		 * The look: `default` (the brand fill), `secondary`, `neutral`, `destructive`, `outline`, `ghost`, `link`, or a
-		 * category color (`blue`, `green`, `sky`, `purple`, `red`, `pink`, `yellow`, `amber`), which isn't a status.
+		 * category color (`blue`, `green`, `sky`, `teal`, `purple`, `red`, `pink`, `yellow`, `amber`), which isn't a status.
 		 * @default "default"
 		 */
 		variant?: BadgeVariantProps["variant"];

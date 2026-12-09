@@ -12,6 +12,17 @@ import { SourceLabel } from "../shared/source-label";
 // card, the Overview's cards (which the Care Plan tab shows too), the words for missing data, label-over-value pairs, and how times and freshness are written. Every value says
 // where it's from and how old it is (PRD PD-120); a section without data says so instead of looking normal (PD-121).
 
+/**
+ * An order's status badge, as the record system names the status ("Active", "Collected", "Scheduled", "Pending"): the
+ * Orders tab's orders and the Care Plan tab's investigations. Any other status is `secondary`.
+ */
+const orderStatusVariants: Record<string, BadgeProps["variant"]> = {
+	Active: "green",
+	Collected: "blue",
+	Scheduled: "secondary",
+	Pending: "yellow",
+};
+
 /** "8:10 AM" in the user's locale. */
 const formatTime = (iso: string) => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 
@@ -312,6 +323,7 @@ function dueChip(at: string, now: number): { label: string; variant: BadgeProps[
 }
 
 export {
+	orderStatusVariants,
 	CardLink,
 	CardList,
 	CardRow,

@@ -114,11 +114,13 @@ type DraftOrder = { id: string; name: string; dose: string; detail: string };
 // Stands in for the local physician co-signing from home, so the prototype shows Awaiting co-signature.
 const COSIGN_DELAY_MS = 4000;
 
-const statusBadges: Record<CarePathwayStatus, { label: string; variant: "secondary" | "amber" | "green" }> = {
-	suggested: { label: "Suggested", variant: "secondary" },
+// The pathway's status words (PRD Care plan §3.4): Recommended, not Suggested or Needs review; In progress, not Active.
+// The keys stay `suggested` and `active`. An order's own Active badge is the order's status, not the pathway's.
+const statusBadges: Record<CarePathwayStatus, { label: string; variant: "secondary" | "amber" | "green" | "yellow" }> = {
+	suggested: { label: "Recommended", variant: "yellow" },
 	declined: { label: "Declined", variant: "secondary" },
 	pending: { label: "Awaiting co-signature", variant: "amber" },
-	active: { label: "Active", variant: "green" },
+	active: { label: "In progress", variant: "green" },
 	completed: { label: "Completed", variant: "secondary" },
 };
 

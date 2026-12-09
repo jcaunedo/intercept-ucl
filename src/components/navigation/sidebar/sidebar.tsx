@@ -314,8 +314,8 @@ type SidebarProps = Omit<
 	/** Items pinned to the bottom of the rail, e.g. Documentation and Support. */
 	footerItems?: SidebarNavItem[];
 	/**
-	 * Which item is active on first render (its label). Defaults to the first item. The Sidebar owns the active state
-	 * after that; use `onNavigate` to react to clicks.
+	 * Which item is active on first render (its label). Defaults to the first item. Ignored when `activeItem` is set;
+	 * without it, the Sidebar owns the active state after the first render; use `onNavigate` to react to clicks.
 	 */
 	defaultActiveItem?: string;
 	/**
@@ -327,7 +327,7 @@ type SidebarProps = Omit<
 	onNavigate?: (navigateTo: string) => void;
 	/** Controlled collapsed state (the 64px icon rail). Pass it with `onCollapsedChange`. */
 	collapsed?: boolean;
-	/** Whether the Sidebar starts collapsed when uncontrolled. Defaults to expanded. */
+	/** Whether the Sidebar starts collapsed. Ignored when `collapsed` is set. Defaults to expanded. */
 	defaultCollapsed?: boolean;
 	/** Called with the new collapsed state whenever the user toggles it, controlled or not. */
 	onCollapsedChange?: (collapsed: boolean) => void;

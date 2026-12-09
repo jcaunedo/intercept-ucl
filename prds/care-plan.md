@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 20, 2026
 Created by: Julio Caunedo
-Last updated: Dec 07, 2026
-Latest update: Removed the ✅ resolved tags and the struck-through (superseded) text, so the PRD says only what holds now; each note keeps its text. Why: git keeps the history of earlier decisions.
-Recent updates: On Dec 4, the care plan became a problem-centric model (§3), with problems, goals, clinician-confirmed progress, pathways, actions, evidence, recommendations, history and permissions, and the open decisions it raised were settled; most of it isn't built. On Nov 24, Update progress (CPL-014) let the hub record a problem's status with a note and propose goal and intervention changes. The PRD was created on Nov 20 out of PRD Patient details.
+Last updated: Dec 09, 2026
+Latest update: The Summary's indicators are now chips in the filter bar, after the search, as Intercept-Live's Care Plan draws them: All problems, Requires attention, Not progressing, Actions due, Pending recommendations and a new Met, each its filter with its count (CPL-010). Why: the user asked for Figma's filter pills in place of the metric tiles.
+Recent updates: Earlier on Dec 9, the Summary was built as five metric tiles above the filter bar, each problem's card gained Up next, Actions, Last assessed, Add update and Update progress (a side panel), View history moved into a modal and the sections became separate containers. Before that, the tab followed Intercept-Live's Care Plan (`440:22439`): problem cards with Goals, Interventions, Investigations and Pathways, Intercept's suggested goal progress, and the pathway words Recommended and In progress.
 Scope: The care plan in Intercept Live: its model (problems, goals, interventions, pathways, actions, evidence, recommendations, history), the Patient details Care Plan tab (`CarePlanSection`) and the Overview's Care plan card (`CarePlanCard`), in src/layouts/intercept-live/patient-details/sections/care-plan-section.tsx. Moved out of PRD Patient details ("Care plan and activity", "Care Plan tab").
 Purpose: One place for what the care plan is and does, so the tab, the Overview's card, the alert's pathway and the work that follows agree, and the decisions behind them aren't reopened.
 -->
@@ -19,11 +19,11 @@ Purpose: One place for what the care plan is and does, so the tab, the Overview'
 **Module:** Provider Desktop, Patient details (Spec §5.1), with Order Entry (pathways, OE-03, OE-04) and Clinical Alerting (the alerts that suggest them)  
 **Surface:** the **Care Plan** tab of Patient details, and the **Care plan** card on its Overview  
 **Audience:** Intensivists, APPs and Critical Care RNs; the hospital team where it has access (CPL-070)  
-**Source:** `src/layouts/intercept-live/patient-details/sections/care-plan-section.tsx` (`CarePlanSection`, `CarePlanCard`); a problem's card and its pathway blocks are UCL's `CarePlanProblemCard` and `CarePlanPathway` (`src/components/cards/care-plan-problem-card/`); rendered by `patient-details.tsx` (`sectionContent`) and `patient-overview.tsx`; data types in `patient-details/activity.tsx`; the Pathway panel's status and **Mark completed** in `alert-panel/care-pathway.tsx`  
-**Figma:** a problem's card is intercept.ds `careplan-card` (`1590:4164`); the rest of the tab has none; the Overview's card follows Intercept-Live "Care plan" (`242:12310`)  
+**Source:** `src/layouts/intercept-live/patient-details/sections/care-plan-section.tsx` (`CarePlanSection`, `CarePlanCard`); a problem's card, its sections, items and suggestion, and its pathway blocks are UCL's `CarePlanProblemCard`, `CarePlanProblemSection`, `CarePlanItem`, `CarePlanSuggestion` and `CarePlanPathway` (`src/components/cards/care-plan-problem-card/`); rendered by `patient-details.tsx` (`sectionContent`) and `patient-overview.tsx`; data types in `patient-details/activity.tsx`; the Pathway panel's status and **Mark completed** in `alert-panel/care-pathway.tsx`  
+**Figma:** the tab is Intercept-Live "Care Plan" (`440:22439`): a problem's card is its `careplan-card` (`428:9890`), a pathway its `PathwayBlock` (`416:7915`); the Overview's card follows Intercept-Live "Care plan" (`242:12310`)  
 **Version:** 0.3  
-**Status:** Draft — the prototype builds one goal and one status per problem, pathways inside the problems they treat (in today's status words), Other pathways, chips, Show met and keep or transfer. The problem-centric model (§3) and every requirement marked ⚠️ **Not built** are specified only. Pending clinical and client validation (§9).  
-**Last updated:** December 7, 2026
+**Status:** Draft — the prototype builds the tab Figma draws, plus each problem's Up next, Actions, Last assessed, Add update and Update progress: the filter bar (search, the Summary's chips (CPL-010), Add problem), problem cards with Goals, Interventions, Investigations and Pathways, goals one by one with their progress where the sample record has them (Karen Bennett), Intercept's suggested goal progress with Confirm and Dismiss, pathways inside the problems they treat (Recommended, In progress), the additional pathways beside the problems, and keep or transfer. Met problems list with the others under All. The problem-centric model (§3) and every requirement marked ⚠️ **Not built** are specified only. Pending clinical and client validation (§9).  
+**Last updated:** December 9, 2026
 
 ---
 
@@ -90,6 +90,7 @@ Patient
     │   │   └── Goal Progress
     │   ├── Overall Problem Progress
     │   ├── Interventions
+    │   ├── Investigations
     │   ├── Associated Pathways
     │   ├── Actions
     │   ├── Clinical Updates
@@ -124,6 +125,7 @@ Each concept around a problem answers its own question:
 | **Clinical problem** | What are we managing? | Hemodynamic instability |
 | **Clinical goal** | What are we trying to achieve, maintain or prevent? | Maintain the prescribed MAP target |
 | **Intervention** | What are we doing to achieve it? | Vasopressor support |
+| **Investigation** | What are we testing to work it up? | TSH, a transthoracic echo |
 | **Pathway** | Which structured approach guides it? | Hemodynamic Support Pathway |
 | **Action** | What specifically needs to be done? | Reassess vasopressor requirement |
 | **Clinical finding** | What was observed? | Low blood pressure |
@@ -164,6 +166,7 @@ Lifecycle, progress, urgency and scheduling are **separate dimensions**, never o
 | Clinical problem, overall progress | Not assessed, Not progressing, Progressing, Met |
 | Clinical goal, progress | Not assessed, Not progressing, Progressing, Met |
 | Intervention | Planned, Active, On hold, Completed, Discontinued |
+| Investigation | Its order's status, as the record system names it (Scheduled, Collected, Resulted…) |
 | Pathway | Recommended, In progress, Completed, Discontinued, Declined |
 | Action | Pending, In progress, Completed, Cancelled |
 | Recommendation | Pending review, Accepted, Accepted with changes, Declined, Elapsed |
@@ -185,7 +188,7 @@ These words meet words the product already uses. Where a row is settled, every s
 |---|---|---|---|
 | Problem progress | Not progressing, Progressing, Met (one status per problem) | Adds Not assessed, and a progress per goal | Same three words; Not assessed added |
 | Problem lifecycle | None: Met closed a problem (CPL-014) | Active, Resolved | Resolving is its own decision (CPL-018) |
-| Pathway | Suggested in the alert, **Needs review** on the tab; Awaiting co-signature; Active; Completed; Declined ([alert-maximized-modal.md](alert-maximized-modal.md), [patient-details-orders.md](patient-details-orders.md)) | Recommended, In progress, Completed, Discontinued, Declined | Recommended replaces Suggested and Needs review, In progress replaces Active, and Discontinued is new. Awaiting co-signature is the state of the pathway's **orders**, shown in the block's line, since accepting a pathway doesn't authorize its orders. The alert, the Orders tab, the glossary and the code take these words. ⚠️ **Discrepancy:** the build still says Suggested, Needs review and Active |
+| Pathway | Suggested in the alert, **Needs review** on the tab; Awaiting co-signature; Active; Completed; Declined ([alert-maximized-modal.md](alert-maximized-modal.md), [patient-details-orders.md](patient-details-orders.md)) | Recommended, In progress, Completed, Discontinued, Declined | Recommended replaces Suggested and Needs review, In progress replaces Active, and Discontinued is new. Awaiting co-signature is the state of the pathway's **orders**, shown in the block's line, since accepting a pathway doesn't authorize its orders. The alert, the Orders tab, the glossary and the code take these words. ✅ **Resolved:** the build says Recommended and In progress, on the alert, the Care Plan tab and the Overview's card. ⚠️ **Discrepancy:** Awaiting co-signature still shows as the pathway's badge (not yet its orders' state), and nothing sets Discontinued yet. |
 | Recommendation | Accepted, Accepted with changes, Declined, Elapsed (order recommendations) | Pending review, Accepted, Accepted with changes, Declined, Elapsed | The same words; a care plan recommendation elapses by the Orders tab's rule (CPL-028) |
 | Intervention | One line of text per problem; orders carry the record's status (Active, Collected, Scheduled, Pending) | Planned, Active, On hold, Completed, Discontinued | How an order's status maps to its intervention's waits on §9 "EHR integration" (CPL-OD-12) |
 | Action | Bedside tasks (open, overdue), bundle elements, DKA checks, checkpoints (Passed, Missed, In …), Up next's **Mark done**; the Inbox's To do and Done | Pending, In progress, Completed, Cancelled, with Overdue beside | A proposed mapping, pending clinical validation (CPL-025). A checkpoint's Passed or Missed stays its result, not its status; an action assigned to a clinician is also in their Inbox's To do, as the same action |
@@ -194,12 +197,12 @@ These words meet words the product already uses. Where a row is settled, every s
 
 A pathway is a means; a problem is the end. A **pathway** is a structured way of managing a problem, a risk or a situation, usually a standard set of orders for a condition (CHF exacerbation, sepsis, DKA, fall prevention). The pathway guides the treatment; the interventions deliver it. The **problem** is what it treats, and its goals say whether the treatment is working.
 
-The flow the prototype builds, in today's status words (§3.4 replaces them with Recommended and In progress):
+The flow the prototype builds:
 
-1. An alert fires and suggests a pathway: **Needs review**.
+1. An alert fires and recommends a pathway: **Recommended**.
 2. The intensivist reviews it in the Pathway panel (or the alert's), edits a dose, then accepts or declines it with a reason.
 3. Accepted, it goes to the hospital's physician for co-signature: **Awaiting co-signature**.
-4. Co-signed, its orders are live: **Active**. It's now one of its problem's interventions.
+4. Co-signed, its orders are live: **In progress**. It's now one of its problem's interventions.
 5. It runs: the bundle, the protocol's checks, the bedside tasks.
 6. The bedside team re-evaluates the problem (Progressing, then Met).
 7. It's **Completed** once it has done its job (CPL-022).
@@ -216,7 +219,9 @@ Every patient has a care plan: an admitted patient always has a plan of care, so
 
 ### CPL-002 — The tab's layout
 
-⚠️ **Not built.** The tab has three areas:
+✅ **Resolved:** the build lays the tab out as Intercept-Live's Care Plan (`440:22439`): the filter bar across the top (CPL-010), then two columns at 2 : 1, 24px apart: **"n clinical problems"** with a card each and the plan's sources under them, and beside them **"n additional pathways"** (CPL-023) with keep or transfer under it. Under 64rem of width, or with nothing beside the problems, the problems take the full width. ~~✅ **Resolved:** the Summary opens the tab, above the filter bar (search and Add problem).~~ ✅ **Resolved:** the Summary is the filter bar's chips, after the search; Add problem on the right. ⚠️ **Not built:** the plan's own Add update and View history (a problem's are built).
+
+The tab has three areas:
 
 ```text
 Care Plan
@@ -266,7 +271,7 @@ Each tab answers its own question. The care plan connects what the others hold w
 
 ### CPL-005 — Where each interaction happens
 
-⚠️ **Not built.** The clinician stays on the patient's page throughout, keeping their scroll position and context.
+✅ **Resolved:** in part: Update progress and Add update open a side panel, and a problem's history a modal (CPL-013). ⚠️ **Not built:** the other panels. The clinician stays on the patient's page throughout, keeping their scroll position and context.
 
 - **In place,** for quick, routine work: expanding or collapsing a problem's card, completing an assigned action where allowed, applying a filter.
 - **A side panel,** the main pattern for review and decisions: Update progress (CPL-014), reviewing evidence (CPL-027), reviewing a recommendation (CPL-028), a pathway's details (CPL-024), investigating clinical information. Supporting evidence shows beside the decision.
@@ -293,6 +298,21 @@ Each indicator is also the way to its items: it applies the matching filter. The
 - ⚠️ **Copy needed:** what each filter says when nothing matches.
 - The exact look and the indicators' logic come with UI design.
 
+✅ **Resolved:** the Summary is the filter bar's chips (Intercept-Live Filter Bar `432:10590`), after the search, plain like every page's quick filters (gray while off, `neutral` while on), each with its icon and count, 0 included: **All problems** (the whole plan, no icon), **Requires attention** (triangle-alert), **Not progressing** (circle-alert), **Actions due** (clock), **Pending recommendations** (lightbulb) and **Met** (circle-check: the problems whose progress is Met). One at a time: pressing one applies its filter (`aria-pressed`); pressing it again, or All problems, returns to All. **Add problem** on the right. The counts:
+- **All problems:** the active problems.
+- **Requires attention:** problems with a recommendation waiting for review or an overdue action, plus the additional pathways waiting for review. ⚠️ **Assumption:** the overdue action is the build's, until §9 "Clinical prioritization" sets the criteria.
+- **Actions due:** actions overdue or due within the hour, each once. ⚠️ **Assumption:** "within the hour", as Up next turns a due time amber, until §9 says how soon.
+- **Pending recommendations:** goal suggestions and recommended pathways, each once.
+- **Met:** problems whose overall progress is Met. ⚠️ **Assumption:** Figma adds it to the PRD's indicators; confirm it belongs in the Summary.
+- The empty messages: "Nothing requires your attention.", "Every problem is progressing or met.", "No action is due in the next hour.", "No recommendation is waiting for review.", "No problem is met yet."
+- ⚠️ **Figma update:** Figma gives Actions due and Pending recommendations a trending-up icon (the build: clock and lightbulb, its own choice until Figma sets them), and its counts are its sample.
+~~✅ **Resolved:** the Summary is built, ahead of its Figma design: five indicators in a row at the top of the tab (two or three to a row when narrow), each a button with its icon, name and count, 0 included, and a short line under the count where it helps ("1 met", "1 overdue", "1 goal · 1 pathway"): **Active problems** (it shows the whole plan: All), **Requires attention**, **Not progressing**, **Actions due** and **Pending recommendations**. Pressing one applies its filter and marks it (a dark border, `aria-pressed`); pressing it again, or Active problems, returns to All. Under the filter bar: the search and Add problem; the status chips are gone. The counts:~~
+- ~~**Requires attention:** problems with a recommendation waiting for review or an overdue action, plus the additional pathways waiting for review. ⚠️ **Assumption:** the overdue action is the build's, until §9 "Clinical prioritization" sets the criteria.~~
+- ~~**Actions due:** actions overdue or due within the hour, each once. ⚠️ **Assumption:** "within the hour", as Up next turns a due time amber, until §9 says how soon.~~
+- ~~**Pending recommendations:** goal suggestions and recommended pathways, each once.~~
+- ~~The empty messages: "Nothing requires your attention.", "Every problem is progressing or met.", "No action is due in the next hour.", "No recommendation is waiting for review."~~
+~~✅ **Resolved:** until the Summary is designed, the build's filter bar does its job (Intercept-Live `440:22439`): a search (it narrows the problems by their name, goals, interventions, investigations and pathways, and the additional pathways by name), then **All** (the whole plan, counting every problem and additional pathway; on while no status chip is, and pressing it clears the filter; Met problems list with the others under it, in their order, folded behind Show met), then a chip each for **Needs review** (triangle-alert, yellow), **Not progressing** (circle-alert, red), **Progressing** (trending-up, teal) and **Met** (circle-check, green), plain like every page's quick filters: gray while off with the icon, `neutral` while on (each in its status badge's tone while off). **Needs review** counts each goal suggestion and each pathway waiting for review, and shows the problems with one and the additional pathways waiting. **Add problem** is on the right. ⚠️ **Not built:** Add problem does nothing yet; its form isn't designed (CPL-OD-09).~~
+
 At the bottom of the tab, under keep or transfer, where the plan comes from: the record system with when the plan was reviewed ("Meditech · reviewed 9 hr ago"), and Intercept with its latest decision ("Intercept · 27 min ago"), a line each, as the cards' source lines.
 
 The tab takes the page's full width.
@@ -315,7 +335,9 @@ Not assessed problems come after Not progressing and before Progressing: nobody 
 
 ### CPL-012 — A problem's card
 
-Each problem is a **Clinical Problem Card** that expands and collapses, so the clinician scans every problem and opens the ones they need. ⚠️ **Not built:** today's card always shows the problem, its status, "Goal: …", the interventions in grey, its pathway blocks, **Update progress** and **View history**, and "Evaluated 8 hr ago" at the bottom.
+Each problem is a **Clinical Problem Card** that expands and collapses, so the clinician scans every problem and opens the ones they need.
+
+✅ **Resolved:** the build's card (Intercept-Live `careplan-card` `428:9890`; UCL `CarePlanProblemCard`). Its header: the problem, under it its goals in short ("1 of 3 goals met", a green check) and what waits for review ("1 to review", a warning sign; none at 0), then on the right the overall progress as a badge and two icon buttons, each named in a tooltip: **View history** (CPL-013, a `history` icon) and one that collapses the card to that header, all three centered on the header's height. A click anywhere on the header collapses or expands the card too, except on View history, and except when it ends selecting text. Under it, its sections in one bordered list, each a row with its title and count that opens and closes it on its own: **Goals** (each goal with its progress, its latest reading or a note, and Intercept's suggestion, CPL-017; then **Add goal**), **Interventions** (each with its kind, dose and the goals it supports, and its status; then **Add intervention**), **Investigations** (CPL-029; only when it has any) and **Pathways** (the pathways that treat it, CPL-020; only when it has any). Every card opens showing its section rows; ~~the tab's first problem opens its Goals and Interventions, and a section opens wherever something in it waits for review (a goal's suggestion, a recommended pathway), so a review is never hidden in a closed section.~~ ✅ **Resolved:** every section starts closed, one holding a review included; the card's "n to review" and the **Needs review** chip say where a review waits. ✅ **Resolved:** the sections are separate containers, 4px apart (Figma updated), their chevrons subtle until the row is hovered. ✅ **Resolved:** under the goals, **Up next** (CPL-026), shown whether the card is open or collapsed; after the sections, **Actions** (CPL-025; only when it has any); and a footer that opens and closes with the sections: "Last assessed 3 hr ago · Charge nurse" on the left (this session's update, by You, once there is one), **Add update** (CPL-061) and **Update progress** (CPL-014) on the right. View history stays in the header. ⚠️ **Not built:** **Add goal** and **Add intervention** do nothing yet (their forms aren't designed).
 
 **Collapsed,** for a quick read:
 
@@ -348,7 +370,7 @@ Reassess vasopressor requirement · 14:30
 | **Interventions** | The current interventions with their verified status (CPL-019) |
 | **Pathways** | The pathways associated with it, each with its status and progress (CPL-021), and recommendations about it |
 | **Actions** | Upcoming, pending and overdue actions, with the team and clinician responsible (CPL-025) |
-| **Footer** | Last assessed, **Add update** (CPL-061), **View history** (CPL-013) |
+| **Footer** | Last assessed, **Add update** (CPL-061), **Update progress** (CPL-014); **View history** (CPL-013) is in the header |
 
 The expanded card answers: are we achieving our goals, what are we doing about the problem, and what needs to happen next.
 
@@ -360,26 +382,26 @@ The expanded card answers: are we achieving our goals, what are we doing about t
 - A part with nothing to show can be left out, but clinically important information that is missing or unavailable says so; it's never hidden silently.
 - One card built from these parts for every problem, not a layout per kind of problem.
 - The clinician doesn't leave the care plan to read or act on a problem.
-- Every card starts collapsed, whatever its progress or attention, so the whole list can be scanned first; the clinician opens the ones they need.
+- Every card opens showing only its section rows, each with its count, so the whole list can be scanned first; every section starts closed, one holding a review included.
 
-The card follows intercept.ds `careplan-card`: the problem as the card's title with its status as a badge beside it (under it only when a long problem leaves no room), then the goal and interventions; **View history** on the right, lined up with the pathways' buttons.
-
-⚠️ **Figma update:** `careplan-card` draws today's card. It has no collapsed state, list of goals with their progress, Actions, Up next, or footer with Last assessed and Add update.
+⚠️ **Figma update:** `careplan-card` has no Actions, Up next, or footer with Last assessed, Add update and Update progress (built ahead of it). It writes "Improving", "Not improving", "Need review", "Ongoing" and a problem badge "Active"; the build keeps this PRD's words (§3.4): Progressing, Not progressing, Needs review, and the intervention statuses. A goal waiting for review shows its progress and **Needs review** beside it (Figma draws Needs review in place of the progress), since an indicator never replaces a status (§3.4).
 
 The problem is editable through **Update progress** (CPL-014): a status the clinician records shows at once; a goal or intervention change is a proposal until the attending accepts it, because the plan of care is the hospital's.
 
 ### CPL-013 — A problem's details
 
-The card's **View history** button (a clock icon and its label) opens its details in place, under the card's content, and closes them again; it looks pressed while they're open. The problem's title is no longer a button, and there's no chevron. Any number can be open at once; the rest of the tab doesn't move away.
+The card's **View history** (a clock icon button in the header, named in its tooltip) opens its details in a **modal**, titled with the problem, that scrolls inside when they're long; ×, Escape or a click outside closes it and returns to the card. ~~It opens them in place, under the card's sections, reading **Hide history** while they're open; any number can be open at once.~~ ✅ **Resolved:** a modal, so a long history doesn't push the plan down and the card keeps its place.
 
-The problem's history is the Care Plan History seen from one problem (CPL-060), not a separate record. It keeps opening in place, as today, since it's read alongside the card; investigation still opens in a side panel (CPL-005).
+The problem's history is the Care Plan History seen from one problem (CPL-060), not a separate record. ~~It keeps opening in place, as today, since it's read alongside the card;~~ Investigation still opens in a side panel (CPL-005).
 
 The details hold:
 
 1. **History**, newest first, a line each, with its time on the left and who at the end:
    - The bedside team's **evaluations** from the record system: "Evaluated" with the status it gave, and by whom ("Bedside nurse", "Charge nurse").
    - For each pathway that treats it: the **alert** that suggested it ("Low alert: Bed exit alarm · Suggested the Fall prevention pathway"), **sent for co-signature** ("1 edited dose · You"), **Co-signed by Dr. Tom Weller** ("Orders active"), **declined** (its reason), **completed** (by whom, or "Acute on chronic heart failure met").
-   - ⚠️ **Not built:** the other events about the problem (CPL-060), clinical updates (CPL-061) included.
+   - A goal suggestion confirmed or dismissed this session ("Resting heart rate under 110 bpm: confirmed", Met, "Suggested by Intercept · You").
+   - This session's progress updates ("Evaluated", the progress, the note, by You), proposed changes ("Proposed a change to the plan", awaiting the attending), clinical updates (CPL-061) and a revised suggestion ("Intercept's suggestion revised").
+   - ⚠️ **Not built:** the other events about the problem (CPL-060).
    Every problem has at least its latest evaluation, so the history is never empty.
 2. **Orders**, when a pathway treats the problem: each of its orders with its dose, an edited dose marked **Edited** with the suggested dose struck through, and its status: **Awaiting co-signature** or **Active** (still Active once the pathway is Completed). A suggestion's orders show without a status; a declined pathway's don't show.
 
@@ -387,7 +409,7 @@ The history and orders, not the plan's whole sequence: time order belongs inside
 
 ### CPL-014 — Update progress
 
-Each problem's card has **Update progress** (Button `outline` `md`, left of **View history**). It opens a side panel (CPL-005), the problem's evidence beside the form:
+Each problem's card has **Update progress** (Button `outline` `sm`, in its footer after **Add update**; ~~`md`, left of **View history**~~). It opens a side panel (CPL-005), the problem's evidence beside the form:
 
 1. **Status**, required: Not progressing, Progressing or Met (radio buttons, the current one picked). ⚠️ **Not built:** a progress for each goal, then the problem's overall progress, each set separately (CPL-016).
 2. **Note**, required when the status changes ("Lactate down to 2.1, MAP above 65 off norepinephrine"), optional otherwise; dictation as in the note editor. It's the change's **reason for change** in the history (CPL-060).
@@ -401,11 +423,11 @@ Each problem's card has **Update progress** (Button `outline` `md`, left of **Vi
 - **Who:** the intensivist and the APP record status and propose changes; the Critical Care RN records status and a note, but proposes no changes (CPL-OD-07). A user who can't sees no button. ⚠️ **Constraint:** this is the default for Intercept's roles; who may confirm progress is configurable per hospital (CPL-070).
 - **Also:** on the Overview's Care plan card, a row's status opens the tab on that problem with Update progress open.
 
-⚠️ **Not built.** CarePlanProblemCard needs an action slot beside **View history**, and a place for proposed text (new optional props: a minor version). 🙋 CPL-OD-06, CPL-OD-07.
+✅ **Resolved:** built as a side panel, titled "Update progress" over the problem: **Goals** (each goal with its reading or note and, when Intercept suggests one, "Intercept suggests Met", then its progress in a list: Not assessed, Not progressing, Progressing, Met), **Overall progress** (radio buttons, "Your clinical judgment of the problem, not a count of its goals."), **Note** (required once any progress changes: "Add a note: why the progress changed."), and **Propose a change to the plan** (closed; New goal and New intervention). **Save** records it for the session: the badge and the goals change, the problem moves to its place, Last assessed reads "· You", the history gets an "Evaluated" line with the note, and a proposal shows in Goals or Interventions marked **Proposed · Awaiting the attending**. A problem's Goals now each take their own progress (CPL-016). ⚠️ **Not built:** the attending accepting or declining a proposal, write-back to the record system, the permission check (CPL-070), and the Overview's row opening it. 🙋 CPL-OD-06, CPL-OD-07.
 
 ### CPL-015 — Clinical goals
 
-⚠️ **Not built:** the prototype has one goal per problem, a line of text ("SBP 140–160 mmHg").
+✅ **Resolved:** a problem's goals show one by one under **Goals**, each with its progress, its latest reading ("Latest HR: 88 bpm · 10:42 AM") or a note ("Waiting on the echo"). ⚠️ **Not built:** only Karen Bennett's sample plan has its goals one by one; every other plan has one goal per problem, a line of text ("SBP 140–160 mmHg"), shown as a one-goal list at the problem's progress.
 
 A **clinical goal** is the outcome the team wants for a problem: what it means to achieve, maintain or prevent. The problem says what needs managing; the goal says what success looks like.
 
@@ -486,6 +508,8 @@ A reading inside the prescribed range at one moment doesn't show that an ongoing
 
 **Why:** progress statuses go into the hospital's plan and into handoffs; an automatic status a clinician didn't confirm would let a passing reading stand in for clinical judgment.
 
+✅ **Resolved:** a suggestion shows under its goal (Intercept-Live `440:22439`): a dashed box with Intercept's mark and "Intercept suggestion", the suggestion and its reasons ("Resting heart rate has stayed under the 110 bpm target for the last 2 hours… Consider marking this goal as met."), then three equal buttons: **Dismiss**, **Revise assessment** and the confirmation in the suggestion's words (**Confirm goal met**). The goal keeps its progress, with **Needs review** beside it, until a clinician decides. Confirm gives the goal the suggested progress and Dismiss removes the suggestion; either adds a line to the problem's history, and neither changes the problem's overall progress (CPL-016). ✅ **Resolved:** **Revise assessment** opens Update progress (CPL-014) with that goal set to the suggested progress, for the clinician to change; saving removes the suggestion and adds "Intercept's suggestion revised" to the history. ⚠️ **Not built:** decisions last the session only, and no permission check (CPL-070). ℹ️ Karen Bennett's suggestion is sample data that shows the flow; the constraint above still holds for the product.
+
 ### CPL-018 — Active and Resolved
 
 ⚠️ **Not built.**
@@ -514,7 +538,7 @@ A problem that comes back can be **reopened**, or added as a **new problem linke
 
 ### CPL-019 — Interventions
 
-⚠️ **Not built:** the prototype shows interventions as one line of text per problem.
+✅ **Resolved:** a problem's interventions show one by one under **Interventions**, each with its kind, dose or setting and the goals it supports ("Treatment · 10 mg/h · Supports the heart rate goal"), and its status when one is verified. Active is green, as an active order and an active pathway are. ⚠️ **Not built:** only Karen Bennett's sample plan has its interventions one by one, with statuses; every other plan's line of text is split into interventions with no status.
 
 An **intervention** is a clinical activity done to manage a problem and support one or more of its goals.
 
@@ -529,6 +553,7 @@ An **intervention** is a clinical activity done to manage a problem and support 
 Each pathway names the problem it treats, and shows inside that problem's card. A pathway not associated with a problem shows in the tab's **Pathways** section (CPL-023). Every alert's pathway shows, not only the first.
 
 - A problem has no pathway, one or several.
+- A pathway comes from an alert (Intercept recommends it) or from the hospital's own plan (started there, e.g. an anticoagulation protocol started with the first apixaban order). ✅ **Resolved:** the build shows both in the problem's Pathways section; one the hospital started reads "Started by Ellen Parker · 11:49 AM", its history "… started", and it has no Open pathway, since there's no alert panel to open it in.
 - A pathway can organize several interventions and actions.
 - Association is a link between a pathway and a problem, not a kind of pathway. Once a pathway is associated with a problem, it shows in that problem's card only, never also under Pathways.
 - A pathway's progress is separate from its problem's and its goals' progress.
@@ -540,13 +565,13 @@ Each pathway names the problem it treats, and shows inside that problem's card. 
 
 ### CPL-021 — A pathway block
 
-- Its title and status: **Recommended**, **In progress**, **Completed**, **Discontinued** or **Declined** (§3.4). While its orders wait for co-signature, the pathway's line says so; that's its orders' state, not the pathway's. ⚠️ **Discrepancy:** the prototype shows Needs review, Awaiting co-signature and Active.
+- Its title and status: **Recommended**, **In progress**, **Completed**, **Discontinued** or **Declined** (§3.4). While its orders wait for co-signature, the pathway's line says so; that's its orders' state, not the pathway's. ✅ **Resolved:** the prototype shows Recommended and In progress. ⚠️ **Discrepancy:** it still shows Awaiting co-signature as the pathway's badge.
 - Where it is, with when: "Co-signed by Dr. Tom Weller · 1:31 PM. Orders active."; "Declined by You · Nov 18, 8:10 AM: "reason""; "Completed: Acute on chronic heart failure met · 6:02 AM".
 - Its orders: "3 orders · 1 edited"; for a suggestion, "4 orders waiting for your review" and where it comes from.
 - What it runs now, a line each, red when overdue: the hour-1 sepsis bundle (done so far, time left), the DKA protocol (its next check), the bedside tasks (open, overdue). Nothing once it's Completed.
 - **Review pathway** while it's a suggestion, **Open pathway** after. Either opens the page's Pathway panel on that alert's pathway, or the alert when the page has no panel.
 
-The block follows intercept.ds `careplan-card`: the title, its status as a badge beside it, then where it is and its orders, with **Review pathway** / **Open pathway** on the right. What it runs goes under those lines.
+The block follows Intercept-Live `PathwayBlock` (`416:7915`): the title with its status as a badge on the right, then where it is and its orders, what it runs, and **Review pathway** / **Open pathway** under them (Button `outline` `sm`).
 
 A suggestion's block is dashed, as in the alert. Something an alert runs without a pathway (a sepsis bundle before its pathway) shows as its own block, **In progress** or **Overdue**.
 
@@ -564,7 +589,7 @@ A Completed pathway shows a grey **Completed** badge on the tab, the Overview's 
 
 ### CPL-023 — The Pathways section
 
-⚠️ **Not built:** the prototype shows these under **Other pathways**.
+✅ **Resolved:** the build shows them beside the problems as **"n additional pathways"** (Intercept-Live `440:22439`), a block each in one panel. ⚠️ **Not built:** the Recommended and Active groups.
 
 Pathways not associated with a problem show in the tab's **Pathways** section (not "Other pathways"), in two groups:
 
@@ -598,7 +623,7 @@ What the clinician can do with it, each as their permissions allow (CPL-070):
 
 ### CPL-025 — Actions
 
-⚠️ **Not built:** today the actions are what a pathway runs (bundle elements, protocol checks, bedside tasks) and keep or transfer's checkpoints.
+✅ **Resolved:** a problem's card lists its open actions under **Actions**, soonest due first (overdue first, those without a due time last): the problem's own (from the plan) and what the pathways treating it have due (bundle elements, protocol checks, bedside tasks), each with its status (Pending, In progress), how soon it's due beside it ("In 45 min", "Overdue 20 min", the Overview's Up next colors), then "Due 2:30 PM", the team, the clinician and where it comes from ("Hospital team · Ellen Parker, MD · Rounds"). The Overview's Up next lists the same actions. ⚠️ **Not built:** **Mark done**, the Inbox's To do, and keep or transfer's checkpoints as actions.
 
 An **action** is a specific clinical or coordination task to be done. It comes from an intervention, a pathway, an assessment or a follow-up a clinician sets.
 
@@ -631,7 +656,7 @@ An action assigned to a clinician is also in their **Inbox**, under **To do** ([
 
 ### CPL-026 — Up next
 
-⚠️ **Not built** on the problem's card. The Overview's **Up next** card lists what's due for the whole patient ([patient-details-overview.md](patient-details-overview.md), "Up next").
+✅ **Resolved:** each card shows "Up next:" under its goals, open or collapsed: the first of its actions (CPL-025) with how soon it's due, or "No next action documented". The Overview's **Up next** card lists what's due for the whole patient, the plan's actions included ([patient-details-overview.md](patient-details-overview.md), "Up next").
 
 Each problem shows its most relevant upcoming action as **Up next**, visible while the card is collapsed, whenever such an action exists.
 
@@ -683,6 +708,14 @@ Clinical review
 
 **Why:** a decision is best made beside the problem it changes, with its evidence; a separate queue would pull the clinician away from the plan.
 
+### CPL-029 — Investigations
+
+An **investigation** is a test ordered to work a problem up: a lab (TSH) or imaging (a transthoracic echo). Each shows under the problem's **Investigations** section with its kind, its order's status as the record system names it and the Orders tab colors it (Scheduled, Collected, Resulted…), and when it was collected ("Lab · Collected 4 h ago, result pending") or its result once there is one. The section shows only when the problem has an investigation.
+
+- An investigation is its order: the same record the Orders tab lists, not a copy.
+- Its result opens where it lives (the Labs or Chart tab), as evidence does (CPL-027). ⚠️ **Not built.**
+- ⚠️ **Assumption:** which orders count as a problem's investigations (the link between an order and a problem) comes with the orders, as a pathway's problem does (CPL-020). In the prototype it's sample data.
+
 ### CPL-030 — Keep or transfer
 
 A card after Pathways (CPL-002): the decision as its title ("Keeping at Chadron"), its outcome ("Transfer avoided"), the reason, who decided and when, then "Checkpoints · 2 of 2 passed" with each checkpoint's due time, criteria and result (**Passed**, **Missed**, or how soon it's due: "In 45 min", "Overdue 10 min"), then what keeping the patient saved (the trip the family didn't make, the estimated transfer cost avoided, the ICU-level care delivered here).
@@ -723,7 +756,7 @@ Each event holds, where it applies: what changed; the old and new values; when; 
 
 ### CPL-061 — Clinical updates
 
-⚠️ **Not built.**
+✅ **Resolved:** on each problem's card, **Add update** opens a side panel, titled "Add update" over the problem: **Update** (a text box) and its hint ("The team sees it in this problem's history. It isn't a note: it isn't signed or written to the record."), then Cancel and Save. Saved, it shows in the problem's history as "Clinical update", by You. ⚠️ **Not built:** Add update on the plan, the Care Plan History, the author's role and team, and keeping it beyond the session.
 
 Two kinds of words a clinician adds:
 
@@ -798,8 +831,10 @@ What the PRD says for each, and what still needs a decision. None of these gets 
 ## 6. Accessibility
 
 - Each problem is a region named by its heading (the problem), so heading and landmark navigation list the problems. Its **View history** button has `aria-expanded` and `aria-controls` pointing at the details.
-- A problem card's expand control says whether it's open (`aria-expanded`), and the problem's heading stays outside it, so heading navigation still lists the problems.
-- A Summary indicator says whether its filter is on (`aria-pressed`), and the list's change is announced with its count.
+- A problem card's collapse button says whether it's open (`aria-expanded`), named "Collapse" or "Expand" and described by the problem; the problem's heading stays outside it, so heading navigation still lists the problems. The rest of the header's click area is a mouse shortcut for the same button: keyboards and screen readers use the button, and hovering the header gives the button its hover look.
+- Each section's row is a button inside the section's heading, with `aria-expanded`; its count is read after its title ("Goals, 3").
+- An Intercept suggestion is a group named "Intercept suggestion", so its buttons are read with it.
+- A Summary chip says whether its filter is on (`aria-pressed`), and the list's change is announced with its count.
 - History times are `<time>` elements with the full date and time.
 - Status is never color alone: every badge has its word, and so does each dimension (lifecycle, progress, Overdue, a recommendation).
 - A side panel takes focus when it opens and returns it to what opened it; a modal confirmation does the same.
@@ -817,7 +852,7 @@ What the PRD says for each, and what still needs a decision. None of these gets 
 - **CPL-AC-07a:** When the problem a pathway treats is evaluated Met, the pathway keeps its status, and the problem stays Active.
 - **CPL-AC-08:** A time older than 12 hours shows its date.
 - **CPL-AC-09:** The Overview's card shows at most four rows and **View all · n** opens the tab.
-- **CPL-AC-10a:** Pressing a Summary indicator applies its filter and shows it as active; pressing it again returns to All. Each count matches what its filter shows, and an action or recommendation linked to several problems counts once.
+- **CPL-AC-10a:** Pressing a Summary chip applies its filter and shows it as active; pressing it again returns to All. Each count matches what its filter shows, and an action or recommendation linked to several problems counts once.
 - **CPL-AC-12:** Recording Progressing with a note on a Not progressing problem changes its badge at once, moves it after the Not progressing problems, and adds the evaluation, note included, to its history.
 - **CPL-AC-13:** A proposed goal shows under the current one as **Proposed · Awaiting the attending**, and replaces it only once accepted; declined, the current goal stays and the history says why.
 - **CPL-AC-14:** Signed in as a Critical Care RN, Update progress has Status and Note but no Propose a change.
@@ -833,13 +868,15 @@ What the PRD says for each, and what still needs a decision. None of these gets 
 - **CPL-AC-24:** Reopening a resolved problem keeps its history; its goals and overall progress read Not assessed until a clinician reassesses them, and none of its completed interventions restarts.
 - **CPL-AC-25:** An action assigned to a clinician shows in their Inbox's To do; completing it in the Inbox completes it on the problem's card and in Up next, and the other way round.
 - **CPL-AC-26:** A clinician without the authority to accept a recommendation can route it to one who has; it stays Pending review, and the history records the routing.
-- **CPL-AC-27:** The tab opens with every problem's card collapsed, those requiring attention and Not progressing included.
+- **CPL-AC-27:** The tab opens with every problem's card open, showing its section rows and counts, and every section closed, one holding a goal suggestion or a recommended pathway included.
+- **CPL-AC-28:** Karen Bennett's heart rate goal shows Progressing and Needs review with Intercept's suggestion; **Confirm goal met** turns it Met, the header reads "2 of 3 goals met", the suggestion goes, the problem's progress stays Progressing, and the history has the confirmation.
+- **CPL-AC-29:** Searching "echo" leaves only the problems whose goals, interventions, investigations or pathways mention it.
 
 ## 8. Open decisions
 
 | ID | Question |
 |---|---|
-| CPL-OD-01 | ⚠️ **Gap (Figma):** the Care Plan tab and a problem's details aren't drawn; they follow the Overview's card style (`242:12310`). The Clinical Problem Card's collapsed and expanded states, the Summary and the Pathways section aren't drawn either (CPL-012). |
+| CPL-OD-01 | ⚠️ **Gap (Figma):** the tab is drawn (Intercept-Live `440:22439`); a problem's details (its history and orders), the card collapsed, the Summary, keep or transfer and the forms behind Add problem, Add goal, Add intervention and Revise assessment aren't. |
 | CPL-OD-02 | The intensivist and the APP only (CPL-022). |
 | CPL-OD-03 | ⚠️ **Gap:** a pathway reopened after being marked Completed shows in the Timeline, not in its problem's history; the history only knows the latest completion. |
 | CPL-OD-04 | ⚠️ **Assumption:** evaluations name a role ("Bedside nurse", "Charge nurse"), not a person, until the record system's evaluator is known per hospital. |
@@ -848,7 +885,7 @@ What the PRD says for each, and what still needs a decision. None of these gets 
 | CPL-OD-07 | 🙋 Who may record progress (the Critical Care RN too, as bedside nurses evaluate the plan today) and who may propose goal and intervention changes. Part of §9 "Clinical authority". |
 | CPL-OD-08 | Met no longer closes the problem or completes its pathways (CPL-016, CPL-022). Who may **resolve** a problem is part of §9 "Clinical authority". |
 | CPL-OD-09 | 🙋 Whether the hub may **add a problem** to the plan (from the Chart's problems, PRD Patient details PD-166), as a proposal like a goal change. The model has "recommend a problem" and "establish a problem" as separate capabilities (CPL-070). Part of §9 "Clinical authority". |
-| CPL-OD-10 | Recommended replaces Suggested and Needs review, In progress replaces Active, Discontinued is added, and Awaiting co-signature is the state of its orders (§3.4). The alert, the Orders tab, the glossary and the code take them; the build doesn't yet. |
+| CPL-OD-10 | Recommended replaces Suggested and Needs review, In progress replaces Active, Discontinued is added, and Awaiting co-signature is the state of its orders (§3.4). The alert, the Orders tab, the glossary and the code take them. ✅ **Resolved:** the build says Recommended and In progress; awaiting co-signature still shows as the pathway's badge (not yet its orders' state), and nothing sets Discontinued yet. |
 | CPL-OD-11 | Yes, by the Orders tab's rule (CPL-028). |
 | CPL-OD-12 | 🙋 How an intervention's status (Planned, Active, On hold, Completed, Discontinued) comes from the orders and administration records behind it. Part of §9 "EHR integration": it depends on what each hospital's record exposes. |
 | CPL-OD-13 | A proposed default, one shared action model (CPL-025), pending clinical validation. |
@@ -856,8 +893,8 @@ What the PRD says for each, and what still needs a decision. None of these gets 
 | CPL-OD-15 | A card after Pathways, until UI design (CPL-002). |
 | CPL-OD-16 | Problems, not goals; each action and recommendation once (CPL-010). How soon an action counts as due waits on §9 "Clinical prioritization". |
 | CPL-OD-17 | After Not progressing, before Progressing (CPL-011). |
-| CPL-OD-18 | Every card starts collapsed (CPL-012). |
-| CPL-OD-19 | In place (CPL-013). |
+| CPL-OD-18 | Every card opens showing its section rows, every section closed (CPL-012). |
+| CPL-OD-19 | ~~In place~~ In a modal (CPL-013). |
 | CPL-OD-20 | Each is reviewed and decided; nothing ends on its own (CPL-018). Which may be kept, and who decides, wait on §9 "Clinical authority". |
 | CPL-OD-21 | Both, by a clinician's assessment (CPL-018). Recurrence vs new episode waits on §9. |
 | CPL-OD-22 | Always: "No next action documented" (CPL-026). |
@@ -888,11 +925,11 @@ What other PRDs depend on this one. Where a decision here settled, the PRD that 
 
 | PRD | What depends on this one | Resolution |
 |---|---|---|
-| [alert-maximized-modal.md](alert-maximized-modal.md) | The pathway's status words (Suggested, Awaiting co-signature, Active); accepting a pathway doesn't authorize its orders | It takes the words of §3.4 (CPL-OD-10); its rows and the build don't yet |
+| [alert-maximized-modal.md](alert-maximized-modal.md) | The pathway's status words (Recommended, Awaiting co-signature, In progress); accepting a pathway doesn't authorize its orders | It takes the words of §3.4 (CPL-OD-10); Recommended and In progress are built, Awaiting co-signature is still the pathway's badge |
 | [patient-details-orders.md](patient-details-orders.md) | Recommendation outcomes (Elapsed); an order recommendation is also an intervention recommendation; the **Care pathway** class | One record shown in both, care plan recommendations elapse by its rule, and a recommendation can be routed (CPL-028) |
 | [patient-details-overview.md](patient-details-overview.md) | The Care plan card (CPL-040); **Up next** on the Overview and on each problem | The card is this PRD's (CPL-040), now leading with problems; both Up nexts read the same actions and words (CPL-026) |
 | [patient-details-chart.md](patient-details-chart.md) | The problem list's "care plan" column (PDC-AC-06, PDC-OD-07) now has two dimensions: progress and lifecycle | The column links to the care plan problem that names the diagnosis (§3.3). Showing the overall progress, and Resolved once resolved, is still to settle there |
-| [patient-details.md](patient-details.md) | PD-167 (the tab's actions: chips, Show met); **Start pathway** in the Create menu | Rewrite PD-167 once the layout is designed; Start pathway lands under Pathways (CPL-023) |
+| [patient-details.md](patient-details.md) | PD-167 (the tab's actions: chips, ~~Show met~~); **Start pathway** in the Create menu | Rewrite PD-167 once the layout is designed; Start pathway lands under Pathways (CPL-023) |
 | [patient-details-timeline.md](patient-details-timeline.md) | Which care plan events go on the events lane | Decide with CPL-060 |
 | [notes.md](notes.md) | Clinical updates aren't notes; the A/P draws on the care plan | Kept apart: a clinical update is never written back (CPL-061) |
 | [inbox.md](inbox.md) | Care plan actions assigned to a clinician | An assigned action is in the clinician's To do, as the same action (CPL-025). Which kind and filter chip it shows under is the Inbox's to settle |

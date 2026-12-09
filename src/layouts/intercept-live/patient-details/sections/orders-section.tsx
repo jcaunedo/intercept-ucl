@@ -18,7 +18,7 @@ import { Textarea } from "@/components/forms/textarea";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { formatRelativeDate } from "@/lib/relative-date";
 
-import { formatTime, formatWhen, freshness, NoData, SectionCard } from "../section-parts";
+import { formatTime, formatWhen, freshness, NoData, orderStatusVariants, SectionCard } from "../section-parts";
 import { SourceLabel } from "../../shared/source-label";
 
 // The Orders section (PRD Patient details PD-060–PD-062): order recommendations first, then the active orders from the
@@ -134,13 +134,6 @@ const orderTypes: { type: ActiveOrder["type"]; label: string }[] = [
 	{ type: "nursing", label: "Nursing" },
 	{ type: "diet", label: "Diet" },
 ];
-
-const statusVariants: Record<string, BadgeProps["variant"]> = {
-	Active: "green",
-	Collected: "blue",
-	Scheduled: "secondary",
-	Pending: "yellow",
-};
 
 /* -------------------------------------------------------------------------- */
 /* Recommendation                                                             */
@@ -507,7 +500,7 @@ function OrdersSection({ orders, role = "intensivist", onRecommendationAction }:
 													{formatWhen(order.orderedAt, now)}
 												</td>
 												<td className='px-4 py-2.5 text-right align-top'>
-													<Badge variant={statusVariants[order.status] ?? "secondary"} size='xs'>
+													<Badge variant={orderStatusVariants[order.status] ?? "secondary"} size='xs'>
 														{order.status}
 													</Badge>
 												</td>

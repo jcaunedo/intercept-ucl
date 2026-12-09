@@ -61,12 +61,26 @@ export {
 /* -------------------------------------------------------------------------- */
 
 export {
+	CarePlanItem,
 	CarePlanPathway,
+	CarePlanPathwayHeadings,
 	CarePlanProblemCard,
+	CarePlanProblemSection,
+	CarePlanSuggestion,
+	carePlanActionStatuses,
+	carePlanGoalStatuses,
+	carePlanInterventionStatuses,
 	carePlanProblemStatuses,
+	type CarePlanActionStatus,
+	type CarePlanGoalStatus,
+	type CarePlanInterventionStatus,
+	type CarePlanItemProps,
 	type CarePlanPathwayProps,
 	type CarePlanProblemCardProps,
+	type CarePlanProblemSectionProps,
 	type CarePlanProblemStatus,
+	type CarePlanStatusInfo,
+	type CarePlanSuggestionProps,
 } from "@/components/cards/care-plan-problem-card";
 export {
 	PatientCard,

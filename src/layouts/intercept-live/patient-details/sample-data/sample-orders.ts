@@ -616,7 +616,6 @@ const sampleOrdersByPatient: Record<string, PatientOrders> = {
 			["medication", "Apixaban", "5 mg by mouth twice a day", "Ellen Parker", 280],
 			["lab", "TSH", "Once", "Ellen Parker", 300, "Collected"],
 			["lab", "Basic metabolic panel and magnesium", "Daily at 04:00", "Ellen Parker", 300, "Scheduled"],
-			["imaging", "Transthoracic echo", "Once", "Ellen Parker", 280, "Scheduled"],
 			["nursing", "Continuous telemetry", "Alarm for heart rate over 130", "Ellen Parker", 300],
 			["nursing", "Code status", "Not yet documented · discuss today", "Joanna Smith", 120, "Pending"],
 			["respiratory", "CPAP at night", "Home settings · sleep apnea", "Ellen Parker", 280],

@@ -1251,7 +1251,7 @@ function PathwayContent({
 				</AnimatePresence>
 			) : (
 				(pathwayPanel ??
-					(transferNeeded ? null : <p className='text-sm text-muted-foreground'>No care pathway suggested for this alert.</p>))
+					(transferNeeded ? null : <p className='text-sm text-muted-foreground'>No care pathway recommended for this alert.</p>))
 			)}
 			<AnimatePresence initial={false}>
 				{data.protocol ? (

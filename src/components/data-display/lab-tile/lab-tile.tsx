@@ -151,7 +151,7 @@ function LabTile({
 	// direction alone: a falling high result is still the high color.
 	const tone = !pending && flag && flag !== "none" ? flags[flag] : undefined;
 	const backInRange = !pending && !tone && Boolean(previous?.flag);
-	const changeClassName = tone?.className ?? (backInRange ? "text-success-prominent" : undefined);
+	const changeClassName = tone?.className ?? (backInRange ? "text-success-ink" : undefined);
 	const change = !pending && previous ? direction(value, previous.value) : undefined;
 	const resulted = !pending && resultedAt && now !== null ? formatRelativeDate(resultedAt, now) : undefined;
 
