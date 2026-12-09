@@ -2,8 +2,8 @@
 Created: Oct 22, 2026
 Created by: Julio Caunedo
 Last updated: Dec 09, 2026
-Latest update: **Care plan Summary** is now the Care Plan tab's filter chips, with **Met** added (Intercept-Live Care Plan `440:22439`).
-Recent updates: Earlier on Dec 9, **Care plan Summary** was added as indicator tiles, **Up next** came to list the care plan's actions on the Overview, and **Investigation (care plan)** and **Intercept suggestion** were added; the Care plan's pathway words are built (Recommended, In progress), so conflict 13's discrepancy narrows to Awaiting co-signature.
+Latest update: PRD App header joins the source legend.
+Recent updates: Earlier on Dec 9, **Care plan Summary** became the Care Plan tab's filter chips with **Met** added, after first being added as indicator tiles; **Up next** came to list the care plan's actions on the Overview, and **Investigation (care plan)** and **Intercept suggestion** were added.
 Scope: Every term used across the Intercept Live design phase: the System Specification, the Design Phase Team Brief, PRDs in prds/, and the UCL docs (CLAUDE.md, DESIGN.md, MOTION.md, SIZE-SCALE.md).
 Purpose: One shared vocabulary for design, product, engineering and clinical reviewers, so a term means the same thing in every spec, screen and component.
 -->
@@ -28,6 +28,7 @@ Each table has three columns: the term, its definition, and the document it come
 | Client feedback (date) | Intercept's feedback in a review on that date, recorded in the PRD cited beside it |
 | PRD Account menu, PRD ACM-xxx | `prds/account-menu.md` |
 | PRD Alert maximized modal, PRD AMM-xxx | `prds/alert-maximized-modal.md` |
+| PRD App header, PRD HDR-xxx | `prds/app-header.md` |
 | PRD Bedside camera, PRD CAM-xxx | `prds/bedside-camera.md` |
 | PRD Care plan, PRD CPL-xxx | `prds/care-plan.md` |
 | PRD Care team, PRD CTM-xxx | `prds/care-team.md` |
