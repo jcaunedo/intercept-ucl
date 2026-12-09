@@ -98,9 +98,11 @@ function ReportHistory({ study, history }: { study: string; history: ImagingRepo
 }
 
 /**
- * One imaging or diagnostic report in a table: the study (with its history), when and its status, then a bar with the
- * impression and who read it that opens the report's parts in place (without `parts` it doesn't open). It renders two
- * table rows, so it must go inside a `TableBody`.
+ * For an imaging or diagnostic report (a CT, an X-ray, an echo) in a table, read by its impression, e.g. the Chart's
+ * imaging reports: the study (with its history), when and its status, then a bar with the impression and who read it
+ * that opens the report's parts in place (without `parts` it doesn't open). It renders two table rows, so it must go
+ * inside a `TableBody`. For lab results, use LabResultsTable; for any other record that fits on one line with nothing
+ * to open, a plain TableRow (ImagingRow is built from two).
  *
  * Figma: [intercept.ds › imaging-row](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1774-11303)
  */

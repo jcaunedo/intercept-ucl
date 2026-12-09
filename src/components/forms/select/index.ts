@@ -10,5 +10,6 @@ export {
 	SelectTrigger,
 	SelectValue,
 	selectTriggerVariants,
+	type SelectContentProps,
 	type SelectTriggerProps,
 } from "./select";

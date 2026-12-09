@@ -116,8 +116,11 @@ function arrangeContent(content: React.ReactNode, count: number | undefined) {
 }
 
 /**
- * A small label for a status, count or category. Use `asChild` with a link to make it clickable. A leading icon goes
- * first in the children, a trailing one last; `count` adds "· n" after the label, before a trailing icon.
+ * A small label for a status, count or category. Use `asChild` with a link to make it clickable. An icon must be the
+ * first child (leading) or the last (trailing), and the label plain text: with two or more children, Badge treats the
+ * first and last elements as icons, giving a leading one its tighter padding and putting the count before a trailing
+ * one. An icon anywhere else gets no icon spacing, and a label wrapped in an element first or last is laid out as an
+ * icon. `count` adds "· n" after the label, before a trailing icon.
  *
  * For a bare number on a control (a tab, a nav item, a button), use Counter. For a patient's flag that opens its details,
  * use TagsPopover; for a filter that toggles, FilterBarChip.

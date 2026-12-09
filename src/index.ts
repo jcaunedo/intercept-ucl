@@ -343,6 +343,7 @@ export {
 	SelectTrigger,
 	SelectValue,
 	selectTriggerVariants,
+	type SelectContentProps,
 	type SelectTriggerProps,
 } from "@/components/forms/select";
 export { Switch, switchVariants, type SwitchProps } from "@/components/forms/switch";

@@ -119,8 +119,27 @@ function SelectSurface(props: React.ComponentProps<typeof motion.div> & { "data-
 	);
 }
 
+type SelectContentProps = Omit<React.ComponentProps<typeof SelectPrimitive.Content>, "position" | "align"> & {
+	/**
+	 * Where the list opens. `item-aligned` puts it over the trigger, the chosen item on top of the trigger's value, as a
+	 * native select does. `popper` opens it next to the trigger, at least as wide as it, as a menu does; only then do
+	 * `side`, `sideOffset`, `align`, `alignOffset` and the collision props work.
+	 * @default "item-aligned"
+	 */
+	position?: React.ComponentProps<typeof SelectPrimitive.Content>["position"];
+	/**
+	 * The list's alignment along the trigger. Only with `position="popper"`.
+	 * @default "center"
+	 */
+	align?: React.ComponentProps<typeof SelectPrimitive.Content>["align"];
+};
+
 /**
- * The list. Defaults to Radix's `item-aligned` position (over the trigger, on the chosen item), as shadcn does.
+ * The list. By default (`item-aligned`, as shadcn) it opens over the trigger, on the chosen item. Use
+ * `position="popper"` to open it next to the trigger instead, e.g. to keep the trigger's value in view. Placement props
+ * only work with `popper`: `side`, `sideOffset`, `align`, `alignOffset`, `avoidCollisions`, `collisionBoundary`,
+ * `collisionPadding`, `sticky`, `hideWhenDetached` and `arrowPadding` are dropped by Radix on `item-aligned`, with no
+ * warning.
  *
  * Figma: [intercept.ds › Select / Content](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1132-103)
  */
@@ -130,7 +149,7 @@ function SelectContent({
 	position = "item-aligned",
 	align = "center",
 	...props
-}: React.ComponentProps<typeof SelectPrimitive.Content>) {
+}: SelectContentProps) {
 	return (
 		<SelectPrimitive.Portal>
 			<SelectPrimitive.Content
@@ -250,5 +269,6 @@ export {
 	SelectTrigger,
 	SelectValue,
 	selectTriggerVariants,
+	type SelectContentProps,
 	type SelectTriggerProps,
 };

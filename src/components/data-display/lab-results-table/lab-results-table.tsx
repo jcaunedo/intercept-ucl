@@ -447,8 +447,8 @@ type LabResultsTableProps = Omit<React.ComponentProps<"div">, "children"> & {
  * Collected and Status, then a "…" menu per row when the page gives it items (`rowOf`'s `actions`, `onCopyResult`);
  * without them it's read only. Columns after the first have rules between them; Previous, Status, then Change and
  * Collected hide on a narrow container, never the test or its result. Times update each minute. For one result on its
- * own (a key labs panel), use LabTile; for a lab's values as a line over time beside the vitals, TimelineGrid; for any
- * other data, Table.
+ * own (a key labs panel), use LabTile; for a lab's values as a line over time beside the vitals, TimelineGrid; for an
+ * imaging or diagnostic report, ImagingRow; for any other data, Table.
  *
  * Figma: [intercept.ds › labs-results-grid](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1757-17347)
  */
