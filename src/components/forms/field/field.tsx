@@ -25,7 +25,10 @@ function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
 }
 
 type FieldLegendProps = React.ComponentProps<"legend"> & {
-	/** `legend` titles a FieldSet; `label` makes it read like a field label. */
+	/**
+	 * `legend` titles a FieldSet; `label` makes it read like a field label.
+	 * @default "legend"
+	 */
 	variant?: "legend" | "label";
 };
 
@@ -84,7 +87,14 @@ const fieldVariants = cva("group/field flex w-full gap-2", {
 	},
 });
 
-type FieldProps = React.ComponentProps<"div"> & VariantProps<typeof fieldVariants>;
+type FieldProps = React.ComponentProps<"div"> & {
+	/**
+	 * `vertical`: the label above the control. `horizontal`: control and label side by side (a checkbox, radio or switch
+	 * row). `responsive`: vertical in a narrow FieldGroup, horizontal once the group is wide enough.
+	 * @default "vertical"
+	 */
+	orientation?: VariantProps<typeof fieldVariants>["orientation"];
+};
 
 /**
  * One form field: a label, its control, and optional helper or error text. The FieldLabel's `htmlFor` must match the

@@ -72,8 +72,13 @@ const alertLabels: Record<Exclude<PatientCardAlertVariant, "message">, string> =
 	resolved: "Resolved",
 };
 
-type PatientCardAlertProps = React.ComponentProps<"span"> &
-	VariantProps<typeof patientCardAlertVariants> & {
+type PatientCardAlertProps = React.ComponentProps<"span"> & {
+		/**
+		 * The alert's severity, its fill and its name (`critical`, `high`, `medium`, `low`, `resolved`), or `message` for
+		 * unread messages, a quiet fill that never reads as a severity.
+		 * @default "critical"
+		 */
+		variant?: VariantProps<typeof patientCardAlertVariants>["variant"];
 		/** Number of active alerts the pill stands for. Shown after the label ("Critical · 3") only when it's 2 or more. */
 		count?: number;
 		/**
@@ -161,8 +166,13 @@ const patientCardMetricVariants = cva("flex min-w-0 flex-col whitespace-nowrap",
 	},
 });
 
-type PatientCardMetricProps = Omit<React.ComponentProps<"div">, "children"> &
-	VariantProps<typeof patientCardMetricVariants> & {
+type PatientCardMetricProps = Omit<React.ComponentProps<"div">, "children"> & {
+		/**
+		 * The reading's color: `default`, `destructive` out of range (the label too), `success`, or `missing` when it
+		 * isn't monitored (the value shows "--").
+		 * @default "default"
+		 */
+		variant?: VariantProps<typeof patientCardMetricVariants>["variant"];
 		label: string;
 		value?: React.ReactNode;
 		/** Direction of change, shown before the value (▲ / ▼). */
@@ -174,7 +184,10 @@ type PatientCardMetricProps = Omit<React.ComponentProps<"div">, "children"> &
 		 * `success`.
 		 */
 		trendVariant?: "critical" | "medium" | "success";
-		/** `sm` sets the value at 16px instead of 20px, for the small card. */
+		/**
+		 * `sm` sets the value at 16px instead of 20px, for the small card.
+		 * @default "md"
+		 */
 		size?: "md" | "sm";
 	};
 
@@ -372,7 +385,10 @@ type PatientCensusCardProps = Omit<
 	 * the same data.
 	 */
 	variant?: "expanded" | "compact";
-	/** `sm` is the small card, for denser grids (the Census's Compact): 12px padding, 16px name, 12px lines. */
+	/**
+	 * `sm` is the small card, for denser grids (the Census's Compact): 12px padding, 16px name, 12px lines.
+	 * @default "md"
+	 */
 	size?: "md" | "sm";
 	lastName: string;
 	firstName: string;

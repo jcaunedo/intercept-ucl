@@ -220,18 +220,6 @@ function PatientHeaderColumn({
 	);
 }
 
-/**
- * Heads a patient's page: photo (a circle) beside the name, with sex and age after it, and a line with the MRN, the
- * account number, the ICU stay's number and the admission date ("Admitted Dec 3"), then the location after a pin; under them the tags, from the left edge
- * (one line that scrolls sideways). On the right, as wide as the patient's side, columns after rules: the early-warning score with its change,
- * the clinical status with when it was assessed, and the alerts ("2 active alerts" in red, "No active alerts" in
- * outline, with `onViewAlerts`), each shown with its data; then any `actions`. `variant="minimized"` is the same on
- * less room (a smaller avatar and type, no tags, no column labels), animating between the two.
- *
- * The app's bar above it, with the page's navigation and the patient's actions, is AppHeader (`variant="patient"`).
- *
- * Figma: [intercept.ds › patient-header](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1746-4050)
- */
 /** "Dec 3", with the year ("Dec 3, 2025") only when it isn't this year; `undefined` for an invalid date. */
 function formatAdmittedDate(iso: string | undefined) {
 	if (!iso) return undefined;
@@ -241,6 +229,20 @@ function formatAdmittedDate(iso: string | undefined) {
 	return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: thisYear ? undefined : "numeric" }).format(date);
 }
 
+// The description must stay right above PatientHeader: anything between them detaches it from the shipped types.
+/**
+ * Heads a patient's page: photo (a circle) beside the name, with sex and age after it, and a line with the MRN, the
+ * account number, the ICU stay's number and the admission date ("Admitted Dec 3"), then the location after a pin;
+ * under them the tags, from the left edge (one line that scrolls sideways). On the right, as wide as the patient's
+ * side, columns after rules: the early-warning score with its change, the clinical status with when it was assessed,
+ * and the alerts ("2 active alerts" in red, "No active alerts" in outline, with `onViewAlerts`), each shown with its
+ * data; then any `actions`. `variant="minimized"` is the same on less room (a smaller avatar and type, no tags, no
+ * column labels), animating between the two.
+ *
+ * The app's bar above it, with the page's navigation and the patient's actions, is AppHeader (`variant="patient"`).
+ *
+ * Figma: [intercept.ds › patient-header](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1746-4050)
+ */
 function PatientHeader({
 	lastName,
 	firstName,

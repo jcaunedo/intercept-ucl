@@ -32,7 +32,13 @@ function Breadcrumb({ "aria-label": ariaLabel = "Breadcrumb", ...props }: Breadc
 	return <nav data-slot='breadcrumb' aria-label={ariaLabel} {...props} />;
 }
 
-type BreadcrumbListProps = React.ComponentProps<"ol"> & VariantProps<typeof breadcrumbListVariants>;
+type BreadcrumbListProps = React.ComponentProps<"ol"> & {
+	/**
+	 * The trail's size: `xs` 24px rows with 14px text, `sm` 32px rows with 16px text. Items, links and separators follow.
+	 * @default "xs"
+	 */
+	size?: VariantProps<typeof breadcrumbListVariants>["size"];
+};
 
 function BreadcrumbList({ className, size = "xs", ...props }: BreadcrumbListProps) {
 	return (

@@ -65,23 +65,50 @@ type CareTeamPanelProps = {
 	defaultOpen?: boolean;
 	/** Called when the panel opens or closes. */
 	onOpenChange?: (open: boolean) => void;
-	/** The panel's title, in place of its variant's (`careTeamPanelCopy`). */
+	/**
+	 * The panel's title, in place of its variant's (`careTeamPanelCopy`).
+	 * @default "Care team" (`patient`), "Team on shift" (`intercept`)
+	 */
 	title?: string;
-	/** The line under the title, in place of its variant's. */
+	/**
+	 * The line under the title, in place of its variant's.
+	 * @default "Connect with hospital and Intercept clinicians." (`patient`), "Connect with the Intercept clinicians on
+	 * shift." (`intercept`)
+	 */
 	description?: string;
 	/** Each member's video button shows with it (or the member's own), not while they're offline. Closes the panel. */
 	onVideoCall?: (member: CareTeamPanelMember, group: CareTeamPanelGroup) => void;
 	/** Each member's message button shows with it (or the member's own). Closes the panel. */
 	onMessage?: (member: CareTeamPanelMember, group: CareTeamPanelGroup) => void;
-	/** The ×'s accessible name. */
+	/**
+	 * The ×'s accessible name.
+	 * @default "Close"
+	 */
 	closeLabel?: string;
-	/** The link that shows a group's upcoming shift team. Only for a group with `shift.upcoming`. */
+	/**
+	 * The link that shows a group's upcoming shift team. Only for a group with `shift.upcoming`.
+	 * @default "View upcoming shift team"
+	 */
 	upcomingLabel?: string;
-	/** The same link while that team shows. Only for a group with `shift.upcoming`. */
+	/**
+	 * The same link while that team shows. Only for a group with `shift.upcoming`.
+	 * @default "Hide upcoming shift team"
+	 */
 	hideUpcomingLabel?: string;
-	/** The upcoming team's list name, for screen readers. */
+	/**
+	 * The upcoming team's list name, for screen readers.
+	 * @default "Upcoming shift team"
+	 */
 	upcomingTeamLabel?: string;
+	/**
+	 * Which edge of the trigger the panel lines up with, as Popover's.
+	 * @default "end"
+	 */
 	align?: React.ComponentProps<typeof PopoverContent>["align"];
+	/**
+	 * Which side of the trigger the panel opens on, as Popover's.
+	 * @default "bottom"
+	 */
 	side?: React.ComponentProps<typeof PopoverContent>["side"];
 	/** Distance from the trigger, px (Popover's 4 by default). */
 	sideOffset?: number;

@@ -54,14 +54,20 @@ type ConversationRowProps = Omit<React.ComponentProps<"button">, "children"> & {
 	patient?: ConversationRowPatient;
 	/** An urgent clinical message is in it: a red alert icon after the time. */
 	urgent?: boolean;
-	/** What the row's accessible name and the icon's tooltip call it ("Urgent"). */
+	/**
+	 * What the row's accessible name and the icon's tooltip call it ("Urgent").
+	 * @default "Urgent"
+	 */
 	urgentLabel?: string;
 	/**
 	 * Unread messages: a bold name and the unread icon after the time (before Urgent); a count goes in the
 	 * row's accessible name ("3 unread"), `true` reads `unreadLabel`.
 	 */
 	unread?: number | boolean;
-	/** What the row's accessible name (without a count) and the unread icon's tooltip call it ("Unread"). */
+	/**
+	 * What the row's accessible name (without a count) and the unread icon's tooltip call it ("Unread").
+	 * @default "Unread"
+	 */
 	unreadLabel?: string;
 	/** The open conversation: the `background` fill, a 2px `foreground` bar on the left edge, `aria-current`. */
 	selected?: boolean;
@@ -71,7 +77,8 @@ type ConversationRowProps = Omit<React.ComponentProps<"button">, "children"> & {
  * One conversation in a messages list: who it's with and where they work, when the last message came, the last message
  * and the patient it's about. A button that spans the list, a rule under it. It should sit in a list item (`<li>`), so
  * screen readers count the conversations. The messages inside the open conversation are ChatMessage, under a
- * MessageHeader.
+ * MessageHeader. A person on a patient's care team, with call and message buttons and no conversation yet, is
+ * CareTeamMember.
  *
  * Figma: [intercept.ds › messages / conversation-row](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1615-583)
  */

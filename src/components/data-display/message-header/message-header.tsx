@@ -25,7 +25,10 @@ type MessageHeaderProps = Omit<React.ComponentProps<"header">, "children"> & {
 	person: MessageHeaderPerson;
 	/** The line under the name: "Bedside nurse · Sidney Regional · Hospital messaging". */
 	role?: string;
-	/** The person's name is the heading, at this level. */
+	/**
+	 * The person's name is the heading, at this level.
+	 * @default "h2"
+	 */
 	headingLevel?: "h2" | "h3";
 	/**
 	 * When the last message was sent: "12 min ago" on the right, before Urgent, updated each minute, the exact time in its
@@ -34,7 +37,10 @@ type MessageHeaderProps = Omit<React.ComponentProps<"header">, "children"> & {
 	sentAt?: string | number | Date;
 	/** An urgent clinical message is in it: a solid red Urgent badge on the right. */
 	urgent?: boolean;
-	/** The Urgent badge's word. Only with `urgent`. */
+	/**
+	 * The Urgent badge's word. Only with `urgent`.
+	 * @default "Urgent"
+	 */
 	urgentLabel?: string;
 	/** The patient it's about: a 40px bar under the header. None leaves it out. */
 	patient?: MessageHeaderPatient;
@@ -54,11 +60,17 @@ type MessageHeaderProps = Omit<React.ComponentProps<"header">, "children"> & {
 	 * patient in a new tab while a plain click still calls `onOpenPatient` (`handleLinkClick`).
 	 */
 	patientHref?: string;
-	/** Read after the patient's name on its link ("Miller, Sarah, open patient"). */
+	/**
+	 * Read after the patient's name on its link ("Miller, Sarah, open patient").
+	 * @default "open patient"
+	 */
 	openPatientLabel?: string;
 	/** A Back button before the avatar (a narrow screen showing the conversation alone). */
 	onBack?: () => void;
-	/** The Back button's name. Only with `onBack`. */
+	/**
+	 * The Back button's name. Only with `onBack`.
+	 * @default "Back to conversations"
+	 */
 	backLabel?: string;
 	/** Extra props for Back, e.g. a class that hides it once the list shows beside the conversation. */
 	backButtonProps?: Omit<React.ComponentProps<typeof Button>, "onClick">;
@@ -68,11 +80,14 @@ type MessageHeaderProps = Omit<React.ComponentProps<"header">, "children"> & {
 	 * `patient`: no patient, no bar.
 	 */
 	onToggleDetails?: () => void;
-	/** Whether the details are open: the bar is `aria-expanded`. */
+	/** Whether the details are open: the bar is `aria-expanded`. Only with `onToggleDetails`. */
 	detailsOpen?: boolean;
-	/** Read after the patient's name on the toggle bar ("Miller, Sarah, patient details"). */
+	/**
+	 * Read after the patient's name on the toggle bar ("Miller, Sarah, patient details"). Only with `onToggleDetails`.
+	 * @default "patient details"
+	 */
 	detailsLabel?: string;
-	/** The details' element id, for the toggle bar's `aria-controls`. */
+	/** The details' element id, for the toggle bar's `aria-controls`. Only with `onToggleDetails`. */
 	detailsId?: string;
 };
 

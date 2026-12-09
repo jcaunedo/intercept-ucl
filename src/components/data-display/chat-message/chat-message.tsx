@@ -51,14 +51,20 @@ const chatBubbleVariants = cva(
 	},
 );
 
-type ChatMessageProps = React.ComponentProps<"div"> &
-	VariantProps<typeof chatMessageVariants> & {
+type ChatMessageProps = React.ComponentProps<"div"> & {
+		/**
+		 * Whose side it's on: `received` on the left, a bordered bubble on the background; `sent` on the right, on
+		 * `neutral-muted`, the author's avatar after the name.
+		 * @default "received"
+		 */
+		variant?: VariantProps<typeof chatMessageVariants>["variant"];
 		author: ChatMessageAuthor;
 		/** When it was sent: "1 hr ago" after the name, updated each minute, the exact time in its tooltip. */
 		sentAt?: string | number | Date;
 		/**
 		 * The name and time row. Leave it off for a message that follows the same author's within 30 seconds, so the run
 		 * reads as one (ConsultMessages does this).
+		 * @default true
 		 */
 		showMeta?: boolean;
 		/** Something sent with the message, above its text and outside the bubble: a photo with its readings. */

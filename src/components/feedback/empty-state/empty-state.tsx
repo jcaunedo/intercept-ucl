@@ -13,9 +13,12 @@ type EmptyStateProps = Omit<React.ComponentProps<"div">, "title"> & {
 	icon?: React.ReactNode;
 	/** Names the next step, e.g. "Clear filters". Omit for no button. */
 	buttonLabel?: string;
-	/** Optional icon before the button's label. */
+	/** Optional icon before the button's label. Only with `buttonLabel`. */
 	buttonIcon?: React.ReactNode;
-	/** Forwarded to the button, e.g. `onClick`. An `outline` `lg` Button unless `variant` or `size` is set here. */
+	/**
+	 * Forwarded to the button, e.g. `onClick`. An `outline` `lg` Button unless `variant` or `size` is set here. Only with
+	 * `buttonLabel`: without a label there's no button, so its `onClick` never runs.
+	 */
 	buttonProps?: Omit<React.ComponentProps<typeof Button>, "children">;
 	/** Heading level for the title. Defaults to `h2`, under the page's `h1`. */
 	headingLevel?: "h2" | "h3";

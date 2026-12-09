@@ -17,14 +17,20 @@ const tableVariants = cva("w-full caption-bottom text-sm text-foreground", {
 	defaultVariants: { size: "sm" },
 });
 
-type TableProps = React.ComponentProps<"table"> & VariantProps<typeof tableVariants>;
+type TableProps = React.ComponentProps<"table"> & {
+	/**
+	 * The body rows' height: `sm` 40px, `md` 48px (56px with two lines), `lg` the Inbox rows (68px with two lines).
+	 * @default "sm"
+	 */
+	size?: VariantProps<typeof tableVariants>["size"];
+};
 
 /**
- * A data table: shadcn's Table, styled from intercept.ds. `size` sets the body rows: `sm` 40px, `md` 48px (a cell with
- * two lines grows its row, e.g. an avatar with a name and a detail, 56px), `lg` the roomier Inbox rows (13px above and
- * below the content: 68px with two lines of text 2px apart (Figma 4px, DESIGN.md "Table"), Figma's 17px around its
- * 16px-tall text boxes; a 44px
- * heading row). Scrolls sideways when it's wider than its container.
+ * For records to scan and compare across the same columns, e.g. the Patients table, Monitoring's List and the Inbox:
+ * shadcn's Table, styled from intercept.ds. `size` sets the body rows: `sm` 40px, `md` 48px (a cell with two lines
+ * grows its row, e.g. an avatar with a name and a detail, 56px), `lg` the roomier Inbox rows (13px above and below the
+ * content: 68px with two lines of text 2px apart (Figma 4px, DESIGN.md "Table"), Figma's 17px around its 16px-tall text
+ * boxes; a 44px heading row). Scrolls sideways when it's wider than its container.
  *
  * Lab results have their own table, LabResultsTable, built on this one; an imaging report's rows are ImagingRow, inside a
  * TableBody.
@@ -50,7 +56,13 @@ const tableHeaderVariants = cva("[&_tr]:border-b [&_tr]:border-border", {
 	defaultVariants: { variant: "default" },
 });
 
-type TableHeaderProps = React.ComponentProps<"thead"> & VariantProps<typeof tableHeaderVariants>;
+type TableHeaderProps = React.ComponentProps<"thead"> & {
+	/**
+	 * `default` on the page's background, `flat` on a grey fill with its top corners rounded (a table on its own).
+	 * @default "default"
+	 */
+	variant?: VariantProps<typeof tableHeaderVariants>["variant"];
+};
 
 /** The column headings' row group: `default` on the page's background, `flat` on a grey fill. */
 function TableHeader({ className, variant = "default", ...props }: TableHeaderProps) {
@@ -122,7 +134,10 @@ type TableSortHeadProps = Omit<React.ComponentProps<"th">, "onClick"> & {
 	sorted?: TableSortDirection;
 	/** The header was clicked: sort by this column, or reverse it when it already sorts the table. */
 	onSort: () => void;
-	/** `right` for a column of numbers, so the label sits over its right-aligned values. */
+	/**
+	 * `right` for a column of numbers, so the label sits over its right-aligned values.
+	 * @default "left"
+	 */
 	align?: "left" | "right";
 	/**
 	 * Content before the heading in the same cell, outside the sort button, 12px before it: e.g. a checkbox that selects

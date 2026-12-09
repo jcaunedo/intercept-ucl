@@ -30,7 +30,16 @@ const textareaVariants = cva(
 	},
 );
 
-type TextareaProps = React.ComponentProps<"textarea"> & VariantProps<typeof textareaVariants>;
+// `size` is redeclared to carry its description: a comment on a value inside `textareaVariants` never reaches the
+// prop's type, so `default` would read as a current size.
+type TextareaProps = React.ComponentProps<"textarea"> & {
+	/**
+	 * The minimum height, before it grows with its content: `md` 36px (default) or `lg` 40px. `default` is deprecated:
+	 * use `md`.
+	 * @default "md"
+	 */
+	size?: VariantProps<typeof textareaVariants>["size"];
+};
 
 /**
  * A multi-line text field that grows with its content. It must have a label: a Label (a FieldLabel inside a Field)

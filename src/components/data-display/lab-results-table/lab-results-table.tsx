@@ -425,20 +425,30 @@ type LabResultsTableProps = Omit<React.ComponentProps<"div">, "children"> & {
 	 * outside the table already names them (the Labs tab's chips).
 	 */
 	groupHeadings?: boolean;
-	/** Read by screen readers over the table. */
+	/**
+	 * Read by screen readers over the table.
+	 * @default "Lab results by group"
+	 */
 	caption?: string;
-	/** The "…" button's name, before the test's: "More actions, Lactate". */
+	/**
+	 * The "…" button's name, before the test's: "More actions, Lactate".
+	 * @default "More actions"
+	 */
 	moreLabel?: string;
-	/** Copy result's label in the "…" menu. Only with `onCopyResult`. */
+	/**
+	 * Copy result's label in the "…" menu. Only with `onCopyResult`.
+	 * @default "Copy result"
+	 */
 	copyLabel?: string;
 };
 
 /**
- * Lab results as a grid: Test (its range on the right), Result (its flag in words), Previous (and when), Change, Collected
- * and Status, then a "…" menu per row when the page gives it items (`rowOf`'s `actions`, `onCopyResult`); without them it's
- * read only. Columns after the first have rules between them; Previous, Status, then Change and Collected hide on a
- * narrow container, never the test or its result. Times update each minute. For one result on its own (a key labs
- * panel), use LabTile; for any other data, Table.
+ * Lab results as a grid: Test (its range on the right), Result (its flag in words), Previous (and when), Change,
+ * Collected and Status, then a "…" menu per row when the page gives it items (`rowOf`'s `actions`, `onCopyResult`);
+ * without them it's read only. Columns after the first have rules between them; Previous, Status, then Change and
+ * Collected hide on a narrow container, never the test or its result. Times update each minute. For one result on its
+ * own (a key labs panel), use LabTile; for a lab's values as a line over time beside the vitals, TimelineGrid; for any
+ * other data, Table.
  *
  * Figma: [intercept.ds › labs-results-grid](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1757-17347)
  */

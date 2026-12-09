@@ -105,8 +105,23 @@ const buttonVariants = cva(
 	},
 );
 
+// `variant` and `size` are redeclared to carry their descriptions: a comment on a value inside `buttonVariants` never
+// reaches the prop's type, so the deprecated values would read as current ones.
+type ButtonVariantProps = VariantProps<typeof buttonVariants>;
+
 type ButtonProps = React.ComponentProps<"button"> &
-	VariantProps<typeof buttonVariants> & {
+	Omit<ButtonVariantProps, "variant" | "size"> & {
+		/**
+		 * The look. Defaults to `neutral`, the dark fill. `default` is deprecated: use `brand`, the brand fill it names.
+		 * @default "neutral"
+		 */
+		variant?: ButtonVariantProps["variant"];
+		/**
+		 * The height: `xs` 24px, `sm` 32px, `md` 36px (default), `lg` 40px; `icon-xs` … `icon-lg` are the same heights,
+		 * square, for an icon alone. `default` and `icon` are deprecated: use `md` and `icon-md`.
+		 * @default "md"
+		 */
+		size?: ButtonVariantProps["size"];
 		asChild?: boolean;
 	};
 

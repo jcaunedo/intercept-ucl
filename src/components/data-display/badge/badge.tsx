@@ -71,8 +71,24 @@ const badgeVariants = cva(
 	},
 );
 
+// `size` is redeclared to carry its description: a comment on a value inside `badgeVariants` never reaches the prop's
+// type, so `xs-alt` would read as a current size.
+type BadgeVariantProps = VariantProps<typeof badgeVariants>;
+
 type BadgeProps = React.ComponentProps<"span"> &
-	VariantProps<typeof badgeVariants> & {
+	Omit<BadgeVariantProps, "variant" | "size"> & {
+		/**
+		 * The look: `default` (the brand fill), `secondary`, `neutral`, `destructive`, `outline`, `ghost`, `link`, or a
+		 * category color (`blue`, `green`, `sky`, `purple`, `red`, `pink`, `yellow`, `amber`), which isn't a status.
+		 * @default "default"
+		 */
+		variant?: BadgeVariantProps["variant"];
+		/**
+		 * The height: `xxs` 21px, `xs` 24px, `sm` 32px, `md` 36px (default), `lg` 40px. `xs-alt` is deprecated: use `xs`,
+		 * the same size.
+		 * @default "md"
+		 */
+		size?: BadgeVariantProps["size"];
 		asChild?: boolean;
 		/** A number after the label, as "Label · 6", in the label's style. Shown whenever it's set, 0 included. */
 		count?: number;

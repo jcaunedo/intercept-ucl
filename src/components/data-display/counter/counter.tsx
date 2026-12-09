@@ -49,8 +49,18 @@ const counterVariants = cva(
 	},
 );
 
-type CounterProps = React.ComponentProps<"span"> &
-	VariantProps<typeof counterVariants> & {
+type CounterProps = React.ComponentProps<"span"> & {
+		/**
+		 * The fill: `default` (the brand), `neutral`, `secondary`, `outline`; a severity (`critical`, `high`, `medium`,
+		 * `low`, `resolved`) for alerts of that severity; or a severity's `-muted` form, at rest (an inactive tab's count).
+		 * @default "default"
+		 */
+		variant?: VariantProps<typeof counterVariants>["variant"];
+		/**
+		 * The height: `xxs` 20px or `xs` 24px.
+		 * @default "xxs"
+		 */
+		size?: VariantProps<typeof counterVariants>["size"];
 		/** The number to show. Without it, `children` is shown as given. */
 		count?: number;
 		/** Caps `count`: above it the counter shows "{max}+". */

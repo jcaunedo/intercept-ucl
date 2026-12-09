@@ -51,7 +51,10 @@ const filterPanelCount = (value: FilterPanelValue) =>
 /* FilterPanel                                                                */
 /* -------------------------------------------------------------------------- */
 
-type FilterPanelProps = Omit<React.ComponentProps<typeof SheetContent>, "children" | "title" | "defaultValue"> & {
+type FilterPanelProps = Omit<
+	React.ComponentProps<typeof SheetContent>,
+	"children" | "title" | "defaultValue" | "closeLabel"
+> & {
 	/** Whether the panel is open, controlled (with `onOpenChange`). */
 	open?: boolean;
 	/** Whether it starts open, when the panel keeps its own state. Ignored with `open`. */
@@ -66,20 +69,44 @@ type FilterPanelProps = Omit<React.ComponentProps<typeof SheetContent>, "childre
 	defaultValue?: FilterPanelValue;
 	/** Each change, as it's made: the list behind can follow it at once. */
 	onValueChange?: (value: FilterPanelValue) => void;
+	/**
+	 * The panel's heading, and its name for screen readers.
+	 * @default "Filters"
+	 */
 	title?: string;
+	/**
+	 * The × button's name.
+	 * @default `Close ${title}`, "Close Filters"
+	 */
+	closeLabel?: string;
 	/** A search over the options, first in the panel. On by default. */
 	searchable?: boolean;
-	/** The search field's placeholder ("Search filters"). Only with `searchable`. */
+	/**
+	 * The search field's placeholder ("Search filters"). Only with `searchable`.
+	 * @default "Search filters"
+	 */
 	searchPlaceholder?: string;
-	/** What a search that matches nothing says. */
+	/**
+	 * What a search that matches nothing says.
+	 * @default (query) => `No filters match "${query}"`
+	 */
 	noMatchesText?: (query: string) => string;
-	/** Read after each count, e.g. "patients" ("5 patients"). */
+	/**
+	 * Read after each count, e.g. "patients" ("5 patients").
+	 * @default "results"
+	 */
 	countLabel?: string;
 	/** The footer's line, e.g. "5 of 18 patients in this view". */
 	summary?: React.ReactNode;
-	/** Clear all's label, in the footer, which shows only with something picked. */
+	/**
+	 * Clear all's label, in the footer, which shows only with something picked.
+	 * @default "Clear all"
+	 */
 	clearLabel?: string;
-	/** Done's label, in the same footer. */
+	/**
+	 * Done's label, in the same footer.
+	 * @default "Done"
+	 */
 	doneLabel?: string;
 	/** Done closes the panel; this runs first. */
 	onDone?: () => void;
@@ -286,16 +313,34 @@ function FilterPanel({
 /* FilterPanelButton                                                          */
 /* -------------------------------------------------------------------------- */
 
-type FilterPanelButtonProps = Omit<React.ComponentProps<typeof Button>, "children"> & {
+type FilterPanelButtonProps = Omit<React.ComponentProps<typeof Button>, "children" | "variant" | "size"> & {
+	/**
+	 * Button's variants; the Filters button is an outline button unless a page needs another.
+	 * @default "outline"
+	 */
+	variant?: React.ComponentProps<typeof Button>["variant"];
+	/**
+	 * Button's sizes.
+	 * @default "icon-md" with `iconOnly`, else Button's "md"
+	 */
+	size?: React.ComponentProps<typeof Button>["size"];
 	/** The FilterPanel's `id`, for `aria-controls`. */
 	panelId?: string;
 	/** Whether the panel is open, for `aria-expanded`. */
 	open?: boolean;
-	/** How many options are picked (`filterPanelCount`); a Counter after the label from 1 (on the corner when `iconOnly`). */
+	/**
+	 * How many options are picked (`filterPanelCount`); a Counter after the label from 1 (on the corner when
+	 * `iconOnly`).
+	 * @default 0
+	 */
 	count?: number;
+	/**
+	 * The button's label, and its name for screen readers (with the count: "Filters, 2 picked").
+	 * @default "Filters"
+	 */
 	label?: string;
 	/**
-	 * The icon alone, a square button (`icon-md` by default), the label as its name and in a tooltip; the count sits on
+	 * The icon alone, a square button, the label as its name and in a tooltip; the count sits on
 	 * its top-right corner. Intercept Live's filter bars, right of the search (Nov 17, 2026).
 	 */
 	iconOnly?: boolean;

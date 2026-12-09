@@ -43,9 +43,15 @@ type ImagingRowProps = {
 	onOpenChange?: (open: boolean) => void;
 	/** How many columns each top cell spans, so the row sits on a wider table's grid (the Chart's). */
 	spans?: { study?: number; date?: number; status?: number };
-	/** The word before the impression ("Impression"). */
+	/**
+	 * The word before the impression ("Impression").
+	 * @default "Impression"
+	 */
 	impressionLabel?: string;
-	/** The words before `readBy` ("Read by"). Only with `readBy`. */
+	/**
+	 * The words before `readBy` ("Read by"). Only with `readBy`.
+	 * @default "Read by"
+	 */
 	readByLabel?: string;
 	className?: string;
 };

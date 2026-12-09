@@ -109,7 +109,20 @@ const TabsListContext = React.createContext<{ variant: TabsListVariant; size: Ta
 	size: "md",
 });
 
-type TabsListProps = React.ComponentProps<typeof TabsPrimitive.List> & VariantProps<typeof tabsListVariants>;
+type TabsListProps = React.ComponentProps<typeof TabsPrimitive.List> &
+	Omit<VariantProps<typeof tabsListVariants>, "variant" | "size"> & {
+		/**
+		 * `default`: a track with a raised active tab, for a view inside a section. `line`: the active tab underlined, for
+		 * a page's sections.
+		 * @default "default"
+		 */
+		variant?: TabsListVariant | null;
+		/**
+		 * The row's height, `md` 36px or `lg` 40px, which also sets the triggers' padding and label size.
+		 * @default "md"
+		 */
+		size?: TabsListSize | null;
+	};
 
 /**
  * The row of triggers. `default` is a track with a raised active tab; `line` underlines the active tab, and with

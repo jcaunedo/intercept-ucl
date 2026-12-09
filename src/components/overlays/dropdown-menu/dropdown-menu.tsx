@@ -96,13 +96,18 @@ function DropdownMenuGroup({ className, ...props }: React.ComponentProps<typeof 
 	);
 }
 
+type DropdownMenuItemProps = React.ComponentProps<typeof DropdownMenuPrimitive.Item> & {
+	/** Lines the label up with the labels of checkbox and radio items. */
+	inset?: boolean;
+	/**
+	 * `destructive` for an action that deletes or removes: red text and icon, a red-tinted highlight.
+	 * @default "default"
+	 */
+	variant?: "default" | "destructive";
+};
+
 /** An action. `destructive` for one that deletes or removes; `inset` lines its label up with checkbox and radio items. */
-function DropdownMenuItem({
-	className,
-	inset,
-	variant = "default",
-	...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Item> & { inset?: boolean; variant?: "default" | "destructive" }) {
+function DropdownMenuItem({ className, inset, variant = "default", ...props }: DropdownMenuItemProps) {
 	return (
 		<DropdownMenuPrimitive.Item
 			data-slot='dropdown-menu-item'

@@ -64,7 +64,15 @@ const selectTriggerVariants = cva(
 	},
 );
 
-type SelectTriggerProps = React.ComponentProps<typeof SelectPrimitive.Trigger> & VariantProps<typeof selectTriggerVariants>;
+// `size` is redeclared to carry its description: a comment on a value inside `selectTriggerVariants` never reaches the
+// prop's type, so `default` would read as a current size.
+type SelectTriggerProps = React.ComponentProps<typeof SelectPrimitive.Trigger> & {
+	/**
+	 * The height, as Input's: `sm` 32px, `md` 36px (default) or `lg` 40px. `default` is deprecated: use `md`.
+	 * @default "md"
+	 */
+	size?: VariantProps<typeof selectTriggerVariants>["size"];
+};
 
 /**
  * The button that opens the list and shows the chosen value. It should hold a SelectValue, which shows the chosen

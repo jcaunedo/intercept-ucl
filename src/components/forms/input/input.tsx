@@ -32,7 +32,15 @@ const inputVariants = cva(
 );
 
 // The native `size` attribute (width in characters) is replaced by the height variant.
-type InputProps = Omit<React.ComponentProps<"input">, "size"> & VariantProps<typeof inputVariants>;
+// `size` is redeclared to carry its description: a comment on a value inside `inputVariants` never reaches the prop's
+// type, so `default` would read as a current size.
+type InputProps = Omit<React.ComponentProps<"input">, "size"> & {
+	/**
+	 * The height: `md` 36px (default) or `lg` 40px. `default` is deprecated: use `md`.
+	 * @default "md"
+	 */
+	size?: VariantProps<typeof inputVariants>["size"];
+};
 
 /**
  * A single-line text field. It must have a label: a Label (a FieldLabel inside a Field) whose `htmlFor` is its `id`, or

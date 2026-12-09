@@ -79,7 +79,10 @@ type LiveFeedProps = Omit<React.ComponentProps<"div">, "children"> & {
 	label?: string;
 	/** The kinds left out, from `LiveFeedFilter` (e.g. `["drips", "labs"]`). Everything shows without it. */
 	hiddenKinds?: LiveFeedFilterId[];
-	/** What an empty log says. */
+	/**
+	 * What an empty log says.
+	 * @default "Nothing has happened yet."
+	 */
 	emptyText?: string;
 };
 
@@ -201,11 +204,13 @@ function EntryBody({ entry }: { entry: LiveFeedEntry }) {
 }
 
 /**
- * A live log of what happens: newest first, by day ("Today", "Yesterday", "Saturday, Nov 7"), each line its time, an
- * icon for what it is (an alert's bell in its severity's color, a green check for a resolution) and what happened.
- * With a `patient`, a line starts with who it's about, as the chat's patient rows. `hiddenKinds` leaves kinds out;
- * LiveFeedFilter, usually in the panel's header, is the control for it, and is optional: the page can set `hiddenKinds`
- * any other way. A line that arrives while it's on screen grows in (Reveal); `onSelect` makes a line a button.
+ * For following what happens to patients as it happens (alerts, care, drips, the ventilator, labs, notes), on a
+ * patient's page or across the app in a live feed panel. A log, newest first, by day ("Today", "Yesterday", "Saturday,
+ * Nov 7"), each line its time, an icon for what it is (an alert's bell in its severity's color, a green check for a
+ * resolution) and what happened. With a `patient`, a line starts with who it's about, as the chat's patient rows.
+ * `hiddenKinds` leaves kinds out; LiveFeedFilter, usually in the panel's header, is the control for it, and is
+ * optional: the page can set `hiddenKinds` any other way. A line that arrives while it's on screen grows in (Reveal);
+ * `onSelect` makes a line a button.
  */
 function LiveFeed({
 	entries,
@@ -306,7 +311,10 @@ function LiveFeedFilter({
 	onValueChange: (value: LiveFeedFilterId[]) => void;
 	/** The button's name. Defaults to "Filter live feed"; ", filtered" follows it while a filter is on. */
 	label?: string;
-	/** The button's size, to match the × beside it. */
+	/**
+	 * The button's size, to match the × beside it.
+	 * @default "icon-md"
+	 */
 	size?: "icon-sm" | "icon-md";
 	className?: string;
 }) {

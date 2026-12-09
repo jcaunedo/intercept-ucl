@@ -69,8 +69,13 @@ function direction(value: string, previous: string) {
 	return delta > 0 ? { arrow: "▲", label: "Up", amount: `+${amount}` } : { arrow: "▼", label: "Down", amount: `−${amount}` };
 }
 
-type LabTileProps = Omit<React.ComponentProps<"div">, "children"> &
-	VariantProps<typeof labTileVariants> & {
+type LabTileProps = Omit<React.ComponentProps<"div">, "children"> & {
+		/**
+		 * The result against its range: `none` in range, `high`, `low` or `critical`, which tint the tile and show H, L or
+		 * C with a word for screen readers. Ignored while pending (no `value`).
+		 * @default "none"
+		 */
+		flag?: LabTileFlag | null;
 		/** The lab, e.g. "Lactate". */
 		name: string;
 		/**

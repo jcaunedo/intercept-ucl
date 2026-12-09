@@ -51,7 +51,10 @@ type AlertToastRequester = {
 };
 
 type AlertToastOwnProps = {
-	/** The alert's severity, `resolved`, or `consult-request`: an incoming call, with its own props ("A consult request"). */
+	/**
+	 * The alert's severity, `resolved`, or `consult-request`: an incoming call, with its own props ("A consult request").
+	 * @default "critical"
+	 */
 	severity?: AlertToastSeverity;
 	/**
 	 * What changed, after the time, e.g. "Up from Medium", "Acknowledged". Nothing for a new alert. Not on a consult
@@ -88,7 +91,10 @@ type AlertToastOwnProps = {
 	tone?: AvatarFallbackProps["tone"];
 	/** Opens the patient. Without it, there's no Open patient button. A consult request has none. */
 	onOpen?: () => void;
-	/** The Open patient button's label. Only with `onOpen`. */
+	/**
+	 * The Open patient button's label. Only with `onOpen`.
+	 * @default "Open patient"
+	 */
 	openLabel?: string;
 	/** @deprecated Ignored since Nov 3, 2026: the toast has no Acknowledge button (user's call). */
 	onAcknowledge?: () => void;
@@ -96,18 +102,27 @@ type AlertToastOwnProps = {
 	acknowledgeLabel?: string;
 	/** Asks Intercept Live about this alert. Without it, there's no Ask Intercept Live button. A consult request has none. */
 	onAsk?: () => void;
-	/** The Ask Intercept Live button's label. Only with `onAsk`. */
+	/**
+	 * The Ask Intercept Live button's label. Only with `onAsk`.
+	 * @default "Ask Intercept Live"
+	 */
 	askLabel?: string;
 	/**
 	 * Opens the alert. The whole toast becomes one click target, except its buttons (Open patient, Ask Intercept Live
 	 * and the close button). No icon marks it since Nov 3, 2026; the hover border does. Not on a consult request.
 	 */
 	onOpenAlert?: () => void;
-	/** The click target's name, before the title: "Open alert: Deterioration score crossed threshold". */
+	/**
+	 * The click target's name, before the title: "Open alert: Deterioration score crossed threshold".
+	 * @default "Open alert"
+	 */
 	openAlertLabel?: string;
 	/** Closes the toast; the alert stays in the queue. Without it, there's no close button. A consult request has none. */
 	onClose?: () => void;
-	/** The close button's name. Only with `onClose`. */
+	/**
+	 * The close button's name. Only with `onClose`.
+	 * @default "Dismiss alert"
+	 */
 	closeLabel?: string;
 	/** A consult request: who's calling. Shown in the patient's place, with the patient under it. */
 	requester?: AlertToastRequester;
@@ -115,7 +130,10 @@ type AlertToastOwnProps = {
 	latest?: string;
 	/** A consult request: answers the call. */
 	onAnswer?: () => void;
-	/** Answer's label. Only with `onAnswer`. */
+	/**
+	 * Answer's label. Only with `onAnswer`.
+	 * @default "Answer"
+	 */
 	answerLabel?: string;
 	/**
 	 * A consult request: answers the call on the patient's page instead (Nov 9, 2026, user's call; intercept.ds
@@ -123,11 +141,17 @@ type AlertToastOwnProps = {
 	 * no button.
 	 */
 	onAnswerOnPatientPage?: () => void;
-	/** That button's name and tooltip. Only with `onAnswerOnPatientPage`. */
+	/**
+	 * That button's name and tooltip. Only with `onAnswerOnPatientPage`.
+	 * @default "Answer on the patient's page"
+	 */
 	answerOnPatientPageLabel?: string;
 	/** A consult request: declines the call. */
 	onDecline?: () => void;
-	/** Decline's label. Only with `onDecline`. */
+	/**
+	 * Decline's label. Only with `onDecline`.
+	 * @default "Decline"
+	 */
 	declineLabel?: string;
 	/**
 	 * A consult request: plays a ringtone while it rings (two soft notes every 2.5 s), until it's answered, declined or
@@ -140,10 +164,25 @@ type AlertToastOwnProps = {
 	 * double tempo), `medium` every 1.7 s, `low` (default) every 2.5 s.
 	 */
 	urgency?: RingUrgency;
-	/** A consult request's labels over the requester ("Incoming call from"), the patient, the reason and the latest values. */
+	/**
+	 * A consult request's labels over the requester ("Incoming call from"), the patient, the reason and the latest values.
+	 * @default "Incoming call from"
+	 */
 	requesterLabel?: string;
+	/**
+	 * A consult request: the heading over the patient's row.
+	 * @default "Patient"
+	 */
 	patientLabel?: string;
+	/**
+	 * A consult request: the heading over `reason`.
+	 * @default "Reason"
+	 */
 	reasonLabel?: string;
+	/**
+	 * A consult request: the heading over `latest`.
+	 * @default "Latest values"
+	 */
 	latestLabel?: string;
 };
 
@@ -200,12 +239,13 @@ function CallPerson({
 /**
  * A change in a patient's alert: severity and what changed, when, what happened, why, and the patient, with Open
  * patient and Ask Intercept Live. A still ring in the severity's color frames it; no toast pulses (Nov 4, 2026, user's
- * call). An unaddressed Critical toast is announced at once (`role='alert'`); the others
- * politely, by the Toaster's live region. `severity="consult-request"` is a hospital calling the hub instead: who's calling,
- * the patient, the reason and the latest values, how long it has rung, and Decline and Answer, on the `neutral` surface.
- * The two don't mix: a consult request ignores `change`, `count`, `onOpen`, `onAsk`, `onOpenAlert` and `onClose`, and an
- * alert ignores the props marked "A consult request".
- * Show it with `toastAlert()`; render it directly only for a static preview.
+ * call). An unaddressed Critical toast is announced at once (`role='alert'`); the others politely, by the Toaster's
+ * live region. `severity="consult-request"` is a hospital calling the hub instead: who's calling, the patient, the
+ * reason and the latest values, how long it has rung, and Decline and Answer, on the `neutral` surface. The two don't
+ * mix: a consult request ignores `change`, `count`, `onOpen`, `onAsk`, `onOpenAlert` and `onClose`, and an alert
+ * ignores the props marked "A consult request". Show it with `toastAlert()`; render it directly only for a static
+ * preview. It's only for an alert or a consult call: any other notice (a note saved, a result copied, an error) is a
+ * plain `toast()`, which shares the same Toaster.
  *
  * Figma: [intercept.ds › alert-toast](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1287-345)
  */

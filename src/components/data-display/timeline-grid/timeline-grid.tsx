@@ -805,7 +805,10 @@ type TimelineGridProps = Omit<React.ComponentProps<"div">, "children"> & {
 	windowEnd: number;
 	/** Minutes between the time axis' ticks (120 for 12 h). */
 	tickMinutes: number;
-	/** Minutes an arrow key moves the crosshair (Shift: six times as far). */
+	/**
+	 * Minutes an arrow key moves the crosshair (Shift: six times as far).
+	 * @default `tickMinutes / 12` (10 minutes on a 12 h window)
+	 */
 	keyStep?: number;
 	/** The head's first cell: "Last 12 h" while the window follows now, else its span. */
 	label: string;
@@ -824,15 +827,21 @@ type TimelineGridProps = Omit<React.ComponentProps<"div">, "children"> & {
 	onWindowEndChange?: (windowEnd: number) => void;
 	/** Where Previous and Now sit: `right` (default) after the plot, or `left` between each lane's name and its plot. */
 	valuesSide?: "right" | "left";
-	/** Shown in place of the lanes when there are none (the page's filters left nothing). */
+	/**
+	 * Shown in place of the lanes when there are none (the page's filters left nothing).
+	 * @default "No lanes to show."
+	 */
 	emptyText?: string;
 };
 
 /**
- * A patient's values over time (PRD PD-030): a head with the window, its time columns, the events lane and Previous / Now;
- * then the lanes, grouped by source, each a name, a plot (dashed limits, gaps drawn as gaps, what's new since the
- * clinician last looked shaded) and two values: Previous (at the crosshair while it's on, else at the window's start)
- * and Now (live from the monitor where it has one). The page owns the window, the filters, a table view and the legend.
+ * For reading a patient's values against the same hours, e.g. what changed before an alert: the Patient details
+ * Timeline tab (PRD PD-030). A head with the window, its time columns, the events lane and Previous / Now; then the
+ * lanes, grouped by source, each a name, a plot (dashed limits, gaps drawn as gaps, what's new since the clinician last
+ * looked shaded) and two values: Previous (at the crosshair while it's on, else at the window's start) and Now (live
+ * from the monitor where it has one). The page owns the window, the filters, a table view and the legend. Use it when
+ * the values matter as lines over time, side by side; for lab results by test (range, previous result, status), use
+ * LabResultsTable, and for values to read or sort row by row, Table.
  *
  * Keyboard: Tab focuses the chart. ← and → move the crosshair one `keyStep` (six with Shift) and read every lane's value
  * at that moment to screen readers; past an edge they scroll the window, with `onWindowEndChange`. Home and End go to the

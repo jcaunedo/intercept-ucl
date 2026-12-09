@@ -98,9 +98,9 @@ Each entry says what the rule is, why it exists, and how to apply it. Don't rest
   - Text fields: Input, Textarea, SearchInput, ChatComposer
   - Naming a control: Label, Field with its FieldLabel (Label alone for a control that needs only its name)
   - Patient cards: PatientCensusCard, PatientMonitoringCard, PatientMonitor, CensusList (the census as a narrow list)
-  - Results: Table, LabResultsTable, LabTile, ImagingRow
-  - Messages: ChatMessage, ConversationRow, MessageHeader
-  - Toasts: Toaster with `toast()`, AlertToast with `toastAlert()`
+  - Data grids and results: Table, LabResultsTable, TimelineGrid, GridSection (the group heading both grids draw), LabTile, ImagingRow (TimelineGrid and GridSection added Dec 8, 2026, after an independent read found them naming no other grid)
+  - Messages and people: ChatMessage, ConversationRow, MessageHeader, CareTeamMember (a person's row: ConversationRow opens a conversation, CareTeamMember isn't clickable and offers a call or a message; added Dec 8, 2026)
+  - Toasts: Toaster with `toast()`, AlertToast with `toastAlert()` (AlertToast only for an alert or a consult call; anything else is a plain `toast()`)
   - Headers: AppHeader, PatientHeader, MessageHeader
 
 ---

@@ -62,9 +62,15 @@ type TagsPopoverProps = {
 	/** An icon before the label, e.g. Ventilated's (PatientCardTags gives it). Decorative: hide it from screen readers. */
 	icon?: React.ReactNode;
 	details: TagsPopoverDetails;
-	/** The tag's Badge variant. */
+	/**
+	 * The tag's Badge variant.
+	 * @default "outline"
+	 */
 	variant?: BadgeProps["variant"];
-	/** The tag's Badge size. */
+	/**
+	 * The tag's Badge size.
+	 * @default "sm"
+	 */
 	size?: BadgeProps["size"];
 };
 

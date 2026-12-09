@@ -27,9 +27,11 @@ type AiClinicalSummaryBannerProps = Omit<React.ComponentProps<"section">, "title
 };
 
 /**
- * A summary written by Intercept's AI, marked by its sparkle: one line, the headline in bold then the summary, cut off
- * with an ellipsis (the full text for screen readers), then its sources and freshness, and an optional ×. Hovering it
- * names it in a tooltip ("AI clinical summary"). With `onOpen` the whole banner is one click target, except ×.
+ * For giving a clinician the gist of a patient's state before the details, at the top of a view, e.g. Patient details'
+ * Overview. A summary written by Intercept's AI, marked by its sparkle: one line, the headline in bold then the
+ * summary, cut off with an ellipsis (the full text for screen readers), then its sources and freshness, and an optional
+ * ×. Hovering it names it in a tooltip ("AI clinical summary"). With `onOpen` the whole banner is one click target,
+ * except ×.
  *
  * Figma: [intercept.ds › AI clinical summary banner](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1497-14439)
  */

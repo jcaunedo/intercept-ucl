@@ -62,7 +62,12 @@ function TooltipSurface(props: React.ComponentProps<typeof motion.div> & { "data
 }
 
 type TooltipContentProps = React.ComponentProps<typeof TooltipPrimitive.Content> &
-	VariantProps<typeof tooltipContentVariants> & {
+	{
+		/**
+		 * `default` 14px text, `sm` 12px text with tighter padding.
+		 * @default "default"
+		 */
+		size?: VariantProps<typeof tooltipContentVariants>["size"];
 		/** A small triangle pointing at the trigger, in the tooltip's fill (shadcn's). Off by default. */
 		arrow?: boolean;
 	};

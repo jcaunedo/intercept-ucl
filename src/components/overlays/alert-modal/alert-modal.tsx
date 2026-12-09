@@ -67,7 +67,10 @@ type AlertModalProps = Omit<React.ComponentProps<"div">, "title"> &
 		href?: string;
 		/** Opens the patient: the name becomes a button, with an arrow (a link, with `href`). */
 		onOpenPatient?: () => void;
-		/** Read after the name by screen readers, when it opens the patient. */
+		/**
+		 * Read after the name by screen readers, when it opens the patient.
+		 * @default "open patient"
+		 */
 		openPatientLabel?: string;
 		/**
 		 * The alert's bar: its severity (or `resolved`), how many alerts in the last 24 h, and since when. Without it, the
@@ -95,9 +98,15 @@ type AlertModalProps = Omit<React.ComponentProps<"div">, "title"> &
 		alertActions?: React.ReactNode;
 		/** Under the lifecycle buttons, inside the alert's panel, e.g. the form an action opens. Only with `alert`. */
 		children?: React.ReactNode;
-		/** The heading's element. Inside a Dialog, pass `DialogTitle` so the dialog is named by it. */
+		/**
+		 * The heading's element. Inside a Dialog, pass `DialogTitle` so the dialog is named by it.
+		 * @default "h2"
+		 */
 		titleAs?: React.ElementType;
-		/** The description's element. Inside a Dialog, pass `DialogDescription`. */
+		/**
+		 * The description's element. Inside a Dialog, pass `DialogDescription`.
+		 * @default "p"
+		 */
 		descriptionAs?: React.ElementType;
 		/**
 		 * A control at the end of the score line, right-aligned and level with its last line, e.g. Intercept Live's
@@ -122,7 +131,10 @@ type AlertModalProps = Omit<React.ComponentProps<"div">, "title"> &
 		tags?: PatientCardTag[];
 		/** Shows a × that calls it. */
 		onClose?: () => void;
-		/** The ×'s accessible name. */
+		/**
+		 * The ×'s accessible name. Only with `onClose`.
+		 * @default "Close"
+		 */
 		closeLabel?: string;
 		/** A × of its own in the corner, in place of `onClose`'s, e.g. `<DialogClose asChild><AlertModalClose /></DialogClose>`. */
 		close?: React.ReactNode;
@@ -223,14 +235,16 @@ function AlertModalClose({
 }
 
 /**
- * One patient's alert, expanded: who they are (the name opens them), the alert as its bar over a panel in its severity's
- * tones with its heading, source, state and lifecycle actions (with `headerActions` right of the name), the patient's score, live
- * monitor and tags. It's a card, not a modal by itself: on a page it stands alone where one alert needs the room, and to
- * open it over the page it goes inside a Dialog's DialogContent (`titleAs={DialogTitle}`,
- * `descriptionAs={DialogDescription}`, and `close` a DialogClose around AlertModalClose). For any other content in a
- * modal window, use Dialog alone.
- * Without `alert` it shows the patient alone: `title`, `description`, `source`, `status`, `alertActions` and `children`
- * belong to the alert's panel and don't show.
+ * One patient's alert, expanded: who they are (the name opens them), the alert as its bar over a panel in its
+ * severity's tones with its heading, source, state and lifecycle actions (with `headerActions` right of the name), the
+ * patient's score, live monitor and tags. It's a card, not a modal by itself: on a page it stands alone where one alert
+ * needs the room, and to open it over the page it goes inside a Dialog's DialogContent. There it must have
+ * `titleAs={DialogTitle}` (unless the DialogContent has its own `aria-label`): the dialog takes its name from its
+ * DialogTitle, and without one screen readers announce an unnamed dialog. `descriptionAs={DialogDescription}` should go
+ * with it, so the alert's description is read when the dialog opens, and `close` should be a DialogClose around
+ * AlertModalClose, so its × closes the dialog. For any other content in a modal window, use Dialog alone. Without
+ * `alert` it shows the patient alone: `title`, `description`, `source`, `status`, `alertActions` and `children` belong
+ * to the alert's panel and don't show.
  *
  * Figma: [intercept.ds › alert-modal](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1355-14776)
  */

@@ -25,6 +25,7 @@ import {
 } from "@/components/overlays/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/overlays/tooltip";
 import { exitTransition, fadeVariants, standardTransition, useMotionPreference } from "@/lib/motion";
+import { useMediaQuery } from "@/lib/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 
 // The actions sit this far above the top toast.
@@ -35,6 +36,24 @@ const actionsSelector = "[data-slot=toaster-actions], [data-toaster-menu]";
 const actionsHeight = 32;
 // Sonner's own timing for moving the stack (its CSS), so scrolling back as the stack collapses moves with it.
 const stackTransition = "transform 0.4s ease, translate 0.4s ease";
+
+/** The stack's distance from each screen edge, px: a number for all four, or per edge. */
+type ToasterOffset = number | { top?: number; right?: number; bottom?: number; left?: number };
+type ToasterEdges = { top: number; right: number; bottom: number; left: number };
+
+// UCL's distance from the screen's edges, also for an edge a per-edge offset leaves out (Sonner would use 24px there).
+const defaultEdge = 16;
+
+/** Every edge as a number, so Sonner and the actions row place themselves from the same values. */
+const toasterEdges = (offset: ToasterOffset): ToasterEdges =>
+	typeof offset === "number"
+		? { top: offset, right: offset, bottom: offset, left: offset }
+		: {
+				top: offset.top ?? defaultEdge,
+				right: offset.right ?? defaultEdge,
+				bottom: offset.bottom ?? defaultEdge,
+				left: offset.left ?? defaultEdge,
+			};
 
 /** How high the stack may reach, in px from the viewport's top: the screen's edge (`offset`), then the actions row. */
 const stackTopLimit = (offset: number) => offset + actionsHeight + actionsGap;
@@ -519,12 +538,13 @@ const floatingHover = "hover:bg-background hover:bg-linear-to-b hover:from-accen
  * so nothing leaves and the row stays put until they've chosen.
  */
 function ToasterActions({
-	right,
+	edges,
 	closeAllLabel,
 	muteLabel,
 	noticeResetKey,
 }: {
-	right: number;
+	/** The stack's distance from the screen's edges, as Sonner places it, so the row lines up with it. */
+	edges: ToasterEdges;
 	closeAllLabel: string;
 	muteLabel: string;
 	noticeResetKey?: React.Key;
@@ -540,9 +560,10 @@ function ToasterActions({
 	const show = any || mutedUntilTime !== null || paused;
 	// Over every toast on screen, a ringing call included: with only the call left (paused by Close all, or muted), the
 	// notice sits above it, never over it (Nov 10, 2026, user's call).
-	const stackBottom = useStackTop(toasts.length > 0, stackTopLimit(right));
+	const stackBottom = useStackTop(toasts.length > 0, stackTopLimit(edges.top));
 	// Without toasts (muted), the row sits where the stack would.
-	const bottom = stackBottom ?? right;
+	const bottom = stackBottom ?? edges.bottom;
+	const { right } = edges;
 	const [menuOpen, setMenuOpen] = React.useState(false);
 	const [pointerOn, setPointerOn] = React.useState(false);
 	const [focusIn, setFocusIn] = React.useState(false);
@@ -691,19 +712,22 @@ function ToasterActions({
 }
 
 /**
- * The app's toast region: render one, once, near the root, then call `toast()` from anywhere for a plain message, or
- * `toastAlert()` (AlertToast) for a change in a patient's alert or an incoming consult call.
- * shadcn's Radix Sonner, colored by UCL's tokens instead of Sonner's own theme (no `next-themes`), so `.dark` drives it
- * like everything else.
- * Toasts stack bottom right, 16px from the screen's edges, at most eight shown, the newest at the bottom. Collapsed, each one
- * behind peeks `peek` (16px) above the one in front. A click on the stack spreads them `gap` (8px) apart, and a click
- * outside it (or Escape) collapses it again (Nov 11, 2026, user's call; hovering spread it until then): on a collapsed
- * stack the click only spreads it, except on the front toast's own buttons. Hovering it pauses their timers. "Don't show" (`muteLabel`: for 30 mins … until tomorrow) sits right-aligned 8px above the top toast, with
- * "Close all" (`closeAllLabel`) beside it from two toasts; while muted, "Muted until …" with Play and × takes Don't show's
- * place (× keeps them muted until the app reloads, and the notice goes). `hidden` fades the
- * stack and its buttons out while something covers the screen (e.g. a modal), keeping every toast: their timers pause,
- * new ones queue, and all of them fade back in when it's lifted. A kept toast (`setToastKept`, e.g. an incoming consult
- * call) overrides all of it: Close all leaves it, and while it's up the stack shows even when `hidden`.
+ * The app's toast region: render it once, near the app's root, then call `toast()` from anywhere for a plain message,
+ * or `toastAlert()` (AlertToast) for a change in a patient's alert or an incoming consult call. There must be only one:
+ * every Toaster shows every toast, so a second one shows each toast twice, with a second Don't show / Close all row. It
+ * should sit near the root, mounted while pages change, because the toasts on screen live in it and go when it
+ * unmounts. shadcn's Radix Sonner, colored by UCL's tokens instead of Sonner's own theme (no `next-themes`), so `.dark`
+ * drives it like everything else. Toasts stack bottom right, 16px from the screen's edges, at most eight shown, the
+ * newest at the bottom. Collapsed, each one behind peeks `peek` (16px) above the one in front. A click on the stack
+ * spreads them `gap` (8px) apart, and a click outside it (or Escape) collapses it again (Nov 11, 2026, user's call;
+ * hovering spread it until then): on a collapsed stack the click only spreads it, except on the front toast's own
+ * buttons. Hovering it pauses their timers. "Don't show" (`muteLabel`: for 30 mins … until tomorrow) sits right-aligned
+ * 8px above the top toast, with "Close all" (`closeAllLabel`) beside it from two toasts; while muted, "Muted until …"
+ * with Play and × takes Don't show's place (× keeps them muted until the app reloads, and the notice goes). `hidden`
+ * fades the stack and its buttons out while something covers the screen (e.g. a modal), keeping every toast: their
+ * timers pause, new ones queue, and all of them fade back in when it's lifted. A kept toast (`setToastKept`, e.g. an
+ * incoming consult call) overrides all of it: Close all leaves it, and while it's up the stack shows even when
+ * `hidden`.
  *
  * Figma: [intercept.ds › sonner](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1282-49)
  */
@@ -724,8 +748,50 @@ function Toaster({
 	muteLabel = "Don't show",
 	hidden = false,
 	noticeResetKey,
+	paused: pausedProp = false,
+	keepExpandedWithin,
 	...props
-}: ToasterProps & {
+}: Omit<
+	ToasterProps,
+	"position" | "visibleToasts" | "gap" | "offset" | "mobileOffset" | "paused" | "keepExpandedWithin"
+> & {
+	/**
+	 * The screen corner or edge the stack sits at.
+	 * @default "bottom-right"
+	 */
+	position?: ToasterProps["position"];
+	/**
+	 * How many toasts show at once; the rest wait behind until one leaves.
+	 * @default 8
+	 */
+	visibleToasts?: number;
+	/**
+	 * The space between toasts in the spread stack, in px. `peek` sets how far each peeks out of the collapsed one.
+	 * @default 8
+	 */
+	gap?: number;
+	/**
+	 * The stack's distance from the screen's edges, in px, or per edge (`{ bottom: 24 }`; an edge left out stays 16px).
+	 * The Don't show / Close all row follows it.
+	 * @default 16
+	 */
+	offset?: ToasterOffset;
+	/**
+	 * The same distance on screens 600px wide or narrower, where Sonner switches to it; the row follows it there too.
+	 * @default 16
+	 */
+	mobileOffset?: ToasterOffset;
+	/**
+	 * Holds every toast's timer, as a press on the stack does. Adds to the Toaster's own holds (Close all's pause, a
+	 * hidden stack), never lifts them.
+	 * @default false
+	 */
+	paused?: boolean;
+	/**
+	 * A selector for elements outside the stack where a press doesn't collapse a spread stack, e.g. a menu the page opens
+	 * from a toast. Added to the Toaster's own (its Don't show / Close all row and its menu).
+	 */
+	keepExpandedWithin?: string;
 	/** Fades the toasts and their buttons out, keeping them: their timers pause until it's false again. */
 	hidden?: boolean;
 	/**
@@ -733,11 +799,21 @@ function Toaster({
 	 * back to its usual place. Closing it does too.
 	 */
 	noticeResetKey?: React.Key;
-	/** How far each toast behind peeks out of a collapsed stack, in px. `gap` spaces the expanded stack. */
+	/**
+	 * How far each toast behind peeks out of a collapsed stack, in px. `gap` spaces the expanded stack.
+	 * @default 16
+	 */
 	peek?: number;
-	/** The label of the button that closes every toast, shown with two or more. */
+	/**
+	 * The label of the button that closes every toast, shown with two or more.
+	 * @default "Close all"
+	 */
 	closeAllLabel?: string;
-	/** The label of the menu that holds toasts back for a while, shown with two or more. */
+	/**
+	 * The label of the menu that holds toasts back for a while, shown from the first toast. While toasts are muted, the
+	 * "Muted until …" notice takes its place.
+	 * @default "Don't show"
+	 */
 	muteLabel?: string;
 }) {
 	const { resolve } = useMotionPreference();
@@ -747,9 +823,14 @@ function Toaster({
 	// Hidden toasts wait instead of expiring unseen.
 	usePauseToasts(hiddenNow);
 	useCountOnScreen(!hiddenNow);
-	const paused = React.useSyncExternalStore(subscribePause, toastsPaused, () => false);
+	const paused = React.useSyncExternalStore(subscribePause, toastsPaused, () => false) || pausedProp;
 	const anyToast = useSonner().toasts.length > 0;
-	useScrollableStack(anyToast, stackTopLimit(typeof offset === "number" ? offset : 16));
+	// Sonner switches to `mobileOffset` at 600px and under (its CSS); the row and the scroll limit switch with it.
+	const narrow = useMediaQuery("(max-width: 600px)");
+	const edges = toasterEdges(offset);
+	const mobileEdges = toasterEdges(mobileOffset);
+	const screenEdges = narrow ? mobileEdges : edges;
+	useScrollableStack(anyToast, stackTopLimit(screenEdges.top));
 	return (
 		// The toasts and the buttons are fixed to the screen, so this wrapper takes no room; its opacity fades them both.
 		// Hidden, they're out of reach too (`inert`), and invisible once faded.
@@ -767,13 +848,13 @@ function Toaster({
 			<Sonner
 				paused={paused}
 				expand={expand}
-				keepExpandedWithin={actionsSelector}
+				keepExpandedWithin={keepExpandedWithin ? `${actionsSelector}, ${keepExpandedWithin}` : actionsSelector}
 				className={cn("toaster group", className)}
 				position={position}
 				visibleToasts={visibleToasts}
 				gap={gap}
-				offset={offset}
-				mobileOffset={mobileOffset}
+				offset={edges}
+				mobileOffset={mobileEdges}
 				toastOptions={{
 					...toastOptions,
 					// Sonner's own toasts only (a custom one, like AlertToast, brings its own shadow on its rounded surface). Sonner
@@ -810,7 +891,7 @@ function Toaster({
 				{...props}
 			/>
 			<ToasterActions
-				right={typeof offset === "number" ? offset : 16}
+				edges={screenEdges}
 				closeAllLabel={closeAllLabel}
 				muteLabel={muteLabel}
 				noticeResetKey={noticeResetKey}

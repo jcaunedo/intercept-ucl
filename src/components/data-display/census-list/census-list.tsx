@@ -41,7 +41,10 @@ type CensusListProps = Omit<React.ComponentProps<"ul">, "children"> & {
 	 * Cmd/Ctrl+click, a middle-click or "Open in new tab" open the patient in a new tab.
 	 */
 	patientHref?: (patientId: string) => string | undefined;
-	/** Shown when no patient is in hospital. */
+	/**
+	 * Shown when no patient is in hospital.
+	 * @default "No patients in hospital"
+	 */
 	emptyText?: string;
 };
 

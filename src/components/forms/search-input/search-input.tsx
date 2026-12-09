@@ -43,7 +43,12 @@ const searchInputVariants = cva(
 const collapsedWidths = { md: 36, lg: 42 } as const;
 
 type SearchInputProps = Omit<React.ComponentProps<"input">, "size" | "value" | "defaultValue" | "type"> &
-	VariantProps<typeof searchInputVariants> & {
+	{
+		/**
+		 * The height: `md` 36px or `lg` 40px, as Input's. The text is 16px at both.
+		 * @default "md"
+		 */
+		size?: VariantProps<typeof searchInputVariants>["size"];
 		/** The text, controlled (with `onValueChange`). Without it, the field keeps its own. */
 		value?: string;
 		/** The text the field starts with, when it keeps its own. Ignored with `value`. */
@@ -59,6 +64,7 @@ type SearchInputProps = Omit<React.ComponentProps<"input">, "size" | "value" | "
 		 * The open field's width: px (Figma: 240), or a percentage of its container, e.g. `"100%"` to fill it. Also the
 		 * width of a field that doesn't collapse. The only way to set it: a width in `className` has no effect, because
 		 * the width is animated.
+		 * @default 240
 		 */
 		expandedWidth?: number | `${number}%`;
 		/** The field's accessible name. Defaults to `placeholder`, then "Search". */

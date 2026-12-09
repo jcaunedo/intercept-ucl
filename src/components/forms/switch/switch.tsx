@@ -32,7 +32,12 @@ const switchVariants = cva(
 );
 
 type SwitchProps = React.ComponentProps<typeof SwitchPrimitive.Root> &
-	VariantProps<typeof switchVariants> & {
+	{
+		/**
+		 * The track: `default` 36 × 20px, `sm` 28 × 16px.
+		 * @default "default"
+		 */
+		size?: VariantProps<typeof switchVariants>["size"];
 		/** A label beside the switch. Clicking it toggles the switch. */
 		label?: React.ReactNode;
 		/** Which side the label sits on. Defaults to `right`. */

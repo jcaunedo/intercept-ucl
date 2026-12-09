@@ -86,7 +86,10 @@ type SheetContentProps = Omit<React.ComponentProps<typeof SheetPrimitive.Content
 	VariantProps<typeof sheetContentVariants> & {
 		/** A close button in the top-right corner (default). Turn it off when the content has its own. */
 		showCloseButton?: boolean;
-		/** The close button's accessible name. */
+		/**
+		 * The close button's accessible name.
+		 * @default "Close"
+		 */
 		closeLabel?: string;
 	};
 

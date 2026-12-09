@@ -123,8 +123,12 @@ type PatientMonitoringCardProps = Omit<
 		| "tone"
 		| "onOpen"
 		| "href"
-	> &
-	VariantProps<typeof patientMonitoringCardVariants> & {
+	> & {
+		/**
+		 * `sm` is the compact card, for denser grids: smaller type, a shorter condensed monitor.
+		 * @default "md"
+		 */
+		size?: PatientMonitoringCardSize | null;
 		/**
 		 * The patient's tags (Ventilated, DNR…), on one line under the monitor, as on PatientCensusCard. Without it there's no
 		 * row; an empty list shows "No tags", so cards with and without tags line up.
@@ -166,6 +170,7 @@ type PatientMonitoringCardProps = Omit<
 		/**
 		 * Unread messages from the patient's family. A message icon then shows right of the name, a button when
 		 * `onOpenMessages` is passed.
+		 * @default 0
 		 */
 		unreadMessages?: number;
 		/** Opens the patient's family messages, from the message icon. */
@@ -321,12 +326,16 @@ function AlertBar({
 }
 
 /**
- * A patient's identity and location, with their acuity score and its change as a line under it when passed, their alert as
- * a bar (or "No active alerts"), over a live bedside monitor, with their tags below it when passed. Right of the name: a family message icon
- * (`unreadMessages`) and a "…" menu (`moreActions`) that shows on hover; left of it, an avatar with `photo` or `initials`. Condensed by default (an ECG strip and HR, SpO₂, BP and
- * RR, or 1-hour sparklines with `plot="trends"`); with `expanded`, the full monitor, one lane per parameter (its waveform, or
- * its last hour with `plot="trends"`) with its numbers and alarm limits. `size="sm"` is the compact card. An alert behaves
- * as on PatientCensusCard (a ring that pulses until the card is clicked or the alert is addressed), and with `onOpen` or
+ * A patient's tile in a grid of patients watched live, such as the Monitoring page: who they are, and their bedside
+ * monitor as it runs, so a clinician scans many patients' vitals at once without opening any.
+ *
+ * The patient's identity and location, with their acuity score and its change as a line under it when passed, their
+ * alert as a bar (or "No active alerts"), over the live monitor, with their tags below it when passed. Right of the
+ * name: a family message icon (`unreadMessages`) and a "…" menu (`moreActions`) that shows on hover; left of it, an
+ * avatar with `photo` or `initials`. Condensed by default (an ECG strip and HR, SpO₂, BP and RR, or 1-hour sparklines
+ * with `plot="trends"`); with `expanded`, the full monitor, one lane per parameter (its waveform, or its last hour with
+ * `plot="trends"`) with its numbers and alarm limits. `size="sm"` is the compact card. An alert behaves as on
+ * PatientCensusCard (a ring that pulses until the card is clicked or the alert is addressed), and with `onOpen` or
  * `href` the whole card opens the patient. Draft: the monitor follows PRD Monitoring §3.3, not a Figma design yet.
  *
  * For a card without the live monitor (a roster of patients), use PatientCensusCard; for the monitor alone, on a page

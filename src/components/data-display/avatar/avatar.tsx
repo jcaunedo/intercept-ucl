@@ -23,11 +23,18 @@ const avatarVariants = cva("group/avatar relative flex shrink-0 rounded-full sel
 	},
 });
 
-type AvatarProps = React.ComponentProps<typeof AvatarPrimitive.Root> & VariantProps<typeof avatarVariants>;
+type AvatarProps = React.ComponentProps<typeof AvatarPrimitive.Root> & {
+	/**
+	 * The diameter: `xs` 24px, `sm` 32px, `md` 36px, `lg` 40px. The initials and AvatarBadge's dot follow it.
+	 * @default "sm"
+	 */
+	size?: VariantProps<typeof avatarVariants>["size"];
+};
 
 /**
- * A person's picture, with their initials while it loads or when there's none. Compose it with AvatarImage and
- * AvatarFallback: with an image, always add the fallback too, since a photo can fail to load. AvatarBadge is optional.
+ * For showing who someone is wherever a person appears (a patient, a clinician, a message's author): their picture,
+ * with their initials while it loads or when there's none. Compose it with AvatarImage and AvatarFallback: with an
+ * image, always add the fallback too, since a photo can fail to load. AvatarBadge is optional.
  *
  * Figma: [intercept.ds › avatar](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1112-4118)
  */
@@ -77,8 +84,13 @@ const avatarFallbackVariants = cva(
 	},
 );
 
-type AvatarFallbackProps = React.ComponentProps<typeof AvatarPrimitive.Fallback> &
-	VariantProps<typeof avatarFallbackVariants>;
+type AvatarFallbackProps = React.ComponentProps<typeof AvatarPrimitive.Fallback> & {
+	/**
+	 * The initials' color: `1`–`10` give each person one of the avatar colors, `none` a neutral gray.
+	 * @default "none"
+	 */
+	tone?: VariantProps<typeof avatarFallbackVariants>["tone"];
+};
 
 /** Initials, shown until the image loads or when it fails. `tone` (1–10) picks the person's color. */
 function AvatarFallback({ className, tone = "none", ...props }: AvatarFallbackProps) {
@@ -167,9 +179,16 @@ const avatarAddVariants = cva(
 	},
 );
 
-type AvatarAddProps = React.ComponentProps<"button"> &
-	VariantProps<typeof avatarAddVariants> & {
-		/** What the button adds, for screen readers. */
+type AvatarAddProps = React.ComponentProps<"button"> & {
+		/**
+		 * The diameter, as Avatar's: `xs` 24px, `sm` 32px, `md` 36px, `lg` 40px. Match the avatars beside it.
+		 * @default "sm"
+		 */
+		size?: VariantProps<typeof avatarAddVariants>["size"];
+		/**
+		 * What the button adds, for screen readers.
+		 * @default "Add"
+		 */
 		label?: string;
 	};
 

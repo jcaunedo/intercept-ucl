@@ -15,13 +15,14 @@ import { cn } from "@/lib/utils";
 const DialogOpenContext = React.createContext(false);
 
 /**
- * A modal window in the middle of the screen, over a scrim. It must hold a DialogContent, and the content must have a
+ * For a task or a decision that holds the user until it's done or dismissed: a confirmation, a short form, a call. A
+ * modal window in the middle of the screen, over a scrim. It must hold a DialogContent, and the content must have a
  * name: a DialogTitle inside it, or an `aria-label` when no title shows. The rest is optional: DialogTrigger (leave it
  * out when the page opens the dialog itself, with `open`), DialogHeader around the title and a DialogDescription,
  * DialogFooter for the actions, and DialogClose for a closing button of your own (the content has its own ×). For a
- * panel from an edge of the screen (a form beside the page), use Sheet, or FilterPanel for a list's filters; for a small
- * panel next to its trigger that doesn't block the page, Popover. A patient's alert in a modal is AlertModal, inside the
- * DialogContent.
+ * panel from an edge of the screen (a form beside the page), use Sheet, or FilterPanel for a list's filters; for a
+ * small panel next to its trigger that doesn't block the page, Popover. A patient's alert in a modal is AlertModal,
+ * inside the DialogContent.
  *
  * Keyboard: Escape closes it and returns focus to what opened it. Tab and Shift+Tab stay inside the window while it's
  * open.
@@ -61,7 +62,10 @@ function DialogClose(props: React.ComponentProps<typeof DialogPrimitive.Close>) 
 type DialogContentProps = Omit<React.ComponentProps<typeof DialogPrimitive.Content>, "forceMount"> & {
 	/** A close button in the top-right corner (default). Turn it off when the content has its own. */
 	showCloseButton?: boolean;
-	/** The close button's accessible name. */
+	/**
+	 * The close button's accessible name.
+	 * @default "Close"
+	 */
 	closeLabel?: string;
 };
 

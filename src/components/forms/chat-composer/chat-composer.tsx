@@ -54,6 +54,11 @@ type ChatComposerProps = Omit<React.ComponentProps<"form">, "onSubmit" | "childr
 	onValueChange?: (value: string) => void;
 	/** Sends the message (Enter, or the Send button). Called with the trimmed text, never empty. */
 	onSubmit?: (message: string) => void;
+	/**
+	 * The empty field's hint. While dictating it reads "Listening…", and while `wakePhrase` is listened for,
+	 * `wakePlaceholder` takes its place when set.
+	 * @default "Message"
+	 */
 	placeholder?: string;
 	/** The field's accessible name. Defaults to `placeholder`, which disappears once the user types. */
 	label?: string;
@@ -66,7 +71,10 @@ type ChatComposerProps = Omit<React.ComponentProps<"form">, "onSubmit" | "childr
 	 * (Firefox), the button falls back to `onDictate`, or isn't shown.
 	 */
 	dictation?: boolean;
-	/** Dictation's language, a BCP 47 tag. Only with `dictation`. */
+	/**
+	 * Dictation's language, a BCP 47 tag. Only with `dictation`.
+	 * @default "en-US"
+	 */
 	dictationLang?: string;
 	/**
 	 * With `dictation`: a phrase ("Hey Intercept"), or several (any of them), that starts dictation hands-free, as the
@@ -103,7 +111,10 @@ type ChatComposerProps = Omit<React.ComponentProps<"form">, "onSubmit" | "childr
 	 * the app to open its form.
 	 */
 	onAddCommand?: (name: string) => void;
-	/** The last row's label ("Add command"). Only with `onAddCommand`. */
+	/**
+	 * The last row's label ("Add command"). Only with `onAddCommand`.
+	 * @default "Add command"
+	 */
 	addCommandLabel?: string;
 	disabled?: boolean;
 };

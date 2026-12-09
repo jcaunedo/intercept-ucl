@@ -37,6 +37,11 @@ type CareTeamMemberProps = Omit<React.ComponentProps<"div">, "role"> & {
 	initials: string;
 	photo?: string;
 	tone?: AvatarFallbackProps["tone"];
+	/**
+	 * Whether they can be reached now: `online` (the green dot, " · Online" after the role, the call button), `away`
+	 * (the amber dot and an "Away" badge in place of the call button) or `offline` (the pale dot and an "Offline" badge).
+	 * @default "online"
+	 */
 	presence?: CareTeamMemberPresence;
 	/** What the call button starts (default `video-consult`): its icon and the words before the name. */
 	call?: CareTeamMemberCall;
@@ -44,21 +49,37 @@ type CareTeamMemberProps = Omit<React.ComponentProps<"div">, "role"> & {
 	onVideoCall?: () => void;
 	/** Opens a conversation with them. The button shows only with it, offline included. */
 	onMessage?: () => void;
-	/** Read before the name on the call button, in place of the call's: "Video consult with Kayla Brandt", "Start huddle with James Turner". */
+	/**
+	 * Read before the name on the call button, in place of the call's: "Video consult with Kayla Brandt", "Start huddle
+	 * with James Turner".
+	 * @default the call's words, "Video consult with" or "Start huddle with" (`careTeamMemberCalls`)
+	 */
 	videoCallLabel?: string;
-	/** Read before the name on the message button: "Message Kayla Brandt". Also its tooltip. */
+	/**
+	 * Read before the name on the message button: "Message Kayla Brandt". Also its tooltip.
+	 * @default "Message"
+	 */
 	messageLabel?: string;
-	/** The call button's tooltip, in place of the call's ("Video consult", "Start huddle"). */
+	/**
+	 * The call button's tooltip, in place of the call's ("Video consult", "Start huddle").
+	 * @default the call's tooltip, "Video consult" or "Start huddle" (`careTeamMemberCalls`)
+	 */
 	videoCallTooltip?: string;
+	/**
+	 * The word for each presence, after the role while online and on the badge while away or offline.
+	 * @default `careTeamMemberPresenceLabels`: "Online", "Away", "Offline"
+	 */
 	presenceLabels?: Record<CareTeamMemberPresence, string>;
 };
 
 /**
- * One person on a patient's care team: avatar, name, role and presence, with buttons to call or message them: a video
- * consult with the hospital's team (video icon), a huddle with Intercept's (webcam).
- * Online shows the green dot and " · Online"; away and offline show a badge in place of the video button: away an amber
- * dot and an amber "Away", offline the pale dot and a gray "Offline". Message shows in every presence. Each button has a
- * tooltip saying what it does ("Video consult", "Start huddle", "Message"), its name adding who.
+ * For reaching one person on a patient's care team: a row in a list of the team, e.g. CareTeamPanel's. It shows their
+ * avatar, name, role and presence, with buttons to call or message them: a video consult with the hospital's team
+ * (video icon), a huddle with Intercept's (webcam). Online shows the green dot and " · Online"; away and offline show a
+ * badge in place of the video button: away an amber dot and an amber "Away", offline the pale dot and a gray "Offline".
+ * Message shows in every presence. Each button has a tooltip saying what it does ("Video consult", "Start huddle",
+ * "Message"), its name adding who. The row itself isn't clickable: a person in a messages list, where the row opens
+ * your conversation with them, is ConversationRow.
  *
  * Figma: [intercept.ds › care-team-member](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1784-8383)
  */
