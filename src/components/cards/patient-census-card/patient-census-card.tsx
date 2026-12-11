@@ -51,7 +51,7 @@ const patientCardAlertVariants = cva(
 				high: "bg-severity-high text-severity-foreground",
 				medium: "bg-severity-medium text-severity-foreground",
 				low: "bg-severity-low text-severity-foreground",
-				resolved: "bg-success text-severity-foreground",
+				resolved: "bg-severity-resolved text-severity-foreground",
 				// Unread messages, not an alert: a quiet fill so it never reads as a severity. Its icon is 16px, the bell 14px.
 				message: "bg-neutral-muted text-neutral-prominent [&>svg]:size-4",
 			},

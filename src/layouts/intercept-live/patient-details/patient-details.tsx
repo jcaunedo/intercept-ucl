@@ -71,11 +71,19 @@ import {
 	PatientAlertsPanel,
 	PatientConsultPanels,
 	PatientLiveFeedPanel,
+	PatientSpecialistConsultPanel,
+	usePatientSpecialistConsults,
+	type PatientSpecialistRequestSource,
 	useAlertPathwayPanel,
 	useOpenPathwayPanel,
 	type PatientPathways,
 } from "./consult-panels";
+import type { RespondToSpecialistRequest, SentSpecialistRequest, SpecialistRequestDraft } from "../specialist-request/specialist-request";
+import type { SpecialistNetwork } from "../specialist-request/specialist-ranking";
+import type { SpecialistConsult } from "../alert-panel/specialist-consult";
+import { askForSpecialistRequest, openSpecialistConsult } from "../specialist-request/specialist-request-store";
 import { PatientBriefBanner, PatientOverview } from "./patient-overview";
+import type { LiveFeedEntry } from "@/components/data-display/live-feed";
 import { LiveFeedButton } from "../shared/live-feed";
 import { patientFeedEntries, withAlertEvents } from "../shared/live-feed-entries";
 import { withSepsisFlag } from "../shared/sepsis-status";
@@ -457,6 +465,16 @@ type PatientDetailsProps = {
 	 * needs `consult` (it's one of the page's panels); without it, the Care plan's way to it opens the alert.
 	 */
 	pathways?: PatientPathways;
+	/**
+	 * The Create menu's Request specialist (PRD Specialty Care Access): with it, the request form with the ranked list opens
+	 * in a panel right of the page. Without it, the menu only reports the click (`onAction`).
+	 */
+	specialistRequest?: PatientSpecialistRequestSource;
+	/**
+	 * The patient's specialist consults the app has (Scenario 5's, from the alert it started from): the Overview's
+	 * Specialist consult card lists them with those sent from this page, and opens each in the Specialist consult panel.
+	 */
+	specialistConsults?: SpecialistConsult[];
 };
 
 /* -------------------------------------------------------------------------- */
@@ -466,7 +484,6 @@ type PatientDetailsProps = {
 /** The patient's actions (PRD PD-014): the app header's, the "…" menu's, and the Patient Header's Video consult and Messages. */
 type PatientAction =
 	| "raise-concern"
-	| "huddle-team"
 	| "video-consult"
 	| "escalate"
 	| "messages"
@@ -984,12 +1001,23 @@ function useStickyPatientHeader() {
 		return () => target.removeEventListener("scroll", measure);
 	}, [top, hidden]);
 
+	// Back to the top of the page, where a tab's content starts under the header. The header and the tabs stick from the
+	// top of the page, so a tab's content starts only an app header's height down: any lower place to stop would be the
+	// top anyway, with the app header back over the content's first lines.
+	const scrollToContentStart = React.useCallback(() => {
+		const marker = markerRef.current;
+		if (!marker) return;
+		const scroller = scrollContainerOf(marker);
+		if (scroller === document.documentElement) window.scrollTo({ top: 0, behavior: "instant" });
+		else scroller.scrollTo({ top: 0, behavior: "instant" });
+	}, []);
+
 	const style = {
 		"--patient-header-top": `${top}px`,
 		"--patient-sticky-bottom": `${top + height}px`,
 		"--patient-sticky-height": `${height}px`,
 	} as React.CSSProperties;
-	return { stickyRef, markerRef, stuck, minimized, style };
+	return { stickyRef, markerRef, stuck, minimized, style, scrollToContentStart };
 }
 
 function PatientDetails(props: PatientDetailsProps) {
@@ -1018,6 +1046,8 @@ function PatientDetailsContent({
 	defaultConsult,
 	defaultPathway,
 	pathways,
+	specialistRequest,
+	specialistConsults,
 }: PatientDetailsProps) {
 	// The tab is in the address (`tab`), so a shared link opens it; one the page doesn't know opens the Overview.
 	// An older link's `tab=vitals` opens the Timeline, where the vitals are now.
@@ -1076,16 +1106,35 @@ function PatientDetailsContent({
 	// The pathway the Overview shows: the first alert's, where it is now (the session's, as the panels have it, or the
 	// app's), and the way to it: the page's Pathway panel, or the alert without one.
 	const navigation = usePatientNavigation();
-	// The patient's Live feed (UCL LiveFeed), history included: an open alert's lines open it.
+	// The patient's specialist consults: the app's (Scenario 5's, from its alert) and those sent from this page.
+	const patientConsults = usePatientSpecialistConsults(patient.id, specialistRequest, specialistConsults);
+	// The patient's Live feed (UCL LiveFeed), history included: an open alert's lines open it. A consult sent from this
+	// page adds its steps as they happen (PRD Specialty Care Access SCA-064), each opening the consult; the app's consults
+	// come with their own lines in the record.
 	const feedEntries = React.useMemo(
-		() =>
-			patientFeedEntries({
+		() => [
+			...patientFeedEntries({
 				timeline: record?.timeline,
 				activity: record?.activity,
 				alerts: [...alerts, ...leftAlerts, ...(record?.alertHistory ?? [])],
 				onOpenAlert: navigation ? (alertId) => navigation.openAlert(patient.id, alertId) : undefined,
 			}),
-		[record, alerts, leftAlerts, navigation, patient.id],
+			...patientConsults
+				.filter((item) => !specialistConsults?.some((own) => own.id === item.id))
+				.flatMap((item) =>
+					item.steps.map(
+						(step): LiveFeedEntry => ({
+							id: `${item.id}-${step.id}`,
+							at: step.at,
+							kind: "care",
+							title: `${item.specialty} consult: ${step.label}`,
+							detail: step.detail,
+							onSelect: () => openSpecialistConsult(patient.id, item.id),
+						}),
+					),
+				),
+		],
+		[record, alerts, leftAlerts, navigation, patient.id, patientConsults, specialistConsults],
 	);
 	const openPathwayPanel = useOpenPathwayPanel();
 	const alertPathway = useAlertPathwayPanel();
@@ -1173,6 +1222,15 @@ function PatientDetailsContent({
 	}, [patient]);
 
 	const stickyHeader = useStickyPatientHeader();
+	// Another tab starts at its top (Dec 10, 2026, user's call): opened while the page is scrolled down, it shows from its
+	// start, not at the old tab's scroll position. Before paint, so the new tab never shows scrolled.
+	const { scrollToContentStart } = stickyHeader;
+	const shownBefore = React.useRef(shownSection);
+	React.useLayoutEffect(() => {
+		if (shownBefore.current === shownSection) return;
+		shownBefore.current = shownSection;
+		scrollToContentStart();
+	}, [shownSection, scrollToContentStart]);
 
 	return (
 		// Fall risk's button (the app's, TagsPopoverActionsProvider) opens this patient's fall prevention pathway in the
@@ -1220,6 +1278,11 @@ function PatientDetailsContent({
 			</PatientAlertsPanel>
 			{/* The header's Live feed: this patient's log, history included (Nov 11, 2026, user's calls). */}
 			<PatientLiveFeedPanel entries={feedEntries} />
+			{/* The Create menu's Request specialist and the Overview's consults (PRD Specialty Care Access §3, SCA-060). Keyed
+			    by patient, as the call's panels. */}
+			{specialistRequest || patientConsults.length ? (
+				<PatientSpecialistConsultPanel key={patient.id} patientId={patient.id} source={specialistRequest} consults={specialistConsults} />
+			) : null}
 
 			<Tabs
 				value={shownSection}
@@ -1295,6 +1358,8 @@ function PatientDetailsContent({
 						onShowSection={setSection}
 						pathway={overviewPathway}
 						onOpenLabTrend={openLabTrend}
+						consults={patientConsults}
+						onOpenConsult={(id) => openSpecialistConsult(patient.id, id)}
 					/>
 				</TabsContent>
 				{sections.map((item) => {
@@ -1377,6 +1442,17 @@ type PatientDetailsSources = {
 	onBundleDecision?: (alertId: string, decision: BundleDecision) => void;
 	/** The app's avatar colors (`shared/patient-tones.tsx`). Without them, dealt over `patients` and `monitoringPatients`. */
 	tones?: ReadonlyMap<string, AvatarTone>;
+	/**
+	 * Intercept's specialist network (PRD Specialty Care Access §4.2): with it, the Create menu's Request specialist opens
+	 * the request form on the patient's page.
+	 */
+	specialistNetwork?: SpecialistNetwork;
+	/** What Intercept drafts for a patient's request, by patient id (SCA-080). */
+	specialistRequestDrafts?: Record<string, SpecialistRequestDraft>;
+	/** A request sent, by patient. */
+	onSpecialistRequest?: (patientId: string, request: SentSpecialistRequest) => void;
+	/** The specialists' answers (the consult service; the prototype's simulation). */
+	respondToSpecialistRequest?: RespondToSpecialistRequest;
 };
 
 /**
@@ -1489,6 +1565,10 @@ function patientDetailsView(
 		onTransferDecision,
 		onBundleDecision,
 		tones: appTones,
+		specialistNetwork,
+		specialistRequestDrafts,
+		onSpecialistRequest,
+		respondToSpecialistRequest,
 	}: PatientDetailsSources,
 ): PatientDetailsView | null {
 	const find = (id?: string) => patients.find((item) => item.id === id) ?? monitoringPatients.find((item) => item.id === id);
@@ -1504,7 +1584,11 @@ function patientDetailsView(
 		...identity
 	} = patient as PatientDetailsPatient & PatientMonitorData;
 
-	const act = (action: PatientAction) => () => onAction?.(patientId, action);
+	const act = (action: PatientAction) => () => {
+		// Request specialist opens the request form on the page, when the network is known (PRD Specialty Care Access §3).
+		if (action === "consult-request" && specialistNetwork) askForSpecialistRequest(patientId);
+		onAction?.(patientId, action);
+	};
 	const pathwayDetails = patientPathwayDetails(patientId, alertDetails, alerts);
 
 	// The census list (PRD Census list CNL-001, Nov 30, 2026, user's call: "Census should show all Census always, with
@@ -1546,7 +1630,6 @@ function patientDetailsView(
 			onOpenMessages: act("messages"),
 			unreadMessages: records.find((item) => item.id === patientId)?.unreadMessages,
 			onRaiseConcern: act("raise-concern"),
-			onHuddleTeam: act("huddle-team"),
 			onEscalate: act("escalate"),
 			moreActions: moreActions.map(({ label, icon, action }) => ({ label, icon, onSelect: act(action) })),
 			createActions: createActions.map(({ label, icon, action }) => ({ label, icon, onSelect: act(action) })),
@@ -1556,6 +1639,8 @@ function patientDetailsView(
 				?.careTeam?.map(({ name, initials, src, tone }) => ({ name, initials, src, tone })),
 			onOpenTeam: act("care-team"),
 		},
+		// The care team panel's Request specialist, as the Create menu's: someone the team doesn't have yet.
+		onRequestSpecialist: specialistNetwork ? act("consult-request") : undefined,
 		// The panel the care team avatars open (PRD Care team); the shell adds the bedside nurse's call and message.
 		careTeam: careTeamGroups(
 			records.find((item) => item.id === patientId),
@@ -1594,6 +1679,26 @@ function patientDetailsView(
 				)}
 				defaultConsult={stepper.consult === "answered" ? "live" : undefined}
 				defaultPathway={stepper.pathway}
+				specialistConsults={alertDetails
+					.filter((detail) => detail.alert.patientId === patientId)
+					.flatMap((detail) => (detail.specialistConsult ? [detail.specialistConsult] : []))}
+				specialistRequest={
+					specialistNetwork
+						? {
+								patient: {
+									id: patientId,
+									// As it reads in a sentence: "the consult is on Margaret Hayes's page".
+									name: [patient.firstName, patient.lastName].filter(Boolean).join(" "),
+									hospital: patient.hospital ?? "",
+									location: [patient.unit, patient.room, patient.bed].filter(Boolean).join(" · ") || undefined,
+								},
+								network: specialistNetwork,
+								draft: specialistRequestDrafts?.[patientId],
+								onSend: onSpecialistRequest && ((request) => onSpecialistRequest(patientId, request)),
+								respond: respondToSpecialistRequest,
+							}
+						: undefined
+				}
 				pathways={
 					pathwayDetails.length
 						? {

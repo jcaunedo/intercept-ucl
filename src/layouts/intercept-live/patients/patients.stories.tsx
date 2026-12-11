@@ -19,6 +19,7 @@ import { sampleAskIntercept, useLiveAskIntercept } from "../sample-data/sample-a
 import { interceptLivePages } from "../intercept-live";
 import { clearPrototypeLocation, prototypeShortcuts, resetPrototype, usePrototypeLocation } from "../sample-data/prototype-links";
 import { useSampleLiveFeed, withFeedAlerts } from "../sample-data/use-sample-live-feed";
+import { sampleSpecialistRequests } from "../specialist-request/sample-data/sample-specialist-network";
 import { Patients } from "./patients";
 import {
 	sampleHospitalAtHomePatients,
@@ -816,6 +817,8 @@ function LiveDirectory(props: React.ComponentProps<typeof Patients>) {
 			monitoringPatients={monitoringPatients}
 			alertDetails={alertDetails}
 			patientConsults={samplePatientConsults({ censusPatients, monitoringPatients: monitoringPatients, records: patientRecords })}
+			// Create › Request specialist on a patient's page (PRD Specialty Care Access).
+			specialistRequests={sampleSpecialistRequests}
 			onPathwayDecision={onPathwayDecision}
 			onTransferDecision={onTransferDecision}
 			onDischargeDecision={onDischargeDecision}

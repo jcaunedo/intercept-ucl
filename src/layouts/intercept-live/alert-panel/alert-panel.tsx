@@ -100,6 +100,7 @@ import {
 	type ConsultReplies,
 } from "./consult-messages";
 import { OverflowOffer, type AlertOverflow } from "./overflow";
+import { SpecialistConsultCard, type SpecialistConsult } from "./specialist-consult";
 import { usePatientTone } from "../shared/patient-tones";
 import { withSepsisFlag, type SepsisRecord } from "../shared/sepsis-status";
 import { InterpreterPrompt, type ConsultInterpreter } from "./interpreter";
@@ -285,6 +286,11 @@ type AlertDetailData = {
 	 */
 	overflow?: AlertOverflow;
 	/**
+	 * A specialist consult on this alert (PRD Specialty Care Access, SCA-060; Scenario 5's neurology consult): read
+	 * only, under the overflow. It runs alongside the alert's pathway and never holds it up (SCA-016).
+	 */
+	specialistConsult?: SpecialistConsult;
+	/**
 	 * Social needs at discharge (Scenario 2, step 6; exploration): the needs the discharge workflow flagged and its
 	 * referrals. Shows under keep or transfer once the patient is kept; the patient's page shows the same.
 	 */
@@ -302,12 +308,28 @@ type PatientConsultData = Pick<
 	patientId: string;
 };
 
+/**
+ * A specialist in the call (PRD Specialty Care Access SCA-040): the session with a consult's specialist adds them to the
+ * patient's video consult, beside the bedside. `joining` until they're in.
+ */
+type ConsultGuest = {
+	name: string;
+	/** E.g. "Cardiology". */
+	role: string;
+	initials: string;
+	tone?: AvatarFallbackProps["tone"];
+	status: "joining" | "joined";
+};
+
 /** What the call and its notetaker read: the patient and who the call reaches, and the alert when there is one. */
 type ConsultData = Pick<
 	AlertDetailData,
 	"patient" | "bedside" | "notetakerParties" | "transcript" | "room" | "video" | "connection" | "monitor" | "interpreter"
 > &
-	Partial<Pick<AlertDetailData, "alert" | "reasons" | "pathway">>;
+	Partial<Pick<AlertDetailData, "alert" | "reasons" | "pathway">> & {
+		/** A specialist added to the call (SCA-040). */
+		guest?: ConsultGuest;
+	};
 
 /** The consult call: not started, ringing the bedside, or on video. */
 type AlertConsultState = "idle" | "connecting" | "live";
@@ -473,7 +495,7 @@ function ConsultTile({
 	/** The clinician muted or unmuted their microphone: the notetaker stops or starts transcribing them. */
 	onMutedChange?: (muted: boolean) => void;
 }) {
-	const { bedside, patient, room, video, connection } = data;
+	const { bedside, patient, room, video, connection, guest } = data;
 	const now = useCurrentSecond();
 	const lowBandwidth = connection?.mode === "low-bandwidth";
 	// The freeze: from when the mode started, for `FREEZE_MS`. A call that starts in low-bandwidth mode is audio at once.
@@ -627,6 +649,11 @@ function ConsultTile({
 							<LoaderCircleIcon aria-hidden='true' className='size-4 animate-spin motion-reduce:animate-none' />
 							Calling {bedside?.name ?? "the bedside"}…
 						</p>
+						{guest ? (
+							<p className='text-sm text-(--gray-300)'>
+								{guest.name}, {guest.role}, {guest.status === "joined" ? "is waiting in the call" : "is joining"}
+							</p>
+						) : null}
 						{onStart ? (
 							<Button variant='destructive' size='md' onClick={onEnd} className='rounded-full'>
 								<PhoneOffIcon />
@@ -696,8 +723,16 @@ function ConsultTile({
 							) : null}
 						</AnimatePresence>
 						{callTop("Live")}
-						{/* Turned off, the box leaves (Nov 5, 2026, user's call: "If user turn off camera, remove frame"), fading. */}
-						<AnimatePresence>{cameraOff ? null : <SelfView key='self' />}</AnimatePresence>
+						{/* Turned off, the box leaves (Nov 5, 2026, user's call: "If user turn off camera, remove frame"), fading. With a
+						    specialist in the call (SCA-040), their picture comes first, the clinician's under it. */}
+						{guest ? (
+							<div className='absolute top-3 right-3 flex w-[30%] flex-col gap-2'>
+								<GuestView guest={guest} />
+								<AnimatePresence>{cameraOff ? null : <SelfView key='self' className='static w-full' />}</AnimatePresence>
+							</div>
+						) : (
+							<AnimatePresence>{cameraOff ? null : <SelfView key='self' />}</AnimatePresence>
+						)}
 						<div className='absolute inset-x-3 bottom-3 flex items-end justify-between gap-2'>
 							{bedside ? (
 								<span className='flex items-center gap-2 rounded-full bg-(--gray-950)/70 py-1 pr-3 pl-1 text-xs font-medium'>
@@ -717,6 +752,35 @@ function ConsultTile({
 				)}
 			</AnimatePresence>
 		</section>
+	);
+}
+
+/**
+ * The specialist in the call (SCA-040): their initials on the call's dark ground, their name under them, and "Joining…"
+ * until they're in, announced. ⚠️ No picture yet: the prototype's prerecorded specialist video (SCA-045) isn't made.
+ */
+function GuestView({ guest }: { guest: ConsultGuest }) {
+	return (
+		<div
+			role='img'
+			aria-label={`${guest.name}, ${guest.role}${guest.status === "joining" ? ", joining" : ""}`}
+			className='relative flex aspect-[3/2] w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-lg border-2 border-(--white) bg-(--gray-800) text-(--gray-50)'
+		>
+			<Avatar size='xs' className={cn(guest.status === "joining" && "opacity-60")}>
+				<AvatarFallback tone={guest.tone}>{guest.initials}</AvatarFallback>
+			</Avatar>
+			<span className='max-w-full truncate px-1.5 text-xs font-medium'>{guest.name}</span>
+			<span role='status' className='flex items-center gap-1 text-xs text-(--gray-300)'>
+				{guest.status === "joining" ? (
+					<>
+						<LoaderCircleIcon aria-hidden='true' className='size-3 animate-spin motion-reduce:animate-none' />
+						Joining…
+					</>
+				) : (
+					guest.role
+				)}
+			</span>
+		</div>
 	);
 }
 
@@ -1807,168 +1871,164 @@ function AlertPanelContent({
 
 	return (
 		<TagsPopoverActionsProvider resolve={tagActions}>
-		<AlertModal
-			{...expandedContent(data, lifecycle.status)}
-			// The app's color for the patient, as on their card (`shared/patient-tones.tsx`).
-			tone={toneOf(data.alert.patientId, data.patient.tone)}
-			monitor={connectionMonitor.monitor}
-			monitorStatus={connectionMonitor.monitorStatus}
-			tags={withSepsisFlag(alertFlag ? [alertFlag, ...(data.tags ?? [])] : data.tags, data.sepsis)}
-			onOpenPatient={onOpenPatient}
-			titleAs={titleAs}
-			descriptionAs={descriptionAs}
-			sourceAction={lifecycle.feedbackNode}
-			status={lifecycle.statusNode}
-			alertActions={lifecycle.alertActionsNode}
-			// The alert's pathway at the end of the score line, right-aligned (Nov 11, 2026, user's calls: back for the demo's
-			// scenarios, moved here from under the alert, then "Pathway" in 16px; intercept.ds `alert-modal` `1353:14304`).
-			// Hide pathway while it's out. DESIGN.md "Alert panel".
-			scoreAction={
-				hasPathway ? (
-					<Button
-						variant='link'
-						size='xs'
-						aria-expanded={pathwayOpen}
-						onClick={() => togglePanel("pathway")}
-						className='h-auto gap-1 p-0 text-base font-medium text-foreground underline-offset-2 aria-expanded:underline [&_svg:not([class*=size-])]:size-4'
-					>
-						<GitForkIcon />
-						{pathwayOpen ? "Hide pathway" : "Pathway"}
-					</Button>
-				) : undefined
-			}
-			// Video consult and Messages right of the name (Nov 9, 2026, user's call; the row under the alert is gone).
-			headerActions={
-				<TooltipProvider>
-					<ConsultHeaderButton consult={consult} onConsultChange={setConsult} />
-					<HeaderPanelButton
-						open={messagesOpen}
-						label='Messages'
-						openLabel='Close messages'
-						icon={MessageCircleMoreIcon}
-						openIcon={MessageCircleMoreIcon}
-						unread={unread}
-						onClick={() => togglePanel("messages")}
+			<AlertModal
+				{...expandedContent(data, lifecycle.status)}
+				// The app's color for the patient, as on their card (`shared/patient-tones.tsx`).
+				tone={toneOf(data.alert.patientId, data.patient.tone)}
+				monitor={connectionMonitor.monitor}
+				monitorStatus={connectionMonitor.monitorStatus}
+				tags={withSepsisFlag(alertFlag ? [alertFlag, ...(data.tags ?? [])] : data.tags, data.sepsis)}
+				onOpenPatient={onOpenPatient}
+				titleAs={titleAs}
+				descriptionAs={descriptionAs}
+				sourceAction={lifecycle.feedbackNode}
+				status={lifecycle.statusNode}
+				alertActions={lifecycle.alertActionsNode}
+				// The alert's pathway at the end of the score line, right-aligned (Nov 11, 2026, user's calls: back for the demo's
+				// scenarios, moved here from under the alert, then "Pathway" in 16px; intercept.ds `alert-modal` `1353:14304`).
+				// Hide pathway while it's out. DESIGN.md "Alert panel".
+				scoreAction={
+					hasPathway ? (
+						<Button
+							variant='link'
+							size='xs'
+							aria-expanded={pathwayOpen}
+							onClick={() => togglePanel("pathway")}
+							className='h-auto gap-1 p-0 text-base font-medium text-foreground underline-offset-2 aria-expanded:underline [&_svg:not([class*=size-])]:size-4'
+						>
+							<GitForkIcon />
+							{pathwayOpen ? "Hide pathway" : "Pathway"}
+						</Button>
+					) : undefined
+				}
+				// Video consult and Messages right of the name (Nov 9, 2026, user's call; the row under the alert is gone).
+				headerActions={
+					<TooltipProvider>
+						<ConsultHeaderButton consult={consult} onConsultChange={setConsult} />
+						<HeaderPanelButton
+							open={messagesOpen}
+							label='Messages'
+							openLabel='Close messages'
+							icon={MessageCircleMoreIcon}
+							openIcon={MessageCircleMoreIcon}
+							unread={unread}
+							onClick={() => togglePanel("messages")}
+						/>
+					</TooltipProvider>
+				}
+				panels={[
+					...(consultOn
+						? [
+								{
+									id: "consult",
+									label: "Video consult",
+									// Its × ends the call and closes the panel, as the header's Close video consult does (Nov 10, 2026,
+									// user's call).
+									onClose: () => setConsult("idle"),
+									closeLabel: "Close video consult",
+									// The call and the notetaker under it (Nov 3, 2026, user's call: the history and labs aren't in the
+									// panel). The key findings are the alert's flag, in the tag row (`findingsFlag`).
+									content: (
+										<ConsultPanelContent
+											data={data}
+											live={consult === "live"}
+											tile={<ConsultTile data={data} state={consult} onEnd={() => setConsult("idle")} onMutedChange={setMicMuted} />}
+											notetaker={
+												<ConsultNotetaker
+													data={data}
+													live={consult === "live"}
+													muted={micMuted}
+													onApprove={onConsultNote}
+													startable={false}
+													noteSlot={noteSlot}
+												/>
+											}
+										/>
+									),
+									footer: <div ref={setNoteSlot} />,
+								},
+							]
+						: []),
+					// Right of the call's (intercept.ds `alert-modal` › Messages `1375:8218`), in the pathway's place.
+					...(messagesOpen
+						? [
+								{
+									id: "messages",
+									label: "Messages",
+									// Its × closes the thread, as the header's Close messages does (Nov 10, 2026, user's call).
+									onClose: () => setSidePanel(null),
+									content: (
+										<ConsultMessages
+											messages={messages}
+											onSend={sendMessage}
+											nurse={threadWith(data.bedside)}
+											patientName={`${data.patient.firstName} ${data.patient.lastName}`}
+											patientId={data.alert.patientId}
+											contact={bedsideAuthor(data.bedside)}
+											onAttach={(attachment) => sendMessage("", undefined, attachment)}
+											typing={nurseTyping}
+											autoFocus={focusMessages}
+										/>
+									),
+								},
+							]
+						: []),
+					// The alert's pathway, in Messages' place: Pathway opens it, its × or Hide pathway closes it.
+					...(pathwayOpen && hasPathway
+						? [
+								{
+									id: "pathway",
+									label: "Pathway",
+									ref: pathwayRef,
+									onClose: () => setSidePanel(null),
+									content: (
+										// It fills the panel, so the decision sits at the bottom however short the pathway is.
+										<PathwayContent
+											data={data}
+											onPathwayDecision={onPathwayDecision}
+											onTransferDecision={onTransferDecision}
+											onDischargeDecision={onDischargeDecision}
+											onBundleDecision={onBundleDecision}
+											escapeRef={pathwayEscape}
+											fill
+											focusDischarge={focusDischarge}
+										/>
+									),
+								},
+							]
+						: []),
+				]}
+				close={close}
+				onClose={onClose}
+				className={className}
+			>
+				{lifecycle.formNode}
+				{data.overflow ? (
+					<OverflowOffer
+						overflow={data.overflow}
+						sentAt={
+							data.alert.status === "escalated" && data.alert.addressed?.to === data.overflow.targetId ? data.alert.addressed.at : undefined
+						}
+						open={isOpenAlert(data.alert) && data.alert.status !== "escalated"}
+						// One click: the alert escalated to the backup, with why, and the specialist consult with it when checked
+						// (Scenario 5, step 3; PRD Specialty Care Access SCA-014).
+						onSend={
+							onAction && data.overflow
+								? (requestConsult) => {
+										const consult = requestConsult ? data.overflow!.consult : undefined;
+										onAction({
+											type: "escalate",
+											targetId: data.overflow!.targetId,
+											note: "Overflow: the hub intensivist is on another emergency",
+											...(consult ? { consult: { specialty: consult.specialty, urgency: consult.urgency } } : {}),
+										});
+									}
+								: undefined
+						}
 					/>
-				</TooltipProvider>
-			}
-			panels={[
-				...(consultOn
-					? [
-							{
-								id: "consult",
-								label: "Video consult",
-								// Its × ends the call and closes the panel, as the header's Close video consult does (Nov 10, 2026,
-								// user's call).
-								onClose: () => setConsult("idle"),
-								closeLabel: "Close video consult",
-								// The call and the notetaker under it (Nov 3, 2026, user's call: the history and labs aren't in the
-								// panel). The key findings are the alert's flag, in the tag row (`findingsFlag`).
-								content: (
-									<ConsultPanelContent
-										data={data}
-										live={consult === "live"}
-										tile={
-											<ConsultTile
-												data={data}
-												state={consult}
-												onEnd={() => setConsult("idle")}
-												onMutedChange={setMicMuted}
-											/>
-										}
-										notetaker={
-											<ConsultNotetaker
-												data={data}
-												live={consult === "live"}
-												muted={micMuted}
-												onApprove={onConsultNote}
-												startable={false}
-												noteSlot={noteSlot}
-											/>
-										}
-									/>
-								),
-								footer: <div ref={setNoteSlot} />,
-							},
-						]
-					: []),
-				// Right of the call's (intercept.ds `alert-modal` › Messages `1375:8218`), in the pathway's place.
-				...(messagesOpen
-					? [
-							{
-								id: "messages",
-								label: "Messages",
-								// Its × closes the thread, as the header's Close messages does (Nov 10, 2026, user's call).
-								onClose: () => setSidePanel(null),
-								content: (
-									<ConsultMessages
-										messages={messages}
-										onSend={sendMessage}
-										nurse={threadWith(data.bedside)}
-										patientName={`${data.patient.firstName} ${data.patient.lastName}`}
-										patientId={data.alert.patientId}
-										contact={bedsideAuthor(data.bedside)}
-										onAttach={(attachment) => sendMessage("", undefined, attachment)}
-										typing={nurseTyping}
-										autoFocus={focusMessages}
-									/>
-								),
-							},
-						]
-					: []),
-				// The alert's pathway, in Messages' place: Pathway opens it, its × or Hide pathway closes it.
-				...(pathwayOpen && hasPathway
-					? [
-							{
-								id: "pathway",
-								label: "Pathway",
-								ref: pathwayRef,
-								onClose: () => setSidePanel(null),
-								content: (
-									// It fills the panel, so the decision sits at the bottom however short the pathway is.
-									<PathwayContent
-										data={data}
-										onPathwayDecision={onPathwayDecision}
-										onTransferDecision={onTransferDecision}
-										onDischargeDecision={onDischargeDecision}
-										onBundleDecision={onBundleDecision}
-										escapeRef={pathwayEscape}
-										fill
-										focusDischarge={focusDischarge}
-									/>
-								),
-							},
-						]
-					: []),
-			]}
-			close={close}
-			onClose={onClose}
-			className={className}
-		>
-			{lifecycle.formNode}
-			{data.overflow ? (
-				<OverflowOffer
-					overflow={data.overflow}
-					sentAt={
-						data.alert.status === "escalated" && data.alert.addressed?.to === data.overflow.targetId
-							? data.alert.addressed.at
-							: undefined
-					}
-					open={isOpenAlert(data.alert) && data.alert.status !== "escalated"}
-					// One click: the alert escalated to the backup, with why (Scenario 5, step 3).
-					onSend={
-						onAction && data.overflow
-							? () =>
-									onAction({
-										type: "escalate",
-										targetId: data.overflow!.targetId,
-										note: "Overflow: the hub intensivist is on another emergency",
-									})
-							: undefined
-					}
-				/>
-			) : null}
-		</AlertModal>
+				) : null}
+				{data.specialistConsult ? <SpecialistConsultCard consult={data.specialistConsult} /> : null}
+			</AlertModal>
 		</TagsPopoverActionsProvider>
 	);
 }
@@ -2354,6 +2414,7 @@ export {
 	sourceLabels as alertSourceLabels,
 	type AlertConsultState,
 	type PatientConsultData,
+	type ConsultGuest,
 	type AlertDetailAction,
 	type AlertDetailBedside,
 	type ConsultMessage,

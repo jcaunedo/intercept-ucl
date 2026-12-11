@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Dec 04, 2026
-Latest update: An intervention the care plan recommends as an order is this tab's order recommendation: one record, decided once in either place ("Order recommendations on the care plan"). Why: settled with the care plan's model (PRD Care plan CPL-028).
-Recent updates: On Nov 25 the acceptance criteria and open questions were numbered PDR-AC-01 and PDR-OD-01 on, each moved from Patient details noting its old ID; the PRD was created the same day from Patient details §9, so each tab has its own PRD.
+Last updated: Dec 10, 2026
+Latest update: a specialist's recommended orders are this tab's recommendations, with who recommended them on the chip and the same Accept, Modify and Decline (PD-061; PRD Specialty Care Access SCA-052). Why: the orders a specialist consult brings need one home.
+Recent updates: On Dec 04, 2026: An intervention the care plan recommends as an order is this tab's order recommendation: one record, decided once in either place ("Order recommendations on the care plan").
 Scope: The Orders tab of Patient details in Intercept Live (`OrdersSection`, src/layouts/intercept-live/patient-details/sections/orders-section.tsx): the AI agents' order recommendations and what the clinician decides on them, the patient's active orders from the hospital's EMR, and who may act on them. Moved out of PRD Patient details (§9 "Orders", its PD-171 row in "3.2.1 Tab review", the Orders row of "Care plan and activity", PD-AC-11 (now PDR-AC-01), PD-AC-12 (now PDR-AC-02), PD-OD-09 (now PDR-OD-01)).
 Purpose: One place for what the Orders tab shows and does, and for the scope-of-practice rules on it, so they aren't spread across the page's PRD or reopened.
 -->
@@ -52,6 +52,8 @@ Recommendations come first because they're the only thing on the tab the clinici
 ### PD-061 — Order recommendations
 
 Suggestions from the Order-Entry Suggestion Agent and the Vent-Order Mismatch Agent (Spec §8.3, §8.5), in their v1 classes only: vent-order alignment, sepsis-bundle alignment, electrolyte replacement, glucose-management enrollment.
+
+A specialist's recommended orders join them as recommendations too, for the clinician who requested the consult: the chip reads who recommended it ("Recommended by Allison Nolan, MD, Neurology") instead of an agent, with the same Accept, Modify and Decline ([specialty-care-access.md](specialty-care-access.md), "4.5 The recommendation"). An agent's limits (classes, insulin) don't apply to them; the hospital's sign-off rules do.
 
 | Element | Requirement |
 |---|---|

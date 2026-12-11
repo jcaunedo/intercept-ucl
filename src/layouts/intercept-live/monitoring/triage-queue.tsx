@@ -119,7 +119,13 @@ type TriageAlertAction =
 	| { type: "acknowledge" }
 	/** Undoes the clinician's own Acknowledge: the alert is active again (the alert modal's Acknowledged toggle). */
 	| { type: "unacknowledge" }
-	| { type: "escalate"; targetId: string; note: string }
+	| {
+			type: "escalate";
+			targetId: string;
+			note: string;
+			/** A specialist consult requested in the same click, e.g. the overflow's Neurology, Emergent (PRD Specialty Care Access SCA-014). */
+			consult?: { specialty: string; urgency: string };
+	  }
 	| { type: "resolve"; reason: string; note: string }
 	| { type: "decline"; note: string };
 

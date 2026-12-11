@@ -3,12 +3,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ArrowUpIcon, FlagIcon, WebcamIcon } from "lucide-react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
-import {
-	PatientMonitoringCard,
-	type MonitorTrends,
-	type MonitorVitals,
-	type PatientMonitoringCardProps,
-} from "./patient-monitoring-card";
+import { PatientMonitoringCard, type PatientMonitoringCardProps } from "./patient-monitoring-card";
+import type { MonitorTrends, MonitorVitals } from "@/components/data-display/patient-monitor";
 import { useLiveVitals } from "@/components/data-display/patient-monitor/use-live-vitals";
 
 // Synthetic patient (PRD PC-180).

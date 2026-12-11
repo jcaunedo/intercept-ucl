@@ -15,7 +15,7 @@ import { samplePatientRecords } from "./sample-data/sample-patient-details";
 // only Margaret Hayes (`p15`, Scenario 6) has.
 
 /** A patient as the page gets them: their card's identity, their record, their monitor and their alerts. */
-function patientTab(id: string): Omit<PatientDetailsTabProps, "section"> {
+function patientTab(id: string): Pick<PatientDetailsTabProps, "patient" | "record" | "monitor" | "alerts"> {
 	const patient = samplePatients.find((item) => item.id === id)!;
 	const live = sampleMonitoringPatients.find((item) => item.id === id);
 	return {

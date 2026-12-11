@@ -60,7 +60,7 @@ type ScenarioBeat = {
 	 * send an alert to the backup coverage (Scenario 5's overflow: the alert escalated to the backup), once they
 	 * request a transfer (Scenario 5's stroke), or once they send a primary-care handoff (Scenario 6).
 	 */
-	after: "start" | "consult" | "keep" | "pathway" | "overflow" | "transfer" | "handoff";
+	after: "start" | "consult" | "keep" | "pathway" | "overflow" | "specialist" | "transfer" | "handoff";
 	/**
 	 * Only for this alert's trigger, in a scenario with two (Scenario 5: Walter's consult and pathway, Linda's overflow and
 	 * transfer). Without it, any of the scenario's alerts triggers it.

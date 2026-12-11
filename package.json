@@ -32,7 +32,7 @@
 		"storybook": "storybook dev -p 6130",
 		"build-storybook": "storybook build",
 		"test": "vitest run",
-		"lint": "tsc --noEmit",
+		"lint": "tsc --noEmit -p tsconfig.build.json",
 		"clean": "rm -rf dist",
 		"preversion": "npm run lint",
 		"postversion": "npm run build",

@@ -25,6 +25,7 @@ import {
 	patientDetailsView,
 	type PatientAction,
 	type PatientActionTarget,
+	type PatientDetailsSources,
 	type PatientRecord,
 } from "../patient-details/patient-details";
 import { AlertToasts, useClosedResolutions, type AlertNotice } from "../shared/alert-toasts";
@@ -68,6 +69,14 @@ type PatientsProps = Omit<InterceptLiveProps, "pages" | "defaultPage"> &
 		 * alert (Nov 4, 2026, user's call). A patient without one opens their details.
 		 */
 		patientConsults?: PatientConsultData[];
+		/**
+		 * Intercept's specialist network, Intercept's drafts and the consult service: with them, a patient page's Create ›
+		 * Request specialist opens the request form with the ranked list (PRD Specialty Care Access).
+		 */
+		specialistRequests?: Pick<
+			PatientDetailsSources,
+			"specialistNetwork" | "specialistRequestDrafts" | "onSpecialistRequest" | "respondToSpecialistRequest"
+		>;
 		/** A pathway accepted, declined or written in the alert modal, by alert, with the alert's detail as opened. */
 		onPathwayDecision?: (alertId: string, decision: CarePathwayDecision, detail: AlertDetailData) => void;
 		/** Keep or transfer decided in the alert modal, by alert (Scenario 1, step 5). */
@@ -123,6 +132,7 @@ function Patients({
 	onPatientDetailsAction,
 	alertDetails,
 	patientConsults,
+	specialistRequests,
 	loading,
 	loadError,
 	onRetry,
@@ -206,6 +216,7 @@ function Patients({
 						onDischargeDecision,
 						onTransitionDecision,
 						consults: patientConsults,
+						...specialistRequests,
 						// The alerts' pathways, on the patient's page too (its Pathway panel and Care plan).
 						alertDetails,
 						onPathwayDecision,

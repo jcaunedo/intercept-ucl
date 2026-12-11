@@ -28,6 +28,7 @@ import {
 	sampleScenario5LindaAlertDetail,
 	sampleScenario5LindaTransfer,
 } from "./sample-data/sample-alert-panel";
+import { sampleScenario5LindaConsult } from "./sample-data/sample-specialist-consult";
 
 /**
  * The alert panel (UCL AlertModal with the alert's interactions), opened from a Monitoring card's alert bar or an
@@ -243,7 +244,11 @@ export const NoActions: Story = {
 };
 
 const feedDetails = sampleAlertDetails({
-	alerts: [...sampleMonitoringAlerts, ...sampleLiveScenario.flatMap((step) => step.fire ?? [])],
+	// The scenario's alerts get their time when they fire, as the live feed gives them (`use-sample-live-feed.ts`).
+	alerts: [
+		...sampleMonitoringAlerts,
+		...sampleLiveScenario.flatMap((step) => step.fire ?? []).map((alert) => ({ ...alert, firedAt: new Date().toISOString() })),
+	],
 	monitoringPatients: sampleMonitoringPatients,
 	records: samplePatientRecords,
 });
@@ -779,8 +784,9 @@ export const DkaProtocol: Story = {
  */
 /**
  * Exploration, Scenario 5 step 3 (overflow): Linda Shaw's stroke code while the hub intensivist is on Walter Pierce's
- * consult. The panel offers it to Intercept's backup intensivist with what goes with it; one click sends it (the alert
- * escalated to the backup), and the offer turns into the backup's log.
+ * consult. The panel offers it to Intercept's backup intensivist with what goes with it, and neurology, Emergent, in the
+ * same click (checked, PRD Specialty Care Access SCA-014); one click sends both (the alert escalated to the backup), and
+ * the offer turns into the backup's log.
  */
 export const Overflow: Story = {
 	args: { data: sampleScenario5LindaAlertDetail() },
@@ -788,8 +794,16 @@ export const Overflow: Story = {
 		const region = await canvas.findByRole("region", { name: "Overflow to backup coverage" });
 		const offer = within(region);
 		await expect(offer.getByText("CT head (03:05) and CTA images")).toBeInTheDocument();
+		// Neurology is requested in the same click unless unchecked (PRD Specialty Care Access SCA-014).
+		await expect(offer.getByRole("checkbox", { name: /Request neurology, Emergent, at the same time/ })).toBeChecked();
 		await userEvent.click(offer.getByRole("button", { name: "Send to Intercept backup" }));
-		await expect(args.onAction).toHaveBeenCalledWith(expect.objectContaining({ type: "escalate", targetId: "intercept-backup" }));
+		await expect(args.onAction).toHaveBeenCalledWith(
+			expect.objectContaining({
+				type: "escalate",
+				targetId: "intercept-backup",
+				consult: { specialty: "Neurology", urgency: "Emergent" },
+			}),
+		);
 		await waitFor(() => expect(region).toHaveAttribute("data-state", "sent"));
 		await expect(offer.getByText("Sent to Intercept")).toBeInTheDocument();
 	},
@@ -829,6 +843,43 @@ export const StrokeTransfer: Story = {
 			transportId: "rotor",
 		});
 		await expect(await panel.findByText(/Transfer requested to Front Range Comprehensive Stroke Center/)).toBeInTheDocument();
+	},
+};
+
+/**
+ * Exploration, Scenario 5 (PRD Specialty Care Access §2): the neurology consult the hub requested at 03:12, in the same
+ * click as the overflow, running alongside Linda's stroke pathway; the backup intensivist stays responsible for the
+ * alert. Recommendation 2, after the CTA, is open; recommendation 1, from before thrombolysis, is folded under it, and
+ * the steps show only the latest until asked.
+ */
+export const SpecialistConsult: Story = {
+	args: {
+		data: (() => {
+			const start = Date.now() - 40 * 60_000;
+			return {
+				...sampleScenario5LindaAlertDetail(),
+				specialistConsult: sampleScenario5LindaConsult(
+					(minutes) => new Date(start + minutes * 60_000).toISOString(),
+					"recommendation-2",
+				),
+			};
+		})(),
+	},
+	play: async ({ canvas }) => {
+		const region = await canvas.findByRole("region", { name: "Specialist consult" });
+		const consult = within(region);
+		await expect(consult.getByText("Allison Nolan, MD")).toBeInTheDocument();
+		await expect(consult.getByText("Mark Sullivan, MD, backup intensivist")).toBeInTheDocument();
+		const latest = consult.getByRole("article", { name: "Recommendation 2" });
+		await expect(within(latest).getByText("Transfer for thrombectomy")).toBeInTheDocument();
+		const earlier = consult.getByRole("article", { name: "Recommendation 1" });
+		const toggle = within(earlier).getByRole("button");
+		await expect(toggle).toHaveAttribute("aria-expanded", "false");
+		await userEvent.click(toggle);
+		await expect(toggle).toHaveAttribute("aria-expanded", "true");
+		await expect(await within(earlier).findByText("Already in the stroke pathway")).toBeInTheDocument();
+		await userEvent.click(consult.getByRole("button", { name: /Show all \d+ steps/ }));
+		await expect(within(consult.getByRole("list", { name: "Consult steps" })).getAllByRole("listitem").length).toBeGreaterThan(1);
 	},
 };
 

@@ -7,7 +7,6 @@ import {
 	SparklesIcon,
 	UsersIcon,
 	VideoIcon,
-	WebcamIcon,
 	type LucideIcon,
 } from "lucide-react";
 import { AnimatePresence, motion, type TargetAndTransition, type Transition, type Variants } from "motion/react";
@@ -749,7 +748,6 @@ function patientCardActions(
 				]
 			: []),
 		{ label: "Escalate", icon: ArrowUpIcon },
-		{ label: "Huddle team", icon: WebcamIcon },
 		{ label: "Raise concern", icon: FlagIcon },
 	];
 }

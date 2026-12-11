@@ -16,9 +16,11 @@ import samplePhoto1 from "@/components/data-display/avatar/images/sample-photo-1
 import samplePhoto2 from "@/components/data-display/avatar/images/sample-photo-2.png";
 import samplePhoto3 from "@/components/data-display/avatar/images/sample-photo-3.png";
 
-import { AppHeader } from "./app-header";
+import { AppHeader, type AppHeaderDefaultProps, type AppHeaderPatientProps } from "./app-header";
 
-const meta = {
+// Typed by the default variant's props: AppHeader's props are a union of its two variants, which Storybook's args
+// can't narrow. The patient stories render their own AppHeader from `patientArgs`.
+const meta: Meta<AppHeaderDefaultProps> = {
 	title: "Navigation/AppHeader",
 	component: AppHeader,
 	parameters: {
@@ -37,10 +39,10 @@ const meta = {
 		onOpenTeam: fn(),
 		onOpenUserMenu: fn(),
 	},
-} satisfies Meta<typeof AppHeader>;
+};
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<AppHeaderDefaultProps>;
 
 /** As in Figma: photos for most people, initials for one. */
 export const Default: Story = {};
@@ -202,7 +204,7 @@ const patientArgs = {
 		{ name: "Ryan Cole", initials: "RC", tone: 8 },
 	],
 	onOpenTeam: fn(),
-} as const;
+} satisfies AppHeaderPatientProps;
 
 /**
  * On a patient's page: Back, the patient list and Ask Intercept (shown when the app handles them), then a breadcrumb

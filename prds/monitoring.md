@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Oct 26, 2026
 Created by: Julio Caunedo
-Last updated: Dec 07, 2026
-Latest update: Monitoring's **Sort by** now offers seven orders (MON-013): Patient name (the default, A–Z), Recently viewed, Alert severity (the Active alerts chip's order, without hiding anyone), Latest alert (the most recent open alert first), NEWS2 score (the highest first), NEWS2 change (the largest rise first) and Admission date (the most recently admitted first). The Active alerts and Sepsis chips still set the order while they're on; with Active alerts on, the menu shows Alert severity, disabled, and with Sepsis on, Sepsis urgency, until the chip is off. The same day, a **Pressors** chip joined Sepsis and Ventilated after Active alerts, in the flag row's order. Why: the user's calls; pressors mean shock, where a falling MAP is a Critical alert (BR-01).
-Recent updates: Earlier on Dec 7, Sepsis and Ventilated chips joined Active alerts (Sepsis ranking by who needs a sepsis action first), and the Filters panel's groups were reordered by use, Sepsis and Organ support after the alerts. On Dec 3, the List view's column headers started to sort (Patient, Location, Alert, each vital).
+Last updated: Dec 10, 2026
+Latest update: the cards' "…" menu no longer has Huddle team (PRD Monitoring card). Why: Huddle team didn't say who to call; a huddle starts from a colleague in the care team panel, about the patient (PRD Care team CTM-021).
+Recent updates: On Dec 7, Sort by grew to seven orders (MON-013), from Patient name (the default) to Admission date, and a Pressors chip joined Sepsis and Ventilated after Active alerts; the Active alerts and Sepsis chips still set the order while they're on. On Dec 3, the List view's column headers started to sort.
 Scope: The Monitoring page of Intercept Live (Tele-Critical Care Clinical Surveillance, Spec §5.2) inside the Provider Desktop: the patient panel, triage queue, patient focus view, camera and escalation.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Monitoring page, pending clinical and product validation and the Spec §5-DD.2 deep dive.
 -->
@@ -22,7 +22,7 @@ Purpose: Defines proposed page structure, behavior, states and acceptance criter
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 7, 2026
+**Last updated:** December 10, 2026
 
 ---
 
@@ -248,7 +248,7 @@ A filter on live status would also add and remove cards as readings change, whic
 
 ✅ **Resolved:** (Oct 31, 2026, product; intercept.ds `patient-monitoring-card-2`) the card's alert is a full-width bar under the name and location, not a pill beside the name: the top severity, how many alerts the patient had in the last 24 h, and how long ago it started ("Critical · 3 in the last 24 h · 3:34 m ago"); "No active alerts" without one. Where the pill was, a family message icon shows while there are unread messages, and a "…" menu appears on hover. ✅ **Resolved:** (Oct 31, 2026, product) a patient whose last alert resolved in the last 24 h keeps a green Resolved bar ("Resolved · 3 in the last 24 h · 15 h ago"); a resolved time reads in whole units (minutes, then hours), an open alert's runs like a clock. ✅ **Resolved:** (Nov 2, 2026, user's call) closing the patient's Resolved toast, with its × or the stack's Close all, clears the Resolved bar at once: the card shows "No active alerts" until the next alert or resolution.
 
-✅ **Resolved:** (Nov 3, 2026, user's call) the card's "…" menu reads **Ask Intercept Live**, **Video consult** (on every card, Census too; Nov 3, 2026, user's call), then **View alert** while the card shows an alert (any severity, Resolved or a message; it opens the alert modal, as the alert bar does; **View alerts** when the card counts several; renamed from Expand alert Nov 4, 2026, user's call), a divider, then **Escalate**, **Huddle team** and **Raise concern** (PRD Alert maximized modal §3).
+✅ **Resolved:** (Nov 3, 2026, user's call) the card's "…" menu reads **Ask Intercept Live**, **Video consult** (on every card, Census too; Nov 3, 2026, user's call), then **View alert** while the card shows an alert (any severity, Resolved or a message; it opens the alert modal, as the alert bar does; **View alerts** when the card counts several; renamed from Expand alert Nov 4, 2026, user's call), a divider, then **Escalate** and **Raise concern** (PRD Alert maximized modal §3). ✅ **Resolved:** no **Huddle team**: a huddle starts from a colleague in the care team panel ([monitoring-card.md](monitoring-card.md), PMC-051).
 
 ### MON-015 — View controls
 

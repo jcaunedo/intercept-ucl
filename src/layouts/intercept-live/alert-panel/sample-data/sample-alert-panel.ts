@@ -1338,6 +1338,11 @@ const sampleScenario5LindaAlertDetail = (firedAt = new Date().toISOString()): Al
 			reason:
 				"Two Critical alerts at once, and Walter Pierce at Regional West is ranked first. Intercept's backup intensivist can run this stroke code now, inside the thrombolysis window.",
 			sends: ["Full panel: vitals, labs, meds and history", "CT head (03:05) and CTA images", "NIHSS 9 at 02:58, last known well 02:30"],
+			consult: {
+				specialty: "Neurology",
+				urgency: "Emergent",
+				reason: "Stroke code: thrombolysis now, and a thrombectomy decision once the CTA is read.",
+			},
 			goal: "Intercept connects in under 5 min",
 		},
 	};

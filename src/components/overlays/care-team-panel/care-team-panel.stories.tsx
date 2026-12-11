@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { StethoscopeIcon } from "lucide-react";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { Button } from "@/components/buttons/button";
 import { CareTeamPanel, type CareTeamPanelGroup } from "./care-team-panel";
@@ -69,6 +70,21 @@ export const Default: Story = {
 		const panel = within(await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "Care team" }));
 		await expect(panel.getByRole("button", { name: "Video consult with Kayla Brandt" })).toBeInTheDocument();
 		await expect(panel.getByRole("button", { name: "Start huddle with James Turner" })).toBeInTheDocument();
+	},
+};
+
+/**
+ * With `action`: a full-width button pinned at the bottom, under a rule, for someone the team doesn't have yet (Intercept
+ * Live's Request specialist, on a patient's page). Selecting it closes the panel, then runs `onSelect`.
+ */
+export const WithAction: Story = {
+	args: { action: { label: "Request specialist", icon: StethoscopeIcon, onSelect: fn() } },
+	play: async ({ canvasElement, args }) => {
+		const body = within(canvasElement.ownerDocument.body);
+		const panel = await body.findByRole("dialog", { name: "Care team" });
+		await userEvent.click(within(panel).getByRole("button", { name: "Request specialist" }));
+		await expect(args.action?.onSelect).toHaveBeenCalledOnce();
+		await waitFor(() => expect(body.queryByRole("dialog", { name: "Care team" })).toBeNull());
 	},
 };
 

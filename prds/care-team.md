@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 03, 2026
 Created by: Julio Caunedo
-Last updated: Dec 03, 2026
-Latest update: each person's buttons have a tooltip saying what they do: "Video consult", "Start huddle", "Message" (CTM-021). Earlier the same day, a huddle started on a patient's page became about that patient: "About Miller, Sarah" under the title, the name in the mini window, and Chat writes about them (CTM-041, CTM-OD-08).
-Recent updates: earlier the same day, the calls split by team: the hospital's team gets a video consult (video icon), Intercept's a huddle (webcam), on a patient's page too (CTM-021), because a huddle is an internal call, not a call to the bedside. Before that, Start huddle in the team on shift's panel opened the huddle call (CTM-041), and intercept.ds's Away variant got the Message button (CTM-020).
+Last updated: Dec 10, 2026
+Latest update: on a patient's page, the panel ends with a full-width "Request specialist" button that closes it and opens the specialist request form (CTM-022), so a clinician looking at who's on the case can bring in a specialist from the same place. Why: the user asked for it there.
+Recent updates: on Dec 3, each person's buttons got a tooltip saying what they do ("Video consult", "Start huddle", "Message"; CTM-021), and a huddle started on a patient's page became about that patient (CTM-041, CTM-OD-08). The same day, the calls split by team: a video consult with the hospital's team, a huddle with Intercept's.
 Scope: The care team panel (UCL `CareTeamPanel`) a patient's care team opens, and each person in it (UCL `CareTeamMember`): the hospital's team and Intercept's team, presence, the call (a video consult with the hospital's team, a huddle with Intercept's) and message, the next shift. Intercept Live, Clinical workspace.
 Purpose: Records who the panel lists and how, what each person's presence changes, and what's still open, so the panel can be built and wired without Figma.
 -->
@@ -23,7 +23,7 @@ Purpose: Records who the panel lists and how, what each person's presence change
 **Source:** `src/components/overlays/care-team-panel/care-team-panel.tsx`, `src/components/data-display/care-team-member/care-team-member.tsx`, `src/components/navigation/app-header/app-header.tsx` (`careTeamPanel`, both variants), `src/layouts/intercept-live/patient-details/patient-details.tsx` (`careTeamGroups`), `src/layouts/intercept-live/shared/care-team.ts` (`withCareTeamActions`), `src/layouts/intercept-live/intercept-live.tsx` (`teamOnShiftGroups`)  
 **Figma:** intercept.ds "care-team-panel" (1784:11143), "care-team-member" (1784:8383)  
 **Status:** Designed in intercept.ds (the patient variant); built in UCL and opened from Intercept Live's patient page and its default header. ⚠️ **Gap:** a huddle with anyone but the bedside nurse is only reported to the app (CTM-021).  
-**Last updated:** December 3, 2026
+**Last updated:** December 10, 2026
 
 ---
 
@@ -60,6 +60,7 @@ The care team panel answers that in one place: one group per team, each person w
 | Hospital group | A map pin, "Hospital team · Sidney Regional", the people on shift, then "View upcoming shift team" (opened: "Current shift ending at 7 PM" and the next shift's people) |
 | Rule | Between the groups |
 | Intercept group | Intercept's mark, "Intercept team", the people covering the patient |
+| Request specialist | On a patient's page, a full-width button under a rule at the bottom of the panel (CTM-022) |
 | A person (`CareTeamMember`) | Avatar with a presence dot, name, role and presence word; on the right, the call (video icon for the hospital's team, webcam for Intercept's) and message (a speech bubble with +), or an "Away" or "Offline" badge and message |
 
 ## 4. Requirements
@@ -110,6 +111,14 @@ Each person shows their avatar (photo, else initials in their color), name and r
 - Hovering or focusing a person highlights their row and darkens their buttons; the row itself isn't clickable.
 - ✅ **Resolved:** Message on anyone but the bedside nurse opens the Messages page with a new message to them about this patient, ready to write, or their conversation about this patient if there is one (PRD Messages MSG-025); the app still hears of it (`care-team-message`).
 - ~~⚠️ **Gap:** in the prototype nothing opens for a huddle with anyone but the bedside nurse; the app receives it.~~ ~~⚠️ **Gap:** on a patient's page, Start huddle with anyone but the bedside nurse still only tells the app (`care-team-huddle`); the huddle call opens from the team on shift's panel only (CTM-041, CTM-OD-08).~~ ✅ **Resolved:** every call opens something: a video consult for the hospital's team, the huddle call for Intercept's.
+
+### CTM-022 — Request specialist
+
+- ✅ **Resolved:** on a patient's page, the panel ends with **Request specialist** (a stethoscope icon), a full-width button pinned under a rule at the bottom, outside the scrolling list. Looking at who's on the case is when a clinician notices nobody covers the specialty they need, so the request starts from there.
+- Clicking it closes the panel and opens the specialist request form for this patient, the same form as the app header's + › Request specialist ([specialty-care-access.md](specialty-care-access.md), "3. Where a consult starts").
+- It shows only where the patient's hospital is in the specialist network; otherwise the panel has no button.
+- The team on shift's panel (CTM-040) has none: there's no patient to request for.
+- ℹ️ For developers: `CareTeamPanel`'s `action` (`label`, `icon`, `onSelect`); any page can give the panel one closing button this way.
 
 ### CTM-030 — The next shift
 
@@ -185,6 +194,7 @@ A huddle is a video call between Intercept clinicians, as in Slack, Teams or Zoo
 | CTM-AC-04 | An offline person shows a pale dot, the role alone, an "Offline" badge and Message, and no Video call (CTM-020). |
 | CTM-AC-05 | On a patient's page, Message on the bedside nurse ("Message Kelly Ortiz") closes the panel and opens the page's Messages; an online Intercept colleague shows "Start huddle with James Turner" and "Message James Turner"; Message opens Messages with a new message to James about the patient (CTM-021). |
 | CTM-AC-12 | On a patient's page, the hospital's team shows the video icon ("Video consult with Grace Holloway") and Intercept's the webcam ("Start huddle with James Turner"). On Robert Thompson's page, "Video consult with Daniel Reyes" (his attending) opens the Video consult panel ringing "Calling Daniel Reyes…"; "Start huddle with James Turner" opens "Huddle with James Turner", described "About Thompson, Robert · …"; minimized, the mini window reads "Huddle with James Turner, about Thompson, Robert". Each is reported first (`care-team-video-consult`, `care-team-huddle`) (CTM-021, CTM-041). |
+| CTM-AC-13 | On Margaret Hayes's page, the care team panel ends with "Request specialist"; clicking it closes the panel and opens "Request specialist". The team on shift's panel on Monitoring has no such button (CTM-022). |
 | CTM-AC-06 | Closed, the hospital's team ends with "View upcoming shift team" and no shift line; opened, "Current shift ending at 7 PM" and the next shift's people show under it and it reads "Hide upcoming shift team"; clicking it again hides them (CTM-030). |
 | CTM-AC-07 | With no handlers, no buttons show and the offline badge stays (CTM-021). |
 | CTM-AC-08 | The signed-in clinician (Joanna Smith) isn't in the Intercept team (CTM-010). |

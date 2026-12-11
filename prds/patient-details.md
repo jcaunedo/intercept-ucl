@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Oct 28, 2026
 Created by: Julio Caunedo
-Last updated: Dec 09, 2026
-Latest update: the Care Plan tab's actions (PD-167): an All chip leads the status chips and Met problems list with the others, no longer folded behind Show met. Why: the user's call, so All shows what its count says (PRD Care plan CPL-010).
-Recent updates: on Dec 7, the Patient header's ID line gained the ICU stay ID after the account number, then the admission date (PD-010). On Dec 3, every patient on Patients started opening a page with data (PD-150), past stays, a pending reconciliation and Hospital at home included.
+Last updated: Dec 10, 2026
+Latest update: the app header's "…" on a patient's page no longer has Huddle team (PD-014); a huddle starts from the colleague in the care team panel. Earlier the same day, switching tab while the page is scrolled brings it back to the top (PD-016), and the Create menu's Request specialist opens the request form with the ranked list in a panel right of the page, with a Specialist consult card on the Overview (PRD Specialty Care Access). Why: Huddle team didn't say who to call, and the care team panel already starts a huddle with a named colleague, about the patient.
+Recent updates: On Dec 9, the Care Plan tab's actions (PD-167): an All chip leads the status chips and Met problems list with the others. On Dec 7, the Patient header's ID line gained the ICU stay ID after the account number, then the admission date (PD-010).
 Scope: The Patient details page of Intercept Live (the patient chart, Spec §5.1 "patient detail view") inside the Provider Desktop: header, alerts, physiology, timeline, labs, medications, orders, notes, sepsis, camera, communication, Ask, handoff.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Patient details page, pending clinical and product validation and the Spec §5-DD.1 deep dive.
 -->
@@ -22,7 +22,7 @@ Purpose: Defines proposed page structure, behavior, states and acceptance criter
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 9, 2026
+**Last updated:** December 10, 2026
 
 ---
 
@@ -302,16 +302,18 @@ The interventions that answer "who's on a vent, who's on pressors" at a glance: 
 | **More (…)** | Admission note, Share patient link, Open chart in {EMR} (Integrated, where permitted; PD-OD-01) | Per role and tenant |
 | **Create (+)** | A menu of what can be created for the patient, in this order: New note (PD-071), New order (Order Entry in context), New task, Request specialist, New referral, Start pathway, Log critical care time, Prepare handoff (PD-110) | Per role, as each item |
 
-- ✅ **Resolved:** (Nov 9, 2026, user's call; intercept.ds `app-header` `1169:319`) a dark **+** after "…" in the app header opens a **Create** menu: New note and Prepare handoff moved there from "…", which keeps Raise concern, Huddle team, Escalate and Copy link.
+- ✅ **Resolved:** (Nov 9, 2026, user's call; intercept.ds `app-header` `1169:319`) a dark **+** after "…" in the app header opens a **Create** menu: New note and Prepare handoff moved there from "…", which keeps Raise concern, Escalate and Copy link.
 - ✅ **Resolved:** the Create menu has **New order** after New note, opening Order Entry in context for the patient.
-- ✅ **Resolved:** the Create menu holds only what the clinician **creates for this patient**; actions on the patient (Raise concern, Escalate, Huddle team) stay in "…". After New order it has:
+- ✅ **Resolved:** the Create menu holds only what the clinician **creates for this patient**; actions on the patient (Raise concern, Escalate) stay in "…".
+- ✅ **Resolved:** "…" has no **Huddle team**. A huddle starts from a colleague in the care team panel (Start huddle on someone from Intercept's team), which already knows who it's with and makes the huddle about the patient ([care-team.md](care-team.md), "CTM-021 — Video consult, huddle and message"). After New order it has:
   - **New task**: a follow-up for the bedside team or the clinician, with a due time ("Recheck lactate at 7 PM"). It joins the bedside tasks that Up next and the Timeline already show (Work Management, Spec §6.21).
   - **Request specialist** (~~Request consult~~ ✅ **Resolved:** named for the specialist, because a "consult request" is a hospital calling the hub; glossary): a request to a specialist (cardiology, infectious disease…) for this patient, with the reason (Specialty Care Access; requesting consults is among the intensivist's permissions). ℹ️ What it opens, the request form and the whole consult, is in PRD Specialty Care Access ([specialty-care-access.md](specialty-care-access.md), "4.1 Requesting a consult").
 - ~~ℹ️ Considered for the menu and left out for now: **Log critical care time**, **Referral** and **Pathway**.~~ ✅ **Resolved:** they're in the menu too, after Request specialist:
   - **New referral**: a referral (home health, rehab, a follow-up clinic) outside the discharge workflow, which keeps its own referrals.
   - **Start pathway**: starts a care pathway or protocol (sepsis bundle, DKA) for the patient without waiting for an alert to suggest it.
   - **Log critical care time**: minutes spent on the patient, toward the critical care attestation (30 minutes or more; PRD Notes), so they don't have to be rebuilt when the note is signed.
-- ⚠️ **Gap:** New order, New task, Request specialist, New referral, Start pathway and Log critical care time are in the menu but open nothing in the prototype yet: the app receives the action (`new-order`, `new-task`, `consult-request`, `new-referral`, `start-pathway`, `log-time`). Their forms (what each asks for, who receives it, where it shows afterwards) are still to design.
+- **Request specialist** opens the request form with the ranked list of specialists in a panel right of the page ([specialty-care-access.md](specialty-care-access.md), "4.1 Requesting a consult").
+- ⚠️ **Gap:** New order, New task, New referral, Start pathway and Log critical care time are in the menu but open nothing in the prototype yet: the app receives the action (`new-order`, `new-task`, `new-referral`, `start-pathway`, `log-time`). Their forms (what each asks for, who receives it, where it shows afterwards) are still to design.
 - ⚠️ **Decision needed:** whether all eight belong in the menu. Eight items make a long list for the clinician to scan; options are grouping them under labels (documents, requests, time), or moving the rarer ones (Start pathway, Log critical care time) elsewhere, e.g. Start pathway to the Care Plan and the time to the note.
 - ✅ **Resolved:** "…" has **Admission note**, before Share patient link: it opens the note the patient was admitted with, the best way to get to the original clinical documentation.
 - ✅ **Resolved:** the link item reads **Share patient link** (it said Copy link), so it’s clear it shares this patient’s page. It still copies the link.
@@ -363,6 +365,7 @@ The Patient header and the tabs under it are one row that sticks to the top of t
 - ✅ **Resolved:** the app header hides while the page scrolls down and comes back as soon as it scrolls up; the Patient header sticks at the top, under the app header while it shows, with the shadow the app header has on other pages and a bottom rule. So the patient's name, identifiers, flags, score and alerts stay on screen while the clinician scrolls (PD-010), and the app header is one scroll up away.
 - ~~✅ **Resolved:** the tabs stick under the Patient header and behave as the app header does: hidden while scrolling down, back on any scroll up. Switching tab is one scroll up away, and reading down keeps the most room for the page.~~
 - ✅ **Resolved:** the tabs stay sticky under the Patient header and never slide away, so switching tab is one click away while reading.
+- ✅ **Resolved:** another tab always starts at its top. Switching tab while the page is scrolled brings the page back to the top at once, the app header and the full Patient header with it, so the new tab shows from its start rather than at the old tab's scroll position. A tab's content starts right under the header, so the top is where it starts.
 - ✅ **Resolved:** ~~once stuck,~~ once stuck with the app header out of view, the Patient header minimizes (intercept.ds `patient-header` Minimized) and grows back when the app header returns or at the top of the page, with a smooth transition between the two. It's never minimized under the app header and its breadcrumb. The minimized header keeps the name, sex and age, MRN, account, location, score with its change, clinical status and the alerts button; it drops the flags and the column labels.
 - ⚠️ **Gap:** the flags (PD-011's safety badges: code status, allergies, isolation) aren't on screen while the page is scrolled, since the minimized header doesn't show them. Confirm with the clinical team that a scroll to the top is acceptable for them, or ask the designer for a compact flag row.
 

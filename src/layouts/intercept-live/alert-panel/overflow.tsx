@@ -3,6 +3,8 @@ import { CircleCheckIcon, ClockIcon, ForwardIcon, UsersIcon } from "lucide-react
 import { AnimatePresence, motion } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
+import { Checkbox } from "@/components/forms/checkbox";
+import { Label } from "@/components/forms/label";
 import { Avatar, AvatarFallback, type AvatarFallbackProps } from "@/components/data-display/avatar";
 import { Badge } from "@/components/data-display/badge";
 import { fadeVariants } from "@/lib/motion";
@@ -41,6 +43,23 @@ type OverflowStep = {
 	detail?: string;
 };
 
+/**
+ * The specialist consult the overflow requests in the same click, when the alert's condition calls for one (a stroke
+ * code: Neurology, Emergent). The backup and the specialist are asked at once, so neither waits for the other; the
+ * intensivist (the hub, then the backup once they accept) stays responsible for the alert and the specialist advises
+ * (PRD Specialty Care Access SCA-014).
+ */
+type OverflowConsult = {
+	/** E.g. "Neurology". */
+	specialty: string;
+	/** E.g. "Emergent". */
+	urgency: string;
+	/** Why, e.g. "Thrombolysis now, and a thrombectomy decision once the CTA is read." */
+	reason?: string;
+	/** When it was requested, once sent with it. */
+	requestedAt?: string;
+};
+
 type AlertOverflow = {
 	/** The escalation target sending it goes to (`EscalationTarget.id`): sent is the alert escalated to it. */
 	targetId: string;
@@ -49,6 +68,8 @@ type AlertOverflow = {
 	reason: string;
 	/** What goes with it, e.g. "Full panel", "CT head and CTA images", "NIHSS 9". */
 	sends: string[];
+	/** A specialist consult to request in the same click; the clinician can leave it out. */
+	consult?: OverflowConsult;
 	/** How fast the backup connects, as promised, e.g. "Connects in under 5 min". */
 	goal?: string;
 	/** The backup's steps once sent, oldest first. */
@@ -66,7 +87,8 @@ const formatTime = (iso: string) => new Date(iso).toLocaleTimeString([], { hour:
 /**
  * The overflow offer under the alert's actions: who it would go to, why now, and what goes with it, then Send to
  * {organization} backup (one click). Once sent (`sentAt`, when the alert was escalated to the target), it reads "Sent to
- * …" with the backup's steps as they come in. Hidden when the alert is closed and was never sent.
+ * …" with the backup's steps as they come in. With `overflow.consult`, a checkbox (checked) requests that specialist in
+ * the same click; `onSend` gets whether it's checked. Hidden when the alert is closed and was never sent.
  */
 function OverflowOffer({
 	overflow,
@@ -80,10 +102,13 @@ function OverflowOffer({
 	sentAt?: string;
 	/** The alert is still open, so it can be sent. */
 	open: boolean;
-	onSend?: () => void;
+	/** Gets whether to request `overflow.consult` with it. */
+	onSend?: (requestConsult: boolean) => void;
 	className?: string;
 }) {
-	const { to } = overflow;
+	const { to, consult } = overflow;
+	const [requestConsult, setRequestConsult] = React.useState(true);
+	const consultId = React.useId();
 	const sent = Boolean(sentAt);
 	if (!sent && (!open || !onSend)) return null;
 	const steps = overflow.steps ?? [];
@@ -123,6 +148,14 @@ function OverflowOffer({
 					<Expand key='sent'>
 						<ol aria-label='What the backup did' className='flex flex-col gap-2'>
 							<Step label={`Sent to ${to.organization}`} at={overflow.sentAt ?? sentAt} detail={overflow.sends.join(", ")} done />
+							{consult?.requestedAt ? (
+								<Step
+									label={`Requested ${consult.specialty.toLowerCase()}, ${consult.urgency}`}
+									at={consult.requestedAt}
+									detail='At the same time as the backup. The specialist advises; the intensivist stays responsible for the alert'
+									done
+								/>
+							) : null}
 							{steps.map((step) => (
 								<Step key={step.id} label={step.label} at={step.at} detail={step.detail} done />
 							))}
@@ -148,7 +181,28 @@ function OverflowOffer({
 								</ul>
 							</div>
 							{overflow.goal ? <p className='text-muted-foreground'>{overflow.goal}.</p> : null}
-							<Button variant='neutral' size='md' onClick={onSend} className='self-start'>
+							{consult ? (
+								<div className='flex items-start gap-2'>
+									<Checkbox
+										id={consultId}
+										checked={requestConsult}
+										onCheckedChange={(value) => setRequestConsult(value === true)}
+										aria-describedby={consult.reason ? `${consultId}-reason` : undefined}
+										className='mt-0.5'
+									/>
+									<div className='flex min-w-0 flex-col gap-0.5'>
+										<Label htmlFor={consultId} className='font-medium text-foreground'>
+											Request {consult.specialty.toLowerCase()}, {consult.urgency}, at the same time
+										</Label>
+										{consult.reason ? (
+											<span id={`${consultId}-reason`} className='text-muted-foreground'>
+												{consult.reason} The intensivist stays responsible for the alert.
+											</span>
+										) : null}
+									</div>
+								</div>
+							) : null}
+							<Button variant='neutral' size='md' onClick={() => onSend?.(Boolean(consult) && requestConsult)} className='self-start'>
 								<ForwardIcon />
 								Send to {to.organization} backup
 							</Button>
@@ -177,4 +231,4 @@ function Step({ label, at, detail, done = false }: { label: string; at?: string;
 	);
 }
 
-export { OverflowOffer, type AlertOverflow, type OverflowCoverage, type OverflowStep };
+export { OverflowOffer, Step as LogStep, type AlertOverflow, type OverflowConsult, type OverflowCoverage, type OverflowStep };

@@ -44,6 +44,8 @@ const sampleScenario5Staff = {
 	jenna: "Jenna Collins, NP",
 	/** Intercept's backup intensivist, who takes Linda's stroke alert when the hub sends it (step 3). */
 	mark: "Mark Sullivan, MD",
+	/** The vascular neurologist the backup's consult reaches (PRD Specialty Care Access §2): licensed in Nebraska, privileged at Sidney Regional. */
+	allison: "Allison Nolan, MD",
 };
 
 /**

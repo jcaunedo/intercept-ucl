@@ -1,6 +1,7 @@
 export {
 	CareTeamPanel,
 	careTeamPanelCopy,
+	type CareTeamPanelAction,
 	type CareTeamPanelGroup,
 	type CareTeamPanelMember,
 	type CareTeamPanelProps,

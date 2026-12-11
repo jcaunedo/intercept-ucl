@@ -5,6 +5,7 @@ import {
 	sampleScenario5LindaTransfer,
 	sampleScenario5WalterAlertDetail,
 } from "../alert-panel/sample-data/sample-alert-panel";
+import { sampleScenario5LindaConsult, type LindaConsultStage } from "../alert-panel/sample-data/sample-specialist-consult";
 import {
 	sampleScenario5LindaCensus,
 	sampleScenario5LindaCensusAt,
@@ -28,10 +29,14 @@ import { sampleUser } from "./sample-workspace";
 //    alerts go to the top; a notice says how they rank and why.
 // 3. Overflow: the clinician takes Walter (his video consult). Linda's alert offers her to Intercept's backup
 //    intensivist with one click (`overflow` in her alert); sending it plays the backup's steps: accepted, connected in
-//    under 5 min, tenecteplase at Sidney under remote direction.
+//    under 5 min, tenecteplase at Sidney under remote direction. The same click requests neurology, Emergent (the
+//    overflow's checkbox, `specialist` beats), so neither waits for the other: the neurologist joins the video and the
+//    first recommendation comes alongside the stroke pathway, which never waits for it; the intensivist stays responsible
+//    for the alert (PRD Specialty Care Access SCA-014, SCA-016; `specialistConsult` in her alert).
 // 4. The right transfer: the CTA shows a right M1 occlusion, so her alert gets the transfer (receiving centers, the
-//    packet built from the record, door-in-door-out). Requesting it plays the rest: packet sent and accepted, the
-//    helicopter, door-out at 1 h 46 min, alert resolved, outcomes written.
+//    packet built from the record, door-in-door-out), and the same neurologist reassesses: the second recommendation
+//    says thrombectomy, transfer now. Requesting the transfer plays the rest: packet sent and accepted, the helicopter,
+//    door-out at 1 h 46 min, alert resolved, the consult closed, outcomes written.
 // 5. Walter stabilized: accepting his ventilator and bronchodilator pathway plays his recovery; his score drops back
 //    down the list and his alert resolves.
 // 6. Documentation returned: once each encounter is done, the AI drafts its note for the intensivist to edit and sign
@@ -61,7 +66,7 @@ const clock = (minutes: number) => new Date(start + minutes * 60_000).toISOStrin
 // The encounters whose AI note is drafted in this run, for the handoff's documentation count. Reset by the first beat.
 let drafted = new Set<"walter" | "linda">();
 
-const { lauren, kevin, ashley, jenna, mark } = sampleScenario5Staff;
+const { lauren, kevin, ashley, jenna, mark, allison } = sampleScenario5Staff;
 const INTENSIVIST = `${sampleUser.name}, MD`;
 
 /* -------------------------------------------------------------------------- */
@@ -88,6 +93,12 @@ const receivingName = (transfer: NonNullable<AlertDetailData["transfer"]>) => {
 	const id = decided?.type === "transfer" ? decided.receivingId : transfer.receiving.find((item) => item.accepting)?.id;
 	return transfer.receiving.find((item) => item.id === id)?.name ?? "the receiving center";
 };
+
+/** Linda's neurology consult at `stage` (PRD Specialty Care Access §2). */
+const withConsult =
+	(stage: LindaConsultStage) =>
+	(detail: AlertDetailData): AlertDetailData => ({ ...detail, specialistConsult: sampleScenario5LindaConsult(clock, stage) });
+
 
 /** Several detail changes, in order. */
 const all =
@@ -216,6 +227,44 @@ const scenario5Beats: ScenarioBeat[] = [
 			log: [{ patientId: "p31", kind: "consult", title: "Stroke code accepted by Intercept's backup", detail: "Panel, CT images and NIHSS received", by: mark }],
 		}),
 	},
+	// The neurology consult, requested in the same click as the overflow (its checkbox) and running alongside the stroke
+	// pathway: nothing waits for it (SCA-014, SCA-016). These beats play only when it went with the overflow.
+	{
+		after: "specialist",
+		alertId: "live-shaw",
+		delay: 0.5,
+		label: "Shaw, 03:12: neurology, Emergent, requested with the overflow",
+		changes: () => ({
+			details: {
+				"live-shaw": all(
+					(detail) =>
+						detail.overflow?.consult
+							? { ...detail, overflow: { ...detail.overflow, consult: { ...detail.overflow.consult, requestedAt: clock(2) } } }
+							: detail,
+					withConsult("requested"),
+				),
+			},
+			log: [{ patientId: "p31", kind: "consult", title: "Neurology consult requested, Emergent", detail: "With the overflow to Intercept's backup. Thrombolysis going ahead per protocol meanwhile" }],
+		}),
+	},
+	{
+		after: "specialist",
+		alertId: "live-shaw",
+		delay: 4,
+		label: "Shaw, 03:13: a vascular neurologist accepts",
+		changes: () => ({
+			details: { "live-shaw": withConsult("accepted") },
+			log: [
+				{
+					patientId: "p31",
+					kind: "consult",
+					title: "Neurology consult accepted",
+					detail: "Vascular neurology: licensed in Nebraska, privileged at Sidney Regional",
+					by: allison,
+				},
+			],
+		}),
+	},
 	{
 		after: "overflow",
 		alertId: "live-shaw",
@@ -233,6 +282,35 @@ const scenario5Beats: ScenarioBeat[] = [
 			log: [
 				{ patientId: "p31", kind: "consult", title: "Video consult with Sidney's ED", detail: "Intercept's backup intensivist, 3 min 50 s after the offer", by: mark },
 				{ patientId: "p31", kind: "outcome", title: "Overflow response time", detail: "Offered 03:12, connected 03:16: 3 min 50 s (goal under 5 min)" },
+			],
+		}),
+	},
+	{
+		after: "specialist",
+		alertId: "live-shaw",
+		delay: 9,
+		label: "Shaw, 03:19: the neurologist joins the video with Sidney's ED",
+		changes: () => ({
+			details: { "live-shaw": withConsult("in-session") },
+			log: [{ patientId: "p31", kind: "consult", title: "Neurologist joined the video", detail: "7 min after the request", by: allison }],
+		}),
+	},
+	{
+		after: "specialist",
+		alertId: "live-shaw",
+		delay: 12,
+		// Her first recommendation agrees with thrombolysis and sets what follows it; tenecteplase (03:31) never waited.
+		label: "Shaw, 03:27: neurology's first recommendation, before thrombolysis",
+		changes: () => ({
+			details: { "live-shaw": withConsult("recommendation-1") },
+			log: [
+				{
+					patientId: "p31",
+					kind: "consult",
+					title: "Neurology recommendation 1",
+					detail: "Nothing against thrombolysis. BP under 180/105, neuro checks, no antithrombotics for 24 h",
+					by: allison,
+				},
 			],
 		}),
 	},
@@ -295,6 +373,26 @@ const scenario5Beats: ScenarioBeat[] = [
 			],
 		}),
 	},
+	{
+		after: "specialist",
+		alertId: "live-shaw",
+		delay: 22,
+		label: "Shaw, 03:41: the neurologist reassesses after the CTA",
+		changes: () => ({
+			details: { "live-shaw": withConsult("reassessing") },
+			log: [{ patientId: "p31", kind: "consult", title: "Neurologist reassessing after the CTA", detail: "Back on video with Sidney's ED", by: allison }],
+		}),
+	},
+	{
+		after: "specialist",
+		alertId: "live-shaw",
+		delay: 25,
+		label: "Shaw, 03:44: neurology's second recommendation: thrombectomy, transfer now",
+		changes: () => ({
+			details: { "live-shaw": withConsult("recommendation-2") },
+			log: [{ patientId: "p31", kind: "consult", title: "Neurology recommendation 2", detail: "Thrombectomy candidate: transfer now", by: allison }],
+		}),
+	},
 
 	// 4. The transfer, once requested.
 	{
@@ -333,10 +431,14 @@ const scenario5Beats: ScenarioBeat[] = [
 			monitoring: { p31: sampleScenario5LindaMonitoringAt("transferred") },
 			records: { p31: shawRecord("transferred") },
 			details: {
-				"live-shaw": withTransfer((transfer) => ({
-					...transfer,
-					doorInDoorOut: transfer.doorInDoorOut && { ...transfer.doorInDoorOut, doorOut: clock(88) },
-				})),
+				"live-shaw": all(
+					withTransfer((transfer) => ({
+						...transfer,
+						doorInDoorOut: transfer.doorInDoorOut && { ...transfer.doorInDoorOut, doorOut: clock(88) },
+					})),
+					// Every suggestion decided: the backup closes the consult, and the neurologist's note is filed.
+					(detail) => (detail.specialistConsult ? withConsult("closed")(detail) : detail),
+				),
 			},
 			resolve: {
 				"live-shaw": {
@@ -351,8 +453,9 @@ const scenario5Beats: ScenarioBeat[] = [
 					kind: "outcome",
 					title: "Stroke outcomes recorded",
 					detail:
-						"Time to intensivist 5 min (overflow to Intercept, 3 min 50 s) · Door-to-needle 39 min · Door-in-door-out 1 h 46 min (goal 2 h) · Payer: Medicaid",
+						"Time to intensivist 5 min (overflow to Intercept, 3 min 50 s) · Time to neurologist 7 min · Door-to-needle 39 min · Door-in-door-out 1 h 46 min (goal 2 h) · Payer: Medicaid",
 				},
+				{ patientId: "p31", kind: "consult", title: "Neurology consult closed", detail: "Specialist consult note signed by Allison Nolan, MD", by: mark },
 			],
 		}),
 	},
@@ -450,7 +553,7 @@ const scenario5Beats: ScenarioBeat[] = [
 							id: "surge-handoff",
 							patientId: "p30",
 							title: "07:00 handoff report is ready",
-							description: `Built from the night across five hospitals: 2 events, 1 overflow, 1 transfer. 2 notes drafted by AI: ${minutes} min of documentation saved this shift.`,
+							description: `Built from the night across five hospitals: 2 events, 1 overflow, 1 specialist consult, 1 transfer. 2 notes drafted by AI: ${minutes} min of documentation saved this shift.`,
 							actionLabel: "Open handoff",
 							opens: "handoff",
 						},

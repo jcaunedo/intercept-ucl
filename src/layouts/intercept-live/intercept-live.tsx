@@ -21,6 +21,7 @@ import {
 	ShieldCheckIcon,
 	SparklesIcon,
 	SquareActivityIcon,
+	StethoscopeIcon,
 	Undo2Icon,
 	UserSearchIcon,
 	UsersIcon,
@@ -369,7 +370,6 @@ type PatientDetailsView = {
 		| "onOpenMessages"
 		| "unreadMessages"
 		| "onRaiseConcern"
-		| "onHuddleTeam"
 		| "onEscalate"
 		| "moreActions"
 		| "createActions"
@@ -378,6 +378,11 @@ type PatientDetailsView = {
 	>;
 	/** The care team panel's groups, opened from the header's care team avatars (PRD Care team). */
 	careTeam?: PatientCareTeamGroup[];
+	/**
+	 * The care team panel's Request specialist, at its bottom (PRD Specialty Care Access §3): the same as + › Request
+	 * specialist. None without it.
+	 */
+	onRequestSpecialist?: () => void;
 	/** The patients of the list the patient was opened from, in its order, for the census list (only those in hospital show; PRD PD-015). */
 	patientList?: CensusListEntry[];
 	/** The patient's tags ("Ventilated"…), for Ask Intercept Live's questions about them. */
@@ -1380,6 +1385,9 @@ function InterceptLive({
 											careTeamPanel={
 												patientView.careTeam?.length
 													? {
+															action: patientView.onRequestSpecialist
+																? { label: "Request specialist", icon: StethoscopeIcon, onSelect: patientView.onRequestSpecialist }
+																: undefined,
 															groups: withCareTeamActions(patientView.careTeam, {
 																...patientView.headerActions,
 																...patientHeaderActions,

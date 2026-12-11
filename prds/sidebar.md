@@ -6,7 +6,8 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 16, 2026
 Created by: Julio Caunedo
-Last updated: Nov 24, 2026
+Last updated: Dec 10, 2026
+Latest update: NAV-022 adds **Consults**, first in the independent clinician's Marketplace Sidebar, for specialists who take consults. Why: PRD Specialty Care Access SCA-OD-05; an Emergent consult offer has to be one click away.
 Scope: The left navigation (UCL Sidebar): its three workspaces (Clinical, Administration, Marketplace), the items each one shows, the workspace switcher, Ask Intercept Live's place in it, and the rail's states. Source: documents/Intercept Live — Left Nav Spec.md and intercept.ds `sidebar` (1001:544).
 Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, records where the design follows it and where it doesn't yet, and lists what's still open.
 -->
@@ -19,7 +20,7 @@ Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, reco
 **Audience:** Every signed-in user, in each workspace they have (§2): intensivists, APPs and Critical Care RNs in Clinical; administrators and operations roles in Administration; Independent Clinicians in Marketplace  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** November 24, 2026
+**Last updated:** December 10, 2026
 
 ---
 
@@ -164,12 +165,13 @@ Two sides, clinicians who supply coverage and hospitals who need it, each with i
 | Side | Items, in order | Lands on |
 |---|---|---|
 | **Hospital requesting coverage** | **New coverage request** button at the top, then Requests, Open shifts, Clinician network · Contracts & billing | Requests |
-| **Independent clinician** (§3.10) | Open shifts, My bookings, Schedule · Credentials, Earnings | Open shifts |
+| **Independent clinician** (§3.10) | Consults (specialists who take consults only), Open shifts, My bookings, Schedule · Credentials, Earnings | Consults for specialists who take consults; Open shifts otherwise |
 | **Intercept oversight** | Requests, Open shifts, Clinician network · Contracts & billing | Requests |
 
 - **Requests:** the coverage requests the hospital posted, and their status; for Intercept, every request in the network (glossary "Request (Marketplace)").
 - **Open shifts:** only shifts the clinician is eligible for: licensed in that state, privileged at that hospital, credentials current (§6.7). Anything they can't take never appears.
 - **New coverage request** is a primary button rather than an item, because it's an action, not a place.
+- **Consults:** a specialist's consult offers and consults under way, first because an Emergent offer has to be one click away (PRD Specialty Care Access, SCA-033). ✅ **Resolved:** its own item, not part of My bookings: a consult lasts minutes, a booking a shift.
 
 ℹ️ intercept.ds Role=Marketplace draws the hospital side: Requests, Open shifts, Clinician network · Contracts & billing. The spec's hospital side has no Open shifts; Intercept oversight's does.
 

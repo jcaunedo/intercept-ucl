@@ -15,6 +15,8 @@ import { sampleEscalationTargets, sampleMonitoringAlerts, sampleMonitoringPatien
 import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser } from "../sample-data/sample-workspace";
 import { sampleAskIntercept } from "../sample-data/sample-ask-intercept";
 import { sortOrderById } from "../shared/patient-panel";
+import { sampleSpecialistRequests } from "../specialist-request/sample-data/sample-specialist-network";
+import { resetSpecialistRequests } from "../specialist-request/specialist-request-store";
 import { sampleScenario1Activity, sampleScenario1CarePlan } from "./sample-data/sample-patient-activity";
 import { samplePatientRecords } from "./sample-data/sample-patient-details";
 import { sampleScenario1ResolvedRecord } from "./sample-data/sample-patient-records";
@@ -60,19 +62,18 @@ const meta = {
 		unreadMessages: 3,
 		defaultPatient: { id: "p1", list: censusOrder },
 		onOpenPatient: fn(),
-		onPatientActions: fn(),
 		onAlertAction: fn(),
 		onOpenLiveFeed: fn(),
 		onPatientDetailsAction: fn(),
 	},
-} satisfies Meta<typeof Census>;
+} satisfies Meta<typeof Patients>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
  * Sarah Miller, opened from the Census (Intercept-Live › Patient Details). The app header turns to its patient variant
- * ("← Census › Miller, Sarah") with Video consult, Messages (3 unread), "…" (Raise concern, Huddle team,
+ * ("← Census › Miller, Sarah") with Video consult, Messages (3 unread), "…" (Raise concern,
  * Escalate, then Admission note and Share patient link) and "+" (Create: New note, New order, New task, Request specialist, New referral, Start pathway, Log critical care time, Prepare handoff), then her care team. The Patient Header shows her photo and name,
  * then MRN, sex and age, and location, then her flags (organ support, code status only when it limits care, allergy
  * and isolation, all outline). Line tabs: Overview (the AI clinical summary across the top, then her clinical findings:
@@ -583,6 +584,150 @@ export const ScrollHidesAppHeader: Story = {
 		await waitFor(() => expect(row).toHaveClass("shadow-none"));
 		await waitFor(() => expect(patientHeader).toHaveAttribute("data-variant", "default"));
 		await waitFor(() => expect(Math.abs(offset(appHeader))).toBeLessThan(1));
+	},
+};
+
+/**
+ * Another tab starts at its top: with the page scrolled down the Overview, Labs opens from its start, the page back at
+ * the top with the app header and the full Patient Header, not at the Overview's scroll position.
+ */
+export const TabStartsAtTop: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await canvas.findByRole("heading", { level: 1, name: "Miller, Sarah" });
+		const appHeader = canvasElement.querySelector<HTMLElement>("[data-slot='app-header']")!;
+		const patientHeader = canvasElement.querySelector<HTMLElement>("[data-slot='patient-header']")!;
+		const row = patientHeader.parentElement!;
+		const scroller = scrollContainerOf(row);
+		for (const top of [200, 500, 900]) {
+			scroller.scrollTop = top;
+			scroller.dispatchEvent(new Event("scroll"));
+		}
+		await waitFor(() => expect(patientHeader).toHaveAttribute("data-variant", "minimized"));
+		const before = scroller.scrollTop;
+
+		await expect(before).toBeGreaterThan(0);
+
+		await userEvent.click(canvas.getByRole("tab", { name: "Labs" }));
+		await expect(scroller.scrollTop).toBe(0);
+		await waitFor(() => expect(patientHeader).toHaveAttribute("data-variant", "default"));
+		await waitFor(() => expect(Math.abs(appHeader.getBoundingClientRect().top - scroller.getBoundingClientRect().top)).toBeLessThan(1));
+		// The tab's content starts right under the header row, nothing of it hidden.
+		const panel = canvas.getByRole("tabpanel", { name: "Labs" });
+		await waitFor(() => expect(panel.getBoundingClientRect().top).toBeGreaterThanOrEqual(row.getBoundingClientRect().bottom - 1));
+	},
+};
+
+/**
+ * A specialist consult from the patient's page (PRD Specialty Care Access SCA-010, SCA-060, SCA-064): + › Request
+ * specialist opens the form; once Thomas Garrison, MD accepts, the panel turns into the Specialist consult card. Closed,
+ * the consult leads the Overview's cards and its steps reach the Live feed; its row opens the card again.
+ */
+export const SpecialistConsultOnPage: Story = {
+	args: {
+		defaultPatient: { id: "p15", list: censusOrder },
+		specialistRequests: sampleSpecialistRequests,
+	},
+	beforeEach: () => resetSpecialistRequests(),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const body = within(document.body);
+		await canvas.findByRole("heading", { level: 1, name: "Hayes, Margaret" });
+		// No consult yet: no card on the Overview.
+		await expect(canvas.queryByRole("region", { name: "Specialist consult" })).toBeNull();
+
+		await userEvent.click(canvas.getByRole("button", { name: "Create" }));
+		await userEvent.click(await body.findByRole("menuitem", { name: "Request specialist" }));
+		// The panel focuses its heading once it has slid open; wait for it, so typing isn't interrupted.
+		const heading = await canvas.findByRole("heading", { name: "Request specialist" });
+		await waitFor(() => expect(heading).toHaveFocus());
+		await userEvent.click(canvas.getByRole("combobox", { name: "Specialty" }));
+		await userEvent.click(await body.findByRole("option", { name: /Cardiology/ }));
+		await userEvent.type(canvas.getByRole("textbox", { name: "Question for the specialist" }), "Diuretic plan overnight?");
+		await userEvent.click(canvas.getByRole("button", { name: /^Send to / }));
+
+		const panel = canvasElement.querySelector<HTMLElement>("#patient-specialist-consult")!;
+		// While the offer is out, the panel follows it; once he accepts, it's the consult's card.
+		await waitFor(() => expect(within(panel).getByRole("heading", { name: "Specialist consult" })).toBeVisible());
+		await waitFor(() => expect(within(panel).getByText("Accepted")).toBeVisible(), { timeout: 6000 });
+		await expect(within(panel).getByRole("heading", { name: /^Cardiology/ })).toBeVisible();
+		await expect(within(panel).getByText("Thomas Garrison, MD")).toBeVisible();
+		await expect(within(panel).getByText("Requested by you", { exact: false })).toBeVisible();
+
+		// Closed, it leads the Overview's cards and the Live feed has its latest step; its row opens it again.
+		await userEvent.click(within(panel).getByRole("button", { name: "Close specialist consult" }));
+		const card = await canvas.findByRole("region", { name: "Specialist consult" });
+		const row = within(card).getByRole("button", { name: /Cardiology/ });
+		await expect(row).toHaveTextContent("Thomas Garrison, MD");
+		await expect(canvas.getByText(/Cardiology consult: Thomas Garrison, MD accepted/)).toBeVisible();
+		await userEvent.click(row);
+		await waitFor(() => expect(within(canvasElement.querySelector<HTMLElement>("#patient-specialist-consult")!).getByText("Thomas Garrison, MD")).toBeVisible());
+	},
+};
+
+/**
+ * The video consult with the specialist (PRD Specialty Care Access SCA-040, SCA-041): once he accepts, the card's Start
+ * video consult opens the page's Video consult, ringing the bedside, and adds him to the call: "Joining…", then in the
+ * call, the consult "In session". Ending the call ends the session, and the card can start another.
+ */
+export const SpecialistVideoConsult: Story = {
+	args: {
+		defaultPatient: { id: "p15", list: censusOrder },
+		specialistRequests: sampleSpecialistRequests,
+	},
+	beforeEach: () => resetSpecialistRequests(),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const body = within(document.body);
+		await canvas.findByRole("heading", { level: 1, name: "Hayes, Margaret" });
+		await userEvent.click(canvas.getByRole("button", { name: "Create" }));
+		await userEvent.click(await body.findByRole("menuitem", { name: "Request specialist" }));
+		const heading = await canvas.findByRole("heading", { name: "Request specialist" });
+		await waitFor(() => expect(heading).toHaveFocus());
+		await userEvent.click(canvas.getByRole("combobox", { name: "Specialty" }));
+		await userEvent.click(await body.findByRole("option", { name: /Cardiology/ }));
+		await userEvent.type(canvas.getByRole("textbox", { name: "Question for the specialist" }), "Diuretic plan overnight?");
+		await userEvent.click(canvas.getByRole("button", { name: /^Send to / }));
+
+		const panel = () => within(canvasElement.querySelector<HTMLElement>("#patient-specialist-consult")!);
+		await waitFor(() => expect(panel().getByText("Accepted")).toBeVisible(), { timeout: 6000 });
+		await userEvent.click(panel().getByRole("button", { name: "Start video consult" }));
+
+		// The call opens, ringing the bedside, with the specialist on his way in.
+		const call = () => within(canvasElement.querySelector<HTMLElement>("#patient-video-consult")!);
+		await waitFor(() => expect(call().getByRole("region", { name: "Video consult" })).toBeVisible());
+		await waitFor(() => expect(panel().getByText("Thomas Garrison, MD is joining the video consult")).toBeVisible());
+		// In: the card says so and the consult is In session.
+		await waitFor(() => expect(panel().getByText("In video consult")).toBeVisible(), { timeout: 6000 });
+		await expect(panel().getByText("In session")).toBeVisible();
+		await waitFor(() => expect(call().getByRole("img", { name: "Thomas Garrison, MD, Cardiology" })).toBeVisible(), { timeout: 6000 });
+
+		// Ending the call ends the session: Accepted again, and the card can start another.
+		await userEvent.click(call().getByRole("button", { name: "End" }));
+		await waitFor(() => expect(panel().getByRole("button", { name: "Start video consult" })).toBeVisible());
+		await expect(panel().getByText("Accepted")).toBeVisible();
+	},
+};
+
+/**
+ * Request specialist from the care team (PRD Specialty Care Access §3): the panel the care team avatars open ends with
+ * a Request specialist button, the same as + › Request specialist. It closes the panel and opens the request form.
+ */
+export const CareTeamRequestsSpecialist: Story = {
+	args: {
+		defaultPatient: { id: "p15", list: censusOrder },
+		specialistRequests: sampleSpecialistRequests,
+	},
+	beforeEach: () => resetSpecialistRequests(),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const body = within(document.body);
+		await canvas.findByRole("heading", { level: 1, name: "Hayes, Margaret" });
+		await userEvent.click(canvas.getByRole("button", { name: /^Care team: / }));
+		const team = await body.findByRole("dialog", { name: "Care team" });
+		await userEvent.click(within(team).getByRole("button", { name: "Request specialist" }));
+		await waitFor(() => expect(body.queryByRole("dialog", { name: "Care team" })).toBeNull());
+		await expect(await canvas.findByRole("heading", { name: "Request specialist" })).toBeVisible();
 	},
 };
 

@@ -1,0 +1,6 @@
+{
+	// The library's own code: `npm run lint` and the build's types (tsup). tsconfig.json adds the stories, so the editor
+	// checks them with the same `@/` paths.
+	"extends": "./tsconfig.json",
+	"exclude": ["node_modules", "dist", "**/*.stories.tsx", "**/*.stories.ts"]
+}

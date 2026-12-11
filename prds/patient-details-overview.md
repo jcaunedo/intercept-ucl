@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Dec 09, 2026
-Latest update: Up next also lists the care plan's open actions with a due time, the same records each problem's card shows (PRD Care plan CPL-025). Why: one action, every view.
-Recent updates: On Nov 30, the clinical findings row is the Labs tab's lab grid: key labs and findings always, the other results filling the row of six, Show more for the rest; back-in-range labs are green (line and tint), and an earlier result from another day names its day (PD-025). Why: the same tiles read the same on both tabs (user's calls).
+Last updated: Dec 10, 2026
+Latest update: the Specialist consult card leads the grid while the patient has a consult (PRD Specialty Care Access SCA-060), a row per consult opening it in the Specialist consult panel. Why: a consult runs alongside the care, so it stays in view where the team works.
+Recent updates: On Dec 9, Up next also lists the care plan's open actions with a due time, the same records each problem's card shows (PRD Care plan CPL-025). On Nov 30, the clinical findings row became the Labs tab's lab grid: key labs and findings always, other results filling the row, Show more for the rest (PD-025).
 Scope: The Overview tab of Patient details in Intercept Live (`PatientOverview`, src/layouts/intercept-live/patient-details/patient-overview.tsx): the AI clinical summary, the clinical findings, and the cards under them (Live monitoring, Care plan, Up next, Medications, Oxygen and infusions, Recent orders, Encounter, Referrals), plus how the page tracks what was done and decided (Care plan and activity). Moved out of PRD Patient details §5 (PD-020 to PD-026).
 Purpose: One place for what the Overview shows and does, so the default view of a patient stays "what matters now" and its decisions aren't reopened.
 -->
@@ -21,7 +21,7 @@ Purpose: One place for what the Overview shows and does, so the default view of 
 **Source:** `src/layouts/intercept-live/patient-details/patient-overview.tsx` (`PatientOverview`, `PatientBriefBanner`, `KeyLabTile`); the cards' parts in `patient-details/section-parts.tsx`; the Care plan card in `sections/care-plan-section.tsx` (`CarePlanCard`); rendered by `patient-details.tsx`  
 **Figma:** Intercept-Live "Overview" (`149:4464`); clinical findings (`242:11805`); the cards (`242:12310` and its neighbors: Live monitoring `239:11253`, Up next `239:11497`, Oxygen and infusions `252:10474`, Recent orders `252:10517`, Referrals `242:11802`); the brief is intercept.ds AI Clinical Summary Banner (`1467:13678`); a lab tile is intercept.ds `lab-tile` (`1405:43`)  
 **Status:** Draft — built in the prototype, pending clinical and product validation  
-**Last updated:** December 9, 2026
+**Last updated:** December 10, 2026
 
 ---
 
@@ -38,6 +38,7 @@ Top to bottom:
 1. **AI clinical summary** (PD-024), across the top, when the patient has one.
 2. **Clinical findings** (PD-025): the key labs, then what matters for this patient's situation.
 3. A grid of cards, three to a row on a wide screen, two on a narrower one, one under that (the side panels narrow it):
+   - **Specialist consult**, first, only while the patient has a consult: a row per consult that opens it in the Specialist consult panel ([specialty-care-access.md](specialty-care-access.md), "4.6 Following a consult"). No empty card without one.
    - **Live monitoring** (PD-021), **Care plan** ([care-plan.md](care-plan.md), "CPL-040 — The Overview's Care plan card"), **Up next**.
    - **Medications**, **Oxygen and infusions** (PD-022), **Recent orders**.
    - **Encounter** (PD-026), **Referrals** (PD-026).
@@ -212,7 +213,7 @@ The page's rules are in [patient-details.md](patient-details.md), "18. Accessibi
 
 | ID | Criterion |
 |---|---|
-| PDO-AC-01 | The Overview opens first, with the brief (when the patient has one), the clinical findings, then Live monitoring, Care plan, Up next, Medications, Oxygen and infusions, Recent orders, Encounter and Referrals; no alert cards, activity log or score breakdown. |
+| PDO-AC-01 | The Overview opens first, with the brief (when the patient has one), the clinical findings, then (only while the patient has a specialist consult) Specialist consult, Live monitoring, Care plan, Up next, Medications, Oxygen and infusions, Recent orders, Encounter and Referrals; no alert cards, activity log or score breakdown. |
 | PDO-AC-02 | Clicking the brief opens Ask Intercept Live about the patient and asks what's behind it; clicking it again while that chat is open closes the chat. × hides the brief until a newer one or another patient. |
 | PDO-AC-03 | Each key lab tile shows its value, flag, result time and, with a previous numeric result, the change ("▲ +0.5 · Was 2.2 at 2:43 AM"), colored only when out of range. |
 | PDO-AC-04 | Clicking a key lab Lab trends can chart opens the Labs tab with that lab's trend shown and in view; a lab it can't chart, and a finding that isn't a lab, isn't a button. |

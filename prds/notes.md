@@ -6,8 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Nov 13, 2026
 Created by: Julio Caunedo
-Last updated: Nov 25, 2026
-Latest update: the Notes tab's rules (PD-070 to PD-073: the list and the reader, New note, write-back status, ambient capture) moved here from Patient details §10, as §5.1. Why: each Patient details tab has its own PRD (user's call), and the Notes tab's is this one.
+Last updated: Dec 10, 2026
+Latest update: a specialist's signed note files as a Specialist consult note, one per consult, which Intercept's clinicians read but don't write (§4.1; PRD Specialty Care Access SCA-053). Why: the note type the specialist consult needs.
+Recent updates: On Nov 25, 2026: the Notes tab's rules (PD-070 to PD-073: the list and the reader, New note, write-back status, ambient capture) moved here from Patient details §10, as §5.1.
 Scope: Clinical notes in Intercept Live (Clinical Documentation, Spec §5.4): what a note is, the note types and their templates, writing, signing, co-signing and attesting a note, AI drafts, and write-back to the hospital's record. Governs the note itself and its editor (`sections/note-editor.tsx`, `note-templates.ts`, `note-chart.ts`); the Notes tab's list and reader stay in PRD Patient details (PD-070).
 Purpose: The client sent Intercept's current Epic note templates (`documents/notes/`). This PRD records what they show, how a tele-ICU clinician works with notes, and what Intercept's note editor has to do, with what's still open.
 -->
@@ -21,7 +22,7 @@ Purpose: The client sent Intercept's current Epic note templates (`documents/not
 **Audience:** Intensivists and APPs; whether Critical Care RNs write notes is open (PD-OD-12). The bedside team reads the signed note in their hospital's EMR  
 **Version:** 0.2  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** November 25, 2026
+**Last updated:** December 10, 2026
 
 ---
 
@@ -144,6 +145,8 @@ Five templates, each in two versions: **critical care** and **standard** (NTE-00
 | **Attending attestation** | The attending signs off on an APP's note | The progress note's sections with Pertinent labs, then "I have examined this patient independently via real-time interactive audiovisual telecommunication and agree with APC ___'s note and the assessment/plan with the following modifications/additions", then the attending's attestation. One version splits the exam into General, Cardiac, Lungs, Neuro | 17–20 |
 
 ℹ️ Screenshots 8 and 12 repeat 5, and 13 repeats 14.
+
+ℹ️ A specialist's note isn't one of these types: the specialist writes and signs it in their consult, and it files in the patient's Notes as a **Specialist consult** note, one per consult, with every recommendation in order. Intercept's clinicians read it; they don't write that type ([specialty-care-access.md](specialty-care-access.md), "4.5 The recommendation").
 
 ### 4.2 Sections
 

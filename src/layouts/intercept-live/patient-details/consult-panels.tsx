@@ -50,6 +50,33 @@ import {
 	type ConsultMessage,
 } from "../alert-panel/consult-messages";
 import { PagePanel, useHideToasts, usePatientHeaderActions } from "../side-panel";
+import {
+	SpecialistRequest,
+	type RespondToSpecialistRequest,
+	type SentSpecialistRequest,
+	type SpecialistRequestDraft,
+	type SpecialistRequestPatient,
+} from "../specialist-request/specialist-request";
+import type { SpecialistNetwork } from "../specialist-request/specialist-ranking";
+import { pageConsultStatus, pageSpecialistConsult } from "../specialist-request/page-consult";
+import {
+	answerSpecialistSession,
+	cancelSpecialistRequest,
+	declineSpecialistSession,
+	endSpecialistSession,
+	removeSpecialistRequest,
+	sendSpecialistRequest,
+	specialistCalls,
+	startSpecialistSession,
+	useSpecialistRequestAsk,
+	useSpecialistRequests,
+	useSpecialistSession,
+	useSpecialistSessionSteps,
+	withSpecialistSession,
+} from "../specialist-request/specialist-request-store";
+import { SpecialistConsultCard, consultUrgencyWords, noQuestionWords, type SpecialistConsult } from "../alert-panel/specialist-consult";
+import { toast } from "@/components/feedback/sonner";
+import { toastAlert } from "@/components/feedback/alert-toast";
 
 // The patient page's Video consult and Messages (Nov 5, 2026, Intercept-Live "Video and Messages Interations",
 // `219:16129`): the app header's two buttons open them as panels right of the page, full height, Video consult first.
@@ -345,7 +372,21 @@ function PatientConsultPanels({
 	// Who the call rings: the bedside nurse, or someone else on the hospital's team picked in the care team panel (its
 	// video icon, PRD Care team CTM-021). The thread stays the bedside nurse's.
 	const [callee, setCallee] = React.useState<AlertDetailBedside | null>(null);
-	const callData = callee ? { ...data, bedside: callee } : data;
+	// A consult's specialist in the call (PRD Specialty Care Access SCA-040, SCA-041): started from the consult card or
+	// answered when the specialist calls, the session opens this panel, rings the bedside if no call is on, and adds the
+	// specialist to the call. Ending the call ends the session.
+	const session = useSpecialistSession(data.patientId);
+	const guest =
+		session && session.status !== "incoming"
+			? {
+					name: session.specialist.name,
+					role: session.specialist.specialty,
+					initials: session.specialist.initials,
+					tone: session.specialist.tone,
+					status: session.status,
+				}
+			: undefined;
+	const callData = { ...data, ...(callee ? { bedside: callee } : null), guest };
 	// A call picked up from the alert panel opens with its panel; Messages as they were there.
 	const [consultOpen, setConsultOpen] = React.useState(consult !== "idle");
 	const consultOpenChange = React.useRef(onConsultOpenChange);
@@ -396,6 +437,7 @@ function PatientConsultPanels({
 		setConsult("idle");
 		setConsultOpen(false);
 		setCallee(null);
+		endSpecialistSession(data.patientId);
 	};
 	const ring = (person: AlertDetailBedside | null) => {
 		setCallee(person);
@@ -403,6 +445,17 @@ function PatientConsultPanels({
 		setConsult("connecting");
 		onOpenConsult?.();
 	};
+
+	// Each time the session is started, answered or asked to be shown: the panel opens, and rings the bedside when no call
+	// is on (one call of three, SCA-040). Not on mount: a session already on comes back with the call as it was.
+	const sessionSeen = React.useRef(session?.count ?? 0);
+	React.useEffect(() => {
+		if (!session || session.status === "incoming" || session.count === sessionSeen.current) return;
+		sessionSeen.current = session.count;
+		if (consult === "idle") ring(callee);
+		else setConsultOpen(true);
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- on each ask, with the call as it is then.
+	}, [session?.count, session?.status]);
 
 	usePatientHeaderActions({
 		videoConsultOpen: consultOpen,
@@ -463,7 +516,10 @@ function PatientConsultPanels({
 							<ConsultTile
 								data={callData}
 								state={consult}
-								onEnd={() => setConsult("idle")}
+								onEnd={() => {
+									setConsult("idle");
+									endSpecialistSession(data.patientId);
+								}}
 								onStart={() => setConsult("connecting")}
 								onMutedChange={setMicMuted}
 							/>
@@ -658,13 +714,249 @@ function PatientLiveFeedPanel({ entries }: { entries: LiveFeedEntry[] }) {
 				className={cn(panelShadow, "order-2")}
 			>
 				<div className='flex min-h-0 flex-1 flex-col overflow-y-auto'>
-					<LiveFeed
-						entries={entries}
-						hiddenKinds={hiddenKinds}
-						emptyText='Nothing has happened for this patient yet.'
-						className='p-6'
-					/>
+					<LiveFeed entries={entries} hiddenKinds={hiddenKinds} emptyText='Nothing has happened for this patient yet.' className='p-6' />
 				</div>
+			</PatientPanel>
+		</PagePanel>
+	);
+}
+
+/** What the page's Request specialist panel needs: the patient, the network, Intercept's draft and the consult service. */
+type PatientSpecialistRequestSource = {
+	patient: SpecialistRequestPatient;
+	network: SpecialistNetwork;
+	draft?: SpecialistRequestDraft;
+	/** Send request, for the app. */
+	onSend?: (request: SentSpecialistRequest) => void;
+	/** The specialists' answers (the consult service; the prototype's simulation). */
+	respond?: RespondToSpecialistRequest;
+};
+
+/**
+ * The patient's specialist consults, newest first (PRD Specialty Care Access SCA-060): those the app has (`consults`,
+ * e.g. Scenario 5's, on the alert they started from) and those sent from this page, as the card shows them. A request
+ * that was cancelled never became a consult and is left out; one nobody accepted stays, as the clinician still has to
+ * try again or transfer.
+ */
+function usePatientSpecialistConsults(
+	patientId: string,
+	source: PatientSpecialistRequestSource | undefined,
+	consults: SpecialistConsult[] = [],
+) {
+	const sent = useSpecialistRequests(patientId);
+	const session = useSpecialistSession(patientId);
+	const sessionSteps = useSpecialistSessionSteps();
+	return React.useMemo(
+		() =>
+			[
+				...consults,
+				...(source
+					? sent.filter((item) => !item.progress.cancelled).map((item) => pageSpecialistConsult(item, source.network, source.patient))
+					: []),
+			]
+				// "In session" while the specialist is in the call, and the session's steps among the consult's (SCA-041).
+				.map((consult) => withSpecialistSession(consult, session, sessionSteps))
+				.sort((a, b) => b.requestedAt.localeCompare(a.requestedAt)),
+		[consults, sent, source, session, sessionSteps],
+	);
+}
+
+/** Who a consult's session adds to the call. */
+function sessionSpecialist(consult: SpecialistConsult) {
+	const specialist = consult.specialist;
+	return {
+		name: specialist?.name ?? consult.specialty,
+		specialty: specialist?.specialty ?? consult.specialty,
+		initials: specialist?.initials ?? "",
+		tone: specialist?.tone,
+	};
+}
+
+/**
+ * The specialist's call, ringing (SCA-041): an incoming consult request's toast, with the specialist as the caller, the
+ * consult's question as the reason, **Decline** and **Answer**. It rings through muted toasts and open panels, as any
+ * incoming call, and leaves once answered, declined or ended. Answer opens the page's Video consult with the specialist
+ * in it.
+ */
+function useSpecialistCallToast(
+	patientId: string,
+	patient: PatientSpecialistRequestSource["patient"] | undefined,
+	consults: SpecialistConsult[],
+) {
+	const session = useSpecialistSession(patientId);
+	const incoming = session?.status === "incoming" ? session : undefined;
+	const consult = incoming && consults.find((item) => item.id === incoming.consultId);
+	const latest = React.useRef({ consult, patient });
+	latest.current = { consult, patient };
+	const id = incoming ? `specialist-call-${incoming.consultId}` : undefined;
+	React.useEffect(() => {
+		if (!incoming || !id) return;
+		const { consult: shown, patient: who } = latest.current;
+		toastAlert({
+			id,
+			severity: "consult-request",
+			title: shown ? `${shown.specialty} consult · ${consultUrgencyWords[shown.urgency]}` : "Specialist consult",
+			firedAt: new Date(incoming.at).toISOString(),
+			requester: {
+				name: incoming.specialist.name,
+				role: incoming.specialist.specialty,
+				site: "Specialist network",
+				initials: incoming.specialist.initials,
+				tone: incoming.specialist.tone,
+			},
+			patientName: who?.name ?? "",
+			location: [who?.hospital, who?.location].filter(Boolean).join(" · "),
+			reason: shown ? shown.question || noQuestionWords : undefined,
+			onAnswer: () => answerSpecialistSession(patientId),
+			onDecline: () => declineSpecialistSession(patientId),
+		});
+		return () => {
+			toast.dismiss(id);
+		};
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- once per call.
+	}, [id]);
+}
+
+/** What the panel shows: the request form, or one consult. */
+type SpecialistPanelView = { kind: "form" } | { kind: "consult"; id: string };
+
+/**
+ * The page's Specialist consult panel (PRD Specialty Care Access §3, SCA-060), right of the page like Alerts and the Live
+ * feed, so the chart stays in view. It shows one of three things:
+ * - **Request specialist** (the app header's + › Request specialist, `askForSpecialistRequest`): the request form with
+ *   the ranked list (`SpecialistRequest`).
+ * - A request sent from here, until a specialist accepts: its offers in real time, Cancel request, and what's left when
+ *   nobody accepts (Try again, Change urgency).
+ * - **Specialist consult** (the Overview's card, `openSpecialistConsult`; and a request once accepted, in place): the
+ *   Specialist consult card, the alert's, read only.
+ * Sent requests live in the store, not the panel, so closing it never loses one. × or Escape closes it; the shell's
+ * toasts hide while it's open, so they never cover Send.
+ */
+function PatientSpecialistConsultPanel({
+	patientId,
+	source,
+	consults = [],
+}: {
+	patientId: string;
+	source?: PatientSpecialistRequestSource;
+	/** The consults the app has for the patient, read only here (Scenario 5's, from its alert). */
+	consults?: SpecialistConsult[];
+}) {
+	const [open, setOpen] = React.useState(false);
+	const [view, setView] = React.useState<SpecialistPanelView>({ kind: "form" });
+	const ask = useSpecialistRequestAsk();
+	const seen = React.useRef(ask?.count);
+	React.useEffect(() => {
+		if (!ask || ask.count === seen.current) return;
+		seen.current = ask.count;
+		if (ask.patientId !== patientId) return;
+		setView(ask.consultId ? { kind: "consult", id: ask.consultId } : { kind: "form" });
+		setOpen(true);
+	}, [ask, patientId]);
+	useHideToasts(open);
+
+	const sent = useSpecialistRequests(patientId);
+	const shownSent = view.kind === "consult" ? sent.find((item) => item.id === view.id) : undefined;
+	const shownConsult = view.kind === "consult" ? consults.find((item) => item.id === view.id) : undefined;
+	const sentStatus = shownSent ? pageConsultStatus(shownSent) : undefined;
+	// Once a specialist accepts, the request is a consult: the card takes the panel's place, as on the alert.
+	const acceptedConsult =
+		shownSent && source && sentStatus === "accepted" ? pageSpecialistConsult(shownSent, source.network, source.patient) : undefined;
+	const session = useSpecialistSession(patientId);
+	const sessionSteps = useSpecialistSessionSteps();
+	const shown = shownConsult ?? acceptedConsult;
+	const card = shown && withSpecialistSession(shown, session, sessionSteps);
+	const writing = !card && !shownSent;
+	// A video consult with the bedside already on: starting the session adds the specialist to it (SCA-041).
+	const [call] = useSessionState<AlertConsultState>("call", "idle");
+	const sessionHere = session?.consultId === card?.id ? session : undefined;
+
+	// The specialist calls once they're ready (the consult service's `call`), for a request sent from this page.
+	React.useEffect(() => {
+		if (!source) return;
+		for (const item of sent) {
+			if (!item.progress.call || pageConsultStatus(item) !== "accepted") continue;
+			const consult = pageSpecialistConsult(item, source.network, source.patient);
+			if (consult.specialist) specialistCalls(patientId, item.id, sessionSpecialist(consult));
+		}
+	}, [sent, source, patientId]);
+	useSpecialistCallToast(patientId, source?.patient, [
+		...consults,
+		...(source ? sent.map((item) => pageSpecialistConsult(item, source.network, source.patient)) : []),
+	]);
+
+	return (
+		<PagePanel>
+			<PatientPanel
+				id='patient-specialist-consult'
+				title={writing ? "Request specialist" : "Specialist consult"}
+				open={open && Boolean(card || source)}
+				action={
+					<Button
+						variant='ghost'
+						size='icon-md'
+						aria-label={writing ? "Close request specialist" : "Close specialist consult"}
+						onClick={() => setOpen(false)}
+					>
+						<XIcon aria-hidden='true' />
+					</Button>
+				}
+				onOpened={(heading) => heading?.focus({ preventScroll: true })}
+				onKeyDown={(event) => {
+					// Not from the form's lists (a portal, outside the panel's DOM).
+					if (event.key === "Escape" && event.currentTarget.contains(event.target as Node)) setOpen(false);
+				}}
+				className={cn(panelShadow, "order-2")}
+			>
+				{card ? (
+					<div className='flex min-h-0 flex-1 flex-col overflow-y-auto p-6'>
+						<SpecialistConsultCard
+							consult={card}
+							layout='panel'
+							session={
+								card.specialist
+									? {
+											state: sessionHere?.status ?? "none",
+											inCall: call !== "idle",
+											onStart: () => startSpecialistSession(patientId, card.id, sessionSpecialist(card)),
+											onAnswer: () => answerSpecialistSession(patientId),
+											onDecline: () => declineSpecialistSession(patientId),
+										}
+									: undefined
+							}
+						/>
+					</div>
+				) : source ? (
+					<SpecialistRequest
+						patient={source.patient}
+						network={source.network}
+						draft={source.draft}
+						request={shownSent?.request}
+						progress={shownSent?.progress}
+						onRequestChange={(next) => {
+							// Change urgency after nobody accepted: back to the form, its fields kept; that request is dropped.
+							if (next || !shownSent) return;
+							removeSpecialistRequest(patientId, shownSent.id);
+							setView({ kind: "form" });
+						}}
+						onSend={(request) => {
+							source.onSend?.(request);
+							// Try again takes the unanswered request's place.
+							const id = sendSpecialistRequest(patientId, request, source.respond, shownSent?.id);
+							setView({ kind: "consult", id });
+						}}
+						onCancelRequest={(reason) => shownSent && cancelSpecialistRequest(patientId, shownSent.id, reason)}
+						onDone={(finished) => {
+							setOpen(false);
+							// Done on a cancelled or unanswered request: it never became a consult, so it goes. Close while it waits
+							// keeps it, on the Overview and here when reopened.
+							if (finished && shownSent && sentStatus !== "matched") {
+								removeSpecialistRequest(patientId, shownSent.id);
+								setView({ kind: "form" });
+							}
+						}}
+					/>
+				) : null}
 			</PatientPanel>
 		</PagePanel>
 	);
@@ -672,6 +964,9 @@ function PatientLiveFeedPanel({ entries }: { entries: LiveFeedEntry[] }) {
 
 export {
 	PatientAlertsPanel,
+	PatientSpecialistConsultPanel,
+	usePatientSpecialistConsults,
+	type PatientSpecialistRequestSource,
 	PatientConsultPanels,
 	PatientLiveFeedPanel,
 	useAlertPathwayPanel,

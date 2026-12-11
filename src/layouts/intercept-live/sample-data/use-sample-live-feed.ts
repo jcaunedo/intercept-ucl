@@ -75,6 +75,7 @@ const beatDelays: Record<ScenarioBeat["after"], number> = {
 	keep: 6,
 	pathway: 6,
 	overflow: 3,
+	specialist: 1,
 	transfer: 4,
 	handoff: 3,
 };
@@ -858,6 +859,11 @@ function useSampleLiveFeed() {
 			) {
 				cancel(scenario, "overflow", alertId);
 				schedule(scenario, "overflow", alertId);
+				// The specialist consult requested in the same click runs at the same time (Scenario 5's neurology).
+				if (action.consult && hasBeats(scenario, "specialist", alertId) && !played(scenario, "specialist", alertId)) {
+					cancel(scenario, "specialist", alertId);
+					schedule(scenario, "specialist", alertId);
+				}
 			}
 		},
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- `played` and `hasBeats` read refs and constants.

@@ -6,8 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 18, 2026
 Created by: Julio Caunedo
-Last updated: Dec 07, 2026
-Latest update: the identity line labels the MRN, "MRN: 01033876 - F, 59" (PMC-010), as intercept.ds's card now draws it, and the Patients card and Monitoring's List view follow. Why: a bare number under the name could be read as another ID.
+Last updated: Dec 10, 2026
+Latest update: the "…" menu no longer has Huddle team (PMC-051). Why: Huddle team didn't say who to call; a huddle starts from a colleague in the care team panel, about the patient (PRD Care team CTM-021).
+Recent updates: On Dec 7, the identity line started labeling the MRN, "MRN: 01033876 - F, 59" (PMC-010), as intercept.ds's card draws it, and the Patients card and Monitoring's List view followed.
 Scope: The Monitoring card (UCL PatientMonitoringCard), one patient on the Monitoring page's panel: identity, location, score, alert bar, live monitor, flags, family messages and the "…" menu.
 Purpose: Collects the card's behavior, states and acceptance criteria in one place. Until now they were spread across PRD Monitoring, PRD Patient card and PRD Patient monitor. Pending clinical and product validation.
 -->
@@ -20,7 +21,7 @@ Purpose: Collects the card's behavior, states and acceptance criteria in one pla
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 7, 2026
+**Last updated:** December 10, 2026
 
 ---
 
@@ -72,7 +73,7 @@ It's built from the Patients card's parts (identity, location, score line, flags
 | **Scan the panel** | Looks across the cards: the alert bars and rings first, then the monitors, then the scores. |
 | **Work an alert** | Clicks the alert bar; the alert modal opens for that patient. |
 | **Open the patient** | Clicks anywhere else on the card; Patient details opens. |
-| **Act from the panel** | Opens the "…" menu: Ask Intercept Live, Video consult, View alert, Escalate, Huddle team, Raise concern. |
+| **Act from the panel** | Opens the "…" menu: Ask Intercept Live, Video consult, View alert, Escalate, Raise concern. |
 | **Check a flag** | Clicks a flag (Ventilated, Pressors, Fall risk…); its details open in a popover without opening the patient. |
 
 ## 3. Anatomy
@@ -184,7 +185,9 @@ A "…" button right of the name opens the patient's actions. It slides in while
 | **Video consult** | Always | Opens the patient's video consult |
 | **View alert** / **View alerts** | While the card shows an alert; "View alerts" when it counts several | Opens the alert modal, as the alert bar does |
 | *Divider* | | |
-| **Escalate**, **Huddle team**, **Raise concern** | Always | The escalation actions |
+| **Escalate**, **Raise concern** | Always | The escalation actions |
+
+✅ **Resolved:** the menu has no **Huddle team**, as the patient page's "…" (PRD Patient details PD-014). A huddle starts from a colleague in the care team panel, which knows who it's with and makes it about the patient ([care-team.md](care-team.md), "CTM-021 — Video consult, huddle and message").
 
 ### PMC-060 — Open the patient
 

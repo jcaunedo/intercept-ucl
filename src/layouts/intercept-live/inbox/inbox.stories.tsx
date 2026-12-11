@@ -26,6 +26,7 @@ const meta = {
 		censusPatients: samplePatients,
 		patientRecords: samplePatientRecords,
 		user: sampleUser,
+		unreadMessages: 3,
 		shiftEndsAt: sampleShiftEndsAt,
 		shift: sampleShift,
 		team: sampleTeam,

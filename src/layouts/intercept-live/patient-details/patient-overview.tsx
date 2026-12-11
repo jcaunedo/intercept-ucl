@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ClockIcon, StethoscopeIcon } from "lucide-react";
 
 import { PatientMonitor } from "@/components/data-display/patient-monitor";
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
@@ -7,6 +8,16 @@ import { AiClinicalSummaryBanner } from "@/components/feedback/ai-clinical-summa
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { formatRelativeDate } from "@/lib/relative-date";
 
+import { Avatar, AvatarFallback } from "@/components/data-display/avatar";
+import { cn } from "@/lib/utils";
+
+import {
+	ConsultQuestion,
+	consultPendingDecisions,
+	consultStatusWords,
+	consultUrgencyWords,
+	type SpecialistConsult,
+} from "../alert-panel/specialist-consult";
 import { usePatientNavigation } from "../patient-navigation";
 import { labTileNote, recordLabTiles, TileGrid } from "./lab-tile-grid";
 import type { PatientBrief, PatientDetailsProps, PatientFinding, PatientLab, PatientRecord } from "./patient-details";
@@ -673,6 +684,101 @@ function ReferralsCard({ record }: { record?: PatientRecord }) {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Specialist consult                                                         */
+/* -------------------------------------------------------------------------- */
+
+const consultTime = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+/**
+ * The patient's specialist consults (PRD Specialty Care Access SCA-060), first in the grid while there's one: each a row
+ * that opens it in the Specialist consult panel, with its status, the specialist once one accepts (or the latest step
+ * while the offers are out), the newest recommendation (the question before one arrives), and how many of its
+ * suggestions still wait for a decision. Only
+ * shown with a consult: a patient without one has no empty card.
+ */
+function SpecialistConsultsCard({ consults, onOpen }: { consults: SpecialistConsult[]; onOpen?: (id: string) => void }) {
+	return (
+		<OverviewCard title={consults.length > 1 ? "Specialist consults" : "Specialist consult"}>
+			<ul className='flex flex-col'>
+				{consults.map((consult) => {
+					const status = consultStatusWords[consult.status];
+					const step = consult.steps.at(-1);
+					const recommendation = [...consult.recommendations].sort((a, b) => b.number - a.number)[0];
+					const pending = consultPendingDecisions(consult);
+					const content = (
+						<>
+							{consult.specialist ? (
+								<Avatar size='sm' className='mt-0.5'>
+									<AvatarFallback tone={consult.specialist.tone}>{consult.specialist.initials}</AvatarFallback>
+								</Avatar>
+							) : (
+								<span className='mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-muted'>
+									<StethoscopeIcon aria-hidden='true' className='size-4 text-icon-muted' />
+								</span>
+							)}
+							<span className='flex min-w-0 flex-1 flex-col gap-0.5'>
+								<span className='text-base font-semibold text-foreground'>
+									{consult.specialty}
+									<span className='font-normal text-muted-foreground'> · {consultUrgencyWords[consult.urgency]}</span>
+								</span>
+								<span className='text-sm text-muted-foreground'>
+									{consult.specialist ? (
+										<>
+											<span className='text-foreground'>{consult.specialist.name}</span>, {consult.specialist.specialty}
+										</>
+									) : step ? (
+										<>
+											<span className='text-foreground'>{step.label}</span> · {consultTime(step.at)}
+										</>
+									) : null}
+								</span>
+								{recommendation ? (
+									<span className='line-clamp-2 text-sm text-muted-foreground'>
+										Recommendation {recommendation.number} · {consultTime(recommendation.at)}:{" "}
+										<span className='text-foreground'>{recommendation.disposition ?? recommendation.items[0]?.text}</span>
+									</span>
+) : (
+									<ConsultQuestion question={consult.question} className='line-clamp-2 text-sm text-muted-foreground' />
+								)}
+								{pending ? (
+									<span className='flex items-center gap-1.5 text-sm text-foreground'>
+										<ClockIcon aria-hidden='true' className='size-3.5 shrink-0 text-icon-muted' />
+										{pending === 1 ? "1 suggestion waiting for a decision" : `${pending} suggestions waiting for a decision`}
+									</span>
+								) : null}
+							</span>
+							<Badge variant={status.variant} size='xs' className='shrink-0'>
+								{status.label}
+							</Badge>
+						</>
+					);
+					const rowClass = "flex w-full items-start gap-3 px-2 py-3 text-left";
+					return (
+						<li key={consult.id} className='border-b border-border first:border-t'>
+							{onOpen ? (
+								<button
+									type='button'
+									aria-controls='patient-specialist-consult'
+									onClick={() => onOpen(consult.id)}
+									className={cn(
+										rowClass,
+										"rounded-md transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+									)}
+								>
+									{content}
+								</button>
+							) : (
+								<div className={rowClass}>{content}</div>
+							)}
+						</li>
+					);
+				})}
+			</ul>
+		</OverviewCard>
+	);
+}
+
+/* -------------------------------------------------------------------------- */
 /* PatientOverview                                                            */
 /* -------------------------------------------------------------------------- */
 
@@ -681,6 +787,8 @@ function ReferralsCard({ record }: { record?: PatientRecord }) {
  * clinical findings (key labs, PD-025, and what matters for this patient), then a grid of cards: live monitoring
  * (PD-021), the care plan, Up next; medications, oxygen and infusions (PD-022, DU-18), recent orders; the encounter
  * (PD-026) and referrals. Three to a row from 80rem of room, two from 50rem, one under that.
+ *
+ * A specialist consult, while the patient has one, leads the grid (PRD Specialty Care Access SCA-060).
  *
  * The alerts aren't here (Nov 9, 2026, user's call): the patient header shows their count and opens them in the Alerts
  * panel. The log moved to the Timeline, and the score breakdown left with the header's View breakdown.
@@ -692,6 +800,8 @@ function PatientOverview({
 	onShowSection,
 	pathway,
 	onOpenLabTrend,
+	consults = [],
+	onOpenConsult,
 }: Pick<PatientDetailsProps, "patient" | "record" | "monitor"> & {
 	/** Opens another tab: Medications or Orders. */
 	onShowSection?: (section: OverviewLinkedSection) => void;
@@ -699,6 +809,10 @@ function PatientOverview({
 	pathway?: OverviewPathway;
 	/** Opens the Labs tab on a key lab's trend. */
 	onOpenLabTrend?: (test: string) => void;
+	/** The patient's specialist consults, newest first; the card shows only with one. */
+	consults?: SpecialistConsult[];
+	/** Opens a consult in the page's Specialist consult panel. */
+	onOpenConsult?: (id: string) => void;
 }) {
 	const now = useCurrentMinute();
 	const { suggestion, running } = pathway ? pathwaySummary(pathway, now) : { suggestion: undefined, running: [] };
@@ -714,6 +828,7 @@ function PatientOverview({
 				<ClinicalFindings record={record} now={now} onOpenLabTrend={onOpenLabTrend} />
 
 				<div className='grid gap-4 @min-[50rem]:grid-cols-2 @min-[80rem]:grid-cols-3'>
+					{consults.length ? <SpecialistConsultsCard consults={consults} onOpen={onOpenConsult} /> : null}
 					<LiveMonitoringCard record={record} monitor={monitor} name={`${patient.lastName}, ${patient.firstName}`} />
 					<CarePlanCard
 						plan={record?.carePlan}

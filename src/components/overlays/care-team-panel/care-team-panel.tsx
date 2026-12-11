@@ -41,6 +41,14 @@ type CareTeamPanelGroup = {
 	};
 };
 
+/** The button at the bottom of the panel: what to do when the team lacks someone, e.g. "Request specialist". */
+type CareTeamPanelAction = {
+	label: string;
+	/** A 16px icon before the label, e.g. lucide `stethoscope`. */
+	icon?: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" }>;
+	onSelect: () => void;
+};
+
 /** Where the panel opens: on a patient (their whole care team) or anywhere else (the Intercept team alone). */
 type CareTeamPanelVariant = "patient" | "intercept";
 
@@ -81,6 +89,11 @@ type CareTeamPanelProps = {
 	/** Each member's message button shows with it (or the member's own). Closes the panel. */
 	onMessage?: (member: CareTeamPanelMember, group: CareTeamPanelGroup) => void;
 	/**
+	 * A full-width outline button pinned at the bottom, under a rule, for someone the team doesn't have yet (Intercept
+	 * Live: Request specialist, on a patient's page). Selecting it closes the panel, then runs `onSelect`. None without it.
+	 */
+	action?: CareTeamPanelAction;
+	/**
 	 * The ×'s accessible name.
 	 * @default "Close"
 	 */
@@ -120,7 +133,7 @@ type CareTeamPanelProps = {
 /**
  * The patient's care team in a popover from its trigger: one group per team (the hospital's, Intercept's), a rule
  * between them, each person a CareTeamMember with video call and message. A group's shift line can show who comes on
- * next, in place. Outside a patient (`variant="intercept"`) it shows the Intercept team alone. For any other small panel
+ * next, in place. `action` adds a button pinned at the bottom (TagsPopover's action button), e.g. Request specialist. Outside a patient (`variant="intercept"`) it shows the Intercept team alone. For any other small panel
  * next to its trigger, use Popover, which this is built on.
  *
  * Keyboard: Enter or Space on the trigger opens it, and focus moves to the panel. Tab goes through its buttons. Escape
@@ -139,6 +152,7 @@ function CareTeamPanel({
 	description = careTeamPanelCopy[variant].description,
 	onVideoCall,
 	onMessage,
+	action,
 	closeLabel = "Close",
 	upcomingLabel = "View upcoming shift team",
 	hideUpcomingLabel = "Hide upcoming shift team",
@@ -216,6 +230,15 @@ function CareTeamPanel({
 						</React.Fragment>
 					))}
 				</div>
+				{/* Pinned under the groups, so it stays in reach when the list scrolls; full width, as TagsPopover's action. */}
+				{action ? (
+					<div className='shrink-0 border-t border-border px-5 py-4'>
+						<Button variant='outline' size='sm' className='w-full' onClick={closingAfter(action.onSelect)}>
+							{action.icon ? <action.icon aria-hidden='true' /> : null}
+							{action.label}
+						</Button>
+					</div>
+				) : null}
 			</PopoverContent>
 		</Popover>
 	);
@@ -324,6 +347,7 @@ function CareTeamPanelSection({
 export {
 	CareTeamPanel,
 	careTeamPanelCopy,
+	type CareTeamPanelAction,
 	type CareTeamPanelGroup,
 	type CareTeamPanelMember,
 	type CareTeamPanelProps,

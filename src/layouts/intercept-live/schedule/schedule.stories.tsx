@@ -23,6 +23,7 @@ const meta = {
 		alerts: sampleMonitoringAlerts,
 		censusPatients: samplePatients,
 		user: sampleUser,
+		unreadMessages: 3,
 		shiftEndsAt: sampleShiftEndsAt,
 		shift: sampleShift,
 		team: sampleTeam,

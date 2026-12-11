@@ -6,8 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 17, 2026
 Created by: Julio Caunedo
-Last updated: Dec 04, 2026
-Latest update: A care plan action assigned to the clinician is in their To do, as the same action as on the Care Plan tab (INB-001); which kind and chip it shows under is open (INB-OD-08). Why: settled with the care plan's model (PRD Care plan CPL-025).
+Last updated: Dec 10, 2026
+Latest update: a specialist's recommended orders reach the requesting clinician's Inbox as Suggested orders (INB-001; PRD Specialty Care Access SCA-051). Why: aligns the Inbox with the specialist consult.
+Recent updates: On Dec 04, 2026: A care plan action assigned to the clinician is in their To do, as the same action as on the Care Plan tab (INB-001); which kind and chip it shows under is open (INB-OD-08).
 Scope: Intercept Live's Inbox page in the Clinical workspace (src/layouts/intercept-live/inbox/: InboxPanel and its sample items): what's in the queue, To do and Done, the order, each kind's actions, filters, sorting, several at once, and how its alerts relate to Monitoring's. Sources: documents/Intercept Live — Left Nav Spec.md (Inbox), the System Specification §6.21 Work Management and Inbox and §5.6, PRD Sidebar NAV-020 and NAV-042, intercept.ds Inbox table (`1531:7584`).
 Purpose: Records what the first Inbox layout does, so the team can confirm or change it, and lists what's still open.
 -->
@@ -20,7 +21,7 @@ Purpose: Records what the first Inbox layout does, so the team can confirm or ch
 **Audience:** Intensivists and APPs; Critical Care RNs for the work their role gets (INB-OD-05)  
 **Version:** 0.1  
 **Status:** Draft — a first layout in the prototype, pending product validation with Intercept  
-**Last updated:** December 4, 2026
+**Last updated:** December 10, 2026
 
 ---
 
@@ -87,7 +88,7 @@ Every work item waiting on the signed-in clinician, whatever produced it:
 |---|---|---|
 | **Alert** | Clinical Alerting: rules, devices, AI agents, and clinicians' concerns (Clinician Intuition Alerts, AL-05) | "Sepsis candidate · Sepsis Sniffer" |
 | **To sign** | AI Scribe drafts (CD-02) | "Video consult note · Draft from your 10:12 AM consult" |
-| **Suggested order** | AI order suggestions and pathways (OE-03) | "Vasopressin 0.03 units/min · Sepsis bundle" |
+| **Suggested order** | AI order suggestions and pathways (OE-03), and a specialist's recommendation for the clinician who requested the consult ([specialty-care-access.md](specialty-care-access.md), "4.5 The recommendation") | "Vasopressin 0.03 units/min · Sepsis bundle", "Repeat head CT at 24 h · Allison Nolan, MD, Neurology" |
 | **Write-back failed** | A signed note or order that didn't reach the hospital's EHR (OE-06) | "Progress note didn't reach the EHR" |
 | **Handoff** | Items the last clinician handed over and this one acknowledged (HO-02) | "Follow up the 4 PM blood gas · James Turner, night shift" |
 | **Follow-up** | A follow-up after discharge that the readmission risk scheduled, e.g. a nurse phone check on the hub tele-RN's list (PRD Transitions of care TOC-021) | "72-hour nurse phone check · Readmission risk · For Ava Brooks, RN (hub tele-RN)" |

@@ -474,7 +474,7 @@
 	--success-900: oklch(0.335 0.091 150.79);
 	--success-950: oklch(0.246 0.064 152.85);
 
-	/* warning: the warning tone's base (500), which is also the Medium severity. The tone's other steps come from
+	/* warning: the warning tone's base (500); the Medium severity was this until Dec 10, 2026 (DU-02). The tone's other steps come from
 	   amber. */
 	--warning-50: oklch(0.963 0.019 60.17);
 	--warning-100: oklch(0.912 0.048 65.13);
@@ -806,7 +806,7 @@
 	   `success/prominent` is a fill step in intercept-dark, too dark for text there. */
 	--success-ink: oklch(0.5 0.13 149); /* #187736 */
 
-	/* warning: orange, for caution. Its base is also the Medium severity (`severity-medium`). */
+	/* warning: orange, for caution. Not the Medium severity, which is darker for its white label (`severity-medium`). */
 	--warning: var(--warning-500);
 	--warning-subtle: var(--amber-50);
 	--warning-muted: var(--amber-100);
@@ -953,15 +953,17 @@
 	/* A person away (presence): the avatar's dot. intercept.ds binds palettes/amber/600 (Dec 3, 2026). */
 	--presence-away: var(--amber-600);
 
-	/* Alert severity (PatientCardAlert): intercept.ds `alerts-patient/*`, raw values. Critical and Low hold the same
-	   value in both modes; High is #f96324 here and #ff530b in `.dark` (Dec 1, 2026 sync; DESIGN.md "Figma → theme.css
-	   token map"). Medium follows `warning`. */
-	--severity-critical: oklch(0.598 0.245 29.23); /* #ef0000 */
-	--severity-high: oklch(0.684 0.197 40.22); /* #f96324 */
-	--severity-medium: var(--warning);
-	--severity-low: oklch(0.652 0.135 233.13); /* #029cd4 */
-	/* alerts-patient/resolved, /message, /on-message: aliases of tones in both modes. */
-	--severity-resolved: var(--success);
+	/* Alert severity (PatientCardAlert, Counter, the alert bar and buttons): the solid fills a white label sits on, so
+	   each reaches 4.6:1 with white (WCAG AA for text) and 4:1 on the dark page; the same in both modes (DU-02,
+	   Dec 10, 2026; DESIGN.md "Severity fills carry a white label at AA"). Darker than intercept.ds `alerts-patient/*`
+	   (#ef0000, #f96324 / #ff530b, warning, #029cd4, success), which still has to follow. Medium is its own ochre,
+	   no longer `warning`, which keeps it apart from High. */
+	--severity-critical: oklch(0.59 0.241 29.23); /* #ea0402 */
+	--severity-high: oklch(0.58 0.18 40.22); /* #cd4803 */
+	--severity-medium: oklch(0.57 0.128 65); /* #aa6500 */
+	--severity-low: oklch(0.555 0.115 233.13); /* #007dab */
+	/* Resolved's fill, darker than `success` for its white label (DU-02); /message and /on-message alias tones. */
+	--severity-resolved: oklch(0.545 0.155 148.68); /* #008737 */
 	--severity-message: var(--neutral-muted);
 	--severity-on-message: var(--neutral-prominent);
 	--severity-foreground: var(--white);
@@ -1131,9 +1133,6 @@
 	--shadow-color-sm: oklch(0 0 0 / 30%);
 	--shadow-color-md: oklch(0 0 0 / 60%);
 	--shadow-color-lg: oklch(0 0 0 / 80%);
-
-	/* intercept-dark keeps High's earlier, brighter orange (intercept.ds `alerts-patient/high`). */
-	--severity-high: oklch(0.674 0.218 37.74); /* #ff530b */
 
 	/* Dark fills, light text: the ladder flips, as the tone scales do. */
 	--severity-critical-subtle: oklch(0.23 0.061 29.23); /* #340f0b */

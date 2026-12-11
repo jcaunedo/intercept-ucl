@@ -24,6 +24,7 @@ import { sampleAskIntercept, useLiveAskIntercept } from "../sample-data/sample-a
 import { interceptLivePages } from "../intercept-live";
 import { clearPrototypeLocation, prototypeShortcuts, resetPrototype, usePrototypeLocation } from "../sample-data/prototype-links";
 import { useSampleLiveFeed, withFeedAlerts } from "../sample-data/use-sample-live-feed";
+import { sampleSpecialistRequests } from "../specialist-request/sample-data/sample-specialist-network";
 import { Monitoring, type MonitoringProps } from "./monitoring";
 import { sampleEscalationTargets, sampleMonitoringAlerts, sampleMonitoringPatients } from "./sample-data/sample-monitoring";
 
@@ -943,6 +944,8 @@ function LiveMonitoring(props: MonitoringProps) {
 			patientRecords={patientRecords}
 			alertDetails={alertDetails}
 			patientConsults={samplePatientConsults({ censusPatients, monitoringPatients: patients, records: patientRecords })}
+			// Create › Request specialist on a patient's page (PRD Specialty Care Access).
+			specialistRequests={sampleSpecialistRequests}
 			onPathwayDecision={onPathwayDecision}
 			onTransferDecision={onTransferDecision}
 			onDischargeDecision={onDischargeDecision}
