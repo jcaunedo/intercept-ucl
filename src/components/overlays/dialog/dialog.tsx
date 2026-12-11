@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
 import { exitTransition, motionDistance, overlayVariants, standardTransition, useMotionPreference } from "@/lib/motion";
+import { useReturnFocus } from "@/lib/hooks/use-return-focus";
 import { cn } from "@/lib/utils";
 
 // A modal window in the middle of the screen, over a scrim that covers the whole app (shadcn's Dialog on Radix). Radix
@@ -24,8 +25,8 @@ const DialogOpenContext = React.createContext(false);
  * small panel next to its trigger that doesn't block the page, Popover. A patient's alert in a modal is AlertModal,
  * inside the DialogContent.
  *
- * Keyboard: Escape closes it and returns focus to what opened it. Tab and Shift+Tab stay inside the window while it's
- * open.
+ * Keyboard: Escape closes it and returns focus to what opened it, a DialogTrigger or the control that set `open`. Tab
+ * and Shift+Tab stay inside the window while it's open.
  *
  * This root holds the state, controlled (`open` / `onOpenChange`) or not (`defaultOpen`); the content reads it, so it can
  * animate out before it unmounts.
@@ -76,7 +77,16 @@ type DialogContentProps = Omit<React.ComponentProps<typeof DialogPrimitive.Conte
  * distance); both fade only under reduced motion. It must have a name: a DialogTitle inside it, or an `aria-label` when
  * no title shows.
  */
-function DialogContent({ className, children, showCloseButton = true, closeLabel = "Close", ...props }: DialogContentProps) {
+function DialogContent({
+	className,
+	children,
+	showCloseButton = true,
+	closeLabel = "Close",
+	onOpenAutoFocus,
+	onCloseAutoFocus,
+	...props
+}: DialogContentProps) {
+	const returnFocus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus });
 	const open = React.useContext(DialogOpenContext);
 	const { prefersReducedMotion, resolve } = useMotionPreference();
 	const offset = prefersReducedMotion ? {} : { y: motionDistance.small };
@@ -97,7 +107,7 @@ function DialogContent({ className, children, showCloseButton = true, closeLabel
 					</DialogPrimitive.Overlay>
 					{/* Centered by a full-screen flex wrapper, so the motion's transform doesn't fight a translate. */}
 					<div className='pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4'>
-						<DialogPrimitive.Content asChild forceMount {...props}>
+						<DialogPrimitive.Content asChild forceMount {...props} {...returnFocus}>
 							<motion.div
 								data-slot='dialog-content'
 								initial={{ opacity: 0, ...offset }}

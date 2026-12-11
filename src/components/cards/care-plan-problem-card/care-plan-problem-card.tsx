@@ -337,7 +337,8 @@ function CarePlanProblemCard({
 			) : null}
 			{details ? (
 				// Outside the header, so a click inside the Dialog (a portal, whose events still bubble through React) never
-				// reaches the header's toggle. Radix returns focus to View history when it closes.
+				// reaches the header's toggle. Dialog returns focus to View history when it closes (useReturnFocus: there's no
+				// DialogTrigger here, so Radix alone would leave it on the page's body).
 				<Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
 					<DialogContent className='w-[640px]' aria-describedby={undefined}>
 						<DialogHeader>

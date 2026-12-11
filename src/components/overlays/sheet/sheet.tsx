@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
 import { exitTransition, motionDistance, overlayVariants, standardTransition, useMotionPreference } from "@/lib/motion";
+import { useReturnFocus } from "@/lib/hooks/use-return-focus";
 import { cn } from "@/lib/utils";
 
 // A modal panel from an edge of the screen, over the whole app and a scrim (shadcn's Sheet on Radix Dialog). Radix
@@ -23,8 +24,8 @@ const SheetOpenContext = React.createContext(false);
  * of your own (the content has its own ×). For a list's filters, use FilterPanel, which is built on it. For a window in
  * the middle of the screen, use Dialog; for a small panel next to its trigger that doesn't block the page, Popover.
  *
- * Keyboard: Escape closes it and returns focus to what opened it. Tab and Shift+Tab stay inside the panel while it's
- * open.
+ * Keyboard: Escape closes it and returns focus to what opened it, a SheetTrigger or the control that set `open`. Tab
+ * and Shift+Tab stay inside the panel while it's open.
  *
  * This root holds the state, controlled (`open` / `onOpenChange`) or not (`defaultOpen`); the content reads it, so it can
  * animate out before it unmounts.
@@ -107,8 +108,11 @@ function SheetContent({
 	side = "right",
 	showCloseButton = true,
 	closeLabel = "Close",
+	onOpenAutoFocus,
+	onCloseAutoFocus,
 	...props
 }: SheetContentProps) {
+	const returnFocus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus });
 	const open = React.useContext(SheetOpenContext);
 	const { prefersReducedMotion, resolve } = useMotionPreference();
 	const sheetSide = side ?? "right";
@@ -129,7 +133,7 @@ function SheetContent({
 							className='fixed inset-0 z-50 bg-overlay'
 						/>
 					</SheetPrimitive.Overlay>
-					<SheetPrimitive.Content asChild forceMount {...props}>
+					<SheetPrimitive.Content asChild forceMount {...props} {...returnFocus}>
 						<motion.div
 							data-slot='sheet-content'
 							data-side={sheetSide}

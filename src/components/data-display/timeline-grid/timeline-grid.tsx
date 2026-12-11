@@ -121,8 +121,10 @@ const laneColors: Record<TimelineLaneColor, string> = {
 
 // Each kind's marker: a letter on its color, so the kind never rests on color alone. Alerts are Monitoring's bell in
 // the severity's color instead (PatientCardAlert), so `letter` is unset. The fills are the same in both modes, under white.
+// An alert without a severity keeps a dark gray in both (gray-600, graphite-700 in dark): `neutral-prominent` is light
+// text in dark mode, which would hide the white bell.
 const timelineEventKinds: Record<TimelineEventKind, { label: string; plural: string; letter?: string; className: string }> = {
-	alert: { label: "Alert", plural: "Alerts", className: "bg-neutral-prominent text-white" },
+	alert: { label: "Alert", plural: "Alerts", className: "bg-(--gray-600) text-white [.dark_&]:bg-(--graphite-700)" },
 	care: { label: "Care event", plural: "Care events", letter: "C", className: "bg-(--pink-700) text-white" },
 	drip: { label: "Drip change", plural: "Drip changes", letter: "D", className: "bg-(--blue-700) text-white" },
 	ventilator: { label: "Ventilator change", plural: "Ventilator changes", letter: "V", className: "bg-chart-4 text-white" },

@@ -1088,7 +1088,9 @@
 	--neutral-subtle: var(--graphite-900);
 	--neutral-muted: var(--graphite-800);
 	--neutral-defined: var(--graphite-700);
-	--neutral-prominent: var(--graphite-700);
+	/* Light text on the dark `neutral-muted` / `-subtle` fills (8.8:1 on muted), as the severity tones flip `prominent`:
+	   graphite-700 was 1.19:1, the message pill near invisible (DESIGN.md "Dark neutral-prominent is light"). */
+	--neutral-prominent: var(--graphite-300);
 	--neutral-strong: var(--graphite-700);
 	/* White, lighter than the light fill: Figma's gray-950 would hide the dark label on it (DESIGN.md). */
 	--neutral-hover: var(--white);

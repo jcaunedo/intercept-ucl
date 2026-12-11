@@ -262,6 +262,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Dialog and Sheet return focus to what opened them, with or without a trigger** (WCAG 2.4.3; audit W-243-d2a9dc): a dialog or panel the page opened through `open` (FilterPanel, CarePlanProblemCard's View history, Intercept Live's dialogs) left focus on the page's body when it closed. New `useReturnFocus` hook (`src/lib/hooks/use-return-focus.ts`), used by DialogContent and SheetContent; a caller's own `onOpenAutoFocus` / `onCloseAutoFocus` still runs first. Patch.
+- **Dark `--neutral-prominent` is light** (WCAG 1.4.3; audit W-143-84b46d): graphite-300 (was graphite-700), so the "message" alert pill on patient and monitoring cards reads at 8.8:1 in dark mode (was 1.19:1). TimelineGrid's alert marker without a severity keeps its dark fill in both modes. Patch.
 - **Severity colors reach WCAG AA with their white label** (DU-02): `--severity-critical`, `-high`, `-medium`, `-low` and `-resolved` are darker, the same in both modes (Critical #ea0402, High #cd4803, Medium #aa6500, Low #007dab, Resolved #008737), each 4.6:1 with white (they were 2.4–4.49:1). Medium is its own ochre, no longer `warning`, and stays further from High than before; Resolved pills and Counters use `bg-severity-resolved` (was `bg-success`). Every alert pill, Counter, ring, dot and swatch follows. [R-24, DU-02]
 
 - Intercept Live: Ask Intercept Live no longer offers "Open patient details" for the patient whose page is already open; it's back once the page is left (Nov 4, 2026, user's call). `AskInterceptContext` takes `openPatientId`. Layout-only.

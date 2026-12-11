@@ -981,6 +981,7 @@ Known-good code to check against: under the tab bar, a `relative flex-1` box hol
 - **Right side (the drawn one):** 400px wide, full height, `background` fill, left corners 16px (`rounded-l-card`), and Figma's shadow −16px 0 122px black 18% (`shadow-sheet`, a new token: a raw effect in Intercept-Live, no effect style). Header and footer 32px in (Figma's `Content` padding). The other sides (`left`, `top`, `bottom`) keep the same fill and radius on their inner edge with `shadow-2xl`; Figma doesn't draw them.
 - **Scrim:** `bg-overlay`, first from Intercept-Live's `overlay` variable (#0b1222 at 20%). Archielabs.ds now holds it, `components/overlay` (`VariableID:5906:2`), at **#0b1222 at 40%** → `oklch(0.185 0.035 265.25 / 40%)`; Sheet and Dialog share it. ⚠️ **Pending (Figma):** since the migration, `overlay` is in intercept.ds's own `components` collection (CLAUDE.md "Figma"), so publishing archielabs.ds no longer matters. The collection has one mode, so the same scrim shows in intercept-dark, and the variable had `ALL_SCOPES` and no code syntax. Action: in intercept.ds, scope `overlay` to `FRAME_FILL`, `SHAPE_FILL`, set its web syntax to `var(--overlay)`, and decide whether intercept-dark needs its own value.
 - **Behavior:** Radix traps focus in the panel, closes it on Escape or a scrim click, hides the page from assistive tech while it's open, and returns focus to what opened it. A close button (Button `ghost` `icon-sm`) top-right; the title is the dialog's name.
+- **Focus returns to what opened it, trigger or not (Dec 11, 2026; WCAG audit W-243-d2a9dc):** Radix returns focus only to a `SheetTrigger` / `DialogTrigger`. A panel the page opens itself through `open` (FilterPanel's Filters button, CarePlanProblemCard's View history, most Intercept Live dialogs) left focus on the page's body when it closed, so keyboard users started again from the top. `useReturnFocus` (`src/lib/hooks/use-return-focus.ts`) records the focused element in Radix's `onOpenAutoFocus` (before focus moves in) and focuses it again in `onCloseAutoFocus`; a caller's own handler runs first, and preventing its close event keeps Radix's default. Sheet and Dialog share it. ⚠️ **Constraint:** a shadcn resync of either file would drop it: keep `onOpenAutoFocus` / `onCloseAutoFocus` out of `...props` and `{...returnFocus}` on the Radix Content. Check against `useReturnFocus` in `sheet.tsx` and `dialog.tsx`.
 - **Motion (MOTION.md Dialogs/overlays):** the scrim fades (`overlayVariants`) and the panel slides 24px in from its edge with a fade (`panelVariants`' distance, `standardTransition` in, `exitTransition` out); a fade only under reduced motion. Radix's content is force-mounted under `AnimatePresence`, so both animate out before unmounting.
 - ⚠️ **Pending (Figma):** the Sheet isn't in intercept.ds; the frame is a screen example. Draw it as a component, then resync.
 
@@ -988,6 +989,7 @@ Known-good code to check against: under the tab bar, a `relative flex-1` box hol
 
 **Rule (Nov 2, 2026, for the alert modal):** shadcn's Dialog API on Radix Dialog, built as Sheet is: the same scrim (`bg-overlay`), focus trap, Escape and scrim click, force-mounted content under `AnimatePresence`, and a close button (Button `ghost` `icon-sm`) top-right. The window is `background`, `rounded-card`, `shadow-2xl`, 560px wide by default (a width in `className`), at most the screen less 16px a side, scrolling inside. Header and footer 24px in. Motion (MOTION.md Dialogs/overlays): the scrim fades (`overlayVariants`), the window fades and rises 12px (`motionDistance.small`, `standardTransition` in, `exitTransition` out); a fade only under reduced motion. A full-screen flex wrapper centers it, so Motion's transform never fights a translate.
 
+- **Focus returns to what opened it, with or without a DialogTrigger:** the same `useReturnFocus` as Sheet (see Sheet's entry).
 - ⚠️ **Pending (Figma):** intercept.ds has no dialog. Draw one (window, scrim, header, footer), then resync.
 
 ## Select: shadcn's Select, Input's trigger (`src/components/forms/select/select.tsx`)
@@ -1540,7 +1542,7 @@ Built Nov 13, 2026 from intercept.ds **Table Row** (`1531:4265`; Variant Header,
 - **Metric:** label xs medium, value xl semibold, arrows base, 2px gap. `default` has a `muted-foreground` label and a `foreground` value. `destructive` and `success` color the label too, as Figma draws them. `missing` shows "--" in `muted-foreground`, with "Not monitored" for screen readers. Every arrow has a screen-reader word.
 - **New tokens (Oct 26, 2026):**
   - `--badge-yellow` (corn 100/800, dark 950/300) and `--badge-amber` (flamingo 100/700, dark 950/300), as Figma binds them. They use a 100 fill where the other tones use 50. The flamingo primitives come from archielabs.ds `palettes/flamingo/*`.
-  - `--severity-critical | high | medium | low` and `--severity-foreground` (white). `--neutral-prominent` (`tone/neutral/prominent`: gray-600, dark gray-700). `--radius-card` (`radius/card`, 16px).
+  - `--severity-critical | high | medium | low` and `--severity-foreground` (white). `--neutral-prominent` (`tone/neutral/prominent`: gray-600, dark graphite-300 since Dec 11, 2026; graphite-700 before, see "Dark neutral-prominent is light"). `--radius-card` (`radius/card`, 16px).
 - The identity line reads "{MRN} - {sex}, {age}" and the location "{hospital} · {unit} · {room} - {bed}", as Figma writes them; missing parts drop out. Superseded: the acuity level is colored text set by its level (Oct 27, 2026, "Acuity levels" above).
 - ⚠️ **Pending:** intercept.ds now binds the severities to `alerts-patient/critical | high | medium | low | resolved | message` (Oct 26, 2026), same values as `--severity-*`. Its local `semantic` collection now has two modes, `intercept` (was "Mode 1") and `intercept-dark`; every existing variable copied its value into the new mode, so `--severity-*` still hold one value for both modes. Action: decide whether the base severities change in intercept-dark, then sync them. ℹ️ The `monitor/*` variables there also hold their light values in intercept-dark; `.dark` keeps the dark screen (see "PatientMonitoringCard").
 - **Severity tone steps (Oct 31, 2026, user's call; for the hospital tabs' alert count, Intercept-Live Census `167:5543`):** each severity has archielabs.ds's tone scale, so an alert color can be at rest and active. intercept.ds `alerts-patient/<severity>-<step>` (20 variables, `critical` | `high` | `medium` | `low` × `subtle` | `muted` | `defined` | `prominent` | `strong`), mirrored as `--severity-<severity>-<step>` (`bg-severity-low-muted`, `text-severity-low-prominent`).
@@ -1747,6 +1749,22 @@ Storybook's own theme (sidebar, docs pages) takes hex values, not CSS variables.
 - ⚠️ **Decision needed (designer):** review the mode in Figma. These are UCL's proposal, not a designer's. When the designer changes a value, run `ucl-ds-sync`; Figma wins.
 - `states/highlight` and `sidebar/active` are raw catalina-400 at 15% and 20%. The Plugin API can't write Figma's alias-with-opacity format, which the light mode uses.
 - A new semantic variable needs an `intercept-dark` value in Figma and, if it differs from light, a line in `.dark`.
+
+---
+
+## Dark neutral-prominent is light (`--neutral-prominent` in `.dark`, `src/styles/theme.css`)
+
+**Rule (Dec 11, 2026, user's call after the WCAG audit, W-143-84b46d):** in `intercept-dark`, `--neutral-prominent` is graphite-300, light text on the dark `neutral-muted` / `neutral-subtle` fills: 8.81:1 on `neutral-muted`, 11.3:1 on the page. It was graphite-700, the same step as `neutral-defined` and `neutral-strong`, which put the "1 message" alert pill (PatientCardAlert `message`, PatientMonitoringCard's message bar: `neutral-muted` with `neutral-prominent` text) at 1.19:1, close to invisible.
+
+**Why:** a `prominent` step is text and icons on its tone's `subtle` / `muted` fills, so in a dark mode it has to be light. The severity tones already flip this way ("Severity tone steps": L 0.82 in intercept-dark); graphite-300 is L 0.84. The archielabs.ds tone scales put `prominent` on a mid-tone in intercept-dark, which only works as a fill.
+
+**How to apply:**
+
+- `--severity-on-message` aliases it and follows. `--neutral-strong` stays graphite-700: nothing uses it as text yet; flip it the same way when something does.
+- TimelineGrid's alert marker without a severity used `bg-neutral-prominent` under a white bell. It now pins the fill it had in both modes (`bg-(--gray-600)`, `[.dark_&]:bg-(--graphite-700)`), so this change doesn't hide the bell. Don't move it back to the token.
+- The other dark tones' `prominent` steps (`tone-accent`, `emphasis`, `info`…) are still the 700 or 900 step; no component uses them as text today. Check one against its `muted` fill before using it for text in dark mode.
+- ⚠️ **Constraint:** a token sync from intercept.ds would bring graphite-700 back until Figma changes. Check against `--neutral-prominent` in `.dark`.
+- ⚠️ **Pending (Figma):** in intercept.ds's `semantic` collection, `intercept-dark` mode, set `tone/neutral/prominent` to `palettes/gray/300` (graphite-300's step, "Neutral grays").
 
 ---
 
