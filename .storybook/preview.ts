@@ -58,7 +58,7 @@ const preview: Preview = {
 						"Design Contracts",
 					],
 					"PRDs",
-					["Sidebar", "App header", "Account menu", "Patients", "Patient card", "Monitoring", "Monitoring card", "Inbox", "Patient monitor", "Patient details", "Patient details tabs", ["Overview", "Timeline", "Labs", "Chart", "Sepsis", "Medications", "Orders", "EMR"], "Care plan", "Care team", "Census list", "Alert maximized modal", "Bedside camera", "Video consult", "Specialty Care Access", "Messages", "Notes", "Virtual Sepsis", "Transitions of care", "Schedule", "Outcomes dashboard", "Chat composer", "Glossary"],
+					["Sidebar", "App header", "Account menu", "Patients", "Patient card", "Monitoring", "Monitoring card", "Inbox", "Patient monitor", "Patient details", "Patient details tabs", ["Overview", "Timeline", "Labs", "Chart", "Sepsis", "Medications", "Orders", "EMR"], "Care plan", "Care team", "Care coordination", "Shift handoff", "Shared bedside tasks", "Family update", "Clinical surveillance", "Clinical documentation", "Order entry", "Census list", "Alert maximized modal", "Bedside camera", "Video consult", "Specialty Care Access", "Marketplace", "Messages", "Notes", "Virtual Sepsis", "Transitions of care", "Schedule", "Outcomes dashboard", "Chat composer", "Glossary"],
 					"Documents",
 					["System Specifications", "Design Phase Team Brief", "Left Nav Spec", "Slack notes from client"],
 					"Storyboard",

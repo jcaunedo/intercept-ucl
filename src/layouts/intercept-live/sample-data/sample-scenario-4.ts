@@ -8,7 +8,7 @@ import {
 } from "../alert-panel/sample-data/sample-alert-panel";
 import { sampleScenario4Census, sampleScenario4CensusAt, sampleScenario4Flags } from "./sample-census";
 import { sampleScenario4Monitoring, sampleScenario4MonitoringAt } from "../monitoring/sample-data/sample-monitoring";
-import type { PatientRecord } from "../patient-details/patient-details";
+import type { PatientRecord } from "../patient-details";
 import { sampleScenario4BaseRecord, sampleScenario4RecordAt, type Scenario4RecordStage } from "../patient-details/sample-data/sample-patient-records";
 import { sampleScenario4Camera } from "../patient-details/sample-data/sample-camera";
 import { sampleScenario4Chart, withFunctionalAssessmentNote } from "../patient-details/sample-data/sample-chart";

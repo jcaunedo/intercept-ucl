@@ -20,7 +20,7 @@ import { sampleLiveScenario } from "../monitoring/sample-data/sample-live-scenar
 import { sampleBackupTargetId, sampleMonitoringAlerts, sampleMonitoringPatients } from "../monitoring/sample-data/sample-monitoring";
 import type { EscalationTarget, TriageAlertAction } from "../monitoring/triage-queue";
 import type { PatientActivity, PatientCarePlan } from "../patient-details/activity";
-import type { PatientRecord } from "../patient-details/patient-details";
+import type { PatientRecord } from "../patient-details";
 import type { PatientNote } from "../patient-details/sections/notes-section";
 import type { ActiveOrder, OrderRecommendation, PatientOrders } from "../patient-details/sections/orders-section";
 import { sampleScenario1, type ScenarioBeat, type ScenarioChanges, type ScenarioDefinition } from "./sample-scenario-1";

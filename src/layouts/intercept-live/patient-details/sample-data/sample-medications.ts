@@ -940,7 +940,8 @@ function pierceMedications(stage: "base" | "desat" | "stabilized" = "base", reco
 /**
  * Linda Shaw (Scenario 5): Sidney ED's stroke code. At the alert, labetalol as needed to bring BP under 185/110 before
  * thrombolysis, and nothing by mouth. Once `lysed` (and `transferred`): labetalol given at 03:24 and tenecteplase 18 mg
- * at 03:31, then BP under 180/105 for 24 h with labetalol, or nicardipine if it isn't enough; no antithrombotics.
+ * at 03:31, then BP under 180/105 for 24 h with labetalol (given again at 03:49 for 184/100), or nicardipine if it isn't
+ * enough; no antithrombotics.
  */
 function sampleScenario5LindaMedications(stage: "alert" | "lysed" | "transferred" = "alert"): PatientMedications {
 	const lysed = stage !== "alert";
@@ -969,8 +970,8 @@ function sampleScenario5LindaMedications(stage: "alert" | "lysed" | "transferred
 					"IV",
 					"Every 10 min as needed",
 					lysed ? "SBP over 180 or DBP over 105, after thrombolysis" : "SBP over 185 or DBP over 110, before thrombolysis",
-					lysed ? back + 6 : undefined,
-					1,
+					lysed ? back + 3 : undefined,
+					2,
 				),
 				prn("Nicardipine", "5 mg/h IV, up to 15", "IV infusion", "If labetalol isn't enough", "BP over the limit after two doses"),
 				prn("Acetaminophen", "650 mg", "Rectal", "Every 6 h as needed", "Fever or headache · nothing by mouth"),

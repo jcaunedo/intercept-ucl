@@ -6,8 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 3, 2026
 Created by: Julio Caunedo
-Last updated: Dec 10, 2026
-Latest update: an EHR consult order to Intercept's intensivist creates the hub's incoming consult request, with the cart check outside the ICU (CAM-017, SC-11); an order to a specialty is a specialist consult. Why: the user's call that SC-11 covers both.
+Last updated: Dec 11, 2026
+Latest update: the Family update row links to PRD Family update, which defines the video call invite (FAM-050). Why: the family update has its own PRD.
+Recent updates: On Dec 10, 2026, an EHR consult order to Intercept's intensivist creates the hub's incoming consult request, with the cart check outside the ICU (CAM-017, SC-11); an order to a specialty is a specialist consult. Why: the user's call that SC-11 covers both.
 Scope: The bedside camera of Intercept Live: one camera session in the patient's room, opened to look in (Live Camera), to call the bedside nurse into it (Video consult) or to huddle with the AI Scribe; where each opens, its states, data and acceptance criteria. Governs `patient-details/sections/camera-section.tsx` and the alert modal's consult (`alert-panel/alert-panel.tsx`).
 Purpose: The specs describe one camera; the prototype built it twice, under three names. This PRD sets the one model the screens follow and lists what's still open.
 -->
@@ -21,7 +22,7 @@ Purpose: The specs describe one camera; the prototype built it twice, under thre
 **Audience:** Intensivists, APPs and Critical Care RNs. The bedside nurse, the patient and the family are on the other side of the camera, with no Intercept screen  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 10, 2026
+**Last updated:** December 11, 2026
 
 ---
 
@@ -46,7 +47,7 @@ The specs have conference-style video too, for other people. They're separate ex
 | Experience | Who | How | Spec |
 |---|---|---|---|
 | **Specialist consult** | A specialist (tele-stroke, tele-cardiology…) | Telepresence on the hospital's mobile cart; requested → matched → accepted → in session → delivered → closed | Spec §5.3, §5.11; SC-01–SC-11; DU-27 |
-| **Family update** | A designated family member, optionally the bedside RN | A secure audio-video link to their phones | CC-08 (Should, at most one scenario); client Slack notes |
+| **Family update** | A designated family member, optionally the bedside RN | A secure audio-video link to their phones | CC-08 (Should, at most one scenario); client Slack notes; [family-update.md](family-update.md) ("FAM-050 — Invite to a video call") |
 
 ### 1.2 Product objectives
 

@@ -13,14 +13,16 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/buttons/button";
+import { SectionCard } from "@/components/cards/section-card";
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
+import { SourceLabel } from "@/components/data-display/source-label";
+import { NoData } from "@/components/feedback/no-data";
 import { Label } from "@/components/forms/label";
 import { Textarea } from "@/components/forms/textarea";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { formatRelativeDate } from "@/lib/relative-date";
 
-import { formatTime, formatWhen, freshness, NoData, orderStatusVariants, SectionCard } from "../section-parts";
-import { SourceLabel } from "../../shared/source-label";
+import { formatTime, formatWhen, freshness, orderStatusVariants } from "../section-parts";
 
 // The Orders section (PRD Patient details PD-060–PD-062): order recommendations first, then the active orders from the
 // hospital's EMR, read-only. A recommendation is never an order (dashed edge, agent chip, "Recommendation"), never

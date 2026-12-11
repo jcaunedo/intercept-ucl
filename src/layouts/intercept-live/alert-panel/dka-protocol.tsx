@@ -14,10 +14,10 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
+import { SourceLabel } from "@/components/data-display/source-label";
 import { confirmPattern, fadeVariants, iconSwapReducedVariants, iconSwapVariants, useMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-import { SourceLabel } from "../shared/source-label";
 import { Expand } from "./care-pathway";
 
 // Exploration (DESIGN.md "Alert panel" › "DKA protocol"): Scenario 4, steps 1 to 4. The intensivist starts the DKA
@@ -262,8 +262,8 @@ const minutesBetween = (from: string, to: string) => Math.round((Date.parse(to) 
 
 type CheckLook = { icon: LucideIcon; label: string; className: string };
 
-// Each status has its own glyph and word, so color is never the only signal.
-function checkLook(check: DkaCheck): CheckLook {
+// Each status has its own glyph and word, so color is never the only signal. Shared by every bedside protocol's checks.
+function checkLook(check: { status: DkaCheck["status"] }): CheckLook {
 	switch (check.status) {
 		case "done":
 			return { icon: CircleCheckIcon, label: "Done", className: "text-success" };
@@ -535,6 +535,21 @@ function RateChangeLine({ change }: { change: DkaRateChange }) {
 	);
 }
 
+/**
+ * The overdue nudge under a check: when it went and to whom. Shared by every bedside protocol's checks (DKA, the stroke
+ * schedule), so an overdue check reads the same everywhere.
+ */
+function CheckNudge({ nudge }: { nudge: { at: string; to: string[] } }) {
+	return (
+		<p className='inline-flex items-start gap-1 text-xs text-severity-critical'>
+			<BellRingIcon aria-hidden='true' className='mt-0.5 size-3 shrink-0' />
+			<span>
+				10 min overdue at {formatTime(nudge.at)}: nudged {nudge.to.join(" and ")}
+			</span>
+		</p>
+	);
+}
+
 /** A check's readings, in a row of small cells. */
 function ReadingsRow({ readings, rules }: { readings: DkaReadings; rules: DkaRules }) {
 	const cells: [string, string | undefined, boolean?][] = [
@@ -676,14 +691,7 @@ function CheckRow({ check, rules, full }: { check: DkaCheck; rules: DkaRules; fu
 					) : null}
 					{check.prompts?.map((prompt) => <PromptBox key={prompt.id} prompt={prompt} />)}
 					{check.rateChange ? <RateChangeLine change={check.rateChange} /> : null}
-					{check.nudge ? (
-						<p className='inline-flex items-start gap-1 text-xs text-severity-critical'>
-							<BellRingIcon aria-hidden='true' className='mt-0.5 size-3 shrink-0' />
-							<span>
-								10 min overdue at {formatTime(check.nudge.at)}: nudged {check.nudge.to.join(" and ")}
-							</span>
-						</p>
-					) : null}
+					{check.nudge ? <CheckNudge nudge={check.nudge} /> : null}
 					{check.done ? <p className='text-xs text-muted-foreground'>Entered by {check.done.by}</p> : null}
 				</>
 			) : null}
@@ -809,6 +817,8 @@ function DkaProtocolPanel({
 }
 
 export {
+	CheckNudge,
+	checkLook,
 	dkaCalculate,
 	DkaProtocolPanel,
 	gapClosedBy,

@@ -1,4 +1,4 @@
-import type { PatientRecord } from "../patient-details/patient-details";
+import type { PatientRecord } from "../patient-details";
 import { samplePatientRecords } from "../patient-details/sample-data/sample-patient-details";
 import type { VitalParameter, VitalSeries } from "../patient-details/sections/vitals-section";
 import {

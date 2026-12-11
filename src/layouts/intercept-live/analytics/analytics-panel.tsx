@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowDownIcon, ArrowUpIcon, CircleCheckIcon, DownloadIcon, FileSpreadsheetIcon, MinusIcon } from "lucide-react";
 
 import { Button } from "@/components/buttons/button";
+import { SourceLabel } from "@/components/data-display/source-label";
 import {
 	Dialog,
 	DialogContent,
@@ -17,7 +18,6 @@ import { Typography } from "@/components/typography/typography";
 import { fadeVariants } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-import { SourceLabel } from "../shared/source-label";
 
 // Exploration (PRD Outcomes dashboard): Scenario 6 of the Demo Use Cases closes on it. The pilot's outcomes for one month
 // against the baseline before the pilot, in the grant's three groups (Access, Quality, Affordability), with one toggle

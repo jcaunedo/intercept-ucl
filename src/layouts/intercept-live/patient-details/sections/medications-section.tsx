@@ -4,11 +4,12 @@ import { ClockIcon, SearchIcon } from "lucide-react";
 import { Button } from "@/components/buttons/button";
 import { Counter } from "@/components/data-display/counter";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
+import { NoData } from "@/components/feedback/no-data";
 import { Input } from "@/components/forms/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/navigation/tabs";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 
-import { formatDateTime, formatElapsed, formatTime, freshness, NoData, SectionGroup } from "../section-parts";
+import { formatDateTime, formatElapsed, formatTime, freshness, SectionGroup } from "../section-parts";
 
 // Patient details › Medications (PRD PD-050): the active medications from the hospital's record, read-only. Continuous
 // infusions show the ordered rate beside the pump's when both are known; a difference isn't flagged until an infusion

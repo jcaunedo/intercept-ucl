@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Oct 26, 2026
 Created by: Julio Caunedo
-Last updated: Dec 10, 2026
-Latest update: the cards' "…" menu no longer has Huddle team (PRD Monitoring card). Why: Huddle team didn't say who to call; a huddle starts from a colleague in the care team panel, about the patient (PRD Care team CTM-021).
-Recent updates: On Dec 7, Sort by grew to seven orders (MON-013), from Patient name (the default) to Admission date, and a Pressors chip joined Sepsis and Ventilated after Active alerts; the Active alerts and Sepsis chips still set the order while they're on. On Dec 3, the List view's column headers started to sort.
+Last updated: Dec 11, 2026
+Latest update: Hospital feed down links to the new module PRD Clinical surveillance, which proposes one connection state per hospital (Live, Delayed, Offline) across Monitoring and the patient's page. Why: the state had no owner beyond this page.
+Recent updates: On Dec 10, the cards' "…" menu lost Huddle team (PRD Monitoring card): a huddle starts from a colleague in the care team panel. On Dec 7, Sort by grew to seven orders (MON-013) and a Pressors chip joined Sepsis and Ventilated.
 Scope: The Monitoring page of Intercept Live (Tele-Critical Care Clinical Surveillance, Spec §5.2) inside the Provider Desktop: the patient panel, triage queue, patient focus view, camera and escalation.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Monitoring page, pending clinical and product validation and the Spec §5-DD.2 deep dive.
 -->
@@ -22,7 +22,7 @@ Purpose: Defines proposed page structure, behavior, states and acceptance criter
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 10, 2026
+**Last updated:** December 11, 2026
 
 ---
 
@@ -401,7 +401,7 @@ Each value follows the Patient card freshness model (PRD PC-090–092): Current,
 | **Empty queue** | "No active alerts" in the rail, with the time of the last alert |
 | **Feed stale (one patient)** | That card's values marked Stale; a connectivity alert in its alert slot (PRD PC-128) |
 | **Parameter not reporting** | The value shows "--" and a System alert names it ("SpO₂ not reporting") in the queue and the card's alert pill. This replaces a "Data gap" filter (MON-010). ⚠️ **Decision needed:** its severity; the sample uses Medium for a missing SpO₂ and Low for a missing RR |
-| **Hospital feed down** | A banner on that hospital's tab and section: "{Hospital} data is delayed · last update 14:02"; other hospitals unaffected |
+| **Hospital feed down** | A banner on that hospital's tab and section: "{Hospital} data is delayed · last update 14:02"; other hospitals unaffected. ℹ️ A hospital's connection state across the module (Live, Delayed, Offline) is proposed in [clinical-surveillance.md](clinical-surveillance.md) ("CSU-010 — Three states per hospital") |
 | **Offline** | The header's Online pill turns Offline; all values marked Stale; actions that need the network are disabled with a reason |
 | **Restricted** | Patients the clinician isn't privileged for at a hospital don't appear; a count notes "3 patients hidden by privileges" (⚠️ **Decision needed:** MON-OD-02) |
 

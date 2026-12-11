@@ -1,7 +1,7 @@
 import type { PatientCardTag, PatientCardTagDetails } from "@/components/cards/patient-census-card";
 import type { TagsPopoverActionResolver } from "@/components/overlays/tags-popover";
 
-import type { PatientInfusion, PatientRecord, PatientVentilator } from "../patient-details/patient-details";
+import type { PatientInfusion, PatientRecord, PatientVentilator } from "../patient-details";
 import { isPressorFlag, pressorPattern } from "./pressors";
 import { isOpenAlert, type TriageAlert } from "../monitoring/triage-queue";
 

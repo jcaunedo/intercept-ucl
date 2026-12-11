@@ -13,11 +13,11 @@ import { AnimatePresence, motion } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
+import { SourceLabel } from "@/components/data-display/source-label";
 import { useCurrentSecond } from "@/lib/hooks/use-current-second";
 import { confirmPattern, fadeVariants, iconSwapReducedVariants, iconSwapVariants, useMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-import { SourceLabel } from "../shared/source-label";
 import { Expand } from "./care-pathway";
 
 // Exploration (DESIGN.md "Alert panel" › "Hour-1 bundle"): Scenario 3, steps 1, 3 and 4. The sepsis screen starts an

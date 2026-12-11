@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 20, 2026
 Created by: Julio Caunedo
-Last updated: Dec 09, 2026
-Latest update: The Summary's indicators are now chips in the filter bar, after the search, as Intercept-Live's Care Plan draws them: All problems, Requires attention, Not progressing, Actions due, Pending recommendations and a new Met, each its filter with its count (CPL-010). Why: the user asked for Figma's filter pills in place of the metric tiles.
-Recent updates: Earlier on Dec 9, the Summary was built as five metric tiles above the filter bar, each problem's card gained Up next, Actions, Last assessed, Add update and Update progress (a side panel), View history moved into a modal and the sections became separate containers. Before that, the tab followed Intercept-Live's Care Plan (`440:22439`): problem cards with Goals, Interventions, Investigations and Pathways, Intercept's suggested goal progress, and the pathway words Recommended and In progress.
+Last updated: Dec 11, 2026
+Latest update: CPL-025 links to the new PRD Shared bedside tasks for what a bedside task adds to an action, how it's shared and nudged. Why: the shared bedside tasks moved out of PRD Care coordination into their own PRD.
+Recent updates: Earlier on Dec 11, 2026, CPL-025 linked to PRD Care coordination for the same. On Dec 9, the Summary's indicators became chips in the filter bar, after the search, as Intercept-Live's Care Plan draws them. Earlier that day, the Summary was built as metric tiles, each problem's card gained Up next, Actions, Last assessed, Add update and Update progress, View history moved into a modal and the sections became separate containers.
 Scope: The care plan in Intercept Live: its model (problems, goals, interventions, pathways, actions, evidence, recommendations, history), the Patient details Care Plan tab (`CarePlanSection`) and the Overview's Care plan card (`CarePlanCard`), in src/layouts/intercept-live/patient-details/sections/care-plan-section.tsx. Moved out of PRD Patient details ("Care plan and activity", "Care Plan tab").
 Purpose: One place for what the care plan is and does, so the tab, the Overview's card, the alert's pathway and the work that follows agree, and the decisions behind them aren't reopened.
 -->
@@ -23,7 +23,7 @@ Purpose: One place for what the care plan is and does, so the tab, the Overview'
 **Figma:** the tab is Intercept-Live "Care Plan" (`440:22439`): a problem's card is its `careplan-card` (`428:9890`), a pathway its `PathwayBlock` (`416:7915`); the Overview's card follows Intercept-Live "Care plan" (`242:12310`)  
 **Version:** 0.3  
 **Status:** Draft — the prototype builds the tab Figma draws, plus each problem's Up next, Actions, Last assessed, Add update and Update progress: the filter bar (search, the Summary's chips (CPL-010), Add problem), problem cards with Goals, Interventions, Investigations and Pathways, goals one by one with their progress where the sample record has them (Karen Bennett), Intercept's suggested goal progress with Confirm and Dismiss, pathways inside the problems they treat (Recommended, In progress), the additional pathways beside the problems, and keep or transfer. Met problems list with the others under All. The problem-centric model (§3) and every requirement marked ⚠️ **Not built** are specified only. Pending clinical and client validation (§9).  
-**Last updated:** December 9, 2026
+**Last updated:** December 11, 2026
 
 ---
 
@@ -626,6 +626,8 @@ What the clinician can do with it, each as their permissions allow (CPL-070):
 ✅ **Resolved:** a problem's card lists its open actions under **Actions**, soonest due first (overdue first, those without a due time last): the problem's own (from the plan) and what the pathways treating it have due (bundle elements, protocol checks, bedside tasks), each with its status (Pending, In progress), how soon it's due beside it ("In 45 min", "Overdue 20 min", the Overview's Up next colors), then "Due 2:30 PM", the team, the clinician and where it comes from ("Hospital team · Ellen Parker, MD · Rounds"). The Overview's Up next lists the same actions. ⚠️ **Not built:** **Mark done**, the Inbox's To do, and keep or transfer's checkpoints as actions.
 
 An **action** is a specific clinical or coordination task to be done. It comes from an intervention, a pathway, an assessment or a follow-up a clinician sets.
+
+ℹ️ A bedside task is an action assigned to the hospital's team; what it adds (how often, what the nurse found), how the bedside and the hub share it, and overdue nudges are in [bedside-tasks.md](bedside-tasks.md) ("BTK-010 — What a task holds" to "BTK-030 — On the patient, never on a page of their own").
 
 An action holds: what to do; its problem, when it has one; its source; the team responsible; the clinician assigned, when there is one; when it's due; its status (§3.4); who completed it and when; its context; its history.
 

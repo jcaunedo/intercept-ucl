@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Nov 25, 2026
-Latest update: the acceptance criteria and open questions are numbered PDM-AC-01 and PDM-OD-01 on, each one moved from Patient details noting its old ID, so they can be cited without clashing with other tabs. Its new criteria and questions, unnumbered until now, got IDs too. Why: each tab gets its own ID prefix (user's call).
-Recent updates: Created the same day from Patient details §8, so each tab has its own PRD.
+Last updated: Dec 11, 2026
+Latest update: Source names UCL's NoData, now a library component. Why: the section parts the tabs share moved into the design system (DU-37).
+Recent updates: On Nov 25, 2026, the acceptance criteria and open questions were numbered PDM-AC-01 and PDM-OD-01 on, each one moved from Patient details noting its old ID, so each tab has its own ID prefix. The PRD was created the same day from Patient details §8.
 Scope: The Medications tab of Patient details in Intercept Live (`MedicationsSection`, src/layouts/intercept-live/patient-details/sections/medications-section.tsx): the patient's active medications from the hospital's record, by group, with search, and what the clinician can do from them. Moved out of PRD Patient details (§8 "Medications", its PD-170 row in "3.2.1 Tab review", PD-OD-08 (now PDM-OD-01)).
 Purpose: One place for what the Medications tab shows and does, so its rules and open questions aren't spread across the page's PRD or reopened.
 -->
@@ -18,7 +18,7 @@ Purpose: One place for what the Medications tab shows and does, so its rules and
 **Location:** Intercept Live › a patient's page (Patient details) › **Medications** tab, after Care Plan (and Sepsis and Discharge, when the patient has them); also reached from the Overview's Medications card  
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Description:** The patient's scheduled, as-needed and continuous medications from the hospital's record, read-only, each with where it comes from and how old it is.  
-**Source:** `src/layouts/intercept-live/patient-details/sections/medications-section.tsx` (`MedicationsSection`), with the shared parts in `patient-details/section-parts.tsx` (`SectionGroup`, `NoData`, `freshness`); rendered by `patient-details.tsx` (`sectionContent`); the Overview's Medications card in `patient-overview.tsx` (`MedicationsCard`); sample data in `patient-details/sample-data/sample-medications.ts`  
+**Source:** `src/layouts/intercept-live/patient-details/sections/medications-section.tsx` (`MedicationsSection`), with UCL's `NoData` and the shared parts in `patient-details/section-parts.tsx` (`SectionGroup`, `freshness`); rendered by `patient-details.tsx` (`sectionContent`); the Overview's Medications card in `patient-overview.tsx` (`MedicationsCard`); sample data in `patient-details/sample-data/sample-medications.ts`  
 **Status:** Draft — built in the prototype as a read-only tab, pending clinical and product validation. No Figma: the tab was drafted from this PRD (DESIGN.md "Intercept Live › Patient details", Sections). The actions proposed in PD-170 aren't built.
 
 ---

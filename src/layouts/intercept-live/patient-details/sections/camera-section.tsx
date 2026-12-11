@@ -14,16 +14,18 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
+import { SectionCard } from "@/components/cards/section-card";
 import type { MonitorVitals } from "@/components/data-display/patient-monitor";
 import { Avatar, AvatarFallback, AvatarImage, type AvatarFallbackProps } from "@/components/data-display/avatar";
 import { Badge } from "@/components/data-display/badge";
+import { NoData } from "@/components/feedback/no-data";
 import { Switch } from "@/components/forms/switch";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { fadeVariants, reducedMotionTransition, standardTransition, useMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import type { PatientDetailsPatient, PatientInfusion, PatientVentilator } from "../patient-details";
-import { formatDateTime, formatTime, NoData, SectionCard } from "../section-parts";
+import { formatDateTime, formatTime } from "../section-parts";
 
 // Camera view (PRD Patient details PD-090, PD-073; Monitoring SV-031): the bedside camera with telemetry-and-camera
 // fusion, the session and audio controls, the huddle that starts the AI Scribe, who's in the room, and the room's recent

@@ -1412,7 +1412,7 @@ function sampleScenario5LindaNotes(stage: "alert" | "lysed" | "transferred" = "a
 						status: "signed",
 						sections: [
 							{
-								text: "Labetalol 10 mg IV at 03:24, BP 176/98. Tenecteplase 18 mg IV push at 03:31, double-checked with Kristen Webb, RN. No bleeding, no angioedema. Neuro checks every 15 min: NIHSS 6 at 04:15, the arm better. BP 172/94.",
+								text: "Labetalol 10 mg IV at 03:24, BP 176/98. Tenecteplase 18 mg IV push at 03:31, double-checked with Kristen Webb, RN. No bleeding, no angioedema. Neuro checks every 15 min: BP 184/100 at 03:47, over target, so labetalol 10 mg IV again, 172/94 at 03:57. NIHSS 6 at 04:15, the arm better. BP 172/94.",
 							},
 						],
 					},
@@ -1457,7 +1457,7 @@ function sampleScenario5LindaNotes(stage: "alert" | "lysed" | "transferred" = "a
 				},
 				{
 					heading: "Assessment and plan",
-					text: "Acute ischemic stroke, right MCA, in atrial fibrillation off apixaban for 4 months because of cost. CT: no hemorrhage, ASPECTS 9. No contraindication to thrombolysis. Labetalol 10 mg IV, BP 176/98; tenecteplase 18 mg IV (0.25 mg/kg) at 03:31, door-to-needle 39 min. CTA: right M1 occlusion, so transfer for thrombectomy: Front Range Comprehensive Stroke Center accepted at 03:52; helicopter, door-out 04:38, door-in-door-out 1 h 46 min. NIHSS 6 at 04:15. BP under 180/105 for 24 h, neuro checks every 15 min, no antithrombotics for 24 h. Anticoagulation she can afford before discharge.",
+					text: "Acute ischemic stroke, right MCA, in atrial fibrillation off apixaban for 4 months because of cost. CT: no hemorrhage, ASPECTS 9. No contraindication to thrombolysis. Labetalol 10 mg IV, BP 176/98; tenecteplase 18 mg IV (0.25 mg/kg) at 03:31, door-to-needle 39 min. BP 184/100 at the first check, under target again after a second labetalol 10 mg. CTA: right M1 occlusion, so transfer for thrombectomy: Front Range Comprehensive Stroke Center accepted at 03:52; helicopter, door-out 04:38, door-in-door-out 1 h 46 min. NIHSS 6 at 04:15. BP under 180/105 for 24 h, neuro checks every 15 min, no antithrombotics for 24 h. Anticoagulation she can afford before discharge.",
 				},
 				{ heading: "Discussed with", text: "Ashley Brooks, RN; Jenna Collins, NP; the patient and her husband; Front Range's neurointerventional team." },
 			],

@@ -6,7 +6,7 @@ import { sampleScenario1Census, sampleScenario1ResolvedCensus } from "./sample-c
 import type { MonitoringPatient, TriageAlert } from "../monitoring/monitoring";
 import { sampleScenario1Monitoring, sampleScenario1ResolvedMonitoring } from "../monitoring/sample-data/sample-monitoring";
 import type { PatientActivity } from "../patient-details/activity";
-import type { PatientRecord } from "../patient-details/patient-details";
+import type { PatientRecord } from "../patient-details";
 import { sampleScenario1Record, sampleScenario1ResolvedRecord } from "../patient-details/sample-data/sample-patient-records";
 import { sampleScenario1ResolvedTimeline, sampleScenario1Timeline } from "../patient-details/sample-data/sample-timeline";
 import { sampleChartByPatient } from "../patient-details/sample-data/sample-chart";

@@ -27,7 +27,17 @@ import {
 	carePlanInterventionStatuses,
 	carePlanProblemStatuses,
 } from "@/components/cards/care-plan-problem-card";
+import {
+	OverviewCard,
+	OverviewCardLink,
+	OverviewCardList,
+	OverviewCardRow,
+	OverviewCardSource,
+	OverviewCardToggle,
+} from "@/components/cards/overview-card";
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
+import { Detail } from "@/components/data-display/detail";
+import { NoData } from "@/components/feedback/no-data";
 import { FilterBar, FilterBarChip, FilterBarControls, FilterBarFilters } from "@/components/forms/filter-bar";
 import { Label } from "@/components/forms/label";
 import { RadioGroup, RadioGroupItem } from "@/components/forms/radio-group";
@@ -41,6 +51,7 @@ import { cn } from "@/lib/utils";
 
 import type { AlertDetailData } from "../../alert-panel/alert-panel";
 import { Expand, type CarePathwayStatus } from "../../alert-panel/care-pathway";
+import { nextStrokeCheck } from "../../alert-panel/stroke-checks";
 import {
 	pathwayLine,
 	pathwayStatuses,
@@ -56,23 +67,7 @@ import {
 	type PatientPlanOfCareStatus,
 } from "../activity";
 import type { PatientRecord } from "../patient-details";
-import {
-	CardLink,
-	CardList,
-	CardRow,
-	CardSource,
-	CardToggle,
-	Detail,
-	dueChip,
-	formatSpan,
-	formatTime,
-	formatWhen,
-	freshness,
-	latest,
-	NoData,
-	orderStatusVariants,
-	OverviewCard,
-} from "../section-parts";
+import { dueChip, formatSpan, formatTime, formatWhen, freshness, latest, orderStatusVariants } from "../section-parts";
 
 // The care plan (PRD Patient details, "Care Plan tab"): what's wrong with the patient (the problems), what the team wants
 // for each (a measurable goal), what it does toward it (the interventions) and whether it's working (the status). The
@@ -216,7 +211,9 @@ type UpNextItem = { id: string; at: string; title: string; detail?: string };
 
 /** What the pathway has due: the bundle's open elements, the protocol's checks, and the open bedside tasks once sent. */
 function pathwayUpNext({ detail, status }: OverviewPathway): UpNextItem[] {
-	const { bundle, protocol, tasks } = detail;
+	const { bundle, protocol, strokeChecks, tasks } = detail;
+	// The stroke schedule's open check (due or overdue), else the next one ahead.
+	const strokeNext = strokeChecks ? nextStrokeCheck(strokeChecks) : undefined;
 	const sent = status === "pending" || status === "active";
 	return [
 		...(bundle?.elements ?? []).flatMap((element) =>
@@ -239,6 +236,9 @@ function pathwayUpNext({ detail, status }: OverviewPathway): UpNextItem[] {
 				]
 			: []
 		).map((check) => ({ id: `dka-${check.id}`, at: check.at, title: `Hour ${check.hour} check`, detail: protocol!.title })),
+		...(strokeNext
+			? [{ id: `stroke-${strokeNext.at}`, at: strokeNext.at, title: `Neuro and BP check ${strokeNext.number}`, detail: strokeChecks!.title }]
+			: []),
 		...(tasks && sent ? tasks.tasks : []).flatMap((task) =>
 			task.status === "open" && task.dueAt
 				? [{ id: `task-${task.id}`, at: task.dueAt, title: task.title, detail: `${task.assignee} · ${task.from}` }]
@@ -309,27 +309,27 @@ function CarePlanCard({
 			actions={
 				hasMore ? (
 					onShowAll ? (
-						<CardLink onClick={onShowAll} aria-label={`View all ${planItems.length} problems of the care plan`}>
+						<OverviewCardLink onClick={onShowAll} aria-label={`View all ${planItems.length} problems of the care plan`}>
 							View all · {planItems.length}
-						</CardLink>
+						</OverviewCardLink>
 					) : (
-						<CardToggle expanded={showAll} total={planItems.length} onToggle={() => setShowAll(!showAll)} />
+						<OverviewCardToggle expanded={showAll} total={planItems.length} onToggle={() => setShowAll(!showAll)} />
 					)
 				) : undefined
 			}
 			footer={
 				updated || planOfCare ? (
 					<>
-						{updated ? <CardSource>{freshness("Intercept", updated, now)}</CardSource> : null}
-						{planOfCare ? <CardSource>{freshness(planOfCare.source, planOfCare.reviewedAt, now)}</CardSource> : null}
+						{updated ? <OverviewCardSource>{freshness("Intercept", updated, now)}</OverviewCardSource> : null}
+						{planOfCare ? <OverviewCardSource>{freshness(planOfCare.source, planOfCare.reviewedAt, now)}</OverviewCardSource> : null}
 					</>
 				) : undefined
 			}
 		>
 			{hasInterceptRows || planItems.length ? (
-				<CardList capped={!showAll}>
+				<OverviewCardList capped={!showAll}>
 					{pathway ? (
-						<CardRow
+						<OverviewCardRow
 							title={pathway.title}
 							detail={`${pathway.orders.length} ${pathway.orders.length === 1 ? "order" : "orders"}`}
 							extra={pathwayLine(pathway, now)}
@@ -342,9 +342,9 @@ function CarePlanCard({
 							{running.map((item) => (
 								<RunningLine key={item.label} item={item} />
 							))}
-						</CardRow>
+						</OverviewCardRow>
 					) : suggestion ? (
-						<CardRow
+						<OverviewCardRow
 							title={suggestion.title}
 							detail={`${suggestion.orders === 1 ? "1 order" : `${suggestion.orders} orders`} waiting for your review`}
 							aside={
@@ -356,10 +356,10 @@ function CarePlanCard({
 							{running.map((item) => (
 								<RunningLine key={item.label} item={item} />
 							))}
-						</CardRow>
+						</OverviewCardRow>
 					) : (
 						running.map((item) => (
-							<CardRow
+							<OverviewCardRow
 								key={item.label}
 								title={item.label}
 								detail={item.detail}
@@ -372,7 +372,7 @@ function CarePlanCard({
 						))
 					)}
 					{transfer ? (
-						<CardRow
+						<OverviewCardRow
 							title={transfer.label}
 							detail={transfer.checkpoints.length ? `${passed} of ${transfer.checkpoints.length} checkpoints passed` : transfer.rationale}
 							extra={[transfer.by, formatWhen(transfer.at, now)].filter(Boolean).join(" · ")}
@@ -394,7 +394,7 @@ function CarePlanCard({
 						/>
 					) : null}
 					{shownPlanItems.map((item) => (
-						<CardRow
+						<OverviewCardRow
 							key={item.problem}
 							title={item.problem}
 							detail={`Goal: ${item.goal}`}
@@ -405,9 +405,9 @@ function CarePlanCard({
 							}
 						>
 							{item.interventions ? <p className='text-sm text-muted-foreground'>{item.interventions}</p> : null}
-						</CardRow>
+						</OverviewCardRow>
 					))}
-				</CardList>
+				</OverviewCardList>
 			) : (
 				<NoData>Care plan not received from the record system yet.</NoData>
 			)}
@@ -1689,11 +1689,11 @@ function CarePlanSection({ record, pathways = [] }: { record?: PatientRecord; pa
 					{planOfCare || updated ? (
 						<div className='flex flex-col gap-1'>
 							{planOfCare ? (
-								<CardSource>
+								<OverviewCardSource>
 									{now === null ? planOfCare.source : `${planOfCare.source} · reviewed ${ago(planOfCare.reviewedAt, now)}`}
-								</CardSource>
+								</OverviewCardSource>
 							) : null}
-							{updated ? <CardSource>{freshness("Intercept", updated, now)}</CardSource> : null}
+							{updated ? <OverviewCardSource>{freshness("Intercept", updated, now)}</OverviewCardSource> : null}
 						</div>
 					) : null}
 				</section>

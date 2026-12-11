@@ -3,11 +3,11 @@ import { CircleCheckIcon, ClockIcon, TriangleAlertIcon, type LucideIcon } from "
 import { AnimatePresence, motion } from "motion/react";
 
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
+import { SourceLabel } from "@/components/data-display/source-label";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { confirmPattern, fadeVariants, iconSwapReducedVariants, iconSwapVariants, useMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-import { SourceLabel } from "../shared/source-label";
 
 // Exploration (DESIGN.md "Alert panel" › "Bedside task list"): Scenario 3, step 5. The intensivist's accepted orders
 // become the bedside nurses' tasks, e.g. the peripheral norepinephrine's IV site check every hour. One list, shared: the

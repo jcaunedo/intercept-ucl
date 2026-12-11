@@ -71,7 +71,7 @@ import {
 	type TriageAlertAction,
 } from "../monitoring/triage-queue";
 import { CarePlanCard, type PatientCarePlan } from "../patient-details/activity";
-import type { PatientRecord } from "../patient-details/patient-details";
+import type { PatientRecord } from "../patient-details";
 import { RoomScene, RoomVideo, type RoomEquipment } from "../patient-details/sections/camera-section";
 import { fallPathwayLabel, isFallPathwayAlert, withFlagDetails } from "../shared/flag-details";
 import {
@@ -113,6 +113,7 @@ import {
 	type ConsultConnection,
 } from "./low-bandwidth";
 import { DkaProtocolPanel, type DkaProtocol } from "./dka-protocol";
+import { StrokeChecksPanel, type StrokeCheckSchedule } from "./stroke-checks";
 import { SepsisBundlePanel, type BundleDecision, type SepsisBundle } from "./sepsis-bundle";
 
 // The alert panel that a Monitoring card's alert bar and an alert toast open, in a Dialog (DESIGN.md "Alert panel").
@@ -122,7 +123,8 @@ import { SepsisBundlePanel, type BundleDecision, type SepsisBundle } from "./sep
 // with, once its orders are sent, step 5's keep or transfer (`keep-or-transfer.tsx`), both explorations. Scenario 3
 // adds the hour-1 sepsis bundle (`sepsis-bundle.tsx`) before the pathway, the bedside tasks its orders generate
 // (`bedside-tasks.tsx`) and the interpreter prompt in the call (`interpreter.tsx`). Scenario 4 adds the DKA protocol's
-// hourly checklist (`dka-protocol.tsx`) under the pathway that starts it.
+// hourly checklist (`dka-protocol.tsx`) under the pathway that starts it; Scenario 5 the post-thrombolysis checks
+// (`stroke-checks.tsx`) the same way.
 
 /* -------------------------------------------------------------------------- */
 /* Data shapes (the app's API fills these)                                    */
@@ -274,6 +276,11 @@ type AlertDetailData = {
 	 * exploration). Shows under the pathway, and the column brings it into view as it arrives.
 	 */
 	protocol?: DkaProtocol;
+	/**
+	 * The neuro and blood pressure checks after thrombolysis, charted at the bedside on a schedule (Scenario 5; PRD
+	 * Clinical surveillance CSU-040). Shows under the pathway, as `protocol` does.
+	 */
+	strokeChecks?: StrokeCheckSchedule;
 	/**
 	 * Keep or transfer, for a hospital that may not be able to hold the patient (Scenario 1, step 5; exploration). It
 	 * shows under the pathway once its orders are sent, or at once when a decision was already made.
@@ -1277,7 +1284,7 @@ function PathwayContent({
 	// Scenario 4: the protocol arrives just after its pathway is accepted, under it; the column brings it into view, as
 	// the pathway's arrival above. Not when the panel opens with it running.
 	const protocolRef = React.useRef<HTMLDivElement>(null);
-	const hasProtocol = Boolean(data.protocol);
+	const hasProtocol = Boolean(data.protocol || data.strokeChecks);
 	const hadProtocol = React.useRef(hasProtocol);
 	React.useEffect(() => {
 		const arrived = hasProtocol && !hadProtocol.current;
@@ -1295,7 +1302,7 @@ function PathwayContent({
 			onDecision={onPathwayDecision}
 			onStatusChange={setPathwayStatus}
 			escapeRef={pathwayEscape}
-			className={cn(fill && !showTransfer && !showTasks && !data.bundle && !data.protocol && "flex-1")}
+			className={cn(fill && !showTransfer && !showTasks && !data.bundle && !data.protocol && !data.strokeChecks && "flex-1")}
 		/>
 	) : null;
 	return (
@@ -1323,6 +1330,14 @@ function PathwayContent({
 						<div ref={protocolRef} className='flex scroll-mt-8 flex-col gap-4 pt-4'>
 							<hr className='border-border' />
 							<DkaProtocolPanel protocol={data.protocol} />
+						</div>
+					</Expand>
+				) : null}
+				{data.strokeChecks ? (
+					<Expand key='stroke-checks'>
+						<div ref={data.protocol ? undefined : protocolRef} className='flex scroll-mt-8 flex-col gap-4 pt-4'>
+							<hr className='border-border' />
+							<StrokeChecksPanel schedule={data.strokeChecks} />
 						</div>
 					</Expand>
 				) : null}
@@ -1756,6 +1771,7 @@ function AlertPanelContent({
 	defaultPathwayOpen = focusDischarge ||
 		Boolean(data.bundle) ||
 		Boolean(data.protocol) ||
+		Boolean(data.strokeChecks) ||
 		(data.pathwayStatus !== undefined && data.pathwayStatus !== "suggested") ||
 		Boolean(data.transfer?.decided) ||
 		// A transfer the patient needs opens with the alert (Scenario 5, step 4), so its centers and packet are in view.

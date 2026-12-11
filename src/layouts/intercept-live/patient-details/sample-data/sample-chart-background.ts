@@ -499,7 +499,7 @@ const sampleChartBackground: Record<string, ChartBackground> = {
 		family: ["Father · emphysema", "Brother · COPD"],
 		baseline: [
 			["Mobility", "Walks short distances on home oxygen"],
-			["Daily activities", "Independent; lives alone on his ranch"],
+			["Daily activities", "Independent; lives with his wife on their ranch"],
 			["Medication management", "Independent; can't always afford refills"],
 			["Cognition", "No impairment"],
 		],

@@ -7,8 +7,8 @@ status: proposed — confirm with Intercept
 Created: Nov 16, 2026
 Created by: Julio Caunedo
 Last updated: Dec 11, 2026
-Latest update: the independent clinician's Marketplace Sidebar is built for specialists who take consults (NAV-022): Consults first, with a red dot for an Emergent offer and a blue one for any other offer, then Open shifts, My bookings, Schedule · Credentials, Earnings; in the prototype it opens from Prototype › View as the consult's specialist. Why: the specialist's side of the consult needed a place to run.
-Recent updates: On Dec 10, 2026, NAV-022 added **Consults**, first in that Sidebar, for specialists who take consults (PRD Specialty Care Access SCA-OD-05), so an Emergent consult offer is one click away.
+Latest update: NAV-022 links to the new PRD Marketplace, which owns what each Marketplace page does; NAV-022 keeps the items. Why: the Marketplace workspace got its own PRD.
+Recent updates: Earlier on Dec 11, 2026, the independent clinician's Marketplace Sidebar was built for specialists who take consults (NAV-022): Consults first, with a red dot for an Emergent offer and a blue one for any other offer. On Dec 10, NAV-022 added Consults (PRD Specialty Care Access SCA-OD-05), so an Emergent consult offer is one click away.
 Scope: The left navigation (UCL Sidebar): its three workspaces (Clinical, Administration, Marketplace), the items each one shows, the workspace switcher, Ask Intercept Live's place in it, and the rail's states. Source: documents/Intercept Live — Left Nav Spec.md and intercept.ds `sidebar` (1001:544).
 Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, records where the design follows it and where it doesn't yet, and lists what's still open.
 -->
@@ -21,7 +21,7 @@ Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, reco
 **Audience:** Every signed-in user, in each workspace they have (§2): intensivists, APPs and Critical Care RNs in Clinical; administrators and operations roles in Administration; Independent Clinicians in Marketplace  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** December 10, 2026
+**Last updated:** December 11, 2026
 
 ---
 
@@ -177,6 +177,8 @@ Two sides, clinicians who supply coverage and hospitals who need it, each with i
 ℹ️ intercept.ds Role=Marketplace draws the hospital side: Requests, Open shifts, Clinician network · Contracts & billing. The spec's hospital side has no Open shifts; Intercept oversight's does.
 
 ⚠️ **Decision needed:** which side Role=Marketplace is, and whether the hospital side lists Open shifts.
+
+ℹ️ What each Marketplace page does, the rules they share and the Marketplace Curator are in PRD Marketplace ([marketplace.md](marketplace.md)); this section keeps the items.
 
 ℹ️ Specialist consults are specified in PRD Specialty Care Access ([specialty-care-access.md](specialty-care-access.md)). It proposes a **Consults** item for specialists who take them (SCA-OD-05) and consults listed in **Requests** next to coverage requests (SCA-070).
 

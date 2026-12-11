@@ -48,7 +48,7 @@ import {
 } from "../alert-panel/consult-messages";
 import { ConsultSessionScope } from "../alert-panel/consult-session";
 import { NewMessage, type NewMessageDraft, type NewMessagePatient, type NewMessagePerson } from "./new-message";
-import type { PatientRecord } from "../patient-details/patient-details";
+import type { PatientRecord } from "../patient-details";
 import { formatElapsed, latest } from "../patient-details/section-parts";
 import {
 	formatVitalValue,

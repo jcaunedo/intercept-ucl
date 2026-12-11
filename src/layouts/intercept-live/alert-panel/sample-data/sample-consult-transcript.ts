@@ -1,6 +1,6 @@
 import type { MonitorVitals } from "@/components/data-display/patient-monitor/index";
 
-import type { PatientRecord } from "../../patient-details/patient-details";
+import type { PatientRecord } from "../../patient-details";
 import type { ConsultTranscript, ConsultTranscriptSegment } from "../consult-transcript";
 
 // Story-only: what the AI Notetaker hears on a video consult, as speech recognition writes it (prototype only; an app
@@ -150,7 +150,7 @@ function margaretHayes(nurse: string, clinician: string): ConsultTranscript {
 			["you", "Good. These need Dr. Weller's co-signature, I'll send them to him now."],
 			["nurse", "He's on call from home tonight. He usually answers fast."],
 			["you", "Is there any family we should update?"],
-			["nurse", "Her daughter Linda's in Omaha. She asked to be called if anything changed, any time of night."],
+			["nurse", "Her daughter Karen's in Omaha. She asked to be called if anything changed, any time of night."],
 			["you", "I'll call her after this. Is Margaret still full code?"],
 			["nurse", "Full code. She said so again on admission."],
 			["you", "Okay. Here's the question for tonight. If she's not better on BiPAP, she'd need to go to Regional West. How are you staffed?"],

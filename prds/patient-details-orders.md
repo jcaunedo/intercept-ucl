@@ -7,8 +7,8 @@ status: proposed — confirm with Intercept
 Created: Nov 25, 2026
 Created by: Julio Caunedo
 Last updated: Dec 11, 2026
-Latest update: a specialist's suggestions are built in the tab: each order and monitoring step of a delivered recommendation is a recommendation card with a teal "Recommended by Thomas Garrison, MD, Cardiology" chip in place of the agent, the impression as its reason and "Cardiology consult · Recommendation 1 · Order" in place of the protocol; a decision here shows on the consult's card (PD-061). Why: the consult's suggestions are decided where every other recommendation is.
-Recent updates: On Dec 10, 2026, a specialist's recommended orders became this tab's recommendations, with the same Accept, Modify and Decline (PRD Specialty Care Access SCA-052). On Dec 04, 2026, an intervention the care plan recommends as an order became this tab's order recommendation: one record, decided once in either place.
+Latest update: writing a new order points to the new PRD Order entry, which defines New order, the basket, signing, the allergy and duplicate checks, the co-signature routes and the order's statuses; Source names UCL's SectionCard, NoData and SourceLabel, now library components. Why: this tab's out-of-scope line had no PRD to send it to, and the section parts moved into the design system (DU-37).
+Recent updates: Earlier on Dec 11, 2026, a specialist's suggestions were built in the tab as recommendation cards with a "Recommended by …" chip, decided as any other (PD-061). On Dec 10, 2026, a specialist's recommended orders became this tab's recommendations (SCA-052).
 Scope: The Orders tab of Patient details in Intercept Live (`OrdersSection`, src/layouts/intercept-live/patient-details/sections/orders-section.tsx): the AI agents' order recommendations and what the clinician decides on them, the patient's active orders from the hospital's EMR, and who may act on them. Moved out of PRD Patient details (§9 "Orders", its PD-171 row in "3.2.1 Tab review", the Orders row of "Care plan and activity", PD-AC-11 (now PDR-AC-01), PD-AC-12 (now PDR-AC-02), PD-OD-09 (now PDR-OD-01)).
 Purpose: One place for what the Orders tab shows and does, and for the scope-of-practice rules on it, so they aren't spread across the page's PRD or reopened.
 -->
@@ -18,7 +18,7 @@ Purpose: One place for what the Orders tab shows and does, and for the scope-of-
 **Location:** Intercept Live › a patient's page (Patient details) › **Orders** tab, after Medications; also reached from the Overview's Recent orders card  
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Description:** The order recommendations Intercept's agents make for the patient, to accept, modify or decline, and the patient's active orders from the hospital's EMR, read-only.  
-**Source:** `src/layouts/intercept-live/patient-details/sections/orders-section.tsx` (`OrdersSection`), with the shared parts in `patient-details/section-parts.tsx` (`SectionCard`, `NoData`, `formatWhen`, `freshness`) and `shared/source-label.tsx`; rendered by `patient-details.tsx` (`sectionContent`); the Overview's Recent orders card in `patient-overview.tsx` (`RecentOrdersCard`); sample data in `patient-details/sample-data/sample-orders.ts`  
+**Source:** `src/layouts/intercept-live/patient-details/sections/orders-section.tsx` (`OrdersSection`), with UCL's `SectionCard`, `NoData` and `SourceLabel` and the shared parts in `patient-details/section-parts.tsx` (`formatWhen`, `freshness`); rendered by `patient-details.tsx` (`sectionContent`); the Overview's Recent orders card in `patient-overview.tsx` (`RecentOrdersCard`); sample data in `patient-details/sample-data/sample-orders.ts`  
 **Status:** Draft — built in the prototype (recommendations with Accept, Modify and Decline; read-only active orders), pending clinical and product validation. No Figma: the tab was drafted from this PRD (DESIGN.md "Intercept Live › Patient details", Sections). The decisions don't reach the app yet, and the actions proposed in PD-171 aren't built.
 
 ---
@@ -203,7 +203,7 @@ The page's rules apply ([patient-details.md](patient-details.md), "Accessibility
 
 ## Out of scope
 
-- Writing a new order (search, order sets, the basket, sign; OE-02, OE-04, OE-05): Order Entry, opened from the header's **New order** ([patient-details.md](patient-details.md), "PD-014 — Header actions").
+- Writing a new order (search, order sets, the basket, sign; OE-02, OE-04, OE-05): Order Entry, opened from the header's **New order** ([patient-details.md](patient-details.md), "PD-014 — Header actions"), defined in [order-entry.md](order-entry.md).
 - Reviewing, editing and accepting a pathway's order set: [alert-maximized-modal.md](alert-maximized-modal.md) and the page's Pathway panel ([care-plan.md](care-plan.md)).
 - The patient's medications as given and the pumps' rates: [patient-details-medications.md](patient-details-medications.md).
 - Being the order record: the hospital's EMR ([patient-details.md](patient-details.md), "23. Out of scope").

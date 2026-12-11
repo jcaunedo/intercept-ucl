@@ -1361,7 +1361,7 @@ function shawTimeline(stage: "alert" | "lysed" | "transferred"): PatientTimeline
 		span: before(19),
 		seed: 311,
 		hr: [[before(19), 116], [zero, 112], ...after([zero - 6, 104], [0, out ? 98 : 104])],
-		map: [[before(19), 138], [zero, 133], ...after([zero - 6, 120], [0, out ? 117 : 120])],
+		map: [[before(19), 138], [zero, 133], ...after([zero - 5.4, 128], [zero - 6, 120], [0, out ? 117 : 120])],
 		mapLimits: { low: 65, high: 130 },
 		bp: out ? [168, 92] : lysed ? [172, 94] : [192, 104],
 		spo2: [[before(19), 95], [zero, 95], ...after([0, out ? 97 : 96])],
@@ -1383,6 +1383,8 @@ function shawTimeline(stage: "alert" | "lysed" | "transferred"): PatientTimeline
 						[zero - 3, "drip", "Tenecteplase 18 mg IV (0.25 mg/kg): door-to-needle 39 min (03:31)"],
 						[zero - 4, "note", "CTA head and neck: right M1 occlusion (03:40)"],
 						[zero - 5, "care", "Transfer for thrombectomy requested (03:44)"],
+						[zero - 5.4, "alert", "BP 184/100 at the first post-thrombolysis check: over target, under 180/105 (03:47)"],
+						[zero - 5.7, "care", "Labetalol 10 mg IV (03:49): BP 184/100 → 172/94 on the 03:57 recheck"],
 						[zero - 6, "note", "NIHSS 6 (04:15)"],
 					] as PatientSpec["events"])
 				: []),

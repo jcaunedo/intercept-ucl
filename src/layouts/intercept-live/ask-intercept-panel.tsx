@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
 import { Avatar, AvatarFallback, AvatarImage, type AvatarFallbackProps } from "@/components/data-display/avatar";
+import { SourceLabel } from "@/components/data-display/source-label";
 import { ChatComposer, type ChatCommand } from "@/components/forms/chat-composer";
 import {
 	expandVariants,
@@ -20,7 +21,6 @@ import { cn } from "@/lib/utils";
 
 import aiIcon from "./patient-details/images/ai-brief.svg";
 import { usePatientTone } from "./shared/patient-tones";
-import { SourceLabel } from "./shared/source-label";
 import { SidePanel } from "./side-panel";
 
 // The Ask Intercept Live chat (intercept.ds `Chat`, `1200:1431`; Intercept-Live "Chat open", `129:14814`): a global

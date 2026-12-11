@@ -1,11 +1,13 @@
+import { SectionCard } from "@/components/cards/section-card";
 import type { MonitorVitals } from "@/components/data-display/patient-monitor";
+import { SourceLabel } from "@/components/data-display/source-label";
 import { timelineLimitTones } from "@/components/data-display/timeline-grid";
+import { NoData } from "@/components/feedback/no-data";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { cn } from "@/lib/utils";
 
 import type { PatientMonitorData } from "../patient-details";
-import { formatElapsed, NoData, SectionCard } from "../section-parts";
-import { SourceLabel } from "../../shared/source-label";
+import { formatElapsed } from "../section-parts";
 
 // Patient details › Timeline's latest values (Nov 11, 2026, user's call: Vitals merged into the Timeline): each vital
 // sign's latest value with its source, age and recent trend, over the Timeline's chart, whose table replaced the hourly

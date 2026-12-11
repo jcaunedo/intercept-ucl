@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Dec 10, 2026
-Latest update: the Specialist consult card leads the grid while the patient has a consult (PRD Specialty Care Access SCA-060), a row per consult opening it in the Specialist consult panel. Why: a consult runs alongside the care, so it stays in view where the team works.
-Recent updates: On Dec 9, Up next also lists the care plan's open actions with a due time, the same records each problem's card shows (PRD Care plan CPL-025). On Nov 30, the clinical findings row became the Labs tab's lab grid: key labs and findings always, other results filling the row, Show more for the rest (PD-025).
+Last updated: Dec 11, 2026
+Latest update: Source names UCL's OverviewCard, now a library component with its list, links and source line. Why: the Overview's card parts moved into the design system (DU-37).
+Recent updates: On Dec 10, the Specialist consult card leads the grid while the patient has a consult (SCA-060). On Dec 9, Up next also lists the care plan's open actions with a due time (PRD Care plan CPL-025). On Nov 30, the clinical findings row became the Labs tab's lab grid (PD-025).
 Scope: The Overview tab of Patient details in Intercept Live (`PatientOverview`, src/layouts/intercept-live/patient-details/patient-overview.tsx): the AI clinical summary, the clinical findings, and the cards under them (Live monitoring, Care plan, Up next, Medications, Oxygen and infusions, Recent orders, Encounter, Referrals), plus how the page tracks what was done and decided (Care plan and activity). Moved out of PRD Patient details §5 (PD-020 to PD-026).
 Purpose: One place for what the Overview shows and does, so the default view of a patient stays "what matters now" and its decisions aren't reopened.
 -->
@@ -18,10 +18,10 @@ Purpose: One place for what the Overview shows and does, so the default view of 
 **Location:** Intercept Live › a patient's page (Patient details), the first tab, **Overview**, where the page opens ([patient-details.md](patient-details.md), "3.2 Regions")  
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Description:** The default view of one patient: what the clinician needs to know about them now, and nothing more (Spec §9.1, Principle 2).  
-**Source:** `src/layouts/intercept-live/patient-details/patient-overview.tsx` (`PatientOverview`, `PatientBriefBanner`, `KeyLabTile`); the cards' parts in `patient-details/section-parts.tsx`; the Care plan card in `sections/care-plan-section.tsx` (`CarePlanCard`); rendered by `patient-details.tsx`  
+**Source:** `src/layouts/intercept-live/patient-details/patient-overview.tsx` (`PatientOverview`, `PatientBriefBanner`, `KeyLabTile`); the cards are UCL's `OverviewCard` and its parts (`src/components/cards/overview-card`); the Care plan card in `sections/care-plan-section.tsx` (`CarePlanCard`); rendered by `patient-details.tsx`  
 **Figma:** Intercept-Live "Overview" (`149:4464`); clinical findings (`242:11805`); the cards (`242:12310` and its neighbors: Live monitoring `239:11253`, Up next `239:11497`, Oxygen and infusions `252:10474`, Recent orders `252:10517`, Referrals `242:11802`); the brief is intercept.ds AI Clinical Summary Banner (`1467:13678`); a lab tile is intercept.ds `lab-tile` (`1405:43`)  
 **Status:** Draft — built in the prototype, pending clinical and product validation  
-**Last updated:** December 10, 2026
+**Last updated:** December 11, 2026
 
 ---
 

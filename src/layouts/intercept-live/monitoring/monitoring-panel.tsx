@@ -81,7 +81,7 @@ import {
 	type TriageAlertAction,
 } from "./triage-queue";
 import { LiveFeedButton, LiveFeedPanel, useAddressedAlerts } from "../shared/live-feed";
-import type { PatientRecord } from "../patient-details/patient-details";
+import type { PatientRecord } from "../patient-details";
 import { avatarTone, patientInitials } from "../shared/patient-avatar";
 import { isPressorFlag } from "../shared/pressors";
 import { bySepsisUrgency, sepsisStatusLabels, sepsisStatusOrder, type SepsisFields } from "../shared/sepsis-status";

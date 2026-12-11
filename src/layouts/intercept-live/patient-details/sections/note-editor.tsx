@@ -12,6 +12,7 @@ import {
 
 import { Button } from "@/components/buttons/button";
 import { Badge } from "@/components/data-display/badge";
+import { NoData } from "@/components/feedback/no-data";
 import { Input } from "@/components/forms/input";
 import { Label } from "@/components/forms/label";
 import { RadioGroup, RadioGroupItem } from "@/components/forms/radio-group";
@@ -27,7 +28,7 @@ import { AiSparkleIcon } from "@/components/icons/ai-sparkle-icon";
 import { useDictation } from "@/lib/hooks/use-dictation";
 import { cn } from "@/lib/utils";
 
-import { formatTime, NoData } from "../section-parts";
+import { formatTime } from "../section-parts";
 import type { PatientNote } from "./notes-section";
 import type { NoteAuthor, NoteChart, NoteChartBlock, NoteContext } from "./note-chart";
 import {

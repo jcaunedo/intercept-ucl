@@ -27,7 +27,7 @@ import {
 	type PatientActionTarget,
 	type PatientDetailsSources,
 	type PatientRecord,
-} from "../patient-details/patient-details";
+} from "../patient-details";
 import { AlertToasts, useClosedResolutions, type AlertNotice } from "../shared/alert-toasts";
 import { withFlagDetails } from "../shared/flag-details";
 import { useAddressedAlerts } from "../shared/live-feed";

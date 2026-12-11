@@ -1,13 +1,16 @@
 import { CheckIcon, ExternalLinkIcon, TriangleAlertIcon } from "lucide-react";
 
 import { Button } from "@/components/buttons/button";
+import { SectionCard } from "@/components/cards/section-card";
 import { Badge } from "@/components/data-display/badge";
+import { Detail } from "@/components/data-display/detail";
+import { SourceLabel } from "@/components/data-display/source-label";
+import { NoData } from "@/components/feedback/no-data";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { formatRelativeDate } from "@/lib/relative-date";
 import { cn } from "@/lib/utils";
 
-import { Detail, formatDateTime, formatTime, freshness, NoData, SectionCard } from "../section-parts";
-import { SourceLabel } from "../../shared/source-label";
+import { formatDateTime, formatTime, freshness } from "../section-parts";
 
 // The Epic section (PRD Patient details PD-OD-01, PD-121): what Intercept receives from the hospital's record for
 // this patient, how fresh each part is, and what Intercept has written back. A status page, not a copy of the EMR: the

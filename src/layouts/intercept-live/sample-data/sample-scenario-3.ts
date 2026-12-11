@@ -8,7 +8,7 @@ import {
 import type { BundleElement, FluidBolus } from "../alert-panel/sepsis-bundle";
 import { sampleScenario3Census, sampleScenario3CensusAt } from "./sample-census";
 import { sampleScenario3Monitoring, sampleScenario3MonitoringAt } from "../monitoring/sample-data/sample-monitoring";
-import type { PatientRecord } from "../patient-details/patient-details";
+import type { PatientRecord } from "../patient-details";
 import { sampleScenario3BaseRecord, sampleScenario3RecordAt } from "../patient-details/sample-data/sample-patient-records";
 import { sampleScenario3Camera } from "../patient-details/sample-data/sample-camera";
 import { sampleScenario3Chart, withFunctionalAssessmentNote } from "../patient-details/sample-data/sample-chart";

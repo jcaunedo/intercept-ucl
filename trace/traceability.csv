@@ -20,10 +20,14 @@ AL-03,src/layouts/intercept-live/monitoring/monitoring-panel.tsx,MON-*,Met (UI),
 AL-04,src/layouts/intercept-live/monitoring/,MON-*,Partial,Alert origin / evidence per CX-01 §4.1
 VS-07,src/layouts/intercept-live/monitoring/monitoring-panel.tsx,,Partial,"Sepsis watch is Monitoring's and Virtual Sepsis's; removed from Patients (Nov 17, 2026)"
 SC-09,src/components/navigation/sidebar/,,Held,Marketplace nav is an empty state; no pricing
+SC-09,prds/marketplace.md,MKT-003;MKT-025;MKT-033,Held,"No price, rate, take rate, settlement or earnings on any Marketplace page; Earnings and Contracts & billing are empty states (Dec 11, 2026)"
+SC-08,prds/marketplace.md,MKT-032;MKT-041,Not met,"Clinician network (read only, no rates) specified for the hospital and Intercept oversight; empty state only"
 CH-01,src/layouts/intercept-live/ask-intercept-panel.tsx,,Partial (UI),Panel UI only
 BR-06,repo-wide (CX-01 §3.5),,Held,No pre-accepted AI action in UI
 BR-09,src/layouts/intercept-live/patients/patients-panel.tsx,CEN-004,Met (design),"No cross-tenant joins; the ""across hospitals"" headline is gone (Nov 17, 2026)"
 UX-06,src/components/feedback/empty-state/,,Partial,Empty + missing states
+UX-06,src/components/feedback/no-data/,PD-121,Partial,"A section or card with no data says so in plain words (NoData, promoted from Patient details on Dec 11, 2026; DU-37)"
+UX-03,src/components/data-display/source-label/,PD-120,Partial,"The source icon before every line that names where data comes from, beside the data (SourceLabel, a library component since Dec 11, 2026; DU-37); not yet on every value"
 UX-07,src/layouts/intercept-live/intercept-live.tsx,,Met (design),Modules render in the shell
 NFR-09,src/styles/theme.css,,Met (design),Severity fills reach AA (4.6:1) with their white label; DU-02 (R-24)
 see file,documents/specs/requirements-specification.md,,,"Cowork snapshot set v1 (2026-10-29), read-only"
@@ -38,6 +42,24 @@ OE-03,src/layouts/intercept-live/patient-details/sections/orders-section.tsx,,Pa
 CD-05,src/layouts/intercept-live/sample-data/use-sample-live-feed.ts,,Partial (UI),"AI Notetaker consult note approved into Notes as a draft for signature"
 SV-11,src/layouts/intercept-live/patients/patient-status.ts,CEN-040,Met (design),"Census status on Patients: Current, Pending reconciliation, Transferred (where to), Discharged, Status unknown; a transfer never reads as a discharge"
 SC-10,prds/specialty-care-access.md,SCA-*,Partial,"Specialty Care Access specification: request, eligibility, specialist side, session, recommendations (several per consult, reassessment), statuses; the consult runs alongside the care (Dec 10, 2026). Scenario 5's consult card built; the rest not designed or built; clinical points pending the advisors"
+CC-06,prds/bedside-tasks.md,BTK-001;BTK-010;BTK-011;BTK-020;BTK-021;BTK-022;BTK-023;BTK-024;BTK-030,Partial,"Shared bedside task list specified (DU-25); built only in Scenario 3's alert panel (alert-panel/bedside-tasks.tsx)"
+CC-07,prds/bedside-tasks.md,BTK-040,Not met,"Bedside nurse phone view specified as a mock beside the prototype (DU-25); not built"
+CC-08,prds/family-update.md,FAM-001;FAM-010;FAM-020;FAM-021;FAM-030;FAM-031;FAM-040;FAM-041;FAM-050;FAM-060,Not met,"Family update specified in its own PRD (DU-26, WF-08): draft, review, send or not, the family's link and phone mock, the video invite; not built; in scope only if a scenario uses it (D-12, FAM-OD-01)"
+HO-01,prds/shift-handoff.md,HND-010;HND-011,Partial,"Handoff contents specified; today the /handoff answer in Ask Intercept Live lists patients sickest first with overnight outcomes (DU-31)"
+HO-02,prds/shift-handoff.md,HND-030;HND-031;HND-033,Not met,"Acknowledgment specified; Inbox Handoff items are sample data (INB-050)"
+HO-03,prds/shift-handoff.md,HND-021;HND-022,Not met,"A note per patient from the outgoing clinician specified; not built"
+SV-18,prds/clinical-surveillance.md,CSU-050,Not met,"Four panels by diagnosis; the Overview took another layout (DU-19 done differently); decision CSU-OD-01"
+SV-19,prds/clinical-surveillance.md,CSU-040;CSU-041;CSU-042,Partial,"Post-thrombolysis check schedule specified (DU-21) and built in the prototype (Dec 11, 2026): findings, the 24 h imaging, the over-target alert and rechecks; the checks aren't in a shared task list yet"
+SV-19,src/layouts/intercept-live/alert-panel/stroke-checks.tsx,CSU-040;CSU-041;CSU-042,Partial,"StrokeChecksPanel: Linda Shaw's neuro and BP checks after tenecteplase (Scenario 5), Due/Done/Overdue with the nudge, target beside the BP, the three findings, the over-target alert and rechecks, the 24 h imaging; sample in alert-panel/sample-data/sample-stroke-checks.ts"
+SV-20,prds/clinical-surveillance.md,CSU-030,Partial,"One status vocabulary against target specified (DU-03); screens use their own marks today"
+AL-12,prds/clinical-surveillance.md,CSU-020,Not met,"Possible-artifact marker specified (DU-11); not built"
+UX-06,prds/clinical-surveillance.md,CSU-010;CSU-011;CSU-012,Partial,"Hospital connection state per hospital specified (DU-06, DU-32); low bandwidth built in video consult only"
+CD-01,prds/clinical-documentation.md,CDO-001;CDO-010,Partial,"Module PRD mapping CD-01 to CD-11 to prds/notes.md; AI Scribe in an Intercept huddle open"
+OE-02,prds/order-entry.md,ORE-011;ORE-012,Partial,"Catalog search and order sets in context specified; only pathway order sets built"
+OE-04,prds/order-entry.md,ORE-013;ORE-014,Partial,"Basket and signing specified; built for pathway orders only"
+OE-05,prds/order-entry.md,ORE-020,Not met,"Allergy check on sign specified; not built"
+OE-07,prds/order-entry.md,ORE-030,Partial,"Two co-signature routes specified; APP route built in code but never shown"
+OE-08,prds/order-entry.md,ORE-050,Not met,"Order statuses specified; not built"
 OE-03,src/layouts/intercept-live/patient-details/sections/care-plan-section.tsx,CPL-020;CPL-021;CPL-022,Partial (UI),"Care Plan tab: every alert's pathway under the problem it treats, Needs review / Awaiting co-signature / Active / Completed / Declined, Review / Open pathway (Nov 20, 2026); problem link is sample data"
 CC-09,src/layouts/intercept-live/patient-details/sections/care-plan-section.tsx,CPL-013,Partial (UI),"A problem's history in the Care Plan tab: evaluations and pathway steps, newest first (Nov 20, 2026); synthetic"
 CC-09,src/components/cards/care-plan-problem-card/care-plan-problem-card.tsx,CPL-012;CPL-013;CPL-017;CPL-021;CPL-029,Partial (UI),"CarePlanProblemCard from Intercept-Live careplan-card 428:9890 (Dec 9, 2026): goal counts, collapsible sections (goals, interventions, investigations, pathways), Intercept suggestion, View history; CarePlanPathway from PathwayBlock 416:7915"

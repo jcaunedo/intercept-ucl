@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 6, 2026
 Created by: Julio Caunedo
-Last updated: Dec 03, 2026
-Latest update: New message (MSG-025): the dark "+" right of the Filters opens a draft in the conversation's column (To, About, the message box); sending starts a conversation listed on top, or goes to the one that exists for that person and patient; the care team panels' Message opens it prefilled. A message the clinician sends now moves its conversation to the top of the list with its preview. Why: user's calls (draft in the thread, people in scope, care team prefill).
-Recent updates: in late November the conversation's patient bar gained the patient's summary and its name became a link to their page, the details column became the Patient summary with a short clinical snapshot and a resizable edge, and the hospital filter became a Filters popover.
+Last updated: Dec 11, 2026
+Latest update: the bedside tasks row points to the new PRD Shared bedside tasks. Why: the shared bedside tasks moved out of PRD Care coordination into their own PRD.
+Recent updates: Earlier on Dec 11, 2026, the family messaging row came to point to PRD Family update, and before that both rows to PRD Care coordination.
 Scope: Messages in Intercept Live: the clinician's conversations with the people at the client hospitals (~~one per person~~ one per person and patient), bridged through each hospital's messaging, and each patient's thread within them. Covers where it opens (the alert panel, the patient consult, the patient page), the thread, the composer, unread counts, the filter, bedside photos, and the Sidebar's Messages page. Governs `alert-panel/consult-messages.tsx`, the Messages column in `alert-panel/alert-panel.tsx`, the Messages panel in `patient-details/consult-panels.tsx` and the Messages page in `messages/messages-panel.tsx`.
 Purpose: Messages was built on Nov 5–6, 2026 from decisions recorded only in DESIGN.md and code comments. This PRD sets the product rules in one place and lists what's still open.
 -->
@@ -22,7 +22,7 @@ Purpose: Messages was built on Nov 5–6, 2026 from decisions recorded only in D
 **Audience:** Intensivists, APPs and Critical Care RNs. The bedside nurse and others at the bedside write from their hospital's messaging, with no Intercept screen  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 3, 2026
+**Last updated:** December 11, 2026
 
 ---
 
@@ -46,11 +46,11 @@ Messages is how the Intercept clinician writes to a patient's bedside nurse and 
 | Experience | What it is | Where it belongs |
 |---|---|---|
 | **Ask Intercept Live** | The AI chat. It asks the agent; Messages goes to people | PRD Chat composer (`prds/chat-composer.md`), whose CC-OD-06 asks whether a people thread reuses `ChatComposer` |
-| **Family messaging** | A family question in, an AI-drafted reply the clinician accepts, edits or refuses, with an optional video invite | CC-08 and WF-08 (Should, only if chosen as a scenario, D-12); client Slack notes, Idea 1. The Monitoring card's family message icon and the Family messages sort count these (PRD Monitoring), not the bedside thread. Its own PRD, to come |
+| **Family messaging** | A family question in, an AI-drafted reply the clinician accepts, edits or refuses, with an optional video invite | CC-08 and WF-08 (Should, only if chosen as a scenario, D-12); client Slack notes, Idea 1. The Monitoring card's family message icon and the Family messages sort count these (PRD Monitoring), not the bedside thread. [family-update.md](family-update.md) ("FAM-021 — A question from the family"; where family questions live is FAM-OD-05) |
 | **Team chat** (Microsoft Teams) | Talking with other Intercept clinicians | The spec names Teams only as a presence target (Spec §5.3, §6.12) and as today's handoff tool (Spec §3.3), not as a feature. Huddle team has no spec source (PRD Bedside camera §8) |
 | **Group threads** | Threads with the hospitalist, residents and APCs, created by Support Coordinators (Spec §5.3 "Group-chat orchestration"); PD-091's care team threads | The Messages page (MSG-018), later |
 | **The video consult** | The call to the bedside nurse through the room's camera | PRD Video consult (`prds/video-consult.md`, being written) and PRD Bedside camera |
-| **Bedside tasks and the nurse's phone view** | Tasks shared by the bedside and the hub; a phone-style view of a task or nudge | CC-06, CC-07, DU-25; the Scenario 3 exploration (`alert-panel/bedside-tasks.tsx`) |
+| **Bedside tasks and the nurse's phone view** | Tasks shared by the bedside and the hub; a phone-style view of a task or nudge | CC-06, CC-07, DU-25; the Scenario 3 exploration (`alert-panel/bedside-tasks.tsx`); [bedside-tasks.md](bedside-tasks.md) |
 | **Voice and calls** | VOIP and call queues | Spec §5.3, §6.13 |
 
 ### 1.2 Product objectives

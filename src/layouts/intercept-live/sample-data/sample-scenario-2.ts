@@ -17,7 +17,7 @@ import type { AlertDetailData } from "../alert-panel/alert-panel";
 import type { DischargePlan } from "../alert-panel/discharge-plan";
 import type { ConsultMessage } from "../alert-panel/consult-messages";
 import type { BedsidePhoto } from "../alert-panel/low-bandwidth";
-import type { PatientRecord } from "../patient-details/patient-details";
+import type { PatientRecord } from "../patient-details";
 import {
   sampleScenario2BaseRecord,
   sampleScenario2ResolvedRecord,

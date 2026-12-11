@@ -15,7 +15,7 @@ import { LiveFeed, LiveFeedFilter, type LiveFeedFilterId } from "@/components/da
 import { cn } from "@/lib/utils";
 
 import type { TriageAlert, TriageAlertAction } from "../monitoring/triage-queue";
-import type { PatientRecord } from "../patient-details/patient-details";
+import type { PatientRecord } from "../patient-details";
 import { usePatientNavigation } from "../patient-navigation";
 import { PagePanel, SidePanel, sidePanelWidth, useHideToasts } from "../side-panel";
 import { patientFeedEntries } from "./live-feed-entries";

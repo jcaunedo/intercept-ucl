@@ -6,6 +6,7 @@ import {
 	sampleScenario5WalterAlertDetail,
 } from "../alert-panel/sample-data/sample-alert-panel";
 import { sampleScenario5LindaConsult, type LindaConsultStage } from "../alert-panel/sample-data/sample-specialist-consult";
+import { sampleScenario5LindaCheckList, sampleScenario5LindaChecks } from "../alert-panel/sample-data/sample-stroke-checks";
 import {
 	sampleScenario5LindaCensus,
 	sampleScenario5LindaCensusAt,
@@ -29,7 +30,10 @@ import { sampleUser } from "./sample-workspace";
 //    alerts go to the top; a notice says how they rank and why.
 // 3. Overflow: the clinician takes Walter (his video consult). Linda's alert offers her to Intercept's backup
 //    intensivist with one click (`overflow` in her alert); sending it plays the backup's steps: accepted, connected in
-//    under 5 min, tenecteplase at Sidney under remote direction. The same click requests neurology, Emergent (the
+//    under 5 min, tenecteplase at Sidney under remote direction. Tenecteplase starts her post-thrombolysis checks (PRD
+//    Clinical surveillance CSU-040): neuro and BP every 15 min, charted by her nurse, the hub reading the same schedule;
+//    the 03:47 check finds her BP over target, which alerts her nurse and the backup (labetalol, a recheck under it),
+//    and the 04:01 check goes 10 min overdue and nudges them both. The same click requests neurology, Emergent (the
 //    overflow's checkbox, `specialist` beats), so neither waits for the other: the neurologist joins the video and the
 //    first recommendation comes alongside the stroke pathway, which never waits for it; the intensivist stays responsible
 //    for the alert (PRD Specialty Care Access SCA-014, SCA-016; `specialistConsult` in her alert).
@@ -99,6 +103,18 @@ const withConsult =
 	(stage: LindaConsultStage) =>
 	(detail: AlertDetailData): AlertDetailData => ({ ...detail, specialistConsult: sampleScenario5LindaConsult(clock, stage) });
 
+
+/**
+ * Linda's post-thrombolysis checks as charted up to check `upTo` (`overdue`: the last one still open; `rechecked`: the
+ * first check's recheck after labetalol). Nothing once she has left Sidney: the schedule stops there, whichever beat
+ * comes first.
+ */
+const withChecks =
+	(upTo: 1 | 2 | 3 | 4, options?: { overdue?: boolean; rechecked?: boolean }) =>
+	(detail: AlertDetailData): AlertDetailData =>
+		detail.strokeChecks && !detail.strokeChecks.left
+			? { ...detail, strokeChecks: { ...detail.strokeChecks, checks: sampleScenario5LindaCheckList(clock, upTo, options) } }
+			: detail;
 
 /** Several detail changes, in order. */
 const all =
@@ -326,8 +342,10 @@ const scenario5Beats: ScenarioBeat[] = [
 			records: { p31: shawRecord("lysed") },
 			details: {
 				"live-shaw": all(
-					withStep({ id: "bp", label: "Labetalol 10 mg IV", at: clock(14), detail: "BP 192/104 → 172/94, under 185/110" }),
+					withStep({ id: "bp", label: "Labetalol 10 mg IV", at: clock(14), detail: "BP 192/104 → 176/98, under 185/110" }),
 					withStep({ id: "lysis", label: "Tenecteplase 18 mg IV", at: clock(21), detail: "0.25 mg/kg. Door-to-needle 39 min" }),
+					// Tenecteplase starts the neuro and BP checks, on Sidney's screen and the hub's.
+					(detail) => (detail.strokeChecks ? detail : { ...detail, strokeChecks: sampleScenario5LindaChecks(clock(21)) }),
 					// The backup accepted her stroke pathway and Sidney's APP co-signed it: it reads Active, unless the hub
 					// already decided it (its own decision stands).
 					(detail) =>
@@ -341,9 +359,114 @@ const scenario5Beats: ScenarioBeat[] = [
 				),
 			},
 			log: [
-				{ patientId: "p31", kind: "order", title: "Labetalol 10 mg IV", detail: "BP 192/104 → 172/94", by: mark },
+				{ patientId: "p31", kind: "order", title: "Labetalol 10 mg IV", detail: "BP 192/104 → 176/98", by: mark },
 				{ patientId: "p31", kind: "order", title: "Tenecteplase 18 mg IV given", detail: "0.25 mg/kg at 03:31. Door-to-needle 39 min", by: ashley },
+				{ patientId: "p31", kind: "order", title: "Post-thrombolysis checks started", detail: "Neuro and BP every 15 min for 2 h, then every 30 min. BP under 180/105", by: "Stroke protocol" },
 			],
+		}),
+	},
+	// 4. Her checks, charted at Sidney's bedside; the hub reads them. The 03:47 one finds her BP over target, which alerts
+	// her nurse and the backup (PRD Clinical surveillance CSU-041); the 04:01 one is late: nudged at 04:11.
+	{
+		after: "overflow",
+		alertId: "live-shaw",
+		delay: 27,
+		label: "Shaw, 03:47: first check, BP 184/100, over target. Her nurse and the backup are alerted",
+		changes: () => ({
+			// Her monitor reads the same cuff pressure; NEWS2 stays 1 (a systolic of 184 scores 0).
+			census: {
+				p31: {
+					...sampleScenario5LindaCensusAt("lysed"),
+					vitals: [
+						{ label: "Heart Rate", shortLabel: "HR", value: 108 },
+						{ label: "MAP", value: 128 },
+						{ label: "SpO₂", value: "96%" },
+						{ label: "Resp. Rate", shortLabel: "RR", value: 16 },
+					],
+				},
+			},
+			monitoring: {
+				p31: { ...sampleScenario5LindaMonitoringAt("lysed"), vitals: { hr: 108, spo2: 96, systolic: 184, diastolic: 100, map: 128, rr: 16 } },
+			},
+			details: { "live-shaw": withChecks(1, { rechecked: false }) },
+			log: [
+				{ patientId: "p31", kind: "order", title: "Neuro and BP check charted", detail: "BP 184/100, HR 108, NIHSS 8. No headache, vomiting or bleeding", by: ashley },
+				{ patientId: "p31", kind: "alert", title: "BP over target after thrombolysis", detail: `184/100 at the 03:47 check, target under 180/105. Alerted ${ashley} and ${mark}`, by: "Stroke protocol" },
+			],
+			notices: [
+				{
+					id: "shaw-bp-over-target",
+					patientId: "p31",
+					alertId: "live-shaw",
+					title: "BP over target after thrombolysis",
+					description: `Shaw's 03:47 check: 184/100, target under 180/105. ${ashley} and ${mark} were alerted.`,
+					actionLabel: "Open checks",
+				},
+			],
+		}),
+	},
+	{
+		after: "overflow",
+		alertId: "live-shaw",
+		delay: 29,
+		label: "Shaw, 03:57: labetalol 10 mg IV again; the recheck reads 172/94",
+		changes: () => ({
+			census: { p31: sampleScenario5LindaCensusAt("lysed") },
+			monitoring: { p31: sampleScenario5LindaMonitoringAt("lysed") },
+			details: { "live-shaw": withChecks(1, { rechecked: true }) },
+			log: [
+				{ patientId: "p31", kind: "order", title: "Labetalol 10 mg IV", detail: "BP over target after thrombolysis: 184/100 → 172/94 on the 03:57 recheck", by: ashley },
+			],
+		}),
+	},
+	{
+		after: "overflow",
+		alertId: "live-shaw",
+		delay: 31,
+		label: "Shaw's 04:01 check is 10 min overdue. Her nurse and the backup are nudged",
+		changes: () => ({
+			details: { "live-shaw": withChecks(2, { overdue: true }) },
+			log: [{ patientId: "p31", kind: "alert", title: "Neuro and BP check 10 min overdue", detail: `04:01 check. Nudged ${ashley} and ${mark}`, by: "Stroke protocol" }],
+			notices: [
+				{
+					id: "shaw-check-overdue",
+					patientId: "p31",
+					alertId: "live-shaw",
+					title: "Neuro and BP check 10 min overdue",
+					description: `Shaw's 04:01 post-thrombolysis check isn't charted. ${ashley} and ${mark} were nudged.`,
+					actionLabel: "Open checks",
+				},
+			],
+		}),
+	},
+	{
+		after: "overflow",
+		alertId: "live-shaw",
+		delay: 34,
+		label: "Shaw, 04:13: the late check is in. BP 170/92, NIHSS 7",
+		changes: () => ({
+			details: { "live-shaw": withChecks(2) },
+			log: [{ patientId: "p31", kind: "order", title: "Neuro and BP check charted, 12 min late", detail: "BP 170/92, HR 106, NIHSS 7", by: ashley }],
+		}),
+	},
+	{
+		after: "overflow",
+		alertId: "live-shaw",
+		delay: 37,
+		label: "Shaw, 04:15: BP 172/94, NIHSS 6",
+		changes: () => ({
+			details: { "live-shaw": withChecks(3) },
+			log: [{ patientId: "p31", kind: "order", title: "Neuro and BP check charted", detail: "BP 172/94, HR 104, NIHSS 6", by: ashley }],
+		}),
+	},
+	{
+		after: "overflow",
+		alertId: "live-shaw",
+		delay: 41,
+		label: "Shaw, 04:31: BP 168/92, NIHSS 6. Ready for transport",
+		changes: () => ({
+			details: { "live-shaw": withChecks(4) },
+			log: [{ patientId: "p31", kind: "order", title: "Neuro and BP check charted", detail: "BP 168/92, HR 98, NIHSS 6", by: ashley }],
 		}),
 	},
 	{
@@ -438,6 +561,17 @@ const scenario5Beats: ScenarioBeat[] = [
 					})),
 					// Every suggestion decided: the backup closes the consult, and the neurologist's note is filed.
 					(detail) => (detail.specialistConsult ? withConsult("closed")(detail) : detail),
+					// Her checks stop listing at door-out (who watches them after is open, CSU-OD-05).
+					(detail) =>
+						detail.strokeChecks
+							? {
+									...detail,
+									strokeChecks: {
+										...detail.strokeChecks,
+										left: { at: clock(88), to: detail.transfer ? receivingName(detail.transfer) : "the receiving center" },
+									},
+								}
+							: detail,
 				),
 			},
 			resolve: {

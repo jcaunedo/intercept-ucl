@@ -6,7 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 16, 2026
 Created by: Julio Caunedo
-Last updated: Nov 19, 2026
+Last updated: Dec 11, 2026
+Latest update: Start handoff's Gap links to the new PRD Shift handoff, which defines the handoff panel it should open (HND-010 to HND-033). Why: the handoff moved out of PRD Care coordination into its own PRD.
+Recent updates: Earlier on Dec 11, 2026, the same Gap linked to PRD Care coordination. Before that, on Nov 19, 2026, the PRD's status notes moved to the repo's standard labels.
 Scope: The account menu the user's name opens in the app header (UCL AccountMenu, AppHeader `accountMenu`): who's signed in, the workspace switcher, status, the shift and its handoff, preferences, profile, keyboard shortcuts and sign out. Sources: documents/Intercept Live — Left Nav Spec.md (workspaces, switcher, "Status and user"), the System Specification §5.1, §6.12, §6.21, and the Requirements Specification.
 Purpose: Records what the menu holds and why, the decision to move the workspace switcher into it, and what's still open.
 -->
@@ -19,7 +21,7 @@ Purpose: Records what the menu holds and why, the decision to move the workspace
 **Audience:** Every signed-in user. Intensivists, APPs and Critical Care RNs use it in the Clinical workspace; users with more than one workspace (an Operations Lead covering APP shifts, a CMO or CNO with admin rights, an Independent Clinician, Client and System Administrators) also switch workspaces with it  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** November 19, 2026
+**Last updated:** December 11, 2026
 
 ---
 
@@ -135,7 +137,7 @@ Under My shift, while on shift. Opens Ask Intercept Live, about no patient in pa
 
 ✅ **Resolved:** the report builds itself from the shift (Demo Use Cases, Scenario 5, step 6: "the 07:00 handoff report builds itself"): after the patients, **Overnight** lists each patient's outcomes in the last 12 h (the events, the transfer, the times written for the outcomes report), and **Documentation** counts the notes the AI drafted this shift and about how many minutes of typing they saved ("2 notes drafted by AI this shift, about 42 min of typing saved. Review and sign them in each patient's Notes."). A notice's **Open handoff** starts it too, once the night's events are in.
 
-- ⚠️ **Gap:** the handoff surface itself (DU-31, HO-01 to HO-03: a summary by patient that the incoming clinician acknowledges, its items moving to their Inbox) isn't built. Start handoff should open it when it is.
+- ⚠️ **Gap:** the handoff surface itself (DU-31, HO-01 to HO-03: a summary by patient that the incoming clinician acknowledges, its items moving to their Inbox) isn't built. Start handoff should open it when it is. What it holds, sending it and acknowledging it are in [shift-handoff.md](shift-handoff.md) ("HND-010 — One handoff per clinician and shift" to "HND-033 — Nobody acknowledges").
 - ⚠️ **Decision needed:** where the shift's documentation counter lives besides the handoff (the scenario's "a shift counter shows minutes of documentation saved"): My shift, the app header or the notes themselves.
 
 ### ACM-040 — Preferences

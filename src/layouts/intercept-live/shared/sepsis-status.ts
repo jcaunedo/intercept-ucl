@@ -1,6 +1,6 @@
 import type { PatientCardTag, PatientCardTagDetails } from "@/components/cards/patient-census-card";
 
-import type { PatientRecord } from "../patient-details/patient-details";
+import type { PatientRecord } from "../patient-details";
 
 // A patient's sepsis status (Dec 7, 2026, user's call; PRD Patient card "Sepsis flag"): Sepsis risk, Sepsis suspected
 // or Sepsis confirmed, worked out from the patient's record, never stored apart from it, so every page agrees: the

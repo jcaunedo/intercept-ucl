@@ -7,8 +7,8 @@ status: proposed — confirm with Intercept
 Created: Nov 17, 2026
 Created by: Julio Caunedo
 Last updated: Dec 11, 2026
-Latest update: a specialist's recommendation reaches the requesting clinician's Inbox as its own kind, **Specialist consult** (a chip and a teal Badge; **Review** opens the patient's Orders; done once every suggestion is decided), in place of one Suggested order per recommended order (INB-001, INB-023, INB-030). Why: one recommendation holds several suggestions decided in Orders, so one item per recommendation keeps the queue short and points to where the decisions are made.
-Recent updates: On Dec 10, 2026, a specialist's recommended orders were to arrive as Suggested orders (PRD Specialty Care Access SCA-051). On Dec 04, 2026, a care plan action assigned to the clinician joined their To do, as the same action as on the Care Plan tab (INB-001); which kind and chip it shows under is open (INB-OD-08).
+Latest update: INB-050's Gap links to the new PRD Shift handoff, which now owns sending and acknowledging a handoff (HND-031). Why: the handoff moved out of PRD Care coordination into its own PRD.
+Recent updates: Earlier on Dec 11, 2026, INB-050's Gap linked to the new PRD Care coordination, and a specialist's recommendation began reaching the requesting clinician's Inbox as its own kind, Specialist consult.
 Scope: Intercept Live's Inbox page in the Clinical workspace (src/layouts/intercept-live/inbox/: InboxPanel and its sample items): what's in the queue, To do and Done, the order, each kind's actions, filters, sorting, several at once, and how its alerts relate to Monitoring's. Sources: documents/Intercept Live — Left Nav Spec.md (Inbox), the System Specification §6.21 Work Management and Inbox and §5.6, PRD Sidebar NAV-020 and NAV-042, intercept.ds Inbox table (`1531:7584`).
 Purpose: Records what the first Inbox layout does, so the team can confirm or change it, and lists what's still open.
 -->
@@ -21,7 +21,7 @@ Purpose: Records what the first Inbox layout does, so the team can confirm or ch
 **Audience:** Intensivists and APPs; Critical Care RNs for the work their role gets (INB-OD-05)  
 **Version:** 0.1  
 **Status:** Draft — a first layout in the prototype, pending product validation with Intercept  
-**Last updated:** December 10, 2026
+**Last updated:** December 11, 2026
 
 ---
 
@@ -172,7 +172,7 @@ Each To do row has a checkbox, and the heading row selects every row shown. With
 
 What's still in To do at the end of the shift goes to the incoming clinician's Inbox once they acknowledge the handoff (§6.21, HO-02), as a **Handoff** item naming who handed it over. The tab bar says so.
 
-- ⚠️ **Gap:** the hand-over itself isn't built: handoff items are sample data.
+- ⚠️ **Gap:** the hand-over itself isn't built: handoff items are sample data. Sending and acknowledging a handoff are defined in [shift-handoff.md](shift-handoff.md) ("HND-031 — Acknowledging").
 
 ### INB-060 — Where it opens
 

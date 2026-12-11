@@ -1,5 +1,5 @@
 import { sampleScenario5LindaCensus } from "./sample-census";
-import type { PatientRecord } from "../patient-details/patient-details";
+import type { PatientRecord } from "../patient-details";
 import { samplePatientRecords, withEtco2Lane } from "../patient-details/sample-data/sample-patient-details";
 import {
 	sampleScenario5LindaBaseRecord,

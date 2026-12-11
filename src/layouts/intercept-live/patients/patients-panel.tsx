@@ -38,7 +38,7 @@ import { usePatientNavigation } from "../patient-navigation";
 import { avatarTone, patientInitials } from "../shared/patient-avatar";
 import { usePatientTones } from "../shared/patient-tones";
 import { useLocationFlag } from "../location-state";
-import type { PatientRecord } from "../patient-details/patient-details";
+import type { PatientRecord } from "../patient-details";
 import { SegmentedToggle, type ToggleOption } from "../monitoring/view-controls";
 import { FiltersButton, FiltersPanel, passesFilters, type FilterGroup, type PatientFilters } from "../shared/patient-filters";
 import { isAdmitted, patientStatus, patientStatuses, type LevelOfCare, type PatientCensusStatus } from "./patient-status";

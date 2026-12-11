@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Oct 28, 2026
 Created by: Julio Caunedo
-Last updated: Dec 10, 2026
-Latest update: the app header's "…" on a patient's page no longer has Huddle team (PD-014); a huddle starts from the colleague in the care team panel. Earlier the same day, switching tab while the page is scrolled brings it back to the top (PD-016), and the Create menu's Request specialist opens the request form with the ranked list in a panel right of the page, with a Specialist consult card on the Overview (PRD Specialty Care Access). Why: Huddle team didn't say who to call, and the care team panel already starts a huddle with a named colleague, about the patient.
-Recent updates: On Dec 9, the Care Plan tab's actions (PD-167): an All chip leads the status chips and Met problems list with the others. On Dec 7, the Patient header's ID line gained the ICU stay ID after the account number, then the admission date (PD-010).
+Last updated: Dec 11, 2026
+Latest update: PD-110 links to the new PRD Shift handoff for sending and acknowledging the handoff. Why: the handoff moved out of PRD Care coordination into its own PRD.
+Recent updates: Earlier on Dec 11, 2026, PD-014's New order linked to the new PRD Order entry, and PD-110 to the new PRD Care coordination.
 Scope: The Patient details page of Intercept Live (the patient chart, Spec §5.1 "patient detail view") inside the Provider Desktop: header, alerts, physiology, timeline, labs, medications, orders, notes, sepsis, camera, communication, Ask, handoff.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Patient details page, pending clinical and product validation and the Spec §5-DD.1 deep dive.
 -->
@@ -22,7 +22,7 @@ Purpose: Defines proposed page structure, behavior, states and acceptance criter
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 10, 2026
+**Last updated:** December 11, 2026
 
 ---
 
@@ -313,7 +313,7 @@ The interventions that answer "who's on a vent, who's on pressors" at a glance: 
   - **Start pathway**: starts a care pathway or protocol (sepsis bundle, DKA) for the patient without waiting for an alert to suggest it.
   - **Log critical care time**: minutes spent on the patient, toward the critical care attestation (30 minutes or more; PRD Notes), so they don't have to be rebuilt when the note is signed.
 - **Request specialist** opens the request form with the ranked list of specialists in a panel right of the page ([specialty-care-access.md](specialty-care-access.md), "4.1 Requesting a consult").
-- ⚠️ **Gap:** New order, New task, New referral, Start pathway and Log critical care time are in the menu but open nothing in the prototype yet: the app receives the action (`new-order`, `new-task`, `new-referral`, `start-pathway`, `log-time`). Their forms (what each asks for, who receives it, where it shows afterwards) are still to design.
+- ⚠️ **Gap:** New order ([order-entry.md](order-entry.md), "ORE-010 — Starting"), New task, New referral, Start pathway and Log critical care time are in the menu but open nothing in the prototype yet: the app receives the action (`new-order`, `new-task`, `new-referral`, `start-pathway`, `log-time`). Their forms (what each asks for, who receives it, where it shows afterwards) are still to design.
 - ⚠️ **Decision needed:** whether all eight belong in the menu. Eight items make a long list for the clinician to scan; options are grouping them under labels (documents, requests, time), or moving the rarer ones (Start pathway, Log critical care time) elsewhere, e.g. Start pathway to the Care Plan and the time to the note.
 - ✅ **Resolved:** "…" has **Admission note**, before Share patient link: it opens the note the patient was admitted with, the best way to get to the original clinical documentation.
 - ✅ **Resolved:** the link item reads **Share patient link** (it said Copy link), so it’s clear it shares this patient’s page. It still copies the link.
@@ -483,6 +483,7 @@ The Conversational Clinical Data Agent answers questions about this patient (Spe
 "Prepare handoff" drafts this patient's handoff from the chart and the shift's events, with open alerts, concerns and tasks. The clinician edits it and accepts it into the handoff; the incoming clinician sees it on this page and in their shift start (PC-132, Spec §5.1 shift lifecycle).
 
 - Illness severity and the action list are the clinician's to set; the draft leaves them for review.
+- ℹ️ Sending the handoff and the incoming clinician acknowledging it are in [shift-handoff.md](shift-handoff.md) ("HND-022 — Sending, and to whom", "HND-031 — Acknowledging"); Prepare handoff edits this patient's part of it ("HND-021 — Reviewing").
 - ⚠️ **Decision needed:** the handoff format (PD-OD-10). The exploration uses I-PASS (Illness severity, Patient summary, Action list, Situation awareness, Synthesis by receiver); today Intercept uses a Teams verbal sign-out plus a SharePoint document (Spec §3.3).
 
 ---

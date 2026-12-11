@@ -3,6 +3,8 @@ import { CheckIcon, FilePenLineIcon, PlusIcon, RotateCwIcon, SparklesIcon, Trian
 
 import { Button } from "@/components/buttons/button";
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
+import { SourceLabel } from "@/components/data-display/source-label";
+import { NoData } from "@/components/feedback/no-data";
 import { SearchInput } from "@/components/forms/search-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/forms/select";
 import {
@@ -15,8 +17,7 @@ import {
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { cn } from "@/lib/utils";
 
-import { formatDateTime, formatTime, NoData } from "../section-parts";
-import { SourceLabel } from "../../shared/source-label";
+import { formatDateTime, formatTime } from "../section-parts";
 import type { NoteContext } from "./note-chart";
 import { draftFromNote, NoteEditor, newNoteDraft, noteFromDraft, type NoteDraft } from "./note-editor";
 import { noteTemplates } from "./note-templates";

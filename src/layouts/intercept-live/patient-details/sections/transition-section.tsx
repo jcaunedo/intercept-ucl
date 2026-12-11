@@ -4,12 +4,12 @@ import { CircleCheckIcon, FileTextIcon, PhoneIcon, RotateCcwIcon, SendIcon, Stet
 
 import { Button } from "@/components/buttons/button";
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
+import { SourceLabel } from "@/components/data-display/source-label";
 import { fadeVariants } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { Expand } from "../../alert-panel/care-pathway";
 import { usePatientNavigation } from "../../patient-navigation";
-import { SourceLabel } from "../../shared/source-label";
 
 // Exploration (PRD Transitions of care): Scenario 6 of the Demo Use Cases, "After the ICU, a readmission caught early".
 // At discharge the platform drafts a one-page handoff to the patient's primary-care clinic, in a format the clinic can

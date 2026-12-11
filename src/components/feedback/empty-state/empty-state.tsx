@@ -27,7 +27,8 @@ type EmptyStateProps = Omit<React.ComponentProps<"div">, "title"> & {
 /**
  * A centered message for a view with nothing to show: a list with no items yet, filters that match nothing, or a
  * page that isn't available yet. The same layout for every empty view; only the copy, and whether there's an action,
- * changes. It centers itself in the space its parent gives it (pass `className="flex-1"` to fill a panel).
+ * changes. It centers itself in the space its parent gives it (pass `className="flex-1"` to fill a panel). Use NoData
+ * instead for one section or card of a page with nothing to show, where a line of plain words takes its content's place.
  *
  * Figma: none yet. Ported from bethere-ucl's EmptyState (DESIGN.md "EmptyState").
  */

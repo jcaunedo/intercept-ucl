@@ -270,9 +270,10 @@ const emptyPages = {
 		title: "No clinicians yet",
 		description: "Clinicians who take Marketplace shifts will appear here, with their credentials.",
 	},
+	// No rates, invoices or settlement in this phase (SC-09; PRD Marketplace MKT-003), as the specialist's Earnings.
 	"Contracts & billing": {
-		title: "No contracts yet",
-		description: "Contracts, rates and invoices with hospitals will appear here.",
+		title: "Not shown in this phase",
+		description: "Contracts and billing will appear here once the Marketplace launches.",
 	},
 	// Administration (Intercept).
 	Operations: {

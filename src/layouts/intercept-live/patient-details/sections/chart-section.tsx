@@ -4,7 +4,9 @@ import { ArrowUpRightIcon, CalendarIcon, HistoryIcon, PlusIcon } from "lucide-re
 import { Button } from "@/components/buttons/button";
 import { Badge } from "@/components/data-display/badge";
 import { ImagingRow } from "@/components/data-display/imaging-row";
+import { SourceLabel } from "@/components/data-display/source-label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
+import { NoData } from "@/components/feedback/no-data";
 import { Field, FieldGroup, FieldLabel } from "@/components/forms/field";
 import { Input } from "@/components/forms/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/forms/select";
@@ -24,8 +26,7 @@ import { formatRelativeDate } from "@/lib/relative-date";
 import { cn } from "@/lib/utils";
 
 import type { PatientPlanOfCareStatus } from "../activity";
-import { formatWhen, NoData } from "../section-parts";
-import { SourceLabel } from "../../shared/source-label";
+import { formatWhen } from "../section-parts";
 
 // The Chart tab (PRD Patient details — Chart; Intercept-Live `368:20876`, Dec 1, 2026): the slice of the hospital's
 // record Intercept shows. The reason for admission, the problem list as a table, then a card per part of the history in

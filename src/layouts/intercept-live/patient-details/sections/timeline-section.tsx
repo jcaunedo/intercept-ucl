@@ -2,6 +2,7 @@ import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRightToLineIcon, ChartLineIcon, TableIcon } from "lucide-react";
 
+import { NoData } from "@/components/feedback/no-data";
 import { ColumnsLeftAlignedIcon } from "@/components/icons/columns-left-aligned-icon";
 import { ColumnsRightAlignedIcon } from "@/components/icons/columns-right-aligned-icon";
 
@@ -32,7 +33,7 @@ import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { exitTransition, standardTransition, useMotionPreference } from "@/lib/motion";
 
 import { SegmentedToggle, type ToggleOption } from "../../monitoring/view-controls";
-import { formatDateTime, formatTime, NoData } from "../section-parts";
+import { formatDateTime, formatTime } from "../section-parts";
 import type { PatientChart } from "./chart-section";
 import { labTests, type PatientLabTrends } from "./lab-trends";
 

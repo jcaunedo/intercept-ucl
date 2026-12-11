@@ -2551,7 +2551,8 @@ const sampleScenario5LindaBaseRecord = (): PatientRecord => ({
  * Linda Shaw's record at a later stage of Scenario 5, over her base record:
  * - `lysed` (about 04:15): labetalol 10 mg IV at 03:24 (BP 176/98), tenecteplase 18 mg IV (0.25 mg/kg) at 03:31,
  *   door-to-needle 39 min, under Intercept's backup intensivist. CTA at 03:40: right M1 occlusion, a large-vessel
- *   occlusion, so thrombectomy. NIHSS 6 at 04:15. BP 172/94, HR 104. NEWS2 1.
+ *   occlusion, so thrombectomy. BP 184/100 at the 03:47 check, over target: labetalol 10 mg IV again, 172/94 at 03:57.
+ *   NIHSS 6 at 04:15. BP 172/94, HR 104. NEWS2 1.
  * - `transferred` (04:38): door-out by helicopter to Front Range Comprehensive Stroke Center, Denver; door-in-door-out
  *   1 h 46 min. NEWS2 1.
  */
@@ -2580,7 +2581,7 @@ function sampleScenario5LindaRecordAt(stage: "lysed" | "transferred"): Partial<P
 		clinicalStatus: clinicalStatusAt("improving", 2),
 		brief: {
 			title: "Thrombolysed; large-vessel occlusion on CTA",
-			text: "Tenecteplase 18 mg IV (0.25 mg/kg) at 03:31, door-to-needle 39 min, after labetalol 10 mg IV brought BP to 176/98; directed remotely by Intercept's backup intensivist. CTA at 03:40: right M1 occlusion, a large-vessel occlusion, so she needs thrombectomy, which Sidney doesn't do. NIHSS 6 at 04:15, from 9. BP 172/94, under 180/105; neuro checks every 15 min. No antithrombotics for 24 h. Atrial fibrillation at 104. NEWS2 1 (Low).",
+			text: "Tenecteplase 18 mg IV (0.25 mg/kg) at 03:31, door-to-needle 39 min, after labetalol 10 mg IV brought BP to 176/98; directed remotely by Intercept's backup intensivist. CTA at 03:40: right M1 occlusion, a large-vessel occlusion, so she needs thrombectomy, which Sidney doesn't do. NIHSS 6 at 04:15, from 9. BP 184/100 at the 03:47 check, over target; 172/94 after a second labetalol 10 mg, under 180/105. Neuro checks every 15 min. No antithrombotics for 24 h. Atrial fibrillation at 104. NEWS2 1 (Low).",
 			sourceCount: 18,
 			updatedAt: minutesAgo(0),
 		},

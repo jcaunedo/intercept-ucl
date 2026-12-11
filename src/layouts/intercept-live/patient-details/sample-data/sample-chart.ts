@@ -1539,7 +1539,7 @@ const reynoldsChart: ChartSpec = {
 	social: [
 		"Current smoker, 40 pack-years, cutting down",
 		"A beer on weekends",
-		"Lives alone on his ranch, 25 miles out of town",
+		"Lives with his wife, Carol, on their ranch, 25 miles out of town",
 		"Rancher; uninsured since a seasonal job ended",
 		"Often can't afford to refill his home oxygen; ran out 4 days ago",
 	],

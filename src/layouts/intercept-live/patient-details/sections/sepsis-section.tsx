@@ -14,7 +14,10 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/buttons/button";
+import { SectionCard } from "@/components/cards/section-card";
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
+import { SourceLabel } from "@/components/data-display/source-label";
+import { NoData } from "@/components/feedback/no-data";
 import { Label } from "@/components/forms/label";
 import { RadioGroup, RadioGroupItem } from "@/components/forms/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/forms/select";
@@ -23,8 +26,7 @@ import { GermIcon } from "@/components/icons/germ-icon";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { cn } from "@/lib/utils";
 
-import { formatTime, freshness, NoData, SectionCard } from "../section-parts";
-import { SourceLabel } from "../../shared/source-label";
+import { formatTime, freshness } from "../section-parts";
 
 // The Sepsis section (PRD Patient details PD-080): one screening or tracked case. Its state and who decided it, the
 // criteria with their values, the SEP-1 bundle's 3-hour and 6-hour elements counted from time zero, and the hospital's

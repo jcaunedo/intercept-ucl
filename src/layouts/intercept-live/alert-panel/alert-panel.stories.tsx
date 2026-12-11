@@ -29,6 +29,7 @@ import {
 	sampleScenario5LindaTransfer,
 } from "./sample-data/sample-alert-panel";
 import { sampleScenario5LindaConsult } from "./sample-data/sample-specialist-consult";
+import { sampleScenario5LindaCheckList, sampleScenario5LindaChecks } from "./sample-data/sample-stroke-checks";
 
 /**
  * The alert panel (UCL AlertModal with the alert's interactions), opened from a Monitoring card's alert bar or an
@@ -843,6 +844,87 @@ export const StrokeTransfer: Story = {
 			transportId: "rotor",
 		});
 		await expect(await panel.findByText(/Transfer requested to Front Range Comprehensive Stroke Center/)).toBeInTheDocument();
+	},
+};
+
+/**
+ * Exploration, Scenario 5 (PRD Clinical surveillance CSU-040, CSU-041): Linda Shaw's neuro and blood pressure checks
+ * after tenecteplase at 03:31, in the patient page's Pathway panel. Every 15 min for 2 h, then every 30 min, then hourly
+ * to 24 h, blood pressure under 180/105. Three checks charted: the first over target, then rechecked after labetalol;
+ * the second 12 min late after a nudge; the fourth (04:31) is overdue, so the panel says so and names who was nudged.
+ * Each check records its findings (none), and antithrombotics wait for the 24 h CT head.
+ */
+export const StrokeChecks: Story = {
+	render: pathwayRender,
+	args: {
+		data: (() => {
+			// 03:10 is 90 min ago, so the 04:31 check is 10 min past due.
+			const start = Date.now() - 91 * 60_000;
+			const at = (minutes: number) => new Date(start + minutes * 60_000).toISOString();
+			const checks = [
+				...sampleScenario5LindaCheckList(at, 3),
+				{ id: "c4", at: at(81), status: "overdue" as const, nudge: { at: at(91), to: ["Ashley Brooks, RN", "Mark Sullivan, MD"] } },
+			];
+			return {
+				...sampleScenario5LindaAlertDetail(),
+				pathwayStatus: "active" as const,
+				strokeChecks: { ...sampleScenario5LindaChecks(at(21)), checks },
+			};
+		})(),
+	},
+	play: async ({ canvas }) => {
+		const pathway = within(await canvas.findByRole("complementary", { name: "Pathway" }));
+		const schedule = within(pathway.getByRole("region", { name: "Post-thrombolysis checks" }));
+		await expect(schedule.getByText("Check overdue")).toBeInTheDocument();
+		// The latest blood pressure against its target, read in words.
+		await expect(schedule.getAllByText("Blood pressure 172 over 94, within target").length).toBeGreaterThan(0);
+		await expect(schedule.getAllByText("Target < 180/105").length).toBeGreaterThan(0);
+		await expect(schedule.getByText(/^Every 15 min to .* · every 30 min to .* · hourly to /)).toBeInTheDocument();
+		// The open check leads the list, overdue, with who was nudged.
+		const list = within(schedule.getByRole("list", { name: "Neuro and blood pressure checks" }));
+		const [first] = list.getAllByRole("listitem");
+		await expect(within(first).getByText("Overdue")).toBeInTheDocument();
+		await expect(within(first).getByText(/nudged Ashley Brooks, RN and Mark Sullivan, MD/)).toBeInTheDocument();
+		// The late check says so, and the first one its recheck after labetalol, folded to a line.
+		await expect(list.getByText(/Done .*, 12 min late/)).toBeInTheDocument();
+		await expect(list.getByText(/^BP 184\/100, over target → 172\/94/)).toBeInTheDocument();
+		// Antithrombotics wait for the imaging at 24 h.
+		await expect(schedule.getByText("Before antithrombotics")).toBeInTheDocument();
+		await expect(schedule.getByText(/Pending, due .*\. No antithrombotics until it's read/)).toBeInTheDocument();
+	},
+};
+
+/**
+ * Exploration, Scenario 5 (PRD Clinical surveillance CSU-040, CSU-041): Linda's first check after tenecteplase, at
+ * 03:47, finds her blood pressure at 184/100, over the 180/105 target. The panel turns it red and says so, the check
+ * names who was alerted, and its three findings read None. Not rechecked yet: the badge stays BP over target until a
+ * recheck or the next check is under it.
+ */
+export const StrokeChecksOverTarget: Story = {
+	render: pathwayRender,
+	args: {
+		data: (() => {
+			// 03:10 is 38 min ago: the 03:47 check is charted, the next one (04:01) ahead.
+			const start = Date.now() - 38 * 60_000;
+			const at = (minutes: number) => new Date(start + minutes * 60_000).toISOString();
+			return {
+				...sampleScenario5LindaAlertDetail(),
+				pathwayStatus: "active" as const,
+				strokeChecks: { ...sampleScenario5LindaChecks(at(21)), checks: sampleScenario5LindaCheckList(at, 1, { rechecked: false }) },
+			};
+		})(),
+	},
+	play: async ({ canvas }) => {
+		const pathway = within(await canvas.findByRole("complementary", { name: "Pathway" }));
+		const schedule = within(pathway.getByRole("region", { name: "Post-thrombolysis checks" }));
+		await expect(schedule.getByText("BP over target")).toBeInTheDocument();
+		await expect(schedule.getAllByText("Blood pressure 184 over 100, over target").length).toBeGreaterThan(0);
+		await expect(schedule.getAllByText("Over target · < 180/105").length).toBeGreaterThan(0);
+		// The check names who was alerted, and the three findings read None.
+		const list = within(schedule.getByRole("list", { name: "Neuro and blood pressure checks" }));
+		await expect(list.getByText(/^BP over target at .*: alerted Ashley Brooks, RN and Mark Sullivan, MD$/)).toBeInTheDocument();
+		await expect(list.getByText("Headache or vomiting")).toBeInTheDocument();
+		await expect(list.getAllByText("None")).toHaveLength(3);
 	},
 };
 

@@ -4,13 +4,13 @@ import { AnimatePresence, motion } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
 import { Badge } from "@/components/data-display/badge";
+import { SourceLabel } from "@/components/data-display/source-label";
 import { Label } from "@/components/forms/label";
 import { RadioGroup, RadioGroupItem } from "@/components/forms/radio-group";
 import { Textarea } from "@/components/forms/textarea";
 import { fadeVariants, scrollIntoViewSmoothly, useMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-import { SourceLabel } from "../shared/source-label";
 import { Expand } from "./care-pathway";
 
 // Exploration (DESIGN.md "Alert panel" › "Keep or transfer"): Scenario 1, step 5. Once the pathway's orders are sent,

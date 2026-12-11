@@ -7,8 +7,8 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 Created: Nov 13, 2026
 Created by: Julio Caunedo
 Last updated: Dec 11, 2026
-Latest update: the Specialist consult note is built: once a recommendation is delivered, the patient's Notes show one Specialist consult note per consult, by the specialist, holding the question and every recommendation in order, AI-drafted and signed, written back where the hospital allows it (§4.1). Why: the specialist's advice is in the chart as a note, not only on the consult's card.
-Recent updates: On Dec 10, 2026, a specialist's signed note became a Specialist consult note, one per consult, which Intercept's clinicians read but don't write (PRD Specialty Care Access SCA-053). On Nov 25, 2026, the Notes tab's rules (PD-070 to PD-073) moved here from Patient details §10, as §5.1.
+Latest update: linked from the new module PRD Clinical documentation, which maps CD-01 to CD-11 to this PRD's rules; the out-of-scope row for ambient capture, which moved here as §5.1, is corrected. Why: the module needed one place to see where it stands without rewriting these rules.
+Recent updates: Earlier on Dec 11, 2026, the Specialist consult note was built: one per consult, by the specialist, AI-drafted and signed, written back where the hospital allows it (§4.1). On Dec 10, 2026, a specialist's signed note became a Specialist consult note, which Intercept's clinicians read but don't write (SCA-053).
 Scope: Clinical notes in Intercept Live (Clinical Documentation, Spec §5.4): what a note is, the note types and their templates, writing, signing, co-signing and attesting a note, AI drafts, and write-back to the hospital's record. Governs the note itself and its editor (`sections/note-editor.tsx`, `note-templates.ts`, `note-chart.ts`); the Notes tab's list and reader stay in PRD Patient details (PD-070).
 Purpose: The client sent Intercept's current Epic note templates (`documents/notes/`). This PRD records what they show, how a tele-ICU clinician works with notes, and what Intercept's note editor has to do, with what's still open.
 -->
@@ -22,9 +22,11 @@ Purpose: The client sent Intercept's current Epic note templates (`documents/not
 **Audience:** Intensivists and APPs; whether Critical Care RNs write notes is open (PD-OD-12). The bedside team reads the signed note in their hospital's EMR  
 **Version:** 0.2  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 10, 2026
+**Last updated:** December 11, 2026
 
 ---
+
+ℹ️ This PRD owns the Clinical Documentation module's rules; [clinical-documentation.md](clinical-documentation.md) maps each requirement (CD-01 to CD-11) to them and holds what no PRD covers yet.
 
 ## 1. Overview
 
@@ -58,7 +60,7 @@ The client's screenshots (`documents/notes/`) are **Intercept's note templates a
 |---|---|
 | The Notes tab's layout: list, search, filters, the selected note beside it | PRD Patient details, PD-070 |
 | The AI Notetaker during a video consult: approval, capture, transcript, draft and Approve notes | PRD Video consult (VID-010–VID-025), PRD Bedside camera (CAM-008a) |
-| Ambient capture's visible state and consent profile on the patient page | PRD Patient details, PD-073 |
+| ~~Ambient capture's visible state and consent profile on the patient page | PRD Patient details, PD-073~~ ✅ **Resolved:** it's in this PRD now, §5.1 ("PD-073 — Ambient capture") | — |
 | Orders and order sets placed alongside a note | PRD Patient details (Orders), DU-23 |
 | The shift handoff | PRD Patient details, PD-110 |
 | The revenue-cycle side of the Professional Fee Optimization Agent (alignment at submission) | Spec §8.12; later |

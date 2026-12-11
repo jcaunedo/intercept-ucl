@@ -3,6 +3,7 @@ import * as React from "react";
 import { formatLabTime, LabResultsTable, useLabResultsTableColumns } from "@/components/data-display/lab-results-table";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
 import { Button } from "@/components/buttons/button";
+import { NoData } from "@/components/feedback/no-data";
 import { Switch } from "@/components/forms/switch";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { scrollContainerOf } from "@/lib/motion";
@@ -11,7 +12,6 @@ import { cn } from "@/lib/utils";
 import type { PatientLab } from "../patient-details";
 import { labTileNote, labTiles, TileGrid } from "../lab-tile-grid";
 import { KeyLabTile } from "../patient-overview";
-import { NoData } from "../section-parts";
 import { type ChartCulture, type ChartResult, type ChartResultPanel, type ChartSectionProps } from "./chart-section";
 import {
 	LabTrends,

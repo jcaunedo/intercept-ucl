@@ -1,6 +1,15 @@
 import * as React from "react";
 import { ClockIcon, StethoscopeIcon } from "lucide-react";
 
+import {
+	OverviewCard,
+	OverviewCardLink,
+	OverviewCardList,
+	OverviewCardRow,
+	OverviewCardSource,
+	OverviewCardToggle,
+} from "@/components/cards/overview-card";
+import { Detail } from "@/components/data-display/detail";
 import { PatientMonitor } from "@/components/data-display/patient-monitor";
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
 import { LabTile } from "@/components/data-display/lab-tile";
@@ -9,6 +18,7 @@ import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { formatRelativeDate } from "@/lib/relative-date";
 
 import { Avatar, AvatarFallback } from "@/components/data-display/avatar";
+import { NoData } from "@/components/feedback/no-data";
 import { cn } from "@/lib/utils";
 
 import {
@@ -21,22 +31,7 @@ import {
 import { usePatientNavigation } from "../patient-navigation";
 import { labTileNote, recordLabTiles, TileGrid } from "./lab-tile-grid";
 import type { PatientBrief, PatientDetailsProps, PatientFinding, PatientLab, PatientRecord } from "./patient-details";
-import {
-	CardLink,
-	CardList,
-	CardRow,
-	CardSource,
-	CardToggle,
-	Detail,
-	dueChip,
-	formatElapsed,
-	formatTime,
-	freshness,
-	latest,
-	NoData,
-	OverviewCard,
-	RowTime,
-} from "./section-parts";
+import { dueChip, formatElapsed, formatTime, freshness, latest, RowTime } from "./section-parts";
 import { CarePlanCard, pathwaySummary, pathwayUpNext, type OverviewPathway, type UpNextItem } from "./sections/care-plan-section";
 import { trendableTests } from "./sections/lab-trends";
 
@@ -341,16 +336,16 @@ function UpNextCard({ record, now, pathway }: { record?: PatientRecord; now: num
 			title='Up next'
 			actions={
 				items.length > UP_NEXT_ITEMS ? (
-					<CardToggle expanded={showAll} total={items.length} onToggle={() => setShowAll(!showAll)} />
+					<OverviewCardToggle expanded={showAll} total={items.length} onToggle={() => setShowAll(!showAll)} />
 				) : undefined
 			}
 		>
 			{items.length ? (
-				<CardList capped={!showAll}>
+				<OverviewCardList capped={!showAll}>
 					{shown.map((item) => {
 						const chip = now === null ? undefined : dueChip(item.at, now);
 						return (
-							<CardRow
+							<OverviewCardRow
 								key={item.id}
 								title={item.title}
 								detail={<time dateTime={item.at}>{formatTime(item.at)}</time>}
@@ -365,7 +360,7 @@ function UpNextCard({ record, now, pathway }: { record?: PatientRecord; now: num
 							/>
 						);
 					})}
-				</CardList>
+				</OverviewCardList>
 			) : (
 				<NoData>Nothing scheduled in the next {UP_NEXT_HOURS} hours.</NoData>
 			)}
@@ -401,18 +396,18 @@ function MedicationsCard({ record, now, onShowAll }: { record?: PatientRecord; n
 			title='Medications'
 			actions={
 				onShowAll && total ? (
-					<CardLink onClick={onShowAll} aria-label={`View all ${total} medications`}>
+					<OverviewCardLink onClick={onShowAll} aria-label={`View all ${total} medications`}>
 						View all · {total}
-					</CardLink>
+					</OverviewCardLink>
 				) : undefined
 			}
 			footer={others.length ? <p className='text-sm text-muted-foreground'>Plus {`${others.slice(0, -1).join(", ")}${others.length > 1 ? " and " : ""}${others.at(-1)}`}.</p> : undefined}
 		>
 			{medications ? (
 				scheduled.length ? (
-					<CardList>
+					<OverviewCardList>
 						{scheduled.slice(0, MEDICATION_ROWS).map((med) => (
-							<CardRow
+							<OverviewCardRow
 								key={med.drug}
 								title={`${med.drug} ${med.dose === "Per scale" ? "" : `${med.dose} `}${med.route}`.replace(/\s+/g, " ")}
 								detail={med.frequency}
@@ -428,7 +423,7 @@ function MedicationsCard({ record, now, onShowAll }: { record?: PatientRecord; n
 								}
 							/>
 						))}
-					</CardList>
+					</OverviewCardList>
 				) : (
 					<NoData>No scheduled medications.</NoData>
 				)
@@ -468,9 +463,9 @@ function OxygenAndInfusionsCard({ record, now, onShowAll }: { record?: PatientRe
 			title='Oxygen and infusions'
 			actions={
 				onShowAll && infusions?.length ? (
-					<CardLink onClick={onShowAll} aria-label={`View all ${infusions.length} infusions`}>
+					<OverviewCardLink onClick={onShowAll} aria-label={`View all ${infusions.length} infusions`}>
 						View all · {infusions.length}
-					</CardLink>
+					</OverviewCardLink>
 				) : undefined
 			}
 			footer={
@@ -483,14 +478,14 @@ function OxygenAndInfusionsCard({ record, now, onShowAll }: { record?: PatientRe
 					) : (
 						<NoData>No intake and output charted for this patient.</NoData>
 					)}
-					{updated && source ? <CardSource>{freshness(source, updated, now)}</CardSource> : null}
+					{updated && source ? <OverviewCardSource>{freshness(source, updated, now)}</OverviewCardSource> : null}
 				</>
 			}
 		>
 			{ventilator || infusions?.length ? (
-				<CardList>
+				<OverviewCardList>
 					{ventilator ? (
-						<CardRow
+						<OverviewCardRow
 							title={ventilator.support === "Invasive" ? "Ventilator" : ventilator.support}
 							detail={ventilator.mode}
 							extra={ventilator.abg ? `Last ABG ${formatTime(ventilator.abg.collectedAt)}` : undefined}
@@ -507,7 +502,7 @@ function OxygenAndInfusionsCard({ record, now, onShowAll }: { record?: PatientRe
 						/>
 					) : null}
 					{infusions?.map((infusion) => (
-						<CardRow
+						<OverviewCardRow
 							key={infusion.drug}
 							title={infusion.drug}
 							detail={
@@ -523,7 +518,7 @@ function OxygenAndInfusionsCard({ record, now, onShowAll }: { record?: PatientRe
 							aside={<Rate rate={infusion.rate} />}
 						/>
 					))}
-				</CardList>
+				</OverviewCardList>
 			) : null}
 			{ventilator ? null : <NoData>No ventilator or oxygen data for this patient.</NoData>}
 			{infusions ? (infusions.length ? null : <NoData>No infusions running.</NoData>) : <NoData>No pump data for this patient.</NoData>}
@@ -558,21 +553,21 @@ function RecentOrdersCard({ record, now, onShowAll }: { record?: PatientRecord; 
 				onShowAll && orders ? (
 					<>
 						{waiting ? (
-							<CardLink onClick={onShowAll}>
+							<OverviewCardLink onClick={onShowAll}>
 								{waiting} {waiting === 1 ? "recommendation" : "recommendations"}
-							</CardLink>
+							</OverviewCardLink>
 						) : null}
-						<CardLink onClick={onShowAll}>All orders</CardLink>
+						<OverviewCardLink onClick={onShowAll}>All orders</OverviewCardLink>
 					</>
 				) : undefined
 			}
-			footer={orders ? <CardSource>{freshness(orders.source, orders.updatedAt, now)}</CardSource> : undefined}
+			footer={orders ? <OverviewCardSource>{freshness(orders.source, orders.updatedAt, now)}</OverviewCardSource> : undefined}
 		>
 			{orders ? (
 				recent.length ? (
-					<CardList>
+					<OverviewCardList>
 						{recent.map((order) => (
-							<CardRow
+							<OverviewCardRow
 								key={order.id}
 								title={order.name}
 								detail={order.details}
@@ -584,7 +579,7 @@ function RecentOrdersCard({ record, now, onShowAll }: { record?: PatientRecord; 
 								}
 							/>
 						))}
-					</CardList>
+					</OverviewCardList>
 				) : (
 					<NoData>No active orders.</NoData>
 				)
@@ -648,11 +643,11 @@ function ReferralsCard({ record }: { record?: PatientRecord }) {
 	return (
 		<OverviewCard title='Referrals'>
 			{referrals.length ? (
-				<CardList>
+				<OverviewCardList>
 					{referrals.map((referral) => {
 						const outcome = decided[referral.id];
 						return (
-							<CardRow
+							<OverviewCardRow
 								key={referral.id}
 								title={referral.title}
 								detail={referral.to}
@@ -675,7 +670,7 @@ function ReferralsCard({ record }: { record?: PatientRecord }) {
 							/>
 						);
 					})}
-				</CardList>
+				</OverviewCardList>
 			) : (
 				<NoData>No referrals for this patient.</NoData>
 			)}

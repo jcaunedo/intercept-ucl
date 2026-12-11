@@ -12,7 +12,7 @@ import {
 } from "../../monitoring/sample-data/sample-monitoring";
 import { samplePatients, sampleScenario5LindaCensus } from "../../sample-data/sample-census";
 import type { PatientPlanOfCare } from "../../patient-details/activity";
-import type { PatientRecord } from "../../patient-details/patient-details";
+import type { PatientRecord } from "../../patient-details";
 import { sampleCameraVideo } from "../../sample-data/sample-camera-video";
 import { avatarTones, patientInitials } from "../../shared/patient-avatar";
 import type { AlertDetailData, PatientConsultData } from "../alert-panel";
@@ -1357,11 +1357,11 @@ const sampleScenario5LindaPacket = (): TransferPacket => ({
 		{ id: "images", label: "CT head and CTA images", detail: "3 series, shared through the image exchange: right M1 occlusion" },
 		{ id: "nihss", label: "NIHSS 9 at 02:58, 6 at 04:15", detail: "Left face and arm weakness, dysarthria, gaze to the right" },
 		{ id: "times", label: "Last known well 02:30 · door 02:52", detail: "Tenecteplase 18 mg IV at 03:31: door-to-needle 39 min" },
-		{ id: "bp", label: "BP log and labetalol", detail: "192/104 on arrival, 172/94 after labetalol 10 mg" },
+		{ id: "bp", label: "BP log and labetalol", detail: "192/104 on arrival, 176/98 after labetalol 10 mg; 184/100 at 03:47, 172/94 after a second dose" },
 		{ id: "labs", label: "Labs", detail: "Glucose 128, INR 1.0, platelets 214, creatinine 0.9" },
 		{ id: "meds", label: "Meds, allergies and history", detail: "AFib off apixaban 4 months (cost), hypertension. No known allergies" },
-		{ id: "consent", label: "Code status and consent", detail: "Full code. Transfer consent from Linda, her daughter by phone" },
-		{ id: "face", label: "Face sheet", detail: "Medicaid · emergency contact: Karen Shaw, daughter" },
+		{ id: "consent", label: "Code status and consent", detail: "Full code. Transfer consent from Linda, and from her daughter Heather by phone" },
+		{ id: "face", label: "Face sheet", detail: "Medicaid · emergency contact: Heather Shaw, daughter" },
 	],
 });
 

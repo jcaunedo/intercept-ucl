@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
 import { Badge } from "@/components/data-display/badge";
+import { SourceLabel } from "@/components/data-display/source-label";
 import { Input } from "@/components/forms/input";
 import { Label } from "@/components/forms/label";
 import { RadioGroup, RadioGroupItem } from "@/components/forms/radio-group";
@@ -11,7 +12,6 @@ import { Textarea } from "@/components/forms/textarea";
 import { fadeVariants } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-import { SourceLabel } from "../shared/source-label";
 import { Expand } from "./care-pathway";
 
 // Exploration (DESIGN.md "Alert panel" › "Social needs at discharge"): Scenario 2, step 6. The discharge workflow reads
