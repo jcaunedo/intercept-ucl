@@ -355,7 +355,7 @@ function AlertToast({
 
 				{requester ? (
 					<div className='flex min-w-0 flex-col gap-0.5'>
-						<p className='text-sm text-foreground-subtle'>{requesterLabel}</p>
+						<p className='text-sm text-on-foreground/70'>{requesterLabel}</p>
 						<CallPerson
 							name={requester.role ? `${requester.name}, ${requester.role}` : requester.name}
 							detail={requester.site}
@@ -369,7 +369,7 @@ function AlertToast({
 				{/* The patient, then the caller's question and the latest values: label over value, 8px apart. */}
 				<dl className='flex flex-col gap-2 text-sm'>
 					<div className='flex min-w-0 flex-col gap-0.5'>
-						<dt className='text-foreground-subtle'>{patientLabel}</dt>
+						<dt className='text-on-foreground/70'>{patientLabel}</dt>
 						<dd className='min-w-0'>
 							<CallPerson
 								name={patientName}
@@ -395,7 +395,7 @@ function AlertToast({
 					</div>
 					{details.map((item) => (
 							<div key={item.label} className='flex flex-col'>
-								<dt className='text-foreground-subtle'>{item.label}</dt>
+								<dt className='text-on-foreground/70'>{item.label}</dt>
 								<dd>{item.value}</dd>
 							</div>
 						))}

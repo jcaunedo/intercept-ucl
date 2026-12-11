@@ -170,7 +170,7 @@ function ChatDayDivider({ children, headingLevel: Heading = "h3", className, ...
 	return (
 		<div data-slot='chat-day-divider' className={cn("flex items-center gap-4 py-4", className)} {...props}>
 			<ZigzagRule />
-			<Heading className='shrink-0 text-xs font-medium text-foreground-subtle'>{children}</Heading>
+			<Heading className='shrink-0 text-xs font-medium text-muted-foreground'>{children}</Heading>
 			<ZigzagRule />
 		</div>
 	);

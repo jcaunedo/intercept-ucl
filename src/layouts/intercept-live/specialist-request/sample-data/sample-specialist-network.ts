@@ -1,5 +1,7 @@
 import type { SentSpecialistRequest, SpecialistRequestDraft } from "../specialist-request";
 import type { SpecialistNetwork } from "../specialist-ranking";
+import { sampleEhrConsultOrder } from "./sample-ehr-consult-orders";
+import { sampleDraftRecommendation } from "./sample-specialist-recommendations";
 import { sampleRespondToSpecialistRequest } from "./use-sample-specialist-responses";
 
 // Intercept's specialist network for the prototype (PRD Specialty Care Access §4.2): the six starting specialties
@@ -229,10 +231,15 @@ const sampleSpecialistRequestDrafts: Record<string, SpecialistRequestDraft> = {
 	},
 };
 
-/** All of it for a layout's `specialistRequests`, with the specialists answering in seconds. */
+/**
+ * All of it for a layout's `specialistRequests`, with the specialists answering in seconds and delivering the AI
+ * Notetaker's draft a few seconds after each video consult.
+ */
 const sampleSpecialistRequests = {
 	specialistNetwork: sampleSpecialistNetwork,
 	specialistRequestDrafts: sampleSpecialistRequestDrafts,
+	draftSpecialistRecommendation: sampleDraftRecommendation,
+	ehrConsultOrder: sampleEhrConsultOrder,
 	respondToSpecialistRequest: (request: SentSpecialistRequest, update: Parameters<typeof sampleRespondToSpecialistRequest>[1]) =>
 		sampleRespondToSpecialistRequest(request, update),
 };

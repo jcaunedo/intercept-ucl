@@ -11,6 +11,7 @@ import {
 	InboxIcon,
 	PhoneIcon,
 	PillIcon,
+	StethoscopeIcon,
 	type LucideIcon,
 } from "lucide-react";
 
@@ -40,6 +41,7 @@ import { cn } from "@/lib/utils";
 
 import type { TriageAlert, TriageAlertAction, TriageAlertSeverity } from "../monitoring/triage-queue";
 import { usePatientNavigation } from "../patient-navigation";
+import { useSpecialistConsultInboxItems } from "./consult-inbox-items";
 import { patientInitials } from "../shared/patient-avatar";
 import { usePatientTones } from "../shared/patient-tones";
 
@@ -49,10 +51,11 @@ import { usePatientTones } from "../shared/patient-tones";
 
 /**
  * What a work item asks for (Spec §6.21; Left Nav Spec: "alerts to acknowledge, AI Scribe drafts to sign, suggested
- * orders, failed EMR write-backs"), plus items handed over from the last shift and follow-ups after discharge (a nurse
- * phone check the readmission risk scheduled, Scenario 6; PRD Inbox INB-002). Alerts come from the alerts themselves.
+ * orders, failed EMR write-backs"), plus items handed over from the last shift, follow-ups after discharge (a nurse
+ * phone check the readmission risk scheduled, Scenario 6; PRD Inbox INB-002) and a specialist's recommendation with
+ * suggestions to decide (PRD Specialty Care Access SCA-051). Alerts come from the alerts themselves.
  */
-type InboxItemKind = "signature" | "order" | "write-back" | "handoff" | "follow-up";
+type InboxItemKind = "signature" | "order" | "consult" | "write-back" | "handoff" | "follow-up";
 
 /** One work item that isn't an alert. */
 type InboxItem = {
@@ -124,11 +127,12 @@ const filterLabels: Record<InboxFilter, { label: string; icon: LucideIcon }> = {
 	alerts: { label: "Alerts", icon: BellRingIcon },
 	signature: { label: "To sign", icon: FileSignatureIcon },
 	order: { label: "Suggested orders", icon: PillIcon },
+	consult: { label: "Specialist consults", icon: StethoscopeIcon },
 	"write-back": { label: "Write-backs", icon: CloudOffIcon },
 	handoff: { label: "Handoff", icon: HandHelpingIcon },
 	"follow-up": { label: "Follow-ups", icon: PhoneIcon },
 };
-const filterOrder: InboxFilter[] = ["alerts", "signature", "order", "write-back", "handoff", "follow-up"];
+const filterOrder: InboxFilter[] = ["alerts", "signature", "order", "consult", "write-back", "handoff", "follow-up"];
 
 const severityBadges: Record<TriageAlertSeverity, { label: string; variant: BadgeProps["variant"] }> = {
 	critical: { label: "Critical alert", variant: "red" },
@@ -140,6 +144,7 @@ const severityBadges: Record<TriageAlertSeverity, { label: string; variant: Badg
 const kindBadges: Record<InboxItemKind, { label: string; variant: BadgeProps["variant"] }> = {
 	signature: { label: "To sign", variant: "purple" },
 	order: { label: "Suggested order", variant: "blue" },
+	consult: { label: "Specialist consult", variant: "teal" },
 	"write-back": { label: "Write-back failed", variant: "outline" },
 	handoff: { label: "Handoff", variant: "green" },
 	"follow-up": { label: "Follow-up", variant: "sky" },
@@ -149,6 +154,8 @@ const kindBadges: Record<InboxItemKind, { label: string; variant: BadgeProps["va
 const primaryActions: Record<InboxItemKind, { label: string; opens?: boolean }> = {
 	signature: { label: "Review", opens: true },
 	order: { label: "Accept" },
+	// A recommendation's suggestions are decided one by one in the patient's Orders (SCA-052), so its button opens them.
+	consult: { label: "Review", opens: true },
 	"write-back": { label: "Retry" },
 	handoff: { label: "Accept" },
 	// A follow-up is done where it's recorded (the patient's Discharge section), so its button opens it there.
@@ -256,8 +263,11 @@ const place = (patient: InboxPatient) =>
  * (intercept.ds Inbox table), the most urgent first. Its alerts are the layout's own, so acknowledging one here
  * acknowledges it everywhere. To do and Done; filter by kind, search, sort, and act on several at once. PRD Inbox.
  */
-function InboxPanel({ items, alerts = [], patients, onAlertAction, onItemAction }: InboxPanelProps) {
+function InboxPanel({ items: itemsProp, alerts = [], patients, onAlertAction, onItemAction }: InboxPanelProps) {
 	const navigation = usePatientNavigation();
+	// Specialists' recommendations come in while the app runs, from the consult service (SCA-051).
+	const consultItems = useSpecialistConsultInboxItems();
+	const items = React.useMemo(() => [...consultItems, ...itemsProp], [consultItems, itemsProp]);
 	const minute = useCurrentMinute();
 	const { prefersReducedMotion } = useMotionPreference();
 	const now = minute ?? Date.now();
@@ -399,7 +409,8 @@ function InboxPanel({ items, alerts = [], patients, onAlertAction, onItemAction 
 								Unread
 							</FilterBarChip>
 						) : null}
-						{filterOrder.map((filter) => {
+						{/* Specialist consults only once one has come in: most shifts have none. */}
+						{filterOrder.filter((filter) => filter !== "consult" || consultItems.length).map((filter) => {
 							const { label, icon: Icon } = filterLabels[filter];
 							return (
 								<FilterBarChip

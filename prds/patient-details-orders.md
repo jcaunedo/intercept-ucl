@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Dec 10, 2026
-Latest update: a specialist's recommended orders are this tab's recommendations, with who recommended them on the chip and the same Accept, Modify and Decline (PD-061; PRD Specialty Care Access SCA-052). Why: the orders a specialist consult brings need one home.
-Recent updates: On Dec 04, 2026: An intervention the care plan recommends as an order is this tab's order recommendation: one record, decided once in either place ("Order recommendations on the care plan").
+Last updated: Dec 11, 2026
+Latest update: a specialist's suggestions are built in the tab: each order and monitoring step of a delivered recommendation is a recommendation card with a teal "Recommended by Thomas Garrison, MD, Cardiology" chip in place of the agent, the impression as its reason and "Cardiology consult · Recommendation 1 · Order" in place of the protocol; a decision here shows on the consult's card (PD-061). Why: the consult's suggestions are decided where every other recommendation is.
+Recent updates: On Dec 10, 2026, a specialist's recommended orders became this tab's recommendations, with the same Accept, Modify and Decline (PRD Specialty Care Access SCA-052). On Dec 04, 2026, an intervention the care plan recommends as an order became this tab's order recommendation: one record, decided once in either place.
 Scope: The Orders tab of Patient details in Intercept Live (`OrdersSection`, src/layouts/intercept-live/patient-details/sections/orders-section.tsx): the AI agents' order recommendations and what the clinician decides on them, the patient's active orders from the hospital's EMR, and who may act on them. Moved out of PRD Patient details (§9 "Orders", its PD-171 row in "3.2.1 Tab review", the Orders row of "Care plan and activity", PD-AC-11 (now PDR-AC-01), PD-AC-12 (now PDR-AC-02), PD-OD-09 (now PDR-OD-01)).
 Purpose: One place for what the Orders tab shows and does, and for the scope-of-practice rules on it, so they aren't spread across the page's PRD or reopened.
 -->
@@ -54,6 +54,8 @@ Recommendations come first because they're the only thing on the tab the clinici
 Suggestions from the Order-Entry Suggestion Agent and the Vent-Order Mismatch Agent (Spec §8.3, §8.5), in their v1 classes only: vent-order alignment, sepsis-bundle alignment, electrolyte replacement, glucose-management enrollment.
 
 A specialist's recommended orders join them as recommendations too, for the clinician who requested the consult: the chip reads who recommended it ("Recommended by Allison Nolan, MD, Neurology") instead of an agent, with the same Accept, Modify and Decline ([specialty-care-access.md](specialty-care-access.md), "4.5 The recommendation"). An agent's limits (classes, insulin) don't apply to them; the hospital's sign-off rules do.
+
+✅ **Resolved:** each order and each monitoring step of a delivered recommendation is its own recommendation card (a monitoring step as a nursing order would be); a follow-up and the disposition stay on the consult's card and need no decision, and a suggestion the care already covers isn't shown here. On the card, a teal chip with a stethoscope, "Recommended by Thomas Garrison, MD, Cardiology", replaces the agent chip; the specialist's impression is the reason; there's no evidence list (the impression holds it); and "Cardiology consult · Recommendation 1 · Order" replaces the class and protocol. Accept, Modify and Decline work as on any recommendation, and the decision shows on the consult's card and among its steps (SCA-052). Once decided it moves to the addressed list, "Recommended by …" kept.
 
 | Element | Requirement |
 |---|---|

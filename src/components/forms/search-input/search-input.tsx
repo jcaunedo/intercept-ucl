@@ -166,7 +166,7 @@ function SearchInput({
 					else event.currentTarget.blur();
 				}}
 				// 16px at every width, unlike Input's 14px above `md`. The browser's own clear button is replaced by ours.
-				className='min-w-0 flex-1 bg-transparent text-base outline-none selection:bg-primary selection:text-primary-foreground placeholder:text-foreground-subtle disabled:cursor-not-allowed disabled:text-muted-foreground [&::-webkit-search-cancel-button]:appearance-none'
+				className='min-w-0 flex-1 bg-transparent text-base outline-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:text-muted-foreground [&::-webkit-search-cancel-button]:appearance-none'
 				{...props}
 			/>
 			<AnimatePresence initial={false}>

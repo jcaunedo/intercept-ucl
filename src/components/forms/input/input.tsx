@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const inputVariants = cva(
 	[
 		"flex w-full min-w-0 rounded-input border border-input bg-background px-3 text-base text-foreground shadow-xs transition-[color,background-color,border-color,box-shadow] outline-none md:text-sm",
-		"selection:bg-primary selection:text-primary-foreground placeholder:text-foreground-subtle",
+		"selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground",
 		"file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground",
 		"hover:not-read-only:not-aria-invalid:border-input-ring",
 		"focus-visible:border-ring focus-visible:shadow-none focus-visible:ring-[3px] focus-visible:ring-ring-outside",

@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Nov 13, 2026
 Created by: Julio Caunedo
-Last updated: Dec 10, 2026
-Latest update: a specialist's signed note files as a Specialist consult note, one per consult, which Intercept's clinicians read but don't write (§4.1; PRD Specialty Care Access SCA-053). Why: the note type the specialist consult needs.
-Recent updates: On Nov 25, 2026: the Notes tab's rules (PD-070 to PD-073: the list and the reader, New note, write-back status, ambient capture) moved here from Patient details §10, as §5.1.
+Last updated: Dec 11, 2026
+Latest update: the Specialist consult note is built: once a recommendation is delivered, the patient's Notes show one Specialist consult note per consult, by the specialist, holding the question and every recommendation in order, AI-drafted and signed, written back where the hospital allows it (§4.1). Why: the specialist's advice is in the chart as a note, not only on the consult's card.
+Recent updates: On Dec 10, 2026, a specialist's signed note became a Specialist consult note, one per consult, which Intercept's clinicians read but don't write (PRD Specialty Care Access SCA-053). On Nov 25, 2026, the Notes tab's rules (PD-070 to PD-073) moved here from Patient details §10, as §5.1.
 Scope: Clinical notes in Intercept Live (Clinical Documentation, Spec §5.4): what a note is, the note types and their templates, writing, signing, co-signing and attesting a note, AI drafts, and write-back to the hospital's record. Governs the note itself and its editor (`sections/note-editor.tsx`, `note-templates.ts`, `note-chart.ts`); the Notes tab's list and reader stay in PRD Patient details (PD-070).
 Purpose: The client sent Intercept's current Epic note templates (`documents/notes/`). This PRD records what they show, how a tele-ICU clinician works with notes, and what Intercept's note editor has to do, with what's still open.
 -->
@@ -147,6 +147,8 @@ Five templates, each in two versions: **critical care** and **standard** (NTE-00
 ℹ️ Screenshots 8 and 12 repeat 5, and 13 repeats 14.
 
 ℹ️ A specialist's note isn't one of these types: the specialist writes and signs it in their consult, and it files in the patient's Notes as a **Specialist consult** note, one per consult, with every recommendation in order. Intercept's clinicians read it; they don't write that type ([specialty-care-access.md](specialty-care-access.md), "4.5 The recommendation").
+
+✅ **Resolved:** the note appears in Notes as soon as the first recommendation is delivered and grows with each one: its author is the specialist, its sections the consult's question and then "Recommendation 1", "Recommendation 2"… (impression, each suggestion, disposition), marked as drafted by the AI Notetaker and signed by the specialist; its write-back status follows the hospital's setup, as for any note.
 
 ### 4.2 Sections
 

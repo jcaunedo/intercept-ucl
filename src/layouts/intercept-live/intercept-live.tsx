@@ -36,7 +36,7 @@ import { MessageCircleMoreSolidIcon } from "@/components/icons/message-circle-mo
 import { SparklesSolidIcon } from "@/components/icons/sparkles-solid-icon";
 import { SquareActivitySolidIcon } from "@/components/icons/square-activity-solid-icon";
 import { EmptyState } from "@/components/feedback/empty-state";
-import { muteToasts, Toaster } from "@/components/feedback/sonner";
+import { muteToasts, toast, Toaster } from "@/components/feedback/sonner";
 import {
 	AppHeader,
 	type AppHeaderPatientProps,
@@ -103,6 +103,18 @@ import {
 	type PatientHeaderActions,
 } from "./side-panel";
 import { useLayoutSidebar } from "./use-layout-sidebar";
+import type { SpecialistNetwork } from "./specialist-request/specialist-ranking";
+import {
+	askForEhrConsultOrder,
+	cancelEhrConsultOrder,
+	changeEhrConsultOrder,
+	setSpecialistsAnswerOnTheirOwn,
+	setSpecialistViewOn,
+	useAllSpecialistRequests,
+	useSpecialistDeliveries,
+	useSpecialistsAnswerOnTheirOwn,
+} from "./specialist-request/specialist-request-store";
+import { SpecialistWorkspace } from "./specialist-workspace/specialist-workspace";
 
 // A patient's details reveal at twice Reveal's duration (1 s; Oct 31, 2026, user's call), so the page change reads. On
 // Back they leave sliding right as they fade (Glide), while the page comes in from the left.
@@ -560,6 +572,14 @@ type InterceptLiveProps = {
 	/** "Reset prototype": starts the prototype over, in its initial state. */
 	onResetPrototype?: () => void;
 	/**
+	 * Intercept's specialist network (PRD Specialty Care Access §4.3). With it and a Prototype menu, the menu's **Specialist
+	 * consult** group switches to the specialist's side of a consult: **View as** the specialist of the latest consult
+	 * (their Marketplace › Consults, `SpecialistWorkspace`), **Back to** the signed-in clinician, and **Specialists answer
+	 * on their own** (on: the consult service answers offers and delivers a recommendation after each video consult; off:
+	 * the specialist does, from their Consults). A delivered recommendation toasts here either way (SCA-051).
+	 */
+	specialistWorkspace?: { network: SpecialistNetwork };
+	/**
 	 * An alert dot on Sidebar items, by page: the severity to show, e.g. Monitoring's worst open alert. It flashes while
 	 * shown; none, or `resolved`, shows no dot.
 	 */
@@ -601,6 +621,8 @@ type PrototypeShortcut = {
 	href?: string;
 	/** An icon at the item's end, where a storyboard's external-link icon sits, e.g. play for a scenario. */
 	icon?: LucideIcon;
+	/** Keeps the specialist's side on screen (Prototype › View as specialist); any other shortcut goes back to the clinician's. */
+	keepsSpecialistView?: boolean;
 };
 
 /** A teammate on shift as a huddle's person. */
@@ -700,8 +722,9 @@ function InterceptLive({
 	draftQuickRequest,
 	savedQuickRequests,
 	askInterceptNotice,
-	prototype = [],
+	prototype: prototypeShortcuts = [],
 	onResetPrototype,
+	specialistWorkspace,
 	navAlerts,
 	children,
 }: InterceptLiveProps) {
@@ -832,10 +855,130 @@ function InterceptLive({
 			),
 		[toggleLeftPanel, shownNavAlerts, workspace, chatOpen, locationHref],
 	);
+	// The specialist's side of a consult (Prototype › Specialist consult): who's viewed, by id, or none for the clinician.
+	const [specialistView, setSpecialistView] = React.useState<string | null>(null);
+	const allSpecialistRequests = useAllSpecialistRequests();
+	const specialistsAnswer = useSpecialistsAnswerOnTheirOwn();
+	// The specialist of the latest consult: the one who accepted, else the one it went to first.
+	const latestConsultSpecialist = React.useMemo(() => {
+		if (!specialistWorkspace) return undefined;
+		const latest = Object.values(allSpecialistRequests)
+			.flat()
+			.filter((item) => !item.progress.cancelled)
+			.sort((a, b) => b.request.sentAt - a.request.sentAt)[0];
+		const id = latest
+			? (latest.request.recipients.find((other) => latest.progress.offers[other]?.status === "accepted") ??
+				latest.request.prioritized ??
+				latest.request.recipients[0])
+			: undefined;
+		const { specialists } = specialistWorkspace.network;
+		return specialists.find((specialist) => specialist.id === id) ?? specialists[0];
+	}, [specialistWorkspace, allSpecialistRequests]);
+	const viewedSpecialist = specialistView
+		? specialistWorkspace?.network.specialists.find((specialist) => specialist.id === specialistView)
+		: undefined;
+	React.useEffect(() => {
+		setSpecialistViewOn(Boolean(viewedSpecialist));
+		return () => setSpecialistViewOn(false);
+	}, [viewedSpecialist]);
+	// The open patient's latest EHR-ordered consult still under way: Prototype › Change / Cancel the EHR order act on it
+	// as the hospital's EHR would (SCA-015, SCA-063).
+	const openPatientIdForOrders = openPatient?.id;
+	const openEhrOrder = React.useMemo(() => {
+		if (!openPatientIdForOrders) return undefined;
+		return (allSpecialistRequests[openPatientIdForOrders] ?? [])
+			.filter((item) => item.ehrOrder && !item.progress.cancelled && !item.closed && !item.recommendations.length)
+			.at(-1);
+	}, [allSpecialistRequests, openPatientIdForOrders]);
+	// Placing an order needs the patient's page, which has the order to place (the hospital's EHR, in the prototype).
+	const ehrOrderShortcuts: PrototypeShortcut[] =
+		openPatientIdForOrders && !viewedSpecialist
+			? [
+					{
+						group: "Specialist consult",
+						label: "EHR consult order for this patient",
+						onSelect: () => askForEhrConsultOrder(openPatientIdForOrders),
+					},
+					...(openEhrOrder?.ehrOrder?.revisedReason
+						? [
+								{
+									group: "Specialist consult",
+									label: `Change the ${openEhrOrder.ehrOrder.system} order`,
+									onSelect: () => changeEhrConsultOrder(openPatientIdForOrders, openEhrOrder.id),
+								},
+							]
+						: []),
+					...(openEhrOrder?.ehrOrder
+						? [
+								{
+									group: "Specialist consult",
+									label: `Cancel the ${openEhrOrder.ehrOrder.system} order`,
+									onSelect: () => cancelEhrConsultOrder(openPatientIdForOrders, openEhrOrder.id),
+								},
+							]
+						: []),
+				]
+			: [];
+	const prototype = React.useMemo<PrototypeShortcut[]>(
+		() =>
+			specialistWorkspace && latestConsultSpecialist && (prototypeShortcuts.length || onResetPrototype)
+				? [
+						...prototypeShortcuts,
+						...ehrOrderShortcuts,
+						viewedSpecialist
+							? {
+									group: "Specialist consult",
+									label: `Back to ${user.name}`,
+									onSelect: () => setSpecialistView(null),
+								}
+							: {
+									group: "Specialist consult",
+									label: `View as ${latestConsultSpecialist.name}`,
+									onSelect: () => setSpecialistView(latestConsultSpecialist.id),
+									keepsSpecialistView: true,
+								},
+						{
+							group: "Specialist consult",
+							label: "Specialists answer on their own",
+							checked: specialistsAnswer,
+							onSelect: () => setSpecialistsAnswerOnTheirOwn(!specialistsAnswer),
+							keepsSpecialistView: true,
+						},
+					]
+				: prototypeShortcuts,
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- ehrOrderShortcuts follows openEhrOrder and the open patient.
+		[prototypeShortcuts, onResetPrototype, specialistWorkspace, latestConsultSpecialist, viewedSpecialist, specialistsAnswer, user.name, openEhrOrder, openPatientIdForOrders],
+	);
+	// A recommendation delivered toasts the requesting clinician (SCA-051); Review opens the patient's Orders, where its
+	// suggestions are decided. Held back with the other toasts while the specialist's side is on screen.
+	const deliveries = useSpecialistDeliveries();
+	const toastedDeliveries = React.useRef(deliveries.length);
+	React.useEffect(() => {
+		const fresh = deliveries.slice(toastedDeliveries.current);
+		toastedDeliveries.current = deliveries.length;
+		for (const delivery of fresh) {
+			const item = allSpecialistRequests[delivery.patientId]?.find((entry) => entry.id === delivery.consultId);
+			// An EHR order's recommendation goes to its clinician of record there (SCA-015), not to a toast here.
+			if (!item || item.ehrOrder) continue;
+			toast(`${item.request.specialty} recommendation ${delivery.number} delivered`, {
+				id: `delivered-${delivery.recommendationId}`,
+				description: `${delivery.by} · ${item.patient?.name ?? "your patient"}`,
+				action: renderPatientDetails
+					? {
+							label: "Review",
+							onClick: () => navigation.openPatient(delivery.patientId, undefined, { section: "orders" }),
+						}
+					: undefined,
+			});
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- once per delivery.
+	}, [deliveries]);
+
 	// The Prototype menu: its shortcuts by group, a divider between groups, then "Reset prototype" after a divider (as in
 	// bethere-ucl).
 	const prototypeGroups = [...new Set(prototype.map((shortcut) => shortcut.group))];
 	const openShortcut = (shortcut: PrototypeShortcut) => {
+		if (!shortcut.keepsSpecialistView) setSpecialistView(null);
 		if (shortcut.page) setPage(shortcut.page);
 		// A view switch that opens nothing leaves the patient's page open, to see it change.
 		if (shortcut.page || shortcut.patientId) setOpenPatient(shortcut.patientId ? { id: shortcut.patientId } : null);
@@ -1281,7 +1424,18 @@ function InterceptLive({
 				<PagePanelSlotProvider value={panelSlot}>
 					<PageHidesToastsProvider value={setPanelHidesToasts}>
 						<PatientHeaderActionsProvider value={setPatientHeaderActions}>
-							<div className='flex h-screen bg-background-subtle'>
+							{/* The specialist's side (Prototype › View as specialist): over the clinician's, which stays mounted, as it was. */}
+							{viewedSpecialist && specialistWorkspace ? (
+								<SpecialistWorkspace
+									specialist={viewedSpecialist}
+									network={specialistWorkspace.network}
+									clock={shownClock}
+									theme={theme}
+									onToggleTheme={toggleTheme}
+									prototypeMenu={prototypeMenu}
+								/>
+							) : null}
+							<div className={cn("flex h-screen bg-background-subtle", viewedSpecialist && "hidden")}>
 								<Sidebar
 									groups={groups}
 									footerItems={footerItems}
@@ -1535,7 +1689,11 @@ function InterceptLive({
 							) : null}
 							<Toaster
 								hidden={Boolean(
-									(openAlert?.open && alertView) || patientView || panelsHidingToasts > 0 || (huddle && !huddle.minimized),
+									(openAlert?.open && alertView) ||
+										patientView ||
+										panelsHidingToasts > 0 ||
+										(huddle && !huddle.minimized) ||
+										viewedSpecialist,
 								)}
 								// A dragged paused notice goes back to its place on another page or patient (Nov 25, 2026, user's call).
 								noticeResetKey={`${page}:${openPatient?.id ?? ""}`}

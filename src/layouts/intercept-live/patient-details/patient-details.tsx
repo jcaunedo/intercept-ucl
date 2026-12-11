@@ -81,9 +81,17 @@ import {
 import type { RespondToSpecialistRequest, SentSpecialistRequest, SpecialistRequestDraft } from "../specialist-request/specialist-request";
 import type { SpecialistNetwork } from "../specialist-request/specialist-ranking";
 import type { SpecialistConsult } from "../alert-panel/specialist-consult";
-import { askForSpecialistRequest, openSpecialistConsult } from "../specialist-request/specialist-request-store";
+import {
+	askForSpecialistRequest,
+	decideSpecialistSuggestion,
+	openSpecialistConsult,
+	type DraftRecommendation,
+	type EhrConsultOrderSource,
+} from "../specialist-request/specialist-request-store";
+import { consultDecisionOf, consultSuggestionOf, withSpecialistConsults } from "./specialist-consult-record";
 import { PatientBriefBanner, PatientOverview } from "./patient-overview";
 import type { LiveFeedEntry } from "@/components/data-display/live-feed";
+import type { TimelineEvent } from "@/components/data-display/timeline-grid";
 import { LiveFeedButton } from "../shared/live-feed";
 import { patientFeedEntries, withAlertEvents } from "../shared/live-feed-entries";
 import { withSepsisFlag } from "../shared/sepsis-status";
@@ -98,7 +106,7 @@ import type { LabTrendsRequest, PatientLabTrends } from "./sections/lab-trends";
 import { MedicationsSection, type PatientMedications } from "./sections/medications-section";
 import { NotesSection, type NotesRequest, type PatientNotes } from "./sections/notes-section";
 import { noteContextFrom } from "./sections/note-chart";
-import { OrdersSection, type PatientOrders } from "./sections/orders-section";
+import { OrdersSection, type OrderRecommendationAction, type PatientOrders } from "./sections/orders-section";
 import { SepsisSection, type SepsisCase } from "./sections/sepsis-section";
 import { TimelineSection, withLabLanes, type PatientTimeline } from "./sections/timeline-section";
 import type { CareTransition, TransitionDecision } from "./sections/transition-section";
@@ -714,7 +722,10 @@ function sectionContent(
 		labTrendRequest,
 		noteRequest,
 		onShowNote,
+		onOrderAction,
 	}: Pick<PatientDetailsProps, "patient" | "record" | "monitor" | "onAction" | "onDischargeDecision" | "onTransitionDecision"> & {
+		/** Accept, Modify or Decline on an Orders recommendation: a specialist's goes back to its consult (SCA-052). */
+		onOrderAction?: (recommendationId: string, action: OrderRecommendationAction) => void;
 		onShowSection: (id: SectionId) => void;
 		/** Every alert the patient had (live, left and history), for the Timeline's events lane. */
 		timelineAlerts: TriageAlert[];
@@ -796,7 +807,7 @@ function sectionContent(
 				<MedicationsSection medications={record.medications} onShowPumpValues={() => onShowSection("timeline")} />
 			) : null;
 		case "orders":
-			return record?.orders ? <OrdersSection orders={record.orders} /> : null;
+			return record?.orders ? <OrdersSection orders={record.orders} onRecommendationAction={onOrderAction} /> : null;
 		case "discharge":
 			return record?.discharge || record?.transition ? (
 				<DischargeSection
@@ -1108,6 +1119,58 @@ function PatientDetailsContent({
 	const navigation = usePatientNavigation();
 	// The patient's specialist consults: the app's (Scenario 5's, from its alert) and those sent from this page.
 	const patientConsults = usePatientSpecialistConsults(patient.id, specialistRequest, specialistConsults);
+	// The consults sent from this page or ordered in the EHR; Scenario 5's come with their own lines in the record and are
+	// decided by its script, on its card.
+	const pageConsults = React.useMemo(
+		() => patientConsults.filter((item) => !specialistConsults?.some((own) => own.id === item.id)),
+		[patientConsults, specialistConsults],
+	);
+	// Each step of those consults, with who and when, for the Live feed and the Timeline (SCA-064); each opens the consult.
+	const consultLines = React.useMemo(
+		() =>
+			pageConsults.flatMap((item) =>
+				item.steps.map((step) => ({
+					id: `${item.id}-${step.id}`,
+					at: step.at,
+					title: `${item.specialty} consult: ${step.label}`,
+					detail: step.detail,
+					open: () => openSpecialistConsult(patient.id, item.id),
+				})),
+			),
+		[pageConsults, patient.id],
+	);
+	// They land in Orders and Notes once a recommendation is in (SCA-052, SCA-053), and their steps on the Timeline's
+	// events lane, as care events.
+	const consultRecord = React.useMemo(() => {
+		const withConsults = withSpecialistConsults(record, pageConsults, { hospital: patient.hospital });
+		if (!withConsults?.timeline || !consultLines.length) return withConsults;
+		return {
+			...withConsults,
+			timeline: {
+				...withConsults.timeline,
+				events: [
+					...withConsults.timeline.events,
+					...consultLines.map(
+						(line): TimelineEvent => ({
+							id: `consult-${line.id}`,
+							at: line.at,
+							kind: "care",
+							label: line.title,
+							onSelect: line.open,
+							selectLabel: "Open consult",
+						}),
+					),
+				].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)),
+			},
+		};
+	}, [record, pageConsults, consultLines, patient.hospital]);
+	const onOrderAction = React.useCallback(
+		(recommendationId: string, action: OrderRecommendationAction) => {
+			const suggestion = consultSuggestionOf(recommendationId);
+			if (suggestion) decideSpecialistSuggestion(patient.id, suggestion.consultId, suggestion.itemId, consultDecisionOf(action));
+		},
+		[patient.id],
+	);
 	// The patient's Live feed (UCL LiveFeed), history included: an open alert's lines open it. A consult sent from this
 	// page adds its steps as they happen (PRD Specialty Care Access SCA-064), each opening the consult; the app's consults
 	// come with their own lines in the record.
@@ -1119,22 +1182,11 @@ function PatientDetailsContent({
 				alerts: [...alerts, ...leftAlerts, ...(record?.alertHistory ?? [])],
 				onOpenAlert: navigation ? (alertId) => navigation.openAlert(patient.id, alertId) : undefined,
 			}),
-			...patientConsults
-				.filter((item) => !specialistConsults?.some((own) => own.id === item.id))
-				.flatMap((item) =>
-					item.steps.map(
-						(step): LiveFeedEntry => ({
-							id: `${item.id}-${step.id}`,
-							at: step.at,
-							kind: "care",
-							title: `${item.specialty} consult: ${step.label}`,
-							detail: step.detail,
-							onSelect: () => openSpecialistConsult(patient.id, item.id),
-						}),
-					),
-				),
+			...consultLines.map(
+				(line): LiveFeedEntry => ({ id: line.id, at: line.at, kind: "care", title: line.title, detail: line.detail, onSelect: line.open }),
+			),
 		],
-		[record, alerts, leftAlerts, navigation, patient.id, patientConsults, specialistConsults],
+		[record, alerts, leftAlerts, navigation, patient.id, consultLines],
 	);
 	const openPathwayPanel = useOpenPathwayPanel();
 	const alertPathway = useAlertPathwayPanel();
@@ -1281,7 +1333,13 @@ function PatientDetailsContent({
 			{/* The Create menu's Request specialist and the Overview's consults (PRD Specialty Care Access §3, SCA-060). Keyed
 			    by patient, as the call's panels. */}
 			{specialistRequest || patientConsults.length ? (
-				<PatientSpecialistConsultPanel key={patient.id} patientId={patient.id} source={specialistRequest} consults={specialistConsults} />
+				<PatientSpecialistConsultPanel
+					key={patient.id}
+					patientId={patient.id}
+					source={specialistRequest}
+					consults={specialistConsults}
+					onDecide={() => setSection("orders")}
+				/>
 			) : null}
 
 			<Tabs
@@ -1365,11 +1423,12 @@ function PatientDetailsContent({
 				{sections.map((item) => {
 					const content = sectionContent(item.id, {
 						patient,
-						record,
+						record: consultRecord,
 						monitor,
 						onAction,
 						onDischargeDecision,
 						onTransitionDecision,
+						onOrderAction,
 						onShowSection: setSection,
 						carePlanPathways,
 						timelineAlerts: [...alerts, ...leftAlerts, ...(record?.alertHistory ?? [])],
@@ -1453,6 +1512,10 @@ type PatientDetailsSources = {
 	onSpecialistRequest?: (patientId: string, request: SentSpecialistRequest) => void;
 	/** The specialists' answers (the consult service; the prototype's simulation). */
 	respondToSpecialistRequest?: RespondToSpecialistRequest;
+	/** The AI Notetaker's draft of a consult's recommendation (SCA-043): the specialist's form, and the prototype's delivery. */
+	draftSpecialistRecommendation?: DraftRecommendation;
+	/** A consult order from the hospital's EHR (SCA-015): the prototype's Prototype › EHR consult order places it. */
+	ehrConsultOrder?: EhrConsultOrderSource;
 };
 
 /**
@@ -1569,6 +1632,8 @@ function patientDetailsView(
 		specialistRequestDrafts,
 		onSpecialistRequest,
 		respondToSpecialistRequest,
+		draftSpecialistRecommendation,
+		ehrConsultOrder,
 	}: PatientDetailsSources,
 ): PatientDetailsView | null {
 	const find = (id?: string) => patients.find((item) => item.id === id) ?? monitoringPatients.find((item) => item.id === id);
@@ -1691,11 +1756,21 @@ function patientDetailsView(
 									name: [patient.firstName, patient.lastName].filter(Boolean).join(" "),
 									hospital: patient.hospital ?? "",
 									location: [patient.unit, patient.room, patient.bed].filter(Boolean).join(" · ") || undefined,
+									age: patient.age,
+									sex: patient.sex,
+									mrn: patient.mrn,
 								},
 								network: specialistNetwork,
 								draft: specialistRequestDrafts?.[patientId],
 								onSend: onSpecialistRequest && ((request) => onSpecialistRequest(patientId, request)),
 								respond: respondToSpecialistRequest,
+								draftRecommendation: draftSpecialistRecommendation,
+								ehrConsultOrder,
+								// Who places an EHR consult order: the attending of record on the patient's care team.
+								attending: records
+									.find((item) => item.id === patientId)
+									?.careTeam?.filter((member) => member.role === "Attending of record")
+									.map((member) => ({ name: member.name, role: member.role }))[0],
 							}
 						: undefined
 				}

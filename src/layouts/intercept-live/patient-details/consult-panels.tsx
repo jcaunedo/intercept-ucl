@@ -57,11 +57,16 @@ import {
 	type SpecialistRequestDraft,
 	type SpecialistRequestPatient,
 } from "../specialist-request/specialist-request";
-import type { SpecialistNetwork } from "../specialist-request/specialist-ranking";
-import { pageConsultStatus, pageSpecialistConsult } from "../specialist-request/page-consult";
+import { broadcastTo, rankSpecialists, type SpecialistNetwork } from "../specialist-request/specialist-ranking";
+import { isAcceptedConsult, pageConsultStatus, pageSpecialistConsult } from "../specialist-request/page-consult";
 import {
 	answerSpecialistSession,
 	cancelSpecialistRequest,
+	openSpecialistConsult,
+	receiveEhrConsultOrder,
+	type EhrConsultOrderSource,
+	closeSpecialistConsult,
+	type DraftRecommendation,
 	declineSpecialistSession,
 	endSpecialistSession,
 	removeSpecialistRequest,
@@ -72,11 +77,14 @@ import {
 	useSpecialistRequests,
 	useSpecialistSession,
 	useSpecialistSessionSteps,
+	useSpecialistViewOn,
 	withSpecialistSession,
 } from "../specialist-request/specialist-request-store";
 import { SpecialistConsultCard, consultUrgencyWords, noQuestionWords, type SpecialistConsult } from "../alert-panel/specialist-consult";
 import { toast } from "@/components/feedback/sonner";
 import { toastAlert } from "@/components/feedback/alert-toast";
+
+import { useCurrentUser } from "../current-user";
 
 // The patient page's Video consult and Messages (Nov 5, 2026, Intercept-Live "Video and Messages Interations",
 // `219:16129`): the app header's two buttons open them as panels right of the page, full height, Video consult first.
@@ -730,7 +738,43 @@ type PatientSpecialistRequestSource = {
 	onSend?: (request: SentSpecialistRequest) => void;
 	/** The specialists' answers (the consult service; the prototype's simulation). */
 	respond?: RespondToSpecialistRequest;
+	/** The AI Notetaker's draft of each recommendation (SCA-043): the specialist's form starts from it. */
+	draftRecommendation?: DraftRecommendation;
+	/** A consult order from the hospital's EHR (SCA-015), for the prototype's Prototype › EHR consult order. */
+	ehrConsultOrder?: EhrConsultOrderSource;
+	/** The patient's attending of record, from their care team: who places an EHR consult order. */
+	attending?: { name: string; role?: string };
 };
+
+/**
+ * An EHR consult order for the patient reaches the platform (SCA-015): routed as the platform routes one nobody picks
+ * from, every eligible specialist available now for Emergent, else the top-ranked one; nobody eligible, and it's No
+ * specialist available. Outside the ICU the cart check comes before the video consult. Returns the consult's id.
+ */
+function receivePatientEhrOrder(patientId: string, source: PatientSpecialistRequestSource) {
+	const order = source.ehrConsultOrder?.(source.patient, source.attending);
+	const hospital = source.network.hospitals.find((entry) => entry.name === source.patient.hospital);
+	if (!order || !hospital) return undefined;
+	const { ranked } = rankSpecialists({
+		network: source.network,
+		hospital,
+		specialty: order.specialty,
+		urgency: order.urgency,
+		patientId,
+	});
+	const recipients = (order.urgency === "emergent" ? broadcastTo(ranked) : ranked.slice(0, 1)).map((item) => item.specialist.id);
+	return receiveEhrConsultOrder(
+		patientId,
+		{ ...order, placedAt: Date.now(), cartCheck: !/\bICU\b/.test(source.patient.location ?? "") },
+		{
+			recipients,
+			packet: source.draft?.packet ?? [],
+			respond: source.respond,
+			patient: source.patient,
+			draftRecommendation: source.draftRecommendation,
+		},
+	);
+}
 
 /**
  * The patient's specialist consults, newest first (PRD Specialty Care Access SCA-060): those the app has (`consults`,
@@ -751,7 +795,10 @@ function usePatientSpecialistConsults(
 			[
 				...consults,
 				...(source
-					? sent.filter((item) => !item.progress.cancelled).map((item) => pageSpecialistConsult(item, source.network, source.patient))
+					? sent
+							// A cancelled request never became a consult; a cancelled EHR order did, and reads Cancelled (SCA-AC-12).
+							.filter((item) => !item.progress.cancelled || item.ehrOrder)
+							.map((item) => pageSpecialistConsult(item, source.network, source.patient))
 					: []),
 			]
 				// "In session" while the specialist is in the call, and the session's steps among the consult's (SCA-041).
@@ -784,7 +831,9 @@ function useSpecialistCallToast(
 	consults: SpecialistConsult[],
 ) {
 	const session = useSpecialistSession(patientId);
-	const incoming = session?.status === "incoming" ? session : undefined;
+	// Not while the prototype shows the specialist's side: it rings once the clinician's is back.
+	const elsewhere = useSpecialistViewOn();
+	const incoming = session?.status === "incoming" && !elsewhere ? session : undefined;
 	const consult = incoming && consults.find((item) => item.id === incoming.consultId);
 	const latest = React.useRef({ consult, patient });
 	latest.current = { consult, patient };
@@ -836,12 +885,16 @@ function PatientSpecialistConsultPanel({
 	patientId,
 	source,
 	consults = [],
+	onDecide,
 }: {
 	patientId: string;
 	source?: PatientSpecialistRequestSource;
 	/** The consults the app has for the patient, read only here (Scenario 5's, from its alert). */
 	consults?: SpecialistConsult[];
+	/** Decide in Orders, for a request sent from here once a recommendation is in (SCA-052): the page's Orders tab. */
+	onDecide?: () => void;
 }) {
+	const user = useCurrentUser();
 	const [open, setOpen] = React.useState(false);
 	const [view, setView] = React.useState<SpecialistPanelView>({ kind: "form" });
 	const ask = useSpecialistRequestAsk();
@@ -850,18 +903,29 @@ function PatientSpecialistConsultPanel({
 		if (!ask || ask.count === seen.current) return;
 		seen.current = ask.count;
 		if (ask.patientId !== patientId) return;
+		if (ask.ehrOrder) {
+			// The order arrives on its own; the prototype shows it where it lands, the consult's card.
+			const id = source && receivePatientEhrOrder(patientId, source);
+			if (id) openSpecialistConsult(patientId, id);
+			return;
+		}
 		setView(ask.consultId ? { kind: "consult", id: ask.consultId } : { kind: "form" });
 		setOpen(true);
-	}, [ask, patientId]);
+	}, [ask, patientId, source]);
 	useHideToasts(open);
 
 	const sent = useSpecialistRequests(patientId);
 	const shownSent = view.kind === "consult" ? sent.find((item) => item.id === view.id) : undefined;
 	const shownConsult = view.kind === "consult" ? consults.find((item) => item.id === view.id) : undefined;
 	const sentStatus = shownSent ? pageConsultStatus(shownSent) : undefined;
-	// Once a specialist accepts, the request is a consult: the card takes the panel's place, as on the alert.
+	// Once a specialist accepts, the request is a consult: the card takes the panel's place, as on the alert. An EHR order
+	// is a consult from the start, and its clinician of record drives it from their EHR: always the card.
 	const acceptedConsult =
-		shownSent && source && sentStatus === "accepted" ? pageSpecialistConsult(shownSent, source.network, source.patient) : undefined;
+		shownSent && source && sentStatus && (isAcceptedConsult(sentStatus) || shownSent.ehrOrder)
+			? pageSpecialistConsult(shownSent, source.network, source.patient)
+			: undefined;
+	// The requesting clinician decides and closes what they sent (SCA-052, SCA-054); an EHR order's are decided there.
+	const ownConsult = acceptedConsult && !shownSent?.ehrOrder ? acceptedConsult : undefined;
 	const session = useSpecialistSession(patientId);
 	const sessionSteps = useSpecialistSessionSteps();
 	const shown = shownConsult ?? acceptedConsult;
@@ -875,6 +939,7 @@ function PatientSpecialistConsultPanel({
 	React.useEffect(() => {
 		if (!source) return;
 		for (const item of sent) {
+			// Once, when the consult service says they're ready; never once a recommendation is in.
 			if (!item.progress.call || pageConsultStatus(item) !== "accepted") continue;
 			const consult = pageSpecialistConsult(item, source.network, source.patient);
 			if (consult.specialist) specialistCalls(patientId, item.id, sessionSpecialist(consult));
@@ -924,6 +989,17 @@ function PatientSpecialistConsultPanel({
 										}
 									: undefined
 							}
+							// A request sent from here: the requesting clinician decides and closes it (SCA-052, SCA-054). Scenario
+							// 5's consult is decided by its script.
+							onDecide={
+								ownConsult && onDecide
+									? () => {
+											setOpen(false);
+											onDecide();
+										}
+									: undefined
+							}
+							onCloseConsult={ownConsult ? () => closeSpecialistConsult(patientId, card.id) : undefined}
 						/>
 					</div>
 				) : source ? (
@@ -942,7 +1018,13 @@ function PatientSpecialistConsultPanel({
 						onSend={(request) => {
 							source.onSend?.(request);
 							// Try again takes the unanswered request's place.
-							const id = sendSpecialistRequest(patientId, request, source.respond, shownSent?.id);
+							const id = sendSpecialistRequest(patientId, request, {
+								respond: source.respond,
+								patient: source.patient,
+								requester: user?.name,
+								draftRecommendation: source.draftRecommendation,
+								replaceId: shownSent?.id,
+							});
 							setView({ kind: "consult", id });
 						}}
 						onCancelRequest={(reason) => shownSent && cancelSpecialistRequest(patientId, shownSent.id, reason)}

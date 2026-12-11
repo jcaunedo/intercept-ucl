@@ -99,7 +99,7 @@ export const Disabled: Story = {
 
 export const AllVariants: Story = {
 	render: (args) => (
-		<div className='grid grid-cols-[auto_auto_auto] items-center gap-x-6 gap-y-3 text-sm text-foreground-subtle'>
+		<div className='grid grid-cols-[auto_auto_auto] items-center gap-x-6 gap-y-3 text-sm text-muted-foreground'>
 			<span />
 			<span>Off</span>
 			<span>On</span>

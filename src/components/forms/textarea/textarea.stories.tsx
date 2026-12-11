@@ -81,7 +81,7 @@ export const InField: Story = {
 
 export const AllVariants: Story = {
 	render: (args) => (
-		<div className='grid grid-cols-[auto_15rem_15rem] items-start gap-x-6 gap-y-3 text-sm text-foreground-subtle'>
+		<div className='grid grid-cols-[auto_15rem_15rem] items-start gap-x-6 gap-y-3 text-sm text-muted-foreground'>
 			<span />
 			<span>default · 36</span>
 			<span>lg · 40</span>

@@ -164,7 +164,7 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
 		<p
 			data-slot='field-description'
 			className={cn(
-				"text-xs font-normal text-foreground-subtle group-has-[[data-orientation=horizontal]]/field:text-balance",
+				"text-xs font-normal text-muted-foreground group-has-[[data-orientation=horizontal]]/field:text-balance",
 				"[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
 				className,
 			)}

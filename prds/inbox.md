@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 17, 2026
 Created by: Julio Caunedo
-Last updated: Dec 10, 2026
-Latest update: a specialist's recommended orders reach the requesting clinician's Inbox as Suggested orders (INB-001; PRD Specialty Care Access SCA-051). Why: aligns the Inbox with the specialist consult.
-Recent updates: On Dec 04, 2026: A care plan action assigned to the clinician is in their To do, as the same action as on the Care Plan tab (INB-001); which kind and chip it shows under is open (INB-OD-08).
+Last updated: Dec 11, 2026
+Latest update: a specialist's recommendation reaches the requesting clinician's Inbox as its own kind, **Specialist consult** (a chip and a teal Badge; **Review** opens the patient's Orders; done once every suggestion is decided), in place of one Suggested order per recommended order (INB-001, INB-023, INB-030). Why: one recommendation holds several suggestions decided in Orders, so one item per recommendation keeps the queue short and points to where the decisions are made.
+Recent updates: On Dec 10, 2026, a specialist's recommended orders were to arrive as Suggested orders (PRD Specialty Care Access SCA-051). On Dec 04, 2026, a care plan action assigned to the clinician joined their To do, as the same action as on the Care Plan tab (INB-001); which kind and chip it shows under is open (INB-OD-08).
 Scope: Intercept Live's Inbox page in the Clinical workspace (src/layouts/intercept-live/inbox/: InboxPanel and its sample items): what's in the queue, To do and Done, the order, each kind's actions, filters, sorting, several at once, and how its alerts relate to Monitoring's. Sources: documents/Intercept Live — Left Nav Spec.md (Inbox), the System Specification §6.21 Work Management and Inbox and §5.6, PRD Sidebar NAV-020 and NAV-042, intercept.ds Inbox table (`1531:7584`).
 Purpose: Records what the first Inbox layout does, so the team can confirm or change it, and lists what's still open.
 -->
@@ -74,7 +74,7 @@ The Inbox is a queue, not a feed: each item stays until it's done, and what's le
 |---|---|
 | **Tab bar** | **To do** (with a count, red while anything critical waits) and **Done**, under the app header as the Patients page's hospital bar; at its right, "What's left goes to the next shift at handoff" (INB-010). |
 | **Summary** | "13 items to act on · 1 critical" (the critical part in the Critical color); on Done, "2 done". |
-| **Filter bar** | A search, **Unread** (To do only), then a chip per kind with its count (**Alerts**, **To sign**, **Suggested orders**, **Write-backs**, **Handoff**, **Follow-ups**), and the sort at the right on To do (INB-030, INB-031). |
+| **Filter bar** | A search, **Unread** (To do only), then a chip per kind with its count (**Alerts**, **To sign**, **Suggested orders**, **Specialist consults** (only while one is there), **Write-backs**, **Handoff**, **Follow-ups**), and the sort at the right on To do (INB-030, INB-031). |
 | **Selection bar** | With rows picked: "2 selected", **Mark done**, **Clear** (INB-040). |
 | **Table** | intercept.ds's Inbox table (Table `lg`, flat heading row): **Patient** (checkbox, the unread dot, avatar, name, hospital · unit · bed), **Item** (title, then source · detail), **Type** (a Badge), **Received** (how long ago; under it the due time or Overdue), then the row's action and "…" (INB-020). |
 
@@ -88,12 +88,15 @@ Every work item waiting on the signed-in clinician, whatever produced it:
 |---|---|---|
 | **Alert** | Clinical Alerting: rules, devices, AI agents, and clinicians' concerns (Clinician Intuition Alerts, AL-05) | "Sepsis candidate · Sepsis Sniffer" |
 | **To sign** | AI Scribe drafts (CD-02) | "Video consult note · Draft from your 10:12 AM consult" |
-| **Suggested order** | AI order suggestions and pathways (OE-03), and a specialist's recommendation for the clinician who requested the consult ([specialty-care-access.md](specialty-care-access.md), "4.5 The recommendation") | "Vasopressin 0.03 units/min · Sepsis bundle", "Repeat head CT at 24 h · Allison Nolan, MD, Neurology" |
+| **Suggested order** | AI order suggestions and pathways (OE-03)~~, and a specialist's recommendation for the clinician who requested the consult~~ | "Vasopressin 0.03 units/min · Sepsis bundle"~~, "Repeat head CT at 24 h · Allison Nolan, MD, Neurology"~~ |
+| **Specialist consult** | A specialist's recommendation, for the clinician who requested the consult ([specialty-care-access.md](specialty-care-access.md), SCA-051) | "Cardiology recommendation 1 · Thomas Garrison, MD · 4 suggestions to decide · Keep at Sidney Regional" |
 | **Write-back failed** | A signed note or order that didn't reach the hospital's EHR (OE-06) | "Progress note didn't reach the EHR" |
 | **Handoff** | Items the last clinician handed over and this one acknowledged (HO-02) | "Follow up the 4 PM blood gas · James Turner, night shift" |
 | **Follow-up** | A follow-up after discharge that the readmission risk scheduled, e.g. a nurse phone check on the hub tele-RN's list (PRD Transitions of care TOC-021) | "72-hour nurse phone check · Readmission risk · For Ava Brooks, RN (hub tele-RN)" |
 
 ✅ **Resolved:** a follow-up after discharge is its own kind, **Follow-up** (a chip, "Follow-ups", and a sky Badge). When it's for someone else, its row says who ("For Ava Brooks, RN (hub tele-RN)"); its button, **Open**, opens the patient's Discharge section, where it's recorded; once done it moves to Done "by" whoever did it.
+
+✅ **Resolved:** a specialist's recommendation is its own kind, **Specialist consult** (a "Specialist consults" chip with a stethoscope, shown only while one is in the tab, and a teal Badge), one item per recommendation, not a Suggested order per recommended order: a recommendation holds several suggestions, and they're decided in the patient's Orders (SCA-052). Its title is "{Specialty} recommendation N", its detail how many suggestions wait and the disposition, its source the specialist who signed it. It's High unless the consult was Routine, unread while a suggestion waits, and moves to Done once every suggestion is accepted, modified or declined.
 
 ✅ **Resolved:** a care plan action assigned to the signed-in clinician is in their **To do** ([care-plan.md](care-plan.md), "CPL-025 — Actions"). It's the same action as on the patient's Care Plan tab, not a copy: a change of status, a reassignment or completing it shows in both. Opening it opens the patient on the problem it serves. An urgent action still follows the escalation paths; it never relies on the Inbox alone. ⚠️ **Not built.** 🙋 Which kind and chip it shows under (INB-OD-08).
 
@@ -141,6 +144,7 @@ The item's title opens it: an alert opens the alert (the alert modal), anything 
 | Alert | **Acknowledge** | Open alert, Open patient, Acknowledge |
 | To sign | **Review** (opens the patient) | Open patient, Mark done |
 | Suggested order | **Accept** | Open patient, Mark done, **Decline order** |
+| Specialist consult | **Review** (opens the patient's Orders) | Open patient |
 | Write-back failed | **Retry** | Open patient, Mark done |
 | Handoff | **Accept** | Open patient, Mark done |
 | Done | — | Open, Move back to To do (only what was done here) |

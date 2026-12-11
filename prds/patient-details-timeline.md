@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Dec 2, 2026
-Latest update: the clinician picks where Previous and Now sit, with a toggle in the filter bar (left of the plot or right of it, right by default); the columns slide to their new side, and the pick is kept across patients and reloads. Settles PDT-OD-03, and the Prototype menu's "Timeline option 2" view is gone. The values in Previous and Now are 18px (were 20px). Why: user's call (Intercept-Live `376:9069`).
-Recent updates: on Nov 30 high and low limits were told apart by color (a high limit's line and H flag orange, a low one's and L blue), the grid moved into UCL's TimelineGrid, and the Labs lanes became the Labs tab's results. On Nov 25 the acceptance criteria and open questions were numbered PDT-AC-01 and PDT-OD-01 on, and the PRD was created from Patient details §6.
+Last updated: Dec 11, 2026
+Latest update: a specialist consult's steps are on the events lane, as care events ("Cardiology consult: Ordered in Meditech by Tom Weller"), for a consult sent from the page or ordered in the hospital's EHR; each marker, and each line of the table view, opens the consult's card ("Open consult"). Why: PRD Specialty Care Access SCA-064 asks for every step of the consult in the Timeline, opening its card.
+Recent updates: on Dec 2 the clinician got to pick where Previous and Now sit (left of the plot or right, right by default), kept across patients and reloads (PDT-OD-03). On Nov 30 high and low limits were told apart by color, the grid moved into UCL's TimelineGrid, and the Labs lanes became the Labs tab's results.
 Scope: The Timeline tab of Patient details in Intercept Live (`TimelineSection`, src/layouts/intercept-live/patient-details/sections/timeline-section.tsx): monitor, pump, ventilator, oxygen, other support and lab lanes and the events between them on one time axis, the Previous and Now columns, the time windows, scrolling through time, the crosshair, the filter bar and the table view. Moved out of PRD Patient details §6 (PD-030 to PD-032).
 Purpose: One place for what the Timeline shows and does, so "what is it now" and "what changed, and why" stay answered on one tab and its decisions aren't reopened.
 -->
@@ -21,7 +21,7 @@ Purpose: One place for what the Timeline shows and does, so "what is it now" and
 **Source:** `src/layouts/intercept-live/patient-details/sections/timeline-section.tsx` (`TimelineSection`: the filter bar, window, table view and legend) around UCL's `TimelineGrid` (`src/components/data-display/timeline-grid/`, intercept.ds `timeline-grid` `1751:17332`: the lanes, events lane, crosshair, Previous and Now); its events from the activity log and the patient's alerts (`withActivityEvents` in `patient-details/activity.tsx`, `withAlertEvents` in `shared/live-feed-entries.ts`); rendered by `patient-details.tsx` (`sectionContent`); the latest-value tiles for a record without a timeline in `sections/vitals-section.tsx` (`LatestVitals`)  
 **Figma:** Intercept-Live › Timeline (`311:8791`); the side toggle (`376:9069`); Timeline option 2, Previous and Now on the left (`316:16920`); the compared mockups A (`310:7329`) and B (`310:7992`), and the screen as built then (`307:7009`)  
 **Status:** Draft — built in the prototype, pending clinical and product validation  
-**Last updated:** December 2, 2026
+**Last updated:** December 11, 2026
 
 ---
 
@@ -116,7 +116,7 @@ A crosshair reads every lane at one moment, from the pointer over the chart or t
 - Each marker names itself in a tooltip ("4:02 AM · Lab result: Lactate 4.1"); markers that would overlap sit side by side, and ~~past two events in a run the rest fold into a count ("3") listing them~~ ✅ **Resolved:** when more than two would overlap, they become one **cluster**, a neutral marker showing how many events it holds ("4"), its tooltip listing them. Alerts never fold.
 - **An open alert's bell opens the alert** in the alert modal; a resolved alert's doesn't, as in the Live feed.
 - The patient's alerts come from their alert list (live, resolved and history), so each shows once, with its severity.
-- The events lane shows the page's activity (the Overview's former log): alerts as alerts, notes as notes, the rest as care events ([patient-details-overview.md](patient-details-overview.md), "Care plan and activity"). The axis ends at the newest data when it's newer than the clock's last minute.
+- The events lane shows the page's activity (the Overview's former log): alerts as alerts, notes as notes, the rest as care events ([patient-details-overview.md](patient-details-overview.md), "Care plan and activity"). ✅ **Resolved:** a specialist consult's steps join them as care events, "Cardiology consult: Recommendation 1 delivered", for a consult sent from the page or ordered in the EHR, each opening the consult's card ([specialty-care-access.md](specialty-care-access.md), SCA-064). The axis ends at the newest data when it's newer than the clock's last minute.
 
 ## PD-031 — Gaps and quality
 
@@ -160,7 +160,7 @@ The page's rules are in [patient-details.md](patient-details.md), "18. Accessibi
 
 - The chart is a focusable group named for how to use it ("Timeline chart. Left and right arrow keys read every lane at one moment, and past either edge scroll through time; Escape returns to now."), with a summary of each lane in the window (its range and latest value) and the number of events.
 - Moving the crosshair announces every lane's value at that moment, once (`aria-live` polite).
-- An open alert's bell is a button named for the alert ("… Open alert"); other markers are named in tooltips, and every event is in the table view.
+- An open alert's bell is a button named for the alert ("… Open alert"), and so is a specialist consult's marker ("… Open consult"), which opens its card from the table view too; other markers are named in tooltips, and every event is in the table view. Markers folded into a count don't open anything.
 - A value outside its limits says H or L, with "above limit" or "below limit" for screen readers; markers carry a letter or a bell, never color alone.
 - The Previous and Now heads read their time after the word ("Previous, 4:45 PM").
 - ⚠️ **Discrepancy:** the build also moves the crosshair six steps with Shift, to the window's edges with Home and End, and clears it with Escape; the PRD hasn't decided these keys.

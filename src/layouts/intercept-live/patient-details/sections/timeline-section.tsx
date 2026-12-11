@@ -230,7 +230,21 @@ function TimelineTable({
 												: timelineEventKinds[event.kind].label}
 										</span>
 									</td>
-									<td className='px-3 py-2 text-foreground'>{event.label}</td>
+									<td className='px-3 py-2 text-foreground'>
+										{/* An event that opens something (a specialist consult's card) does here too, as on the events lane. */}
+										{event.onSelect ? (
+											<button
+												type='button'
+												onClick={event.onSelect}
+												aria-label={`${event.label}. ${event.selectLabel ?? "Open"}`}
+												className='rounded-sm text-left underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+											>
+												{event.label}
+											</button>
+										) : (
+											event.label
+										)}
+									</td>
 								</tr>
 							))
 						) : (

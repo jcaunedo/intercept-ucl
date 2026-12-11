@@ -176,6 +176,30 @@ export const OpenAlert: Story = {
 	},
 };
 
+const openConsult = fn();
+
+/** An event with `onSelect` is a button too, named by `selectLabel`: e.g. a specialist consult's step opens its card. */
+export const SelectEvent: Story = {
+	args: {
+		events: [
+			...events,
+			{
+				id: "s1",
+				at: at(300),
+				kind: "care",
+				label: "Neurology consult: Recommendation 1 delivered",
+				onSelect: openConsult,
+				selectLabel: "Open consult",
+			},
+		],
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(await canvas.findByRole("button", { name: /Recommendation 1 delivered\. Open consult/ }));
+		await expect(openConsult).toHaveBeenCalled();
+	},
+};
+
 /** Previous and Now between each lane's name and its plot (`valuesSide='left'`; Patient details' side toggle picks it). */
 export const ValuesLeft: Story = {
 	args: { valuesSide: "left" },

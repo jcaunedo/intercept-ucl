@@ -40,7 +40,7 @@ import { cn } from "@/lib/utils";
  * Headings (`typographyHeadings`, below): `h1` 2xl semibold, `h2` xl semibold, `h3` lg semibold, `h4` base semibold.
  * Page title: `as="h1" size="3xl"` (3xl semibold).
  *
- * Color is never part of Typography: pass a text token in `className` (`text-foreground-subtle`).
+ * Color is never part of Typography: pass a text token in `className` (`text-muted-foreground`).
  *
  * Figma: [archielabs.ds › text styles](https://www.figma.com/design/w8YHn6HqwgvKEyFOYkDFmW/archielabs.ds)
  */

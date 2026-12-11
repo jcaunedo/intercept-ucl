@@ -42,9 +42,11 @@ const selectTriggerVariants = cva(
 		"flex w-fit items-center justify-between gap-2 rounded-input border border-input bg-background px-3 text-sm whitespace-nowrap text-foreground shadow-xs transition-[color,background-color,border-color,box-shadow] outline-none",
 		"hover:not-disabled:not-aria-invalid:border-input-ring",
 		"focus-visible:border-ring focus-visible:shadow-none focus-visible:ring-[3px] focus-visible:ring-ring-outside",
-		"aria-invalid:border-destructive aria-invalid:bg-destructive-subtle aria-invalid:focus-visible:ring-destructive/20",
+		"aria-invalid:border-destructive aria-invalid:bg-destructive-subtle aria-invalid:text-destructive aria-invalid:focus-visible:ring-destructive/20",
 		"disabled:cursor-not-allowed disabled:border-input-disabled disabled:bg-background-subtle disabled:text-muted-foreground disabled:shadow-none",
-		"data-[placeholder]:text-foreground-subtle",
+		// The placeholder goes `destructive` with the error, as Input's: `muted-foreground` on `destructive-subtle` is
+		// 4.28:1, under AA. The compound variant outranks the plain placeholder color.
+		"data-[placeholder]:text-muted-foreground aria-invalid:data-[placeholder]:text-destructive",
 		"*:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2",
 		"[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-icon",
 	],

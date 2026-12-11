@@ -962,7 +962,7 @@ function ConversationView({
 				/>
 				{/* Under the field, 8px from it (ConsultMessages' -8px bottom margin, then 16) and from the column's bottom
 				    (Intercept-Live `289:10409`; it was at the tab bar's right until Nov 23, 2026). */}
-				<p className='mt-4 text-center text-xs text-foreground-subtle'>Replies go back through each hospital's messaging</p>
+				<p className='mt-4 text-center text-xs text-muted-foreground'>Replies go back through each hospital's messaging</p>
 			</div>
 		</>
 	);

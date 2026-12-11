@@ -62,6 +62,10 @@ type SpecialistRequestPatient = {
 	name: string;
 	hospital: string;
 	location?: string;
+	/** For the specialist's offer and packet (SCA-030, SCA-031): the offer shows age and sex only, the packet the rest. */
+	age?: number | string;
+	sex?: string;
+	mrn?: string;
 };
 
 /** What Send request sends. */

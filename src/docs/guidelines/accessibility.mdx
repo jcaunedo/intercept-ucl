@@ -8,8 +8,8 @@ Every component and layout works with a keyboard, a screen reader and reduced mo
 
 ## Color and contrast
 
-- Pair every surface token with its `-foreground` token: `bg-primary` with `text-primary-foreground`, `bg-muted` with `text-foreground-subtle`. The pairs are on [Foundations → Colors](?path=/docs/foundations-colors--docs).
-- Body text needs a contrast ratio of at least 4.5:1, and large text and icons at least 3:1.
+- Pair every surface token with its `-foreground` token: `bg-primary` with `text-primary-foreground`, `bg-muted` with `text-foreground` (`muted-foreground` is 4.44:1 on it, just under the minimum). The pairs are on [Foundations → Colors](?path=/docs/foundations-colors--docs).
+- Body text needs a contrast ratio of at least 4.5:1, and large text and icons at least 3:1. Placeholders count as text. `foreground-subtle` is under 4.5:1 everywhere, so it marks disabled labels only (WCAG exempts disabled controls); secondary text and placeholders use `muted-foreground`.
 - Never use color as the only signal. An error has a message, not just a red border. A status has a label, not just a dot.
 
 ## Keyboard and focus

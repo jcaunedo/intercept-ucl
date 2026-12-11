@@ -710,6 +710,182 @@ export const SpecialistVideoConsult: Story = {
 };
 
 /**
+ * A recommendation back from the specialist (PRD Specialty Care Access SCA-050 to SCA-054): once the video consult ends,
+ * Thomas Garrison, MD delivers recommendation 1 (the prototype's simulated delivery, the AI Notetaker's draft), and the
+ * card shows it, Delivered. Close consult says which suggestions are left; Decide in Orders opens Orders, where each is a
+ * recommendation marked "Recommended by Thomas Garrison, MD, Cardiology". With all four accepted, the signed note is in
+ * Notes and the consult closes.
+ */
+export const SpecialistRecommendationToOrders: Story = {
+	args: {
+		defaultPatient: { id: "p15", list: censusOrder },
+		specialistRequests: sampleSpecialistRequests,
+	},
+	beforeEach: () => resetSpecialistRequests(),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const body = within(document.body);
+		await canvas.findByRole("heading", { level: 1, name: "Hayes, Margaret" });
+		await userEvent.click(canvas.getByRole("button", { name: "Create" }));
+		await userEvent.click(await body.findByRole("menuitem", { name: "Request specialist" }));
+		const heading = await canvas.findByRole("heading", { name: "Request specialist" });
+		await waitFor(() => expect(heading).toHaveFocus());
+		await userEvent.click(canvas.getByRole("combobox", { name: "Specialty" }));
+		await userEvent.click(await body.findByRole("option", { name: /Cardiology/ }));
+		await userEvent.type(canvas.getByRole("textbox", { name: "Question for the specialist" }), "Diuretic plan overnight?");
+		await userEvent.click(canvas.getByRole("button", { name: /^Send to / }));
+
+		const panel = () => within(canvasElement.querySelector<HTMLElement>("#patient-specialist-consult")!);
+		const call = () => within(canvasElement.querySelector<HTMLElement>("#patient-video-consult")!);
+		await waitFor(() => expect(panel().getByText("Accepted")).toBeVisible(), { timeout: 6000 });
+		await userEvent.click(panel().getByRole("button", { name: "Start video consult" }));
+		await waitFor(() => expect(panel().getByText("In video consult")).toBeVisible(), { timeout: 6000 });
+		await waitFor(() => expect(call().getByRole("img", { name: "Thomas Garrison, MD, Cardiology" })).toBeVisible(), { timeout: 6000 });
+		await userEvent.click(await call().findByRole("button", { name: "End" }, { timeout: 6000 }));
+
+		// The recommendation comes back a few seconds after the call.
+		await waitFor(() => expect(panel().getByText("Delivered")).toBeVisible(), { timeout: 9000 });
+		await expect(panel().getByRole("heading", { name: /^Recommendation 1/ })).toBeVisible();
+		// Not closed while suggestions wait: it says which.
+		await userEvent.click(panel().getByRole("button", { name: "Close consult" }));
+		await expect(await panel().findByRole("alert")).toHaveTextContent("Decide these 4 suggestions first");
+
+		// Decide in Orders: each suggestion a recommendation from the specialist.
+		await userEvent.click(panel().getByRole("button", { name: /Decide in Orders/ }));
+		const orders = await canvas.findByRole("tabpanel", { name: "Orders" });
+		const fromSpecialist = () =>
+			within(orders)
+				.queryAllByText("Recommended by Thomas Garrison, MD, Cardiology")
+				.map((badge) => badge.closest("li")!);
+		await waitFor(() => expect(fromSpecialist()).toHaveLength(4));
+		while (fromSpecialist().length) {
+			await userEvent.click(within(fromSpecialist()[0]).getByRole("button", { name: "Accept" }));
+		}
+
+		// The specialist's signed note is in Notes.
+		await userEvent.click(canvas.getByRole("tab", { name: "Notes" }));
+		const notes = await canvas.findByRole("tabpanel", { name: "Notes" });
+		await expect((await within(notes).findAllByText(/Thomas Garrison, MD/)).length).toBeGreaterThan(0);
+
+		// Every suggestion decided: the consult closes.
+		await userEvent.click(canvas.getByRole("tab", { name: "Overview" }));
+		const card = await canvas.findByRole("region", { name: "Specialist consult" });
+		await userEvent.click(within(card).getByRole("button", { name: /Cardiology/ }));
+		await userEvent.click(await panel().findByRole("button", { name: "Close consult" }));
+		await waitFor(() => expect(panel().getByText("Closed")).toBeVisible());
+	},
+};
+
+/**
+ * The specialist's side, from the Prototype menu (PRD Specialty Care Access §4.3): with Specialists answer on their own
+ * off, the offer waits for the specialist. View as Thomas Garrison, MD opens his Consults: he accepts, writes
+ * recommendation 1 from the AI Notetaker's draft and delivers it. Back to the clinician, her card reads Delivered.
+ */
+export const SpecialistSideFromPrototype: Story = {
+	args: {
+		defaultPatient: { id: "p15", list: censusOrder },
+		specialistRequests: sampleSpecialistRequests,
+		onResetPrototype: fn(),
+	},
+	beforeEach: () => resetSpecialistRequests(),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const body = within(document.body);
+		await canvas.findByRole("heading", { level: 1, name: "Hayes, Margaret" });
+		await userEvent.click(canvas.getByRole("button", { name: "Prototype" }));
+		await userEvent.click(await body.findByRole("menuitemcheckbox", { name: "Specialists answer on their own" }));
+
+		await userEvent.click(canvas.getByRole("button", { name: "Create" }));
+		await userEvent.click(await body.findByRole("menuitem", { name: "Request specialist" }));
+		const heading = await canvas.findByRole("heading", { name: "Request specialist" });
+		await waitFor(() => expect(heading).toHaveFocus());
+		await userEvent.click(canvas.getByRole("combobox", { name: "Specialty" }));
+		await userEvent.click(await body.findByRole("option", { name: /Cardiology/ }));
+		await userEvent.type(canvas.getByRole("textbox", { name: "Question for the specialist" }), "Diuretic plan overnight?");
+		await userEvent.click(canvas.getByRole("button", { name: /^Send to / }));
+
+		// As the specialist: the offer waits for them.
+		await userEvent.click(canvas.getByRole("button", { name: "Prototype" }));
+		await userEvent.click(await body.findByRole("menuitem", { name: "View as Thomas Garrison, MD" }));
+		await expect(await canvas.findByRole("heading", { level: 1, name: "Consults" })).toBeVisible();
+		const offer = await canvas.findByRole("region", { name: "Cardiology consult" });
+		await userEvent.click(within(offer).getByRole("button", { name: "Accept" }));
+		await userEvent.click(await canvas.findByRole("button", { name: "Write recommendation 1" }));
+		const form = await canvas.findByRole("form", { name: "Recommendation 1" });
+		await userEvent.click(within(form).getByRole("button", { name: "Deliver recommendation" }));
+		await waitFor(() => expect(canvas.queryByRole("form", { name: "Recommendation 1" })).toBeNull());
+
+		// Back as the clinician, her page as she left it: the consult panel, now Delivered.
+		await userEvent.click(canvas.getByRole("button", { name: "Prototype" }));
+		await userEvent.click(await body.findByRole("menuitem", { name: /^Back to / }));
+		await canvas.findByRole("heading", { level: 1, name: "Hayes, Margaret" });
+		const panel = within(canvasElement.querySelector<HTMLElement>("#patient-specialist-consult")!);
+		await waitFor(() => expect(panel.getByText("Delivered")).toBeVisible());
+		await expect(panel.getByRole("button", { name: /Decide in Orders/ })).toBeVisible();
+	},
+};
+
+/**
+ * A consult ordered in the hospital's EHR (PRD Specialty Care Access SCA-015, SCA-063, SCA-064): Prototype › EHR consult
+ * order for this patient stands in for Chadron's Meditech. The consult is created on its own, ordered by her attending
+ * of record, and routed to the top-ranked cardiologist; on her med-surg floor the nurses' station confirms the camera
+ * cart before the video consult. A change to the order updates the question; its steps are on the Timeline (its table
+ * view opens the consult); cancelling the order cancels the consult.
+ */
+export const SpecialistConsultFromEhrOrder: Story = {
+	args: {
+		defaultPatient: { id: "p15", list: censusOrder },
+		specialistRequests: sampleSpecialistRequests,
+		onResetPrototype: fn(),
+	},
+	beforeEach: () => resetSpecialistRequests(),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const body = within(document.body);
+		await canvas.findByRole("heading", { level: 1, name: "Hayes, Margaret" });
+		await userEvent.click(canvas.getByRole("button", { name: "Prototype" }));
+		await userEvent.click(await body.findByRole("menuitem", { name: "EHR consult order for this patient" }));
+
+		const panelElement = await waitFor(() => {
+			const element = canvasElement.querySelector<HTMLElement>("#patient-specialist-consult");
+			expect(element).not.toBeNull();
+			return element!;
+		});
+		const panel = within(panelElement);
+		await expect(
+			await panel.findByText(/Inpatient Consult to Cardiology · ordered in Meditech by Tom Weller, Attending of record/),
+		).toBeInTheDocument();
+		await expect(panel.getByText("The recommendations go back to Tom Weller in Meditech, who decides them.")).toBeInTheDocument();
+		// Accepted, then the cart check before the video consult.
+		await expect(
+			await panel.findByText("Waiting for the nurses' station to confirm the camera cart and the patient are ready", {}, { timeout: 6000 }),
+		).toBeInTheDocument();
+		await expect(await panel.findByRole("button", { name: "Start video consult" }, { timeout: 8000 })).toBeInTheDocument();
+
+		// The order changes in Meditech: the question follows.
+		await userEvent.click(canvas.getByRole("button", { name: "Prototype" }));
+		await userEvent.click(await body.findByRole("menuitem", { name: "Change the Meditech order" }));
+		await expect(await panel.findByText(/can she stay here\?/)).toBeInTheDocument();
+
+		// Its steps on the Timeline, each opening the consult.
+		await userEvent.click(panel.getByRole("button", { name: "Close specialist consult" }));
+		await userEvent.click(canvas.getByRole("tab", { name: "Timeline" }));
+		const filters = within(await canvas.findByRole("group", { name: "Timeline filters" }, { timeout: 5000 }));
+		await userEvent.click(within(filters.getByRole("group", { name: "View" })).getByRole("button", { name: "Table" }));
+		await userEvent.click(
+			await canvas.findByRole("button", { name: "Cardiology consult: Ordered in Meditech by Tom Weller. Open consult" }),
+		);
+		await waitFor(() => expect(panel.getByText(/can she stay here\?/)).toBeVisible());
+
+		// Cancelled in Meditech: the consult reads Cancelled, and says why.
+		await userEvent.click(canvas.getByRole("button", { name: "Prototype" }));
+		await userEvent.click(await body.findByRole("menuitem", { name: "Cancel the Meditech order" }));
+		await expect(await panel.findByText("Cancelled")).toBeInTheDocument();
+		await expect(panel.queryByRole("button", { name: "Start video consult" })).toBeNull();
+	},
+};
+
+/**
  * Request specialist from the care team (PRD Specialty Care Access §3): the panel the care team avatars open ends with
  * a Request specialist button, the same as + › Request specialist. It closes the panel and opens the request form.
  */

@@ -83,6 +83,13 @@ type TimelineEvent = {
 	severity?: TimelineAlertSeverity;
 	/** An open alert's id: its bell opens the alert (`onOpenAlert`). A resolved alert's doesn't, as in the Live feed. */
 	alertId?: string;
+	/**
+	 * Opens what the event is about (e.g. a specialist consult's card): its marker becomes a button, as an open alert's
+	 * bell is, named "{the event}. {selectLabel}".
+	 */
+	onSelect?: () => void;
+	/** What `onSelect` does, read after the event and shown in its tooltip: "Open consult". Default "Open". */
+	selectLabel?: string;
 };
 
 type PatientTimeline = { lanes: TimelineLane[]; events: TimelineEvent[] };
@@ -611,7 +618,10 @@ function layoutMarkers(events: TimelineEvent[], frame: Frame): Marker[] {
 	return markers;
 }
 
-/** One marker on the events lane, named in a tooltip; an open alert's bell is a button that opens the alert. */
+/**
+ * One marker on the events lane, named in a tooltip; an open alert's bell is a button that opens the alert, and so is an
+ * event with `onSelect`, which opens what it's about.
+ */
 function EventMarker({ marker, onOpenAlert }: { marker: Marker; onOpenAlert?: (alertId: string) => void }) {
 	const style = { left: marker.left };
 	// A marker only names itself (its tooltip), so the arrow cursor, and its letter isn't selectable text. An open
@@ -658,6 +668,30 @@ function EventMarker({ marker, onOpenAlert }: { marker: Marker; onOpenAlert?: (a
 					</button>
 				</TooltipTrigger>
 				<TooltipContent side='top'>{`${words} · Open alert`}</TooltipContent>
+			</Tooltip>
+		);
+	}
+	if (event.onSelect) {
+		const action = event.selectLabel ?? "Open";
+		return (
+			<Tooltip>
+				<TooltipTrigger asChild>
+					<button
+						type='button'
+						aria-label={`${words}. ${action}`}
+						style={style}
+						onClick={event.onSelect}
+						className={cn(position, "group/event flex cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring")}
+					>
+						{/* The alert bell's hover: a dark layer under the marker. */}
+						<TimelineEventMarker
+							kind={event.kind}
+							severity={event.severity}
+							className='relative isolate before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-(--gray-700)/32 before:opacity-0 before:transition-opacity group-hover/event:before:opacity-100'
+						/>
+					</button>
+				</TooltipTrigger>
+				<TooltipContent side='top'>{`${words} · ${action}`}</TooltipContent>
 			</Tooltip>
 		);
 	}

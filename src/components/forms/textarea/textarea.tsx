@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const textareaVariants = cva(
 	[
 		"flex field-sizing-content w-full min-w-0 rounded-input border border-input bg-background px-3 py-2 text-base text-foreground shadow-xs transition-[color,background-color,border-color,box-shadow] outline-none md:text-sm",
-		"selection:bg-primary selection:text-primary-foreground placeholder:text-foreground-subtle",
+		"selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground",
 		"hover:not-read-only:not-aria-invalid:border-input-ring",
 		"focus-visible:border-ring focus-visible:shadow-none focus-visible:ring-[3px] focus-visible:ring-ring-outside",
 		"aria-invalid:border-destructive aria-invalid:bg-destructive-subtle aria-invalid:text-destructive aria-invalid:placeholder:text-destructive aria-invalid:focus-visible:ring-destructive/20",

@@ -6,8 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 16, 2026
 Created by: Julio Caunedo
-Last updated: Dec 10, 2026
-Latest update: NAV-022 adds **Consults**, first in the independent clinician's Marketplace Sidebar, for specialists who take consults. Why: PRD Specialty Care Access SCA-OD-05; an Emergent consult offer has to be one click away.
+Last updated: Dec 11, 2026
+Latest update: the independent clinician's Marketplace Sidebar is built for specialists who take consults (NAV-022): Consults first, with a red dot for an Emergent offer and a blue one for any other offer, then Open shifts, My bookings, Schedule · Credentials, Earnings; in the prototype it opens from Prototype › View as the consult's specialist. Why: the specialist's side of the consult needed a place to run.
+Recent updates: On Dec 10, 2026, NAV-022 added **Consults**, first in that Sidebar, for specialists who take consults (PRD Specialty Care Access SCA-OD-05), so an Emergent consult offer is one click away.
 Scope: The left navigation (UCL Sidebar): its three workspaces (Clinical, Administration, Marketplace), the items each one shows, the workspace switcher, Ask Intercept Live's place in it, and the rail's states. Source: documents/Intercept Live — Left Nav Spec.md and intercept.ds `sidebar` (1001:544).
 Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, records where the design follows it and where it doesn't yet, and lists what's still open.
 -->
@@ -171,7 +172,7 @@ Two sides, clinicians who supply coverage and hospitals who need it, each with i
 - **Requests:** the coverage requests the hospital posted, and their status; for Intercept, every request in the network (glossary "Request (Marketplace)").
 - **Open shifts:** only shifts the clinician is eligible for: licensed in that state, privileged at that hospital, credentials current (§6.7). Anything they can't take never appears.
 - **New coverage request** is a primary button rather than an item, because it's an action, not a place.
-- **Consults:** a specialist's consult offers and consults under way, first because an Emergent offer has to be one click away (PRD Specialty Care Access, SCA-033). ✅ **Resolved:** its own item, not part of My bookings: a consult lasts minutes, a booking a shift.
+- **Consults:** a specialist's consult offers and consults under way, first because an Emergent offer has to be one click away (PRD Specialty Care Access, SCA-033). ✅ **Resolved:** its own item, not part of My bookings: a consult lasts minutes, a booking a shift. ✅ **Resolved:** built for a specialist who takes consults (`specialist-workspace/specialist-workspace.tsx`): Consults lands first and carries the Sidebar's alert dot, Critical (red, flashing) while an Emergent offer waits and Unread (blue) for any other offer; Open shifts, My bookings, Schedule, Credentials and Earnings open empty states. The footer keeps Documentation, Support and Prototype.
 
 ℹ️ intercept.ds Role=Marketplace draws the hospital side: Requests, Open shifts, Clinician network · Contracts & billing. The spec's hospital side has no Open shifts; Intercept oversight's does.
 
@@ -179,7 +180,7 @@ Two sides, clinicians who supply coverage and hospitals who need it, each with i
 
 ℹ️ Specialist consults are specified in PRD Specialty Care Access ([specialty-care-access.md](specialty-care-access.md)). It proposes a **Consults** item for specialists who take them (SCA-OD-05) and consults listed in **Requests** next to coverage requests (SCA-070).
 
-⚠️ **Gap:** neither the New coverage request button nor the clinician side is drawn.
+⚠️ **Gap:** neither the New coverage request button nor the clinician side is drawn in Figma; the clinician side is built in code for specialists (above).
 
 ⚠️ **Risk:** SC-09 says no pricing, booking, take-rate or settlement is shown. **Contracts & billing** and **Earnings** would show them. Confirm with Intercept whether SC-09 still holds once the Marketplace ships (2027) or whether those items stay out of the prototype.
 

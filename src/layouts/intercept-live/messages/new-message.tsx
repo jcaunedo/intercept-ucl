@@ -169,7 +169,7 @@ function NewMessage({
 					label={to ? `Message ${to.label}` : "Message"}
 					dictation
 				/>
-				<p className='mt-4 text-center text-xs text-foreground-subtle'>Replies go back through each hospital's messaging</p>
+				<p className='mt-4 text-center text-xs text-muted-foreground'>Replies go back through each hospital's messaging</p>
 			</div>
 		</section>
 	);

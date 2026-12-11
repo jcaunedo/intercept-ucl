@@ -87,8 +87,8 @@ export const AllVariants: Story = {
 	render: () => (
 		<div className='grid grid-cols-[auto_repeat(4,2rem)] items-center gap-x-4 gap-y-3 text-sm text-foreground'>
 			<span />
-			<span className='col-span-2 text-xs text-foreground-subtle'>18px</span>
-			<span className='col-span-2 text-xs text-foreground-subtle'>24px</span>
+			<span className='col-span-2 text-xs text-muted-foreground'>18px</span>
+			<span className='col-span-2 text-xs text-muted-foreground'>24px</span>
 			{pairs.map(([name, Outline, Solid]) => (
 				<div key={name} className='contents'>
 					<span>{name}</span>

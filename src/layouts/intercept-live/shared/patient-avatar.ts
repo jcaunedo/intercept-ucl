@@ -27,8 +27,8 @@ function avatarTone(patientId: string): AvatarTone {
 	return ((hash % 10) + 1) as AvatarTone;
 }
 
-// The ten tones in an order where each looks least like the one before it: deep (1, 3, 9, 8, 10) and light (4, 2, 6, 7,
-// 5) alternate, and no two in a row share a family. Among equal costs, the first wins.
+// The ten tones in an order where each looks least like the one before it: no two in a row share a family. Among equal
+// costs, the first wins.
 const toneOrder: AvatarTone[] = [1, 4, 3, 2, 9, 6, 8, 7, 10, 5];
 // Tones that read alike at a glance: the blues, the greens, purple and pink, red and orange.
 const toneFamily: Record<AvatarTone, string> = {

@@ -41,7 +41,7 @@ export const Sizes: Story = {
 		<div className='flex flex-col gap-4'>
 			{sizes.map((size) => (
 				<div key={size} className='flex items-baseline gap-6'>
-					<Typography as='span' size='xs' className='w-24 shrink-0 font-mono text-foreground-subtle'>
+					<Typography as='span' size='xs' className='w-24 shrink-0 font-mono text-muted-foreground'>
 						{size}
 					</Typography>
 					<Typography size={size} className='truncate'>
@@ -60,7 +60,7 @@ export const Weights: Story = {
 			{weights.map((weight) => {
 				return (
 					<div key={weight} className='flex items-baseline gap-6'>
-						<Typography as='span' size='xs' className='w-48 shrink-0 font-mono text-foreground-subtle'>
+						<Typography as='span' size='xs' className='w-48 shrink-0 font-mono text-muted-foreground'>
 							{weight} · {weightValues[weight]}
 						</Typography>
 						<Typography weight={weight}>Save changes</Typography>
@@ -90,7 +90,7 @@ export const PageTitle: Story = {
 			<Typography as='h1' size='3xl'>
 				Projects
 			</Typography>
-			<Typography className='text-foreground-subtle'>Everything your team is working on.</Typography>
+			<Typography className='text-muted-foreground'>Everything your team is working on.</Typography>
 		</div>
 	),
 };
@@ -100,7 +100,7 @@ export const WithColor: Story = {
 	render: () => (
 		<div className='flex flex-col gap-1'>
 			<Typography weight='medium'>Project ready</Typography>
-			<Typography size='sm' className='text-foreground-subtle'>
+			<Typography size='sm' className='text-muted-foreground'>
 				4 members, 3 open tasks.
 			</Typography>
 		</div>
@@ -113,7 +113,7 @@ export const AllVariants: Story = {
 		<div className='flex flex-col gap-3'>
 			{sizes.map((size) => (
 				<div key={size} className='flex items-baseline gap-6'>
-					<Typography as='span' size='xs' className='w-10 shrink-0 font-mono text-foreground-subtle'>
+					<Typography as='span' size='xs' className='w-10 shrink-0 font-mono text-muted-foreground'>
 						{size}
 					</Typography>
 					{weights.map((weight) => (

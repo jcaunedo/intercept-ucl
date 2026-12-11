@@ -75,7 +75,7 @@ type PatientsProps = Omit<InterceptLiveProps, "pages" | "defaultPage"> &
 		 */
 		specialistRequests?: Pick<
 			PatientDetailsSources,
-			"specialistNetwork" | "specialistRequestDrafts" | "onSpecialistRequest" | "respondToSpecialistRequest"
+			"specialistNetwork" | "specialistRequestDrafts" | "onSpecialistRequest" | "respondToSpecialistRequest" | "draftSpecialistRecommendation" | "ehrConsultOrder"
 		>;
 		/** A pathway accepted, declined or written in the alert modal, by alert, with the alert's detail as opened. */
 		onPathwayDecision?: (alertId: string, decision: CarePathwayDecision, detail: AlertDetailData) => void;
@@ -179,6 +179,11 @@ function Patients({
 		<PatientTonesProvider value={toneStore}>
 			<InterceptLive
 				{...shell}
+				// The specialist's side of a consult, from the Prototype menu (PRD Specialty Care Access §4.3).
+				specialistWorkspace={
+					shell.specialistWorkspace ??
+					(specialistRequests?.specialistNetwork ? { network: specialistRequests.specialistNetwork } : undefined)
+				}
 				// For the flags whose popover leads to an alert's pathway (Fall risk's fall prevention pathway).
 				alerts={alerts}
 				// The Sidebar's Monitoring shows the worst open alert, flashing, from any page.

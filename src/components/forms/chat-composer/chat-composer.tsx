@@ -409,7 +409,7 @@ function ChatComposer({
 				) : null}
 			</AnimatePresence>
 			{/* The field and its command hint share one cell: the hint is the text laid out again, invisible, then the hint in
-			    `foreground-subtle`, so it starts right where the text ends and a long hint wraps and grows the box. */}
+			    `muted-foreground` (a placeholder's color), so it starts right where the text ends and a long hint wraps and grows the box. */}
 			<div className='grid'>
 				<AnimatePresence>
 					{hint ? (
@@ -423,7 +423,7 @@ function ChatComposer({
 							className='pointer-events-none col-start-1 row-start-1 text-sm break-words whitespace-pre-wrap'
 						>
 							<span className='invisible'>{value}</span>
-							<span id={hintId} className='text-foreground-subtle'>
+							<span id={hintId} className='text-muted-foreground'>
 								{hint}
 							</span>
 						</motion.div>
@@ -481,7 +481,7 @@ function ChatComposer({
 					aria-describedby={hint ? hintId : undefined}
 					disabled={disabled}
 					className={cn(
-						"col-start-1 row-start-1 field-sizing-content max-h-40 min-h-5 w-full resize-none bg-transparent text-sm text-foreground outline-none placeholder:text-foreground-subtle disabled:cursor-not-allowed",
+						"col-start-1 row-start-1 field-sizing-content max-h-40 min-h-5 w-full resize-none bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
 						// "Listening…" is a state, not a hint: `foreground`, like the text it's waiting for (Nov 6, 2026, user's call).
 						listening && "placeholder:text-foreground",
 					)}

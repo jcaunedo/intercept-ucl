@@ -6,6 +6,7 @@ import {
 	PencilIcon,
 	ShieldCheckIcon,
 	SparklesIcon,
+	StethoscopeIcon,
 	UserRoundCheckIcon,
 	XIcon,
 	type LucideIcon,
@@ -23,7 +24,8 @@ import { SourceLabel } from "../../shared/source-label";
 
 // The Orders section (PRD Patient details PD-060–PD-062): order recommendations first, then the active orders from the
 // hospital's EMR, read-only. A recommendation is never an order (dashed edge, agent chip, "Recommendation"), never
-// places itself, and records its outcome as taken, declined with rationale, or elapsed. Accepting sends it to the EMR
+// places itself, and records its outcome as taken, declined with rationale, or elapsed. A specialist's recommendation
+// (PRD Specialty Care Access SCA-052) is one too, marked with who recommended it instead of the AI chip. Accepting sends it to the EMR
 // through write-back for signature (Integrated, PD-134). Insulin dosing is never proposed here (Spec §8.5).
 
 /* -------------------------------------------------------------------------- */
@@ -31,7 +33,7 @@ import { SourceLabel } from "../../shared/source-label";
 /* -------------------------------------------------------------------------- */
 
 /** The v1 recommendation classes (PRD PD-061), and a care pathway's order set accepted in an alert (DU-23). */
-type OrderRecommendationKind = "sepsis-bundle" | "electrolyte" | "vent-order" | "glucose" | "care-pathway";
+type OrderRecommendationKind = "sepsis-bundle" | "electrolyte" | "vent-order" | "glucose" | "care-pathway" | "specialist-consult";
 
 type OrderRecommendationOutcome =
 	| {
@@ -62,7 +64,13 @@ type OrderRecommendation = {
 	reason: string;
 	/** The values that triggered it, each with its source and time. */
 	evidence: { label: string; source: string; at: string }[];
-	protocol: { kind: "hospital" | "intercept" | "sep-1" | "glycemic"; name: string };
+	/** The protocol behind it. A specialist's recommendation has none: `recommendedBy` says where it's from. */
+	protocol?: { kind: "hospital" | "intercept" | "sep-1" | "glycemic"; name: string };
+	/**
+	 * A specialist consult's suggestion (PRD Specialty Care Access SCA-052): "Recommended by Allison Nolan, MD, Neurology"
+	 * in place of the AI chip, and `detail` ("Neurology consult · Recommendation 1 · Order") in place of the protocol.
+	 */
+	recommendedBy?: { name: string; specialty: string; detail: string };
 	suggestedAt: string;
 	/** For an APP, the supervising intensivist co-signs it (PRD PD-062). */
 	needsCosign?: boolean;
@@ -117,9 +125,10 @@ const kindLabels: Record<OrderRecommendationKind, string> = {
 	"vent-order": "Vent-order alignment",
 	glucose: "Glycemic management",
 	"care-pathway": "Care pathway",
+	"specialist-consult": "Specialist consult",
 };
 
-const protocolLabels: Record<OrderRecommendation["protocol"]["kind"], string> = {
+const protocolLabels: Record<NonNullable<OrderRecommendation["protocol"]>["kind"], string> = {
 	hospital: "Hospital protocol",
 	intercept: "Intercept protocol",
 	"sep-1": "CMS measure",
@@ -251,10 +260,17 @@ function RecommendationCard({
 		// A recommendation, never an order (PRD PD-061): the dashed edge sets it apart, as AI rows in the triage queue.
 		<li className='flex flex-col gap-3 rounded-lg border border-dashed border-badge-purple-foreground/50 bg-card p-4'>
 			<div className='flex flex-wrap items-center gap-2'>
-				<Badge variant='purple' size='xs'>
-					<SparklesIcon aria-hidden='true' />
-					AI · {recommendation.agent}
-				</Badge>
+				{recommendation.recommendedBy ? (
+					<Badge variant='teal' size='xs'>
+						<StethoscopeIcon aria-hidden='true' />
+						Recommended by {recommendation.recommendedBy.name}, {recommendation.recommendedBy.specialty}
+					</Badge>
+				) : (
+					<Badge variant='purple' size='xs'>
+						<SparklesIcon aria-hidden='true' />
+						AI · {recommendation.agent}
+					</Badge>
+				)}
 				<span className='text-xs font-semibold text-badge-purple-foreground'>Recommendation</span>
 				{now !== null ? (
 					<span className='ml-auto text-xs text-muted-foreground'>{freshness("Suggested", recommendation.suggestedAt, now)}</span>
@@ -263,16 +279,27 @@ function RecommendationCard({
 
 			<div className='flex flex-col gap-1'>
 				<h3 className='text-base font-semibold text-foreground'>{recommendation.title}</h3>
-				<p className='font-mono text-xs text-foreground'>
-					{recommendation.order}
-					{recommendation.dueAt ? ` · by ${formatTime(recommendation.dueAt)}` : null}
-				</p>
+				{/* A specialist's suggestion is written as the order already: its title says it once. */}
+				{recommendation.order !== recommendation.title || recommendation.dueAt ? (
+					<p className='font-mono text-xs text-foreground'>
+						{recommendation.order !== recommendation.title ? recommendation.order : null}
+						{recommendation.dueAt ? ` · by ${formatTime(recommendation.dueAt)}` : null}
+					</p>
+				) : null}
 			</div>
 			<p className='text-sm text-foreground'>{recommendation.reason}</p>
-			<EvidenceList evidence={recommendation.evidence} now={now} />
+			{recommendation.evidence.length ? <EvidenceList evidence={recommendation.evidence} now={now} /> : null}
 			<p className='text-xs text-muted-foreground'>
-				{kindLabels[recommendation.kind]} · {protocolLabels[recommendation.protocol.kind]}:{" "}
-				<span className='font-medium text-foreground'>{recommendation.protocol.name}</span>
+				{recommendation.recommendedBy ? (
+					recommendation.recommendedBy.detail
+				) : recommendation.protocol ? (
+					<>
+						{kindLabels[recommendation.kind]} · {protocolLabels[recommendation.protocol.kind]}:{" "}
+						<span className='font-medium text-foreground'>{recommendation.protocol.name}</span>
+					</>
+				) : (
+					kindLabels[recommendation.kind]
+				)}
 			</p>
 
 			{cosign ? (
@@ -346,7 +373,13 @@ function AddressedRow({
 			<div className='flex min-w-0 flex-1 flex-col gap-0.5'>
 				<p className='text-sm text-foreground'>
 					<span className='font-medium'>{recommendation.title}</span>
-					<span className='text-muted-foreground'> · {kindLabels[recommendation.kind]}</span>
+					<span className='text-muted-foreground'>
+						{" "}
+						·{" "}
+						{recommendation.recommendedBy
+							? `Recommended by ${recommendation.recommendedBy.name}`
+							: kindLabels[recommendation.kind]}
+					</span>
 				</p>
 				<p className='text-xs text-muted-foreground'>{line.text}</p>
 				{line.detail ? <p className='text-xs text-muted-foreground'>{line.detail}</p> : null}
