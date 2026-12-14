@@ -61,7 +61,7 @@ function OverviewCard({
 			<div className='flex min-h-0 flex-1 flex-col gap-2'>
 				<div className='flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1'>
 					{leading}
-					<Heading id={headingId} className='min-w-0 flex-1 text-lg font-semibold text-foreground'>
+					<Heading id={headingId} className='min-w-0 flex-1 text-lg font-bold text-foreground'>
 						{title}
 					</Heading>
 					{meta ? <p className='text-sm text-muted-foreground'>{meta}</p> : null}

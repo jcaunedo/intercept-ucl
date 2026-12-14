@@ -145,11 +145,24 @@ type MessagesPanelProps = {
 	 * popover with what changed and what's behind it (`withFlagDetails`).
 	 */
 	patientRecords?: PatientRecord[];
+	/**
+	 * Narrows the page to one patient's conversations: that patient's Messages tab (PRD Patient details, PRD Messages
+	 * MSG-026). The same list, thread and New message, about them only, without All / Unread / Urgent (all of them show).
+	 * What the patient's page already shows is left out: the hospital filter, each row's patient line, the header's patient
+	 * bar and the details column. A new message is
+	 * about them, and its About can't change. The page doesn't take the Sidebar's Ask Intercept Live patient or a care team
+	 * panel's Message; the patient's page and the Messages page keep those.
+	 */
+	patientId?: string;
 };
 
 /** How many messages are still unread: each conversation's count, unless it's been read. */
 const unreadMessageCount = (conversations: readonly MessageConversation[], readIds: ReadonlySet<string>) =>
 	conversations.reduce((total, conversation) => total + (readIds.has(conversation.id) ? 0 : (conversation.unread ?? 0)), 0);
+
+/** Whether an unread conversation is urgent: the Sidebar's Messages dot and a patient's Messages tab turn red. */
+const hasUrgentUnread = (conversations: readonly MessageConversation[], readIds: ReadonlySet<string>) =>
+	conversations.some((conversation) => conversation.urgent && !readIds.has(conversation.id) && (conversation.unread ?? 0) > 0);
 
 /** "Sarah Miller", for sentences ("Message about Sarah Miller…"). */
 const patientName = (patient: CensusPatient) => [patient.firstName, patient.lastName].filter(Boolean).join(" ");
@@ -198,9 +211,13 @@ function MessagesPanel({
 	onStartConversation,
 	newConversationReplies,
 	patientRecords,
+	patientId,
 }: MessagesPanelProps) {
 	const navigation = usePatientNavigation();
-	const [tab, setTab] = React.useState<MessagesTab>(defaultTab);
+	// One patient's Messages tab (`patientId`), not the Messages page.
+	const scoped = patientId !== undefined;
+	// A patient's tab has no All / Unread / Urgent: it lists all of their conversations.
+	const [tab, setTab] = React.useState<MessagesTab>(scoped ? "all" : defaultTab);
 	const [query, setQuery] = React.useState("");
 	// The Filters popover (Hospital; Nov 23, 2026, user's call: a popover, not the Filters sheet). Picked hospitals narrow
 	// the list; none picked shows every hospital.
@@ -208,8 +225,11 @@ function MessagesPanel({
 	// Conversations the clinician started this visit (New message, MSG-025), on top of the app's until it lists them.
 	const [started, setStarted] = React.useState<MessageConversation[]>([]);
 	const all = React.useMemo(
-		() => [...started.filter((item) => !conversations.some((conversation) => conversation.id === item.id)), ...conversations],
-		[started, conversations],
+		() =>
+			[...started.filter((item) => !conversations.some((conversation) => conversation.id === item.id)), ...conversations].filter(
+				(conversation) => !scoped || conversation.patient?.id === patientId,
+			),
+		[started, conversations, scoped, patientId],
 	);
 	// The last message the clinician sent in each conversation this visit: the list moves the conversation to the top and
 	// previews it, as an inbox does.
@@ -288,12 +308,16 @@ function MessagesPanel({
 		() => messageRecipients(all, patientRecords, hospitals, extraRecipients),
 		[all, patientRecords, hospitals, extraRecipients],
 	);
+	// The tab's patient: from the census, else from one of their conversations.
+	const scopedPatient = scoped ? mentioned.find((patient) => patient.id === patientId) : undefined;
 	const patientChoices = React.useMemo(() => {
+		// On a patient's tab a new message can only be about them.
+		if (scoped) return scopedPatient ? [scopedPatient] : [];
 		const byId = new Map<string, CensusPatient>();
 		for (const patient of mentioned)
 			if (!byId.has(patient.id) && (!patient.status || patientStatuses[patient.status].inHospital)) byId.set(patient.id, patient);
 		return [...byId.values()].sort((a, b) => patientListName(a).localeCompare(patientListName(b)));
-	}, [mentioned]);
+	}, [mentioned, scoped, scopedPatient]);
 	// The conversation with that person about that patient (or about no patient), if there is one: one per person and
 	// patient (MSG-001), so a new message goes there.
 	const existingConversation = (recipientId: string, patientId?: string) =>
@@ -343,9 +367,10 @@ function MessagesPanel({
 		? patientRecords?.find((item) => item.id === selected.patient?.id)
 		: undefined;
 	// The open conversation's patient is the page's patient, so the Sidebar's Ask Intercept Live opens about them
-	// (Nov 23, 2026, user's call); none for a conversation about no one, and cleared when the page leaves.
+	// (Nov 23, 2026, user's call); none for a conversation about no one, and cleared when the page leaves. Not on a
+	// patient's tab: their page sets it, and leaving the tab mustn't clear it.
 	const screenPatient = selected?.patient;
-	const setScreenPatient = navigation?.setScreenPatient;
+	const setScreenPatient = scoped ? undefined : navigation?.setScreenPatient;
 	React.useEffect(() => {
 		if (!setScreenPatient) return;
 		setScreenPatient(
@@ -369,7 +394,9 @@ function MessagesPanel({
 	};
 
 	// Opens a new message, with its person and patient when known; the conversation with them opens instead if it exists.
-	const openNewMessage = (next: NewMessageDraft = {}) => {
+	const openNewMessage = (draftFor: NewMessageDraft = {}) => {
+		// On a patient's tab it's about them.
+		const next = scoped ? { ...draftFor, patientId } : draftFor;
 		const existing = next.toId ? existingConversation(next.toId, next.patientId) : undefined;
 		if (existing) return select(existing.id);
 		setDraft(next);
@@ -407,8 +434,9 @@ function MessagesPanel({
 		setPendingSend({ id, text });
 	};
 
-	// A care team panel's Message (the shell's `newMessage`): New message to that person about that patient.
-	const request = navigation?.newMessageRequest;
+	// A care team panel's Message (the shell's `newMessage`): New message to that person about that patient. The Messages
+	// page's: the shell opens it for the request, so a patient's tab leaves the request alone.
+	const request = scoped ? undefined : navigation?.newMessageRequest;
 	const clearRequest = navigation?.clearNewMessageRequest;
 	React.useEffect(() => {
 		if (!request) return;
@@ -467,6 +495,23 @@ function MessagesPanel({
 
 	const openPatient = (patientId: string) => navigation?.openPatient(patientId, [patientId]);
 
+	if (!all.length && !draft && scoped) {
+		// Inside the patient's page (its own `main`, its heading the patient's name).
+		return (
+			<div className='relative flex min-h-80 flex-1 flex-col'>
+				<EmptyState
+					className='absolute inset-0 px-6'
+					headingLevel='h2'
+					icon={<MessageCircleIcon />}
+					title='No messages yet'
+					description={`Conversations with the hospital's staff about ${scopedPatient ? patientName(scopedPatient) : "this patient"} will appear here.`}
+					buttonLabel='New message'
+					buttonIcon={<PlusIcon />}
+					buttonProps={{ onClick: () => openNewMessage() }}
+				/>
+			</div>
+		);
+	}
 	if (!all.length && !draft) {
 		return (
 			<main className='relative flex flex-1 flex-col p-6'>
@@ -488,30 +533,34 @@ function MessagesPanel({
 
 	return (
 		<>
-			{/* All, Unread and Urgent, right under the header, as the Patients page's hospital bar. */}
-			<div className='flex items-center border-b border-border pr-6 pl-4'>
-				<Tabs value={tab} onValueChange={(value) => setTab(value as MessagesTab)} className='-mb-px min-w-0'>
-					<TabsList variant='line' size='lg' aria-label='Messages'>
-						<TabsTrigger value='all'>All</TabsTrigger>
-						<TabsTrigger value='unread' aria-label={`Unread, ${unreadCount} conversations`}>
-							Unread
-							{unreadCount ? <Counter count={unreadCount} /> : null}
-						</TabsTrigger>
-						<TabsTrigger value='urgent' aria-label={`Urgent, ${urgentCount} conversations`}>
-							Urgent
-							{urgentCount ? <Counter variant='critical' count={urgentCount} /> : null}
-						</TabsTrigger>
-					</TabsList>
-				</Tabs>
-			</div>
+			{/* All, Unread and Urgent, right under the header, as the Patients page's hospital bar. Not on a patient's tab
+			    (Dec 14, 2026, user's call): it sits under the patient's own tabs, and their few conversations need no
+			    narrowing. */}
+			{scoped ? null : (
+				<div className='flex items-center border-b border-border pr-6 pl-4'>
+					<Tabs value={tab} onValueChange={(value) => setTab(value as MessagesTab)} className='-mb-px min-w-0'>
+						<TabsList variant='line' size='lg' aria-label='Messages'>
+							<TabsTrigger value='all'>All</TabsTrigger>
+							<TabsTrigger value='unread' aria-label={`Unread, ${unreadCount} conversations`}>
+								Unread
+								{unreadCount ? <Counter count={unreadCount} /> : null}
+							</TabsTrigger>
+							<TabsTrigger value='urgent' aria-label={`Urgent, ${urgentCount} conversations`}>
+								Urgent
+								{urgentCount ? <Counter variant='critical' count={urgentCount} /> : null}
+							</TabsTrigger>
+						</TabsList>
+					</Tabs>
+				</div>
+			)}
 
 			{/* Fills the canvas to the bottom of the screen, as Schedule (DESIGN.md "Schedule fills the screen"): positioned
 			    over a `flex-1` box, so a long conversation scrolls inside its column instead of making the page taller. */}
 			<div className='relative flex-1'>
 				{/* A size container, so the details column's content can be a third of its width (`cqw`) while the column slides. */}
 				<div className='@container absolute inset-0 flex'>
-					<h1 className='sr-only'>Messages</h1>
-
+					{/* On a patient's tab the page's heading is the patient's name. */}
+					{scoped ? <h2 className='sr-only'>Messages</h2> : <h1 className='sr-only'>Messages</h1>}
 
 					{/* Conversations */}
 					<section
@@ -529,7 +578,10 @@ function MessagesPanel({
 								placeholder='Search messages'
 								className='min-w-0 flex-1'
 							/>
-							<HospitalFilter options={hospitalOptions} value={pickedHospitals} onValueChange={setPickedHospitals} />
+							{/* One patient is at one hospital: no filter on their tab. */}
+							{scoped ? null : (
+								<HospitalFilter options={hospitalOptions} value={pickedHospitals} onValueChange={setPickedHospitals} />
+							)}
 							{/* New message (MSG-025): right of the filter, the dark "+" (Dec 3, 2026, user's call). */}
 							<TooltipProvider>
 								<Tooltip>
@@ -567,6 +619,7 @@ function MessagesPanel({
 										selected={!draft && conversation.id === selectedId}
 										last={lastOf(conversation)}
 										tones={tones}
+										showPatient={!scoped}
 										onSelect={() => select(conversation.id)}
 									/>
 								))}
@@ -621,6 +674,7 @@ function MessagesPanel({
 								}),
 							)}
 							existing={Boolean(draft.toId && existingConversation(draft.toId, draft.patientId))}
+							patientLocked={scoped}
 							onSend={sendDraft}
 							onDiscard={() => setDraft(null)}
 							onBack={() => {
@@ -655,8 +709,9 @@ function MessagesPanel({
 								// The last message's time, as the open row shows it (Nov 23, 2026, user request).
 								sentAt={lastOf(selected)?.sentAt}
 								urgent={selected.urgent}
+								// No patient bar on the patient's own tab: the page is theirs.
 								patient={
-									selected.patient
+									selected.patient && !scoped
 										? {
 												name: patientListName(selected.patient),
 												place: patientPlace(selected.patient),
@@ -666,14 +721,14 @@ function MessagesPanel({
 											}
 										: undefined
 								}
-								patientSummary={patientSummaryText(selectedRecord)}
+								patientSummary={scoped ? undefined : patientSummaryText(selectedRecord)}
 								// The patient's name opens their page, at every width (Nov 25, 2026, user's call); from xl the rest of
 								// the bar toggles the details.
 								onOpenPatient={navigation && selected.patient ? () => openPatient(selected.patient!.id) : undefined}
 								patientHref={selected.patient ? navigation?.patientHref?.(selected.patient.id) : undefined}
 								onBack={() => setConversationShown(false)}
 								backButtonProps={{ className: "md:hidden" }}
-								onToggleDetails={detailsFit && selected.patient ? () => setDetailsOpen((open) => !open) : undefined}
+								onToggleDetails={detailsFit && selected.patient && !scoped ? () => setDetailsOpen((open) => !open) : undefined}
 								detailsOpen={detailsOpen}
 								detailsId={patientDetailsId}
 							/>
@@ -697,7 +752,7 @@ function MessagesPanel({
 					    open and closed (ConversationDetails); one stable key, so switching conversations with it open doesn't
 					    replay the slide. */}
 					<AnimatePresence initial={false}>
-						{selected?.patient && detailsOpen ? (
+						{selected?.patient && detailsOpen && !scoped ? (
 							<ConversationDetails
 								key='details'
 								width={detailsWidth}
@@ -845,7 +900,7 @@ const sessionKey = (conversationId: string) => `conversation:${conversationId}`;
 
 /**
  * One row of the list (UCL ConversationRow, in a list item): the person and where they work, the last message, the
- * patient the conversation is about (none for a conversation about no patient). Unread is the bold name and the unread icon
+ * patient the conversation is about (none for a conversation about no patient, or on the patient's own tab). Unread is the bold name and the unread icon
  * after the time; the count is read to screen readers only (no Counter on the row since Nov 18, 2026, user's call).
  */
 function ConversationListRow({
@@ -855,6 +910,7 @@ function ConversationListRow({
 	selected,
 	last,
 	tones,
+	showPatient = true,
 	onSelect,
 }: {
 	conversation: MessageConversation;
@@ -864,9 +920,11 @@ function ConversationListRow({
 	/** Its last message, the clinician's own sent here included. */
 	last: ConsultMessage | undefined;
 	tones: ReadonlyMap<string, AvatarFallbackProps["tone"]>;
+	/** The patient line; off on the patient's own tab, where every row is about them. */
+	showPatient?: boolean;
 	onSelect: () => void;
 }) {
-	const about = conversation.patient;
+	const about = showPatient ? conversation.patient : undefined;
 	const contact = conversation.with;
 	return (
 		<li>
@@ -1351,6 +1409,7 @@ function PatientSummary({ record }: { record?: PatientRecord }) {
 
 export {
 	MessagesPanel,
+	hasUrgentUnread,
 	unreadMessageCount,
 	type MessageContact,
 	type MessageConversation,

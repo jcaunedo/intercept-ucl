@@ -55,6 +55,8 @@ type NewMessageProps = {
 	onBack: () => void;
 	/** Where focus goes when it opens: the To field, or the message box when the person is already picked. */
 	autoFocus?: "to" | "message";
+	/** The picked patient can't be removed: a patient's own Messages tab, where every message is about them. */
+	patientLocked?: boolean;
 	className?: string;
 };
 
@@ -74,6 +76,7 @@ function NewMessage({
 	onDiscard,
 	onBack,
 	autoFocus = "to",
+	patientLocked = false,
 	className,
 }: NewMessageProps) {
 	const to = people.find((person) => person.id === draft.toId);
@@ -110,7 +113,9 @@ function NewMessage({
 		setMessage("");
 	};
 	const hint = !to
-		? "Pick who to write to. Add the patient it's about, or leave it blank for a message about no patient."
+		? patientLocked && about
+			? `Pick who to write to about ${about.sentenceName}.`
+			: "Pick who to write to. Add the patient it's about, or leave it blank for a message about no patient."
 		: existing
 			? `You already have a conversation with ${to.label}${about ? ` about ${about.sentenceName}` : " about no patient"}. Your message goes there.`
 			: `New conversation with ${to.label}${about ? ` about ${about.sentenceName}` : " about no patient"}.`;
@@ -149,7 +154,7 @@ function NewMessage({
 					onDraftChange({ ...draft, patientId: id });
 					window.requestAnimationFrame(focusComposer);
 				}}
-				onClear={() => onDraftChange({ ...draft, patientId: undefined })}
+				onClear={patientLocked ? undefined : () => onDraftChange({ ...draft, patientId: undefined })}
 				inputRef={aboutRef}
 				emptyText='No patient matches'
 			/>
@@ -198,7 +203,8 @@ function ComboField({
 	options: ComboOption[];
 	picked?: { label: string; avatar: React.ReactNode };
 	onPick: (id: string) => void;
-	onClear: () => void;
+	/** Removes the pick (its ×). Without it the pick stays: no ×, and Backspace leaves it. */
+	onClear?: () => void;
 	autoFocus?: boolean;
 	inputRef?: React.RefObject<HTMLInputElement | null>;
 	emptyText: string;
@@ -247,23 +253,30 @@ function ComboField({
 				{label}
 			</label>
 			{picked ? (
-				<span className='inline-flex h-7 min-w-0 items-center gap-1.5 rounded-full bg-muted pr-0.5 pl-1 text-sm font-medium text-foreground'>
+				<span
+					className={cn(
+						"inline-flex h-7 min-w-0 items-center gap-1.5 rounded-full bg-muted pl-1 text-sm font-medium text-foreground",
+						onClear ? "pr-0.5" : "pr-2.5",
+					)}
+				>
 					{picked.avatar}
 					<span id={id} className='truncate'>
 						{picked.label}
 					</span>
-					<Button
-						variant='ghost'
-						size='icon-xs'
-						aria-label={`Remove ${picked.label}`}
-						onClick={() => {
-							onClear();
-							window.requestAnimationFrame(() => input.current?.focus());
-						}}
-						className='rounded-full text-icon-subtle hover:text-icon'
-					>
-						<XIcon aria-hidden='true' />
-					</Button>
+					{onClear ? (
+						<Button
+							variant='ghost'
+							size='icon-xs'
+							aria-label={`Remove ${picked.label}`}
+							onClick={() => {
+								onClear();
+								window.requestAnimationFrame(() => input.current?.focus());
+							}}
+							className='rounded-full text-icon-subtle hover:text-icon'
+						>
+							<XIcon aria-hidden='true' />
+						</Button>
+					) : null}
 				</span>
 			) : (
 				<input

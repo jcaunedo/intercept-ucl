@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Oct 28, 2026
 Created by: Julio Caunedo
-Last updated: Dec 11, 2026
-Latest update: PD-110 links to the new PRD Shift handoff for sending and acknowledging the handoff. Why: the handoff moved out of PRD Care coordination into its own PRD.
-Recent updates: Earlier on Dec 11, 2026, PD-014's New order linked to the new PRD Order entry, and PD-110 to the new PRD Care coordination.
+Last updated: Dec 14, 2026
+Latest update: PD-091 and PD-OD-11: the header's Messages panel becomes **Care team chat** and shows the conversation with the bedside nurse from the Messages tab's conversations (PRD Clinical communication COM-011, COM-016), which settles PD-OD-11's one source of truth; the name is built, the shared conversation isn't yet. Why: the user's calls, in one communication model across every surface.
+Recent updates: Earlier on Dec 14, 2026, a Messages tab, last after Live Camera (§3.2, PD-091): the Messages page narrowed to the patient's conversations (PRD Messages MSG-026). On Dec 11, PD-110 came to link to the new PRD Shift handoff, and PD-014's New order to the new PRD Order entry.
 Scope: The Patient details page of Intercept Live (the patient chart, Spec §5.1 "patient detail view") inside the Provider Desktop: header, alerts, physiology, timeline, labs, medications, orders, notes, sepsis, camera, communication, Ask, handoff.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Patient details page, pending clinical and product validation and the Spec §5-DD.1 deep dive.
 -->
@@ -22,7 +22,7 @@ Purpose: Defines proposed page structure, behavior, states and acceptance criter
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 11, 2026
+**Last updated:** December 14, 2026
 
 ---
 
@@ -165,7 +165,7 @@ The page uses the Provider Desktop shell (Sidebar, sticky AppHeader, canvas, sid
 
 ℹ️ The EMR tab's name and contents are in [patient-details-emr.md](patient-details-emr.md).
 
-✅ **Resolved:** the tabs, in this order: **Overview · Timeline · Labs · Chart · Care Plan · Medications · Orders · Notes · EMR · Live Camera** (~~Overview · Vitals · Labs · Chart · Timeline · …~~: Vitals merged into the Timeline the same day, see §6). Labs and Chart are separate tabs: Labs holds results and microbiology; Chart holds the rest of the hospital's record (problems, history, allergies, home medications, imaging reports). **Care Plan** is its own tab: ~~the Overview's Care plan at full length (the pathway from an alert, keep or transfer, and every problem of the hospital's plan of care);~~ ✅ **Resolved:** the plan problem by problem, each pathway inside the problem it treats ([care-plan.md](care-plan.md)); the Overview's card shows four problems and its **View all** opens the tab. **Live Camera** is the bedside camera (it was "Camera view"). Sepsis and Discharge, shown only for some patients, follow Care Plan, since they're plans too. 🙋 **Open question:** how the sections connect and which can merge (e.g. Chart into EMR, Discharge and Sepsis into Care Plan, Labs and Vitals into the Timeline); this order is the starting point.
+✅ **Resolved:** the tabs, in this order: **Overview · Timeline · Labs · Chart · Care Plan · Medications · Orders · Notes · EMR · Live Camera** (~~Overview · Vitals · Labs · Chart · Timeline · …~~: Vitals merged into the Timeline the same day, see §6). Labs and Chart are separate tabs: Labs holds results and microbiology; Chart holds the rest of the hospital's record (problems, history, allergies, home medications, imaging reports). **Care Plan** is its own tab: ~~the Overview's Care plan at full length (the pathway from an alert, keep or transfer, and every problem of the hospital's plan of care);~~ ✅ **Resolved:** the plan problem by problem, each pathway inside the problem it treats ([care-plan.md](care-plan.md)); the Overview's card shows four problems and its **View all** opens the tab. **Live Camera** is the bedside camera (it was "Camera view"). Sepsis and Discharge, shown only for some patients, follow Care Plan, since they're plans too. ✅ **Resolved:** **Messages** comes last, ~~after Notes~~ after Live Camera (Overview · Timeline · Labs · Chart · Care Plan · Medications · Orders · Notes · EMR · Live Camera · Messages): the patient's conversations, as the Messages page shows them, narrowed to this patient (PD-091, [messages.md](messages.md) MSG-026). 🙋 **Open question:** how the sections connect and which can merge (e.g. Chart into EMR, Discharge and Sepsis into Care Plan, Labs and Vitals into the Timeline); this order is the starting point.
 
 Each tab has its own PRD; this one keeps the page around them (header, tabs, panels, entry points, freshness, accessibility):
 
@@ -435,10 +435,10 @@ The bedside camera opens in the page panel, with telemetry-and-camera fusion and
 
 The patient's threads from Care Coordination (Spec §5.3): bedside nurse, hospitalist, residents, with each message's hospital and channel. Reply routes through the hospital's messaging system automatically.
 
-- This page shows the patient's view of Messages; it isn't a second inbox. ⚠️ **Decision needed:** one source of truth for threads (PD-OD-11). The exploration's Huddle direction puts people and AI agents in one thread per patient.
+- This page shows the patient's view of Messages; it isn't a second inbox. ✅ **Resolved:** the **Messages** tab is that view: the Messages page's conversations about this patient, with its list, thread and New message (a new message is about the patient), reading them as the page does ([messages.md](messages.md) MSG-026). ~~⚠️ **Decision needed:** one source of truth for threads (PD-OD-11): the app header's Messages panel is still a thread apart from the tab's conversations.~~ ✅ **Resolved:** the app header's panel, **Care team chat**, shows the conversation with the bedside nurse from the tab's conversations ([clinical-communication.md](clinical-communication.md), COM-011). ⚠️ **Discrepancy:** named so in the build, but still on a thread apart. The exploration's Huddle direction puts people and AI agents in one thread per patient.
 - Urgent messages look different from routine ones (Spec §5.3, §9.1 Principle 10).
 
-ℹ️ Who is on the patient's care team, whether each can be reached, and starting a call or a message with one of them: [care-team.md](care-team.md), "CTM-020 — A person".
+ℹ️ Who is on the patient's care team, whether each can be reached, and starting a call or a message with one of them: [care-team.md](care-team.md), "CTM-020 — A person". The communication model this page's Messages tab and header panel follow: [clinical-communication.md](clinical-communication.md).
 
 ### PD-092 — Escalate
 
@@ -643,7 +643,7 @@ WCAG 2.1 AA (Spec §9.1, Principle 13; ⚠️ **Decision needed:** 2.1 vs 2.2 is
 | PD-OD-06 | 🙋 How "last viewed" is recorded per clinician, and whether it comes from the access audit. | Product / Compliance | B: shading since last looked |
 | PD-OD-07 | 🙋 Which sections ship in v1 (Overview, Timeline, Labs, Medications, Orders, Notes, Sepsis). | Product / Clinical | Overview, timeline, labs, drips, vent, sepsis criteria |
 | PD-OD-10 | 🙋 The handoff format (I-PASS or Intercept's current sign-out), and where the incoming clinician reads it. | Clinical | A: I-PASS draft |
-| PD-OD-11 | 🙋 One source of truth for patient threads between Messages and this page. | Product | C: one thread per patient, people and agents |
+| PD-OD-11 | 🙋 One source of truth for patient threads between Messages and this page. | Product | C: one thread per patient, people and agents. ✅ **Resolved:** the header panel, Care team chat, shows the bedside nurse's conversation from the tab's conversations, one source ([clinical-communication.md](clinical-communication.md), COM-011); not built |
 | PD-OD-12 | 🙋 Whether RNs author notes on this page. | Clinical | Not explored |
 | PD-OD-13 | 🙋 Which demo scenarios use this page. | Product / Project | Not explored |
 | PD-OD-14 | 🙋 The client's family-engagement idea: change request, roadmap or out (§1.4). | Product / Carlos | Not explored |

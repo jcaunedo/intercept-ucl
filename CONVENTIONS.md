@@ -125,6 +125,7 @@ The project profile: what `ucl-generate-prd` reads before it writes or reviews a
 | PRD folder | `prds/`, one file per screen, component or flow, no category folders. Terms in [prds/glossary.md](prds/glossary.md). Each PRD gets a Storybook page (CLAUDE.md → "PRDs and Documents in Storybook") |
 | Product | Intercept Live, the Clinical workspace (CLAUDE.md → "Project"). The Marketplace workspace has [prds/marketplace.md](prds/marketplace.md); Administration has no PRDs yet |
 | Requirement IDs | Cowork's, plus the repo-local PRD prefixes (CLAUDE.md → "Traceability") |
+| Shared rules | [prds/clinical-communication.md](prds/clinical-communication.md): the communication model every surface that shows a conversation follows (Messages, the patient's tab and header panel, the alert panel, Ask Intercept Live's contract). [prds/care-coordination.md](prds/care-coordination.md): Intercept drafts, a clinician decides; urgent work never waits in a list; each step on the patient's record |
 | Copy | Load `intercept-copywriter` before writing UI copy |
 | Screen sizes | The breakpoints in `src/lib/breakpoints.ts`. Clinicians work on multi-monitor desktops, so the desktop is the main case |
 

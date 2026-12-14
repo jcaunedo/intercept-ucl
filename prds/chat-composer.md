@@ -1,9 +1,9 @@
 <!--
 Created: Oct 28, 2026
 Created by: Julio Caunedo
-Last updated: Dec 11, 2026
-Latest update: CC-OD-03 links to where the handoff lives in the new PRD Shift handoff (HND-OD-01). Why: the handoff moved out of PRD Care coordination into its own PRD.
-Recent updates: Earlier on Dec 11, 2026, CC-OD-03 began depending on where the handoff lives (then CCO-OD-01 in PRD Care coordination). Before this, on Nov 23, 2026, the composer's quick requests gained an Add command and a mark for those Intercept drafts.
+Last updated: Dec 14, 2026
+Latest update: CC-OD-06 is resolved (the Messages threads use this composer, PRD Messages MSG-005), and the Messages row links to the new PRD Clinical communication for what Ask Intercept Live may do with clinicians' conversations. Why: one communication model, with Ask Intercept Live kept apart from human conversations.
+Recent updates: On Dec 11, 2026, CC-OD-03 came to link to where the handoff lives in the new PRD Shift handoff (HND-OD-01). Before this, on Nov 23, 2026, the composer's quick requests gained an Add command and a mark for those Intercept drafts.
 Scope: The chat composer (UCL ChatComposer) and the Ask Intercept Live conversation it drives in the Provider Desktop: the message field, its buttons, slash commands, suggested questions, and how answers arrive.
 Purpose: Defines the composer's behavior, states, rules for answers and acceptance criteria, pending clinical and product validation, so design, engineering and the Conversational Clinical Data Agent team build the same thing.
 -->
@@ -16,7 +16,7 @@ Purpose: Defines the composer's behavior, states, rules for answers and acceptan
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 11, 2026
+**Last updated:** December 14, 2026
 
 ---
 
@@ -59,7 +59,7 @@ The agent retrieves and summarizes. It never diagnoses, recommends therapy or ac
 | **Sidebar · Ask Intercept Live** | Opens and closes the chat panel on any page. |
 | **App header (patient context) · sparkle** | Opens the same panel from a patient's page, about the patient on screen. The Patient Header has no button of its own (removed from Figma, Oct 28, 2026). |
 | **Patient list** | Shares the left side with the chat: one is open at a time. |
-| **Messages** | Not this composer. Messages go to people; the chat composer asks the agent. ⚠️ **Decision needed:** whether the care team thread's composer reuses `ChatComposer` (CC-OD-06). |
+| **Messages** | Not this conversation. Messages go to people; Ask Intercept Live asks the agent. ~~⚠️ **Decision needed:** whether the care team thread's composer reuses `ChatComposer` (CC-OD-06).~~ ✅ **Resolved:** every Messages thread's message box is this composer, with its own quick requests (PRD Messages MSG-005). ℹ️ What Ask Intercept Live may do with clinicians' conversations (summarize, draft into a conversation, never send) is in [clinical-communication.md](clinical-communication.md) (§8). |
 
 ---
 
@@ -347,6 +347,6 @@ Per MOTION.md "AI answers": thinking is a soft opacity pulse; streaming arrives 
 | CC-OD-03 | 🙋 Where a /handoff draft goes: copied only, or into the handoff surface | Product | Depends on PD-OD-10 (handoff format) and on where the handoff lives ([shift-handoff.md](shift-handoff.md), HND-OD-01) |
 | CC-OD-04 | 🙋 What can be attached, where it's stored, and whether the agent reads it | Product / Security | + is shown but does nothing |
 | CC-OD-05 | 🙋 Microphone ~~and voice~~ (dictation only since Nov 23, 2026, CC-032): which hospitals allow it, push-to-talk or not | Clinical / Security | Spec §9.5 |
-| CC-OD-06 | 🙋 Does the care team thread's composer reuse ChatComposer? | Design | Messages go to people, not the agent; voice memos belong to messaging, and ChatComposer has none (CC-032) |
+| CC-OD-06 | ~~Does the care team thread's composer reuse ChatComposer?~~ ✅ **Resolved:** yes, every Messages thread uses it (PRD Messages MSG-005) | Design | Messages go to people, not the agent; voice memos belong to messaging, and ChatComposer has none (CC-032) |
 | CC-OD-07 | 🙋 Conversation persistence across sessions and devices, and retention | Product / Compliance | Spec §6.14 |
 | CC-OD-08 | 🙋 Citations: names only, or links that open the source and its moment on the Timeline | Product / Engineering | PD-100 asks for links |

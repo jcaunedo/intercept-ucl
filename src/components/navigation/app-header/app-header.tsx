@@ -7,7 +7,7 @@ import {
 	FlagIcon,
 	GitForkIcon,
 	ListIcon,
-	MessageCircleMoreIcon,
+	MessageCircleHeartIcon,
 	MoonIcon,
 	PlusIcon,
 	SunIcon,
@@ -137,7 +137,7 @@ type AppHeaderDefaultProps = AppHeaderCommonProps & {
 type AppHeaderPatientProps = AppHeaderCommonProps & {
 	/**
 	 * `patient`: on a patient's page, Back, the patient list and Ask Intercept (when the app handles them), then a
-	 * breadcrumb back to where the user came from, on the left; the care team, Video consult, Messages, Pathway, a Create
+	 * breadcrumb back to where the user came from, on the left; the care team, Video consult, Care team chat, Pathway, a Create
 	 * menu ("+", `createActions`) and a "…" menu on the right, the "…" menu holding the patient's actions (Raise
 	 * concern, Huddle team, Escalate) and `moreActions`.
 	 */
@@ -175,11 +175,11 @@ type AppHeaderPatientProps = AppHeaderCommonProps & {
 	 * consult", `aria-expanded`), the panel's title naming it. It keeps its label until the header is narrower than 60rem.
 	 */
 	videoConsultOpen?: boolean;
-	/** Opens the patient's messages. Without it, there's no Messages button. With `messagesOpen`, it closes them. */
+	/** Opens the patient's care team chat (the conversation with the bedside nurse; PRD Clinical communication COM-011). Without it, there's no Care team chat button. With `messagesOpen`, it closes it. */
 	onOpenMessages?: () => void;
-	/** Whether the messages panel is open: Messages is pressed (its icon unchanged, "Close messages"), its label kept. */
+	/** Whether the care team chat panel is open: Care team chat is pressed (its icon unchanged, "Close care team chat"), its label kept. */
 	messagesOpen?: boolean;
-	/** Unread messages, shown as a Counter on Messages from 1. Only with `onOpenMessages`, and not while `messagesOpen`. */
+	/** Unread messages, shown as a Counter on Care team chat from 1. Only with `onOpenMessages`, and not while `messagesOpen`. */
 	unreadMessages?: number;
 	/**
 	 * Opens the patient's care pathway (Nov 6, 2026): what an alert suggested, its orders and what it runs. Without it,
@@ -231,6 +231,8 @@ const headerPaddingY = { default: 12, compact: 8 } as const;
 
 // A patient action whose panel is open: the outline button on the hover fill, held (`states/hover`).
 const pressedClassName = "bg-accent";
+// An unread Counter on a brand-filled button: the on-brand fill with the brand's number, so it reads on the fill.
+const onBrandCounterClassName = "bg-primary-foreground text-primary";
 
 // Video consult and Messages drop their labels when the header is narrower than everything it holds (60rem: the left
 // side with a long name, the buttons with their labels and count, the care team), e.g. with both of the page's panels
@@ -487,10 +489,10 @@ function TeamMenu({
 				{team.slice(0, max).map((person) => (
 					<PersonAvatar key={person.name} person={person} />
 				))}
-				{/* Everyone past `max` as one "+n" avatar, on `muted` (Figma `background/muted`) with muted numbers. */}
+				{/* Everyone past `max` as one "+n" avatar, on `background-defined`, the count in `foreground`. */}
 				{team.length > max ? (
 					<Avatar size='md' data-overflow=''>
-						<AvatarFallback className='bg-muted text-muted-foreground'>+{team.length - max}</AvatarFallback>
+						<AvatarFallback className='bg-background-defined text-foreground'>+{team.length - max}</AvatarFallback>
 					</Avatar>
 				) : null}
 			</AvatarGroup>
@@ -570,11 +572,11 @@ function DefaultActions({
 }
 
 /**
- * Patient: the care team, then 16px to Video consult, Messages and Pathway (each with its handler), "+" and the "…"
+ * Patient: the care team, then 16px to Video consult, Care team chat (the patient's messages; `onOpenMessages`) and Pathway (each with its handler), "+" and the "…"
  * menu, 8px apart (no Theme since Nov 5, 2026). The menu opens with
  * the patient's actions (Raise concern, Huddle team, Escalate, each with its handler), then a rule, then `moreActions`
  * (Nov 5, 2026: the actions left the bar, and Video consult and Messages came up from the Patient Header). While its
- * panel is open, Video consult or Messages is an icon button, pressed (the `accent` fill), that closes it.
+ * panel is open, Video consult or Care team chat is an icon button, pressed (the `accent` fill), that closes it.
  */
 function PatientActions({
 	onVideoConsult,
@@ -616,11 +618,11 @@ function PatientActions({
 			) : null}
 			<div role='group' aria-label='Patient actions' className='flex items-center gap-2'>
 				{onVideoConsult ? (
-					// Solid (`neutral`) while closed; while its panel is open, the outline on `accent` with `video-off`, "Close video
-					// consult", as the alert panel's actions (Nov 9, 2026).
+					// Flat (`secondary`, Dec 14, 2026; Solid until then) while closed, as Care team chat and Pathway; while its panel
+					// is open, the outline on `accent` with `video-off`, "Close video consult", as the alert panel's actions.
 					// `aria-expanded` only when the app runs a panel for it; without, the button only reports the click.
 					<Button
-						variant={videoConsultOpen ? "outline" : "neutral"}
+						variant={videoConsultOpen ? "outline" : "secondary"}
 						aria-expanded={videoConsultOpen}
 						aria-label={videoConsultOpen ? "Close video consult" : undefined}
 						onClick={onVideoConsult}
@@ -631,21 +633,27 @@ function PatientActions({
 					</Button>
 				) : null}
 				{onOpenMessages ? (
-					// The unread count is a Counter, code ahead of Figma; the name starts with the visible label.
+					// The unread count is a Counter, code ahead of Figma; the name starts with the visible label. With something
+					// unread it takes the brand fill (`brand`, darker on hover) and its Counter the on-brand colors (Dec 14, 2026, user's
+					// call), so the news shows on the whole button (DESIGN.md "Unread Care team chat is brand").
 					<Button
-						variant={messagesOpen ? "outline" : "neutral"}
+						variant={messagesOpen ? "outline" : unreadMessages ? "brand" : "secondary"}
+						data-unread={unreadMessages && !messagesOpen ? "" : undefined}
 						aria-expanded={messagesOpen}
 						aria-label={
-							messagesOpen ? "Close messages" : unreadMessages ? `Messages, ${unreadMessages} unread` : undefined
+							messagesOpen ? "Close care team chat" : unreadMessages ? `Care team chat, ${unreadMessages} unread` : undefined
 						}
 						onClick={onOpenMessages}
-						className={cn(collapsibleClassName, messagesOpen && pressedClassName)}
+						className={cn(
+							collapsibleClassName,
+							messagesOpen && pressedClassName,
+						)}
 					>
 						{/* The same icon open or closed (Nov 10, 2026, user's call); the pressed look says it's open. */}
-						<MessageCircleMoreIcon aria-hidden='true' />
-						<span className={collapsibleLabelClassName}>Messages</span>
-						{/* Brand (Counter `default`, Nov 6, 2026, user's call), flashing every 2 s while there's something unread
-						    (Unread pattern, Nov 5, 2026); still under reduced motion. */}
+						<MessageCircleHeartIcon aria-hidden='true' />
+						<span className={collapsibleLabelClassName}>Care team chat</span>
+						{/* On-brand on the brand fill (Dec 14, 2026, user's call; a brand Counter on the gray button until then),
+						    flashing every 2 s while there's something unread (Unread pattern); still under reduced motion. */}
 						{unreadMessages && !messagesOpen ? (
 							<motion.span
 								aria-hidden='true'
@@ -654,7 +662,7 @@ function PatientActions({
 								animate={prefersReducedMotion ? "rest" : "flash"}
 								className='inline-flex'
 							>
-								<Counter count={unreadMessages} max={99} />
+								<Counter count={unreadMessages} max={99} className={onBrandCounterClassName} />
 							</motion.span>
 						) : null}
 					</Button>
@@ -663,7 +671,7 @@ function PatientActions({
 					// After Messages, as on the alert panel's actions row (Nov 6, 2026). No "off" icon for a fork: pressed, the
 					// hover fill and its name say it closes.
 					<Button
-						variant={pathwayOpen ? "outline" : "neutral"}
+						variant={pathwayOpen ? "outline" : "secondary"}
 						aria-expanded={pathwayOpen}
 						aria-label={pathwayOpen ? "Close pathway" : undefined}
 						onClick={onOpenPathway}
@@ -722,7 +730,7 @@ function PatientActions({
 /**
  * Intercept Live's top bar. `default`: connection status and clock on the left; the team on shift, theme and the
  * user's menu on the right. `patient`: Back, the patient list, Ask Intercept and a breadcrumb back from a patient's
- * page on the left; the care team, Video consult, Messages, Pathway, a Create menu ("+") and a "…" menu with the
+ * page on the left; the care team, Video consult, Care team chat, Pathway, a Create menu ("+") and a "…" menu with the
  * patient's actions on the right. Each button calls its own handler; the header holds no state.
  *
  * It's the app's bar, on every page. The heading of a patient's page, under it, is PatientHeader; an open conversation's

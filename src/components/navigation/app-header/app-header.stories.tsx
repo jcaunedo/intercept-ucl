@@ -228,12 +228,12 @@ export const PatientContext: Story = {
 		const buttons = within(canvas.getByRole("group", { name: "Patient actions" })).getAllByRole("button");
 		await expect(buttons.map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([
 			"Video consult",
-			"Messages, 3 unread",
+			"Care team chat, 3 unread",
 			"Pathway",
 			"Create",
 			"More actions",
 		]);
-		await expect(canvas.getByRole("button", { name: "Video consult" })).toHaveAttribute("data-variant", "neutral");
+		await expect(canvas.getByRole("button", { name: "Video consult" })).toHaveAttribute("data-variant", "secondary");
 		await userEvent.click(canvas.getByRole("button", { name: "More actions" }));
 		const menu = within(await within(document.body).findByRole("menu"));
 		const items = menu.getAllByRole("menuitem").map((item) => item.textContent);
@@ -268,7 +268,7 @@ export const PatientContext: Story = {
 
 /**
  * The page's Video consult and Messages panels open (Intercept-Live `219:16129`): each button is an icon, pressed (the
- * `accent` fill), "Close video consult" and "Close messages", that closes its panel. Pathway shares the Messages
+ * `accent` fill), "Close video consult" and "Close care team chat", that closes its panel. Pathway shares the Messages
  * panel's place on the page, so it's open in the next story instead.
  */
 export const PatientPanelsOpen: Story = {
@@ -284,7 +284,7 @@ export const PatientPanelsOpen: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const actions = within(within(canvasElement).getByRole("group", { name: "Patient actions" }));
-		for (const name of ["Close video consult", "Close messages"]) {
+		for (const name of ["Close video consult", "Close care team chat"]) {
 			await expect(actions.getByRole("button", { name })).toHaveAttribute("aria-expanded", "true");
 		}
 	},

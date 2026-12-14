@@ -8,7 +8,8 @@ import type { MessageContact, MessageConversation } from "../messages-panel";
 // Synthetic inbox for the signed-in clinician (Joanna Smith): one conversation per person and patient at the four
 // hospitals, newest first. A conversation is never about two patients (PRD Messages MSG-001): Kelly Ortiz has three of
 // Sidney's MICU patients, so she has three conversations, one each; Brittany Cole has two at Bridgeport. The charge
-// nurse and the pharmacist write about no patient. Two are urgent; the unread ones end with the person's latest
+// nurse writes about no patient; the pharmacist about no patient (a shortage) and about Sarah Miller, so her Messages
+// tab lists two conversations. Two are urgent; the unread ones end with the person's latest
 // messages. Times are counted back from when the stories load.
 
 const MINUTE = 60_000;
@@ -96,14 +97,20 @@ const sampleNewConversationReplies = (_contact: MessageContact, patient?: Census
 
 const sampleMessageConversations: MessageConversation[] = [
 	// Kelly Ortiz has three of Sidney's MICU patients, a conversation each. Septic shock: Sarah Miller's MAP under target
-	// on norepinephrine. Urgent, unread.
+	// on norepinephrine. Urgent, unread. Her numbers are her record's: lactate 4.1 resulted 40 min ago (was 2.2),
+	// norepinephrine 0.22, MAP 58.
 	conversation("c-kelly-ortiz-p1", kellyOrtiz, "sidney", "p1", [
-		["you", 95, "Can you send me Sarah's 2nd lactate when it's back?"],
-		["bedside", 80, "Lactate 3.8, down from 4.6."],
-		["you", 78, "Thanks. Keep norepi titrating to MAP 65 or more."],
-		["bedside", 6, "MAP 58 on norepi 0.2 for the last 15 min. Want me to go up, or start vasopressin?"],
+		["you", 95, "Can you send me Sarah's repeat lactate when it's back?"],
+		["bedside", 38, "Lactate 4.1, up from 2.2."],
+		["you", 36, "Thanks. Keep norepi titrating to MAP 65 or more."],
+		["bedside", 6, "MAP 58 on norepi 0.22 for the last 15 min. Want me to go up, or start vasopressin?"],
 		["bedside", 3, "Her family is here too and asking for you."],
 	], { unread: 2, urgent: true }),
+	// Sidney's pharmacist about Sarah Miller, after his note on the vasopressin shortage: two vials kept for her. Read.
+	conversation("c-mark-ellison-p1", markEllison, "sidney", "p1", [
+		["bedside", 22, "I see Sarah Miller's norepinephrine is up to 0.22. I've set aside 2 vials of vasopressin for her if you need them."],
+		["you", 20, "Thanks, Mark. Hold them for her. I'll decide after her next MAP check."],
+	]),
 	// This morning, Emily Carter's NIV mask.
 	conversation("c-kelly-ortiz-p5", kellyOrtiz, "sidney", "p5", [
 		["bedside", 240, "Emily's NIV mask is leaking and the bridge of her nose is getting red. OK to switch to the full face mask?"],

@@ -15,7 +15,7 @@ import {
 	ListCheckIcon,
 	type LucideIcon,
 	MenuIcon,
-	MessageCircleMoreIcon,
+	MessageCircleTextIcon,
 	RadarIcon,
 	SettingsIcon,
 	ShieldCheckIcon,
@@ -32,7 +32,6 @@ import { CalendarSolidIcon } from "@/components/icons/calendar-solid-icon";
 import { ChartColumnSolidIcon } from "@/components/icons/chart-column-solid-icon";
 import { CircleUserSolidIcon } from "@/components/icons/circle-user-solid-icon";
 import { InboxSolidIcon } from "@/components/icons/inbox-solid-icon";
-import { MessageCircleMoreSolidIcon } from "@/components/icons/message-circle-more-solid-icon";
 import { SparklesSolidIcon } from "@/components/icons/sparkles-solid-icon";
 import { SquareActivitySolidIcon } from "@/components/icons/square-activity-solid-icon";
 import { EmptyState } from "@/components/feedback/empty-state";
@@ -144,7 +143,8 @@ const clinicalGroups: SidebarNavItem[][] = [
 	[
 		{ icon: SquareActivityIcon, activeIcon: SquareActivitySolidIcon, label: "Monitoring", navigateTo: "Monitoring" },
 		{ icon: InboxIcon, activeIcon: InboxSolidIcon, label: "Inbox", navigateTo: "Inbox" },
-		{ icon: MessageCircleMoreIcon, activeIcon: MessageCircleMoreSolidIcon, label: "Messages", navigateTo: "Messages" },
+		// intercept.ds `message-circle-text` (Dec 14, 2026); it has no solid pair, so the outline stays when current (DESIGN.md "Sidebar").
+		{ icon: MessageCircleTextIcon, label: "Messages", navigateTo: "Messages" },
 		{ icon: ListCheckIcon, label: "Protocols", navigateTo: "Protocols" },
 	],
 	[
@@ -485,6 +485,11 @@ type InterceptLiveProps = {
 	/** Unread messages. From 1, the Sidebar's Messages item shows a flashing brand dot (`navAlerts.Messages` wins). */
 	unreadMessages: number;
 	/**
+	 * One of the unread messages is urgent (Dec 14, 2026, user's call; PRD Messages MSG-012): the Sidebar's Messages dot
+	 * turns red and flashes with the alert dots, read "Messages, Urgent unread". Only with `unreadMessages` from 1.
+	 */
+	urgentMessages?: boolean;
+	/**
 	 * The content of each page the layout builds. The Sidebar's other pages show their title and an empty state. A page
 	 * can open its own side panel right of the canvas with PagePanel (e.g. Monitoring's live feed).
 	 */
@@ -709,6 +714,7 @@ function InterceptLive({
 	workspaces = allWorkspaces,
 	shift,
 	unreadMessages,
+	urgentMessages = false,
 	pages,
 	defaultPage = "Monitoring",
 	renderPatientDetails,
@@ -830,10 +836,13 @@ function InterceptLive({
 	// Kept here, so the chat reopens at the width it was left at.
 	const [chatWidth, setChatWidth] = React.useState<number>(sidePanelWidth.default);
 	// Unread messages flash a brand dot on Messages (Nov 6, 2026, user's call: it replaced the header's Messages button),
-	// unless the page sets Messages' dot itself.
+	// red when one is urgent (Dec 14, 2026, as a patient's Messages tab), unless the page sets Messages' dot itself.
 	const shownNavAlerts = React.useMemo<Partial<Record<InterceptLivePage, SidebarAlert>>>(
-		() => ({ ...(unreadMessages > 0 ? { Messages: "unread" as const } : {}), ...navAlerts }),
-		[navAlerts, unreadMessages],
+		() => ({
+			...(unreadMessages > 0 ? { Messages: urgentMessages ? ("urgent" as const) : ("unread" as const) } : {}),
+			...navAlerts,
+		}),
+		[navAlerts, unreadMessages, urgentMessages],
 	);
 	// The Sidebar's Ask Intercept Live: set below, once the chat's patient is known (it opens about the patient on screen).
 	const sidebarChatRef = React.useRef(() => toggleLeftPanel("chat"));

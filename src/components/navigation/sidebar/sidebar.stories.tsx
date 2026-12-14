@@ -16,7 +16,7 @@ import {
 	LifeBuoyIcon,
 	ListCheckIcon,
 	MenuIcon,
-	MessageCircleMoreIcon,
+	MessageCircleTextIcon,
 	RadarIcon,
 	SettingsIcon,
 	ShieldCheckIcon,
@@ -32,7 +32,6 @@ import { ChartColumnSolidIcon } from "@/components/icons/chart-column-solid-icon
 import { CircleUserSolidIcon } from "@/components/icons/circle-user-solid-icon";
 import { HomeSolidIcon } from "@/components/icons/home-solid-icon";
 import { InboxSolidIcon } from "@/components/icons/inbox-solid-icon";
-import { MessageCircleMoreSolidIcon } from "@/components/icons/message-circle-more-solid-icon";
 import { SparklesSolidIcon } from "@/components/icons/sparkles-solid-icon";
 import { SquareActivitySolidIcon } from "@/components/icons/square-activity-solid-icon";
 import {
@@ -53,7 +52,7 @@ const clinicalGroups: SidebarNavItem[][] = [
 	[
 		{ icon: SquareActivityIcon, activeIcon: SquareActivitySolidIcon, label: "Monitoring" },
 		{ icon: InboxIcon, activeIcon: InboxSolidIcon, label: "Inbox" },
-		{ icon: MessageCircleMoreIcon, activeIcon: MessageCircleMoreSolidIcon, label: "Messages" },
+		{ icon: MessageCircleTextIcon, label: "Messages" },
 		{ icon: ListCheckIcon, label: "Protocols" },
 	],
 	[
@@ -294,6 +293,24 @@ export const UnreadAlone: Story = {
 		await expect(canvas.getByRole("button", { name: "Messages, Unread" })).toBeInTheDocument();
 		const dot = canvasElement.querySelector("[data-slot=sidebar-menu-button-alert][data-severity=unread]");
 		await expect(dot).toHaveAttribute("data-clock", "unread");
+	},
+};
+
+/**
+ * An urgent unread message (Dec 14, 2026): the Messages dot is red and flashes on the Urgency clock with the alert
+ * dots, read "Messages, Urgent unread".
+ */
+export const UrgentUnread: Story = {
+	args: {
+		className: "h-full",
+		groups: clinicalGroups.map((group) =>
+			group.map((item) => (item.label === "Messages" ? { ...item, alert: "urgent" as const } : item)),
+		),
+	},
+	play: async ({ canvas, canvasElement }) => {
+		await expect(canvas.getByRole("button", { name: "Messages, Urgent unread" })).toBeInTheDocument();
+		const dot = canvasElement.querySelector("[data-slot=sidebar-menu-button-alert][data-severity=urgent]");
+		await expect(dot).toHaveAttribute("data-clock", "urgency");
 	},
 };
 

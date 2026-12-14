@@ -43,10 +43,11 @@ function PanelLeftAltIcon(props: React.SVGProps<SVGSVGElement>) {
 }
 
 /**
- * An item's alert, by severity (PatientCardAlert's names), or `unread` for something unread, e.g. messages. `resolved`
- * shows nothing, like no alert.
+ * An item's alert, by severity (PatientCardAlert's names), or `unread` for something unread, e.g. messages, or `urgent`
+ * when something unread is urgent (Dec 14, 2026: an urgent message; red, on the Urgency clock). `resolved` shows
+ * nothing, like no alert.
  */
-type SidebarAlert = "critical" | "high" | "medium" | "low" | "unread" | "resolved";
+type SidebarAlert = "critical" | "high" | "medium" | "low" | "urgent" | "unread" | "resolved";
 
 type ActiveSidebarAlert = Exclude<SidebarAlert, "resolved">;
 
@@ -57,6 +58,8 @@ const sidebarAlertDot: Record<ActiveSidebarAlert, { className: string; label: st
 	low: { className: "bg-severity-low", label: "Low alert" },
 	// The brand color, as the unread Counters elsewhere (AppHeader's patient Messages), so it reads as news, not an alert.
 	unread: { className: "bg-primary", label: "Unread" },
+	// Something unread and urgent: the critical red, as ConversationRow's urgent mark, flashing with the alert dots.
+	urgent: { className: "bg-severity-critical", label: "Urgent unread" },
 };
 
 type SidebarMenuButtonProps = React.ComponentProps<"button"> & {

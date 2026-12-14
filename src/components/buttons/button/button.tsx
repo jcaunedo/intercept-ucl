@@ -6,7 +6,8 @@ import { LoaderCircleIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Solid fills darken on hover: the neutral fill to `neutral-hover` (Figma's gray-950; white in dark mode, where the fill
-// is light), the others under a 20% black layer, the same blend as Figma's overlay. Disabled, every fill is `disabled` and every label `foreground-subtle`, with no opacity.
+// is light), the others under a 20% black layer, the same blend as Figma's overlay. Disabled, every label is `foreground-subtle`, with no opacity, and every fill
+// `disabled`, except a neutral text button's, `neutral-muted` (intercept.ds binds it so; see compoundVariants).
 
 // The brand fill, shared with its deprecated alias (`default`).
 const brandVariant =
@@ -41,7 +42,8 @@ const buttonVariants = cva(
 				// theirs (see compoundVariants).
 				outline:
 					"border border-border-defined bg-background shadow-xs hover:border-border-prominent hover:bg-accent hover:text-accent-foreground disabled:border-input-disabled disabled:shadow-none",
-				// The flat fills: a pale tone, a step darker on hover.
+				// The flat fills: a pale tone, a step darker on hover. A `secondary` text button is a step darker again (see
+				// compoundVariants).
 				secondary: "bg-neutral-subtle text-neutral hover:bg-neutral-muted disabled:bg-disabled",
 				"destructive-secondary":
 					"bg-destructive-subtle text-destructive hover:bg-destructive-muted disabled:bg-disabled",
@@ -94,6 +96,12 @@ const buttonVariants = cva(
 			{ loading: true, variant: "outline", size: "xs", className: "px-[15px] has-[>svg]:px-[15px]" },
 			{ loading: true, variant: "outline", size: "sm", className: "px-[18px] has-[>svg]:px-[18px]" },
 			{ loading: true, variant: "outline", size: ["md", "default", "lg"], className: "px-[27px] has-[>svg]:px-[27px]" },
+			// Disabled, a neutral text button takes `neutral-muted`, a step darker than `disabled` in light mode (the same in
+			// dark); its icon-only sizes keep `disabled`, as intercept.ds binds them (Dec 14, 2026).
+			{ variant: "neutral", size: ["xs", "sm", "md", "lg", "default"], className: "disabled:bg-neutral-muted" },
+			// Flat · Brand text buttons fill with `neutral-muted`, `neutral-defined` on hover; its icon-only sizes keep the paler
+			// `neutral-subtle` → `neutral-muted`, as intercept.ds binds them (Dec 14, 2026).
+			{ variant: "secondary", size: ["xs", "sm", "md", "lg", "default"], className: "bg-neutral-muted hover:bg-neutral-defined" },
 			// The sizes set their own radius; the circle stays round at all of them.
 			{ variant: "circle", className: "rounded-full" },
 		],

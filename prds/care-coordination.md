@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 11, 2026
 Created by: Julio Caunedo
-Last updated: Dec 11, 2026
-Latest update: The shared bedside tasks and the bedside nurse's phone view moved to their own PRD, bedside-tasks.md (CCO-020 to CCO-025, CCO-030, CCO-UC-04 and CCO-UC-05, CCO-AC-05 to CCO-AC-09 and CCO-OD-06 to CCO-OD-09 are BTK- IDs there); this PRD now holds the rules the three parts share and links to each. Why: the user asked for a Shared bedside tasks PRD, and each rule keeps one home.
-Recent updates: Created earlier on Dec 11, 2026, with the shift handoff, the shared bedside tasks and the family update. Later that day the family update moved to family-update.md and the shift handoff to shift-handoff.md.
+Last updated: Dec 14, 2026
+Latest update: the overview links to the new PRD Clinical communication for the messaging model, and CCO-001 lists a message Intercept drafts among the things only a clinician sends (COM-052). Why: the communication model has its own PRD, and it follows this PRD's draft rule.
+Recent updates: On Dec 11, 2026, the shared bedside tasks and the bedside nurse's phone view moved to bedside-tasks.md, the family update to family-update.md and the shift handoff to shift-handoff.md; this PRD kept the rules the three parts share.
 Scope: The rules Care Coordination's three parts share in Intercept Live's Clinical workspace (Intercept drafts, a clinician decides; urgent work never waits in a list; each step is on the patient's record), with a link to each part's PRD: the shift handoff (shift-handoff.md, DU-31), the shared bedside tasks with the bedside nurse's phone view (bedside-tasks.md, DU-25) and the family update (family-update.md, DU-26).
 Purpose: Defines these parts before they're built, so the handoff, the tasks and the family update follow one rule (Intercept drafts, a clinician decides) and the open decisions are settled before design.
 -->
@@ -23,13 +23,13 @@ Purpose: Defines these parts before they're built, so the handoff, the tasks and
 **Source:** none of its own: each part's sources are in its PRD  
 **Figma:** none yet  
 **Status:** The shared rules for three parts, each with its own PRD; not designed in Figma  
-**Last updated:** December 11, 2026
+**Last updated:** December 14, 2026
 
 ---
 
 ## 1. Overview
 
-A patient in Intercept Live is looked after by people who never share a room: the clinician at the hub, the next clinician who takes over at shift change, the bedside nurse at the hospital, and the patient's family. Care Coordination is how they stay in step. The spec's core is unified messaging, which [messages.md](messages.md) covers. This PRD covers the three parts still missing:
+A patient in Intercept Live is looked after by people who never share a room: the clinician at the hub, the next clinician who takes over at shift change, the bedside nurse at the hospital, and the patient's family. Care Coordination is how they stay in step. The spec's core is unified messaging: its model in [clinical-communication.md](clinical-communication.md), its screens in [messages.md](messages.md). This PRD covers the three parts still missing:
 
 - **Shift handoff:** what the outgoing clinician leaves, and the incoming clinician acknowledging it, so nothing is dropped at shift change. Its own PRD: [shift-handoff.md](shift-handoff.md).
 - **Shared bedside tasks:** the checks an order or protocol asks of the bedside nurse, one list seen by the bedside and the hub, with overdue checks nudging both. Its own PRD, with the bedside nurse's phone view: [bedside-tasks.md](bedside-tasks.md).
@@ -86,6 +86,7 @@ Nothing in this PRD reaches another person on its own:
 - A handoff goes to the next clinician only when the outgoing clinician sends it ([shift-handoff.md](shift-handoff.md), "HND-022 — Sending, and to whom").
 - A family update goes out only when a clinician sends it, as drafted or edited ([family-update.md](family-update.md), "FAM-001 — A clinician sends it, or nothing goes").
 - A task an agent creates comes from an order or protocol a clinician accepted ([bedside-tasks.md](bedside-tasks.md), "BTK-020 — From an order or protocol").
+- A message Intercept drafts goes to the hospital's team only when the clinician sends it ([clinical-communication.md](clinical-communication.md), "COM-052 — The clinician sends, or nothing goes").
 
 This is the product's rule for every draft (order recommendations in [patient-details-orders.md](patient-details-orders.md), "PD-061 — Order recommendations"; drafts in Ask Intercept Live in [chat-composer.md](chat-composer.md)). It holds because each of these speaks for the clinician to someone who will act on it.
 

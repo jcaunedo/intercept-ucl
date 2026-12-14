@@ -78,7 +78,7 @@ export const AllVariants: Story = {
 	),
 };
 
-/** Disabled, every variant: the `disabled` fill and a `foreground-subtle` label, no opacity; the outline keeps its fill. */
+/** Disabled, every variant: the `disabled` fill (`neutral-muted` on a neutral text button) and a `foreground-subtle` label, no opacity; the outline keeps its fill. */
 export const DisabledVariants: Story = {
 	render: () => (
 		<div className='flex flex-wrap items-center gap-3'>

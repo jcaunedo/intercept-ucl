@@ -6,8 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 9, 2026
 Created by: Julio Caunedo
-Last updated: Dec 9, 2026
-Latest update: Created. Records the header's two forms and that no **Synthetic data** label shows on screen (HDR-010), after a label in the header was built and taken out the same day. Why: labels on every screen clutter the design; a login screen, if one is designed, can say it instead.
+Last updated: Dec 14, 2026
+Latest update: the patient page's **Messages** button is named **Care team chat**, with a speech bubble and heart icon, as intercept.ds draws it (PRD Clinical communication COM-016); built. Why: the user's call; Messages stays the Sidebar's workspace and the patient's tab.
+Recent updates: Created. Records the header's two forms and that no **Synthetic data** label shows on screen (HDR-010), after a label in the header was built and taken out the same day. Why: labels on every screen clutter the design; a login screen, if one is designed, can say it instead.
 Scope: Intercept Live's app header (UCL AppHeader, rendered by the shell in src/layouts/intercept-live/intercept-live.tsx): what it holds on every page and on a patient's page, and whether it labels the data as synthetic (DU-05). The menus and panels it opens have their own PRDs: Account menu, Care team, Census list, Messages, Video consult, Patient details. Sources: documents/specs/design-update-spec.md (DU-05, the demo rules), the Demo Use Cases' demo rules, the Requirements' synthetic-only rule (BR).
 Purpose: Gives the app header one place for its own rules, starting with the answer to DU-05.
 -->
@@ -20,7 +21,7 @@ Purpose: Gives the app header one place for its own rules, starting with the ans
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** December 9, 2026
+**Last updated:** December 14, 2026
 
 ---
 
@@ -33,7 +34,7 @@ The app header is the bar at the top of every page. It has two forms: one for th
 | Objective | What it means here |
 | --- | --- |
 | **Know where you are** | On a patient's page, the header says which page you came from and whose page this is. |
-| **Act on the patient from the top** | On a patient's page, the patient's actions (Video consult, Messages, Create, more) are in one row on the right. |
+| **Act on the patient from the top** | On a patient's page, the patient's actions (Video consult, Care team chat, Create, more) are in one row on the right. ✅ **Resolved:** **Messages** is named **Care team chat**, with a speech bubble and heart icon ([clinical-communication.md](clinical-communication.md), COM-016; intercept.ds `app-header` `1169:318`). ⚠️ **Figma update:** Figma reads "Care Team Chat"; the app's labels are sentence case. |
 
 ### Sources
 

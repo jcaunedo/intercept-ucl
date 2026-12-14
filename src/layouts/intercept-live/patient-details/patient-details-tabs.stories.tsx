@@ -5,6 +5,8 @@ import { TooltipProvider } from "@/components/overlays/tooltip";
 
 import { sampleMonitoringAlerts, sampleMonitoringPatients } from "../monitoring/sample-data/sample-monitoring";
 import { samplePatients } from "../sample-data/sample-census";
+import { sampleHospitals } from "../sample-data/sample-workspace";
+import { sampleMessageConversations, sampleNewConversationReplies } from "../messages/sample-data/sample-messages";
 import { hayesTransition } from "../sample-data/sample-scenario-6";
 import { PatientDetailsTab, type PatientDetailsTabProps } from "./patient-details";
 import { samplePatientRecords } from "./sample-data/sample-patient-details";
@@ -404,6 +406,56 @@ export const Notes: Story = {
 	args: { section: "notes" },
 	play: async ({ canvasElement }) => {
 		await expect(await within(canvasElement).findByRole("button", { name: /New note/ })).toBeVisible();
+	},
+};
+
+/**
+ * Messages: the Messages page narrowed to her (PRD Messages MSG-026), every conversation about Sarah Miller and none
+ * other, the newest open. No All / Unread / Urgent, no hospital filter, no patient line on the rows, no patient bar or details column: the page is
+ * hers. New message is about her, and About can't change. Test: two conversations (Kelly Ortiz, Mark Ellison), both about
+ * her; New message's About is her, with no ×.
+ */
+export const Messages: Story = {
+	args: {
+		section: "messages",
+		messages: {
+			conversations: sampleMessageConversations,
+			hospitals: sampleHospitals,
+			patients: samplePatients,
+			patientRecords: samplePatientRecords,
+			newConversationReplies: sampleNewConversationReplies,
+			onSendMessage: fn(),
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const conversations = within(await canvas.findByRole("region", { name: "Conversations" }));
+		const rows = within(conversations.getByRole("list")).getAllByRole("button");
+		await expect(rows).toHaveLength(2);
+		await expect(rows[0]).toHaveAccessibleName(/^Kelly Ortiz, RN, Urgent, /);
+		await expect(rows[1]).toHaveAccessibleName(/^Mark Ellison, PharmD, /);
+		// On her page, the rows don't repeat her name, and there's no hospital filter or All / Unread / Urgent.
+		await expect(rows[0]).not.toHaveAccessibleName(/About Miller, Sarah/);
+		await expect(canvas.queryByRole("tablist", { name: "Messages" })).not.toBeInTheDocument();
+		await expect(conversations.queryByRole("button", { name: /^Filters/ })).not.toBeInTheDocument();
+		await expect(await canvas.findByRole("region", { name: "Conversation with Kelly Ortiz, RN about Sarah Miller" })).toBeVisible();
+		await userEvent.click(conversations.getByRole("button", { name: "New message" }));
+		const draft = within(await canvas.findByRole("region", { name: "New message" }));
+		await expect(draft.getByText("Miller, Sarah")).toBeVisible();
+		await expect(draft.queryByRole("button", { name: "Remove Miller, Sarah" })).not.toBeInTheDocument();
+	},
+};
+
+/** Messages with nothing about her yet: the empty state, with New message. */
+export const MessagesEmpty: Story = {
+	args: {
+		section: "messages",
+		messages: { conversations: [], hospitals: sampleHospitals, patients: samplePatients },
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(await canvas.findByRole("heading", { level: 2, name: "No messages yet" })).toBeVisible();
+		await expect(canvas.getByText("Conversations with the hospital's staff about Sarah Miller will appear here.")).toBeVisible();
 	},
 };
 

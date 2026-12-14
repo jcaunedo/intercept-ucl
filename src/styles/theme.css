@@ -790,9 +790,9 @@
 	--neutral-foreground: var(--white);
 	--neutral-subtle: var(--gray-50);
 	--neutral-muted: var(--gray-100);
-	--neutral-defined: var(--gray-400);
-	--neutral-prominent: var(--gray-600);
-	--neutral-strong: var(--gray-800);
+	--neutral-defined: var(--gray-200);
+	--neutral-prominent: var(--gray-400);
+	--neutral-strong: var(--gray-500);
 	/* The Solid · Neutral button's hover: palettes/gray/950 in intercept.ds (Dec 3, 2026), darker than the fill. */
 	--neutral-hover: var(--gray-950);
 
@@ -989,7 +989,9 @@
 	/* Resolved's fill, darker than `success` for its white label (DU-02); /message and /on-message alias tones. */
 	--severity-resolved: oklch(0.545 0.155 148.68); /* #008737 */
 	--severity-message: var(--neutral-muted);
-	--severity-on-message: var(--neutral-prominent);
+	/* The message pill's label. intercept.ds aliases `tone/neutral/prominent`, gray-400 in light (2.3:1 on the pill): code
+	   keeps gray-600 so it stays readable (DESIGN.md "Faint text is for disabled states only"); dark follows Figma's alias. */
+	--severity-on-message: var(--gray-600);
 	--severity-foreground: var(--white);
 	/* Each severity's tone steps (intercept.ds `alerts-patient/<severity>-<step>`, Oct 31, 2026), named like
 	   archielabs.ds's tone scale: `subtle` and `muted` fills, a `defined` border, `prominent` and `strong` text. Raw
@@ -1116,6 +1118,7 @@
 	   graphite-700 was 1.19:1, the message pill near invisible (DESIGN.md "Dark neutral-prominent is light"). */
 	--neutral-prominent: var(--graphite-300);
 	--neutral-strong: var(--graphite-700);
+	--severity-on-message: var(--neutral-prominent);
 	/* White, lighter than the light fill: Figma's gray-950 would hide the dark label on it (DESIGN.md). */
 	--neutral-hover: var(--white);
 	--info: var(--info-400);

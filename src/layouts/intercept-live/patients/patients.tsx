@@ -227,6 +227,8 @@ function Patients({
 						onPathwayDecision,
 						onTransferDecision,
 						onBundleDecision,
+						// The Messages page's conversations, so the patient's Messages tab shows theirs.
+						messages: messages ? { hospitals, patientRecords, patients, ...messages } : undefined,
 					})
 				}
 				pages={{

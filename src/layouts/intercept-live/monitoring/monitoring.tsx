@@ -16,7 +16,7 @@ import { AnalyticsPanel, type AnalyticsPanelProps } from "../analytics/analytics
 import { InboxPanel, type InboxPanelProps } from "../inbox/inbox-panel";
 import { PatientTonesProvider, usePatientToneStore } from "../shared/patient-tones";
 import type { TransitionDecision } from "../patient-details/sections/transition-section";
-import { MessagesPanel, unreadMessageCount, type MessagesPanelProps } from "../messages/messages-panel";
+import { MessagesPanel, hasUrgentUnread, unreadMessageCount, type MessagesPanelProps } from "../messages/messages-panel";
 import { SchedulePanel, type SchedulePanelProps } from "../schedule/schedule-panel";
 import { InterceptLive, type InterceptLivePage, type InterceptLiveProps, type OpenPatient } from "../intercept-live";
 import {
@@ -200,6 +200,7 @@ function Monitoring({
 				}
 				// With the conversations, the Sidebar's dot counts what's still unread in them; without, the app's number.
 				unreadMessages={messages ? unreadMessageCount(messages.conversations, readConversations) : shell.unreadMessages}
+				urgentMessages={messages ? hasUrgentUnread(messages.conversations, readConversations) : shell.urgentMessages}
 				// For the flags whose popover leads to an alert's pathway (Fall risk's fall prevention pathway).
 				alerts={alerts}
 				// The Sidebar's Monitoring shows the worst open alert, flashing, from any page.
@@ -243,6 +244,17 @@ function Monitoring({
 						onPathwayDecision,
 						onTransferDecision,
 						onBundleDecision,
+						// The Messages page's conversations, so the patient's Messages tab shows theirs, read as on the page.
+						messages: messages
+							? {
+									hospitals,
+									patientRecords,
+									patients: censusPatients,
+									...messages,
+									readIds: readConversations,
+									onRead: readConversation,
+								}
+							: undefined,
 					})
 				}
 				pages={{

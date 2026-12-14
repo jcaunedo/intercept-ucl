@@ -102,7 +102,7 @@ export const Default: Story = {
 		await expect(args.onPatientDetailsAction).toHaveBeenCalledWith("p1", "escalate");
 		// Video consult and Messages are in the app header's patient actions, with her care team after "…".
 		await expect(actions.getByRole("button", { name: "Video consult" })).toBeVisible();
-		await expect(actions.getByRole("button", { name: "Messages, 3 unread" })).toBeVisible();
+		await expect(actions.getByRole("button", { name: "Care team chat, 3 unread" })).toBeVisible();
 		await expect(canvas.getByRole("button", { name: /^Care team: / })).toBeVisible();
 	},
 };
@@ -396,26 +396,26 @@ export const VideoConsultAndMessages: Story = {
 		await expect(consult.getByRole("button", { name: "Start notetaker" })).toBeDisabled();
 		await expect(actions.getByRole("button", { name: "Close video consult" })).toHaveAttribute("aria-expanded", "true");
 
-		await userEvent.click(actions.getByRole("button", { name: "Messages, 3 unread" }));
+		await userEvent.click(actions.getByRole("button", { name: "Care team chat, 3 unread" }));
 		await expect(args.onPatientDetailsAction).toHaveBeenCalledWith("p1", "messages");
-		const messages = within(await canvas.findByRole("complementary", { name: "Messages" }));
+		const messages = within(await canvas.findByRole("complementary", { name: "Care team chat" }));
 		await expect(within(messages.getByRole("log")).getAllByRole("listitem")).toHaveLength(3);
-		await expect(actions.getByRole("button", { name: "Close messages" })).toHaveAttribute("aria-expanded", "true");
+		await expect(actions.getByRole("button", { name: "Close care team chat" })).toHaveAttribute("aria-expanded", "true");
 
 		// The filter: Photos only leaves none of her nurse's three; Escape closes the menu, not the panel; Show all.
 		await userEvent.click(messages.getByRole("button", { name: "Filter messages" }));
 		await userEvent.click(await within(document.body).findByRole("menuitemcheckbox", { name: "Photos only" }));
 		await expect(await messages.findByText("No messages match the filter")).toBeVisible();
 		await userEvent.keyboard("{Escape}");
-		await expect(canvas.getByRole("complementary", { name: "Messages" })).toBeVisible();
+		await expect(canvas.getByRole("complementary", { name: "Care team chat" })).toBeVisible();
 		await userEvent.click(messages.getByRole("button", { name: "Filter messages, filtered" }));
 		await userEvent.click(await within(document.body).findByRole("menuitem", { name: "Show all" }));
 		await waitFor(() => expect(within(messages.getByRole("log")).getAllByRole("listitem")).toHaveLength(3));
 
 		// Closing both: the messages' ×, then the pressed Video consult, which ends the call.
-		await userEvent.click(messages.getByRole("button", { name: "Close messages" }));
-		await waitFor(() => expect(canvas.queryByRole("complementary", { name: "Messages" })).toBeNull());
-		await expect(actions.getByRole("button", { name: "Messages" })).toBeVisible();
+		await userEvent.click(messages.getByRole("button", { name: "Close care team chat" }));
+		await waitFor(() => expect(canvas.queryByRole("complementary", { name: "Care team chat" })).toBeNull());
+		await expect(actions.getByRole("button", { name: "Care team chat" })).toBeVisible();
 		await userEvent.click(actions.getByRole("button", { name: "Close video consult" }));
 		await waitFor(() => expect(canvas.queryByRole("complementary", { name: "Video consult" })).toBeNull());
 		await expect(actions.getByRole("button", { name: "Video consult" })).toBeVisible();
@@ -464,10 +464,10 @@ export const Pathway: Story = {
 		await expect(actions.queryByRole("button", { name: /pathway/i })).toBeNull();
 
 		// Messages takes its place, and the Care plan brings Pathway back.
-		await userEvent.click(actions.getByRole("button", { name: "Messages, 3 unread" }));
+		await userEvent.click(actions.getByRole("button", { name: "Care team chat, 3 unread" }));
 		await waitFor(() => expect(canvas.queryByRole("complementary", { name: "Pathway" })).toBeNull());
 		await userEvent.click(await reviewPathway());
-		await waitFor(() => expect(canvas.queryByRole("complementary", { name: "Messages" })).toBeNull());
+		await waitFor(() => expect(canvas.queryByRole("complementary", { name: "Care team chat" })).toBeNull());
 
 		// Accept, as on the alert: the orders go for co-signature.
 		const reopened = within(await canvas.findByRole("complementary", { name: "Pathway" }));
@@ -506,11 +506,11 @@ export const ThreePanels: Story = {
 		await canvas.findByRole("heading", { level: 1, name: "Miller, Sarah" });
 		const actions = within(canvas.getByRole("group", { name: "Patient actions" }));
 		await userEvent.click(actions.getByRole("button", { name: "Video consult" }));
-		await userEvent.click(actions.getByRole("button", { name: "Messages, 3 unread" }));
+		await userEvent.click(actions.getByRole("button", { name: "Care team chat, 3 unread" }));
 		await userEvent.click(canvas.getByRole("button", { name: /^\d+ active alerts?$/ }));
 		const consult = await canvas.findByRole("complementary", { name: "Video consult" });
 		const alerts = await canvas.findByRole("complementary", { name: "Alerts" });
-		const messages = await canvas.findByRole("complementary", { name: "Messages" });
+		const messages = await canvas.findByRole("complementary", { name: "Care team chat" });
 		await waitFor(() => {
 			expect(consult.getBoundingClientRect().left).toBeLessThan(alerts.getBoundingClientRect().left);
 			expect(alerts.getBoundingClientRect().left).toBeLessThan(messages.getBoundingClientRect().left);

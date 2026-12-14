@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 16, 2026
 Created by: Julio Caunedo
-Last updated: Dec 11, 2026
-Latest update: NAV-022 links to the new PRD Marketplace, which owns what each Marketplace page does; NAV-022 keeps the items. Why: the Marketplace workspace got its own PRD.
-Recent updates: Earlier on Dec 11, 2026, the independent clinician's Marketplace Sidebar was built for specialists who take consults (NAV-022): Consults first, with a red dot for an Emergent offer and a blue one for any other offer. On Dec 10, NAV-022 added Consults (PRD Specialty Care Access SCA-OD-05), so an Emergent consult offer is one click away.
+Last updated: Dec 14, 2026
+Latest update: Messages' dot turns red, flashing with the alert dots, while an unread conversation is urgent, read "Messages, Urgent unread" (NAV-041). Why: the same rule as a patient's Messages tab, so an urgent message stands out from any page.
+Recent updates: Earlier on Dec 14, 2026, Messages' icon became a speech bubble with lines of text (intercept.ds `message-circle-text`), outlined when current too (NAV-040). On Dec 11, NAV-022 came to link to the new PRD Marketplace, and the independent clinician's Marketplace Sidebar was built.
 Scope: The left navigation (UCL Sidebar): its three workspaces (Clinical, Administration, Marketplace), the items each one shows, the workspace switcher, Ask Intercept Live's place in it, and the rail's states. Source: documents/Intercept Live — Left Nav Spec.md and intercept.ds `sidebar` (1001:544).
 Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, records where the design follows it and where it doesn't yet, and lists what's still open.
 -->
@@ -21,7 +21,7 @@ Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, reco
 **Audience:** Every signed-in user, in each workspace they have (§2): intensivists, APPs and Critical Care RNs in Clinical; administrators and operations roles in Administration; Independent Clinicians in Marketplace  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** December 11, 2026
+**Last updated:** December 14, 2026
 
 ---
 
@@ -210,7 +210,7 @@ One item at a time is the current page: a semibold `foreground` label and the it
 
 - While a patient's page is open, no item is current; the page underneath comes back current on Back (DESIGN.md "Sidebar").
 - ✅ **Resolved:** each page's item is a link to that page's address: a click opens the page here, and Cmd/Ctrl+click opens it in a new tab and moves to that tab (a middle-click or the browser's "Open in new tab" open it too, behind). The page here doesn't change. Ask Intercept Live and the Prototype menu stay buttons.
-- Items with no solid icon keep their outline icon when current: ~~Ask Intercept Live, Inbox,~~ Protocols, ~~Schedule,~~ every Marketplace and Administration item, and the footer. ✅ **Resolved:** Inbox and Schedule show their solid icons when current (archielabs.ds `inbox-solid`, `calendar-solid`), and Ask Intercept Live has one too (`sparkles-solid`), shown while its column is open, as Ask is never the current page (NAV-030).
+- Items with no solid icon keep their outline icon when current: ~~Ask Intercept Live, Inbox,~~ Messages, Protocols, ~~Schedule,~~ every Marketplace and Administration item, and the footer. ✅ **Resolved:** Inbox and Schedule show their solid icons when current (archielabs.ds `inbox-solid`, `calendar-solid`), and Ask Intercept Live has one too (`sparkles-solid`), shown while its column is open, as Ask is never the current page (NAV-030). ✅ **Resolved:** Messages' icon is a speech bubble with lines of text (intercept.ds `message-circle-text`), which has no solid version, so it stays outlined when current; ~~it showed a solid `message-circle-more` (three dots)~~.
 
 ⚠️ **Decision needed:** the spec's current page is a white fill, a grey ring, a blue icon and a semibold label. intercept.ds keeps no fill and a solid icon; UCL follows intercept.ds until design takes the spec's look.
 
@@ -218,9 +218,11 @@ One item at a time is the current page: a semibold `foreground` label and the it
 
 ### NAV-041 — Alert and unread dots
 
-A 6px dot on an item's icon: an open alert's severity (Critical, High, Medium, Low), flashing in step with the alert cards, or `unread` in the brand color, flashing every 2 s. No dot when resolved or with nothing. Screen readers hear it after the label ("Monitoring, Critical alert", "Messages, Unread").
+A 6px dot on an item's icon: an open alert's severity (Critical, High, Medium, Low), flashing in step with the alert cards, or `unread` in the brand color, flashing every 2 s, or `urgent` (something unread is urgent) in red, flashing in step with the alert dots. No dot when resolved or with nothing. Screen readers hear it after the label ("Monitoring, Critical alert", "Messages, Unread", "Messages, Urgent unread").
 
 ✅ **Resolved:** Monitoring carries the most severe open alert, and Messages the unread dot (DESIGN.md "Sidebar"; already built).
+
+✅ **Resolved:** Messages' dot is red while one of the unread conversations is urgent, as a patient's Messages tab ([messages.md](messages.md), MSG-012, MSG-026); blue otherwise.
 
 ⚠️ **Decision needed:** whether the alert dot moves from Monitoring to Inbox once Inbox is the alert queue, and whether it stops flashing once every open alert is acknowledged.
 

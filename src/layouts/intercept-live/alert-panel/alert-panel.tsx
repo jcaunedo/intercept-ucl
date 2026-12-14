@@ -8,7 +8,7 @@ import {
 	GitForkIcon,
 	LoaderCircleIcon,
 	type LucideIcon,
-	MessageCircleMoreIcon,
+	MessageCircleHeartIcon,
 	MicIcon,
 	MicOffIcon,
 	PencilLineIcon,
@@ -900,11 +900,13 @@ function HeaderPanelButton({
 		<Tooltip>
 			<TooltipTrigger asChild>
 				<Button
-					variant={open ? "outline" : "neutral"}
+					variant={open ? "outline" : unread ? "brand" : "secondary"}
 					size='icon-md'
 					aria-label={unread && !open ? `${label}, ${unread} new` : name}
 					aria-expanded={open}
 					onClick={onClick}
+					// Unread: the brand fill and an on-brand Counter, as the app header's Care team chat (Dec 14, 2026, user's call).
+					data-unread={unread && !open ? "" : undefined}
 					className='relative aria-expanded:bg-accent'
 				>
 					{open ? <OpenIcon aria-hidden /> : <Icon aria-hidden />}
@@ -916,7 +918,8 @@ function HeaderPanelButton({
 							animate={prefersReducedMotion ? "rest" : "flash"}
 							className='absolute -top-1.5 -right-1.5 inline-flex'
 						>
-							<Counter count={unread} max={99} />
+							{/* On-brand, ringed in the brand color so its edge shows over the page as well as the fill. */}
+							<Counter count={unread} max={99} className='bg-primary-foreground text-primary ring-1 ring-primary' />
 						</motion.span>
 					) : null}
 				</Button>
@@ -1923,10 +1926,10 @@ function AlertPanelContent({
 						<ConsultHeaderButton consult={consult} onConsultChange={setConsult} />
 						<HeaderPanelButton
 							open={messagesOpen}
-							label='Messages'
-							openLabel='Close messages'
-							icon={MessageCircleMoreIcon}
-							openIcon={MessageCircleMoreIcon}
+							label='Care team chat'
+							openLabel='Close care team chat'
+							icon={MessageCircleHeartIcon}
+							openIcon={MessageCircleHeartIcon}
 							unread={unread}
 							onClick={() => togglePanel("messages")}
 						/>
@@ -1970,8 +1973,8 @@ function AlertPanelContent({
 						? [
 								{
 									id: "messages",
-									label: "Messages",
-									// Its × closes the thread, as the header's Close messages does (Nov 10, 2026, user's call).
+									label: "Care team chat",
+									// Its × closes the thread, as the header's Close care team chat does (Nov 10, 2026, user's call).
 									onClose: () => setSidePanel(null),
 									content: (
 										<ConsultMessages
@@ -2192,10 +2195,10 @@ function PatientConsultDialogContent({
 							<ConsultHeaderButton consult={consult} onConsultChange={setConsult} openLabel='End call' />
 							<HeaderPanelButton
 								open={messagesOpen}
-								label='Messages'
-								openLabel='Close messages'
-								icon={MessageCircleMoreIcon}
-								openIcon={MessageCircleMoreIcon}
+								label='Care team chat'
+								openLabel='Close care team chat'
+								icon={MessageCircleHeartIcon}
+								openIcon={MessageCircleHeartIcon}
 								unread={unread}
 								onClick={toggleMessages}
 							/>
@@ -2243,7 +2246,7 @@ function PatientConsultDialogContent({
 							? [
 									{
 										id: "messages",
-										label: "Messages",
+										label: "Care team chat",
 										onClose: () => setMessagesOpen(false),
 										content: (
 											<ConsultMessages

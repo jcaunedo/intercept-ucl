@@ -1,9 +1,9 @@
 <!--
 Created: Oct 22, 2026
 Created by: Julio Caunedo
-Last updated: Dec 11, 2026
-Latest update: **Post-thrombolysis checks** now covers each check's three findings, the 24 h imaging antithrombotics wait for, the over-target alert and its rechecks (PRD CSU-040 to CSU-042). Why: the rest of DU-21 was built.
-Recent updates: Earlier on Dec 11, 2026, **Bedside tasks** and **Bedside nurse phone view** began citing the new PRD Shared bedside tasks, **Handoff panel** came from the new PRD Shift handoff, **Agreements to process** from the new PRD Marketplace, and **Post-thrombolysis checks**, **Hospital connection state**, **Possible artifact** and **New order** from the new PRDs Clinical surveillance and Order entry.
+Last updated: Dec 14, 2026
+Latest update: **Clinical communication**, **Care team chat** and **Message states**, from the new PRD Clinical communication (its legend row too). Why: the PRD defines the communication model across every surface.
+Recent updates: On Dec 11, 2026, **Post-thrombolysis checks** came to cover each check's three findings, the 24 h imaging and the over-target alert (PRD CSU-040 to CSU-042), and several terms began citing the new PRDs Shared bedside tasks, Shift handoff, Marketplace, Clinical surveillance and Order entry.
 Scope: Every term used across the Intercept Live design phase: the System Specification, the Design Phase Team Brief, PRDs in prds/, and the UCL docs (CLAUDE.md, DESIGN.md, MOTION.md, SIZE-SCALE.md).
 Purpose: One shared vocabulary for design, product, engineering and clinical reviewers, so a term means the same thing in every spec, screen and component.
 -->
@@ -34,6 +34,7 @@ Each table has three columns: the term, its definition, and the document it come
 | PRD Care coordination, PRD CCO-xxx | `prds/care-coordination.md` |
 | PRD Shift handoff, PRD HND-xxx | `prds/shift-handoff.md` |
 | PRD Shared bedside tasks, PRD BTK-xxx | `prds/bedside-tasks.md` |
+| PRD Clinical communication, PRD COM-xxx | `prds/clinical-communication.md` |
 | PRD Clinical documentation, PRD CDO-xxx | `prds/clinical-documentation.md` |
 | PRD Clinical surveillance, PRD CSU-xxx | `prds/clinical-surveillance.md` |
 | PRD Family update, PRD FAM-xxx | `prds/family-update.md` |
@@ -612,6 +613,9 @@ The terms in this section come from the Patient card PRD. Vocabulary marked *pro
 | **Conversation** | *Proposed* on the Messages page, the clinician's messages with one person at a client hospital, about one patient, or about none (staffing, a drug shortage); never two patients, so no message is read against the wrong one. A nurse writing about three patients is in three conversations. | PRD Messages MSG-001, MSG-018 |
 | **Messages** | *Proposed* the clinician's conversations with the people at the client hospitals (a bedside nurse, a charge nurse, a pharmacist), one per person and patient, bridged through each hospital's own messaging: they have no Intercept screen. Each conversation is about one patient or none; a patient's **thread** is that patient's conversations, shown wherever the patient is (the alert panel, the patient page). Not Ask Intercept Live (the AI chat) and not family messaging. | PRD Messages MSG-001, MSG-013, MSG-018; Spec §5.3, §6.11 |
 | **New message** | *Proposed* how the clinician starts a conversation on the Messages page: **To** (anyone in a conversation or on a patient's care team) and **About** (a patient in hospital, or none), then the message; a person and patient who already have a conversation get the message there. The care team panel's Message opens it with both filled in. | PRD Messages MSG-025; PRD Care team CTM-021 |
+| **Clinical communication** | *Proposed* how Intercept's clinicians and the people at the client hospitals talk about patients: one set of conversations, used in the moment beside the patient (**Care team chat**) or as a workspace (**Messages**), with Ask Intercept Live, the AI, kept apart. Whether a conversation runs in real time depends on who's present, not on where it was opened. | PRD COM-001 to COM-003 |
+| **Care team chat** | *Proposed* the panel beside a patient's page (the app header's button, a speech bubble with a heart) and the alert panel's column, holding the clinician's conversation with the patient's bedside nurse, for a quick exchange without leaving the patient. Not a separate chat: the same conversation the patient's Messages tab and the Messages page show. Not the **Care team** panel, which lists the people. | PRD COM-011, COM-016 |
+| **Message states** | *Proposed* a message's life, each a different fact: **Sent** (it left Intercept), **Delivered** and **Read** (only when the hospital's messaging reports them), **Acknowledged** (the person confirmed they own it), **Answered** (they wrote back), **Follow-up done** (what it asked for is done). Read isn't acknowledged; answered isn't done. **Not sent** with Retry when it can't go. | PRD COM-020 to COM-022 |
 | **Bridge-and-collate** | The platform connects to each hospital's messaging tool behind the scenes and shows every message in one place in the Provider Desktop, sending replies back through the same channel. | Spec §5.3; CC-01, CC-02 |
 | **Pathway panel** | *Proposed* the alert's Pathway column on the patient page, opened from the Care plan's Review / Open pathway (no app header Pathway since Nov 9, 2026: it belongs to the alert), in Messages' place: the same pathway to review, accept or decline, and what it runs. | PRD Patient details, Care plan and activity; DESIGN.md "Pathway panel" |
 | **What changed** | *Proposed* Patient details list of everything that changed since this clinician last viewed the patient. ⚠️ **Decision needed:** how "last viewed" is recorded (PD-OD-06). | PRD PD-023 |

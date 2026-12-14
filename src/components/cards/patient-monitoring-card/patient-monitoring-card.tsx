@@ -196,7 +196,7 @@ const alertBarVariants = cva("col-start-1 row-start-1 flex min-w-0 items-center 
 			medium: "bg-severity-medium text-severity-foreground",
 			low: "bg-severity-low text-severity-foreground",
 			resolved: "bg-badge-green text-badge-green-foreground",
-			message: "bg-neutral-muted text-neutral-prominent",
+			message: "bg-severity-message text-severity-on-message",
 			none: "bg-background-subtle text-muted-foreground",
 		},
 		size: {

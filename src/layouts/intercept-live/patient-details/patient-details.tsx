@@ -12,6 +12,7 @@ import {
 	HospitalIcon,
 	LinkIcon,
 	ListChecksIcon,
+	MessageCircleTextIcon,
 	PillIcon,
 	VideoIcon,
 	type LucideIcon,
@@ -37,7 +38,17 @@ import type { CareTeamPanelMember } from "@/components/overlays/care-team-panel"
 import { TagsPopoverActionsProvider, useTagsPopoverActions } from "@/components/overlays/tags-popover";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/navigation/tabs";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
-import { scrollContainerOf, useMotionPreference } from "@/lib/motion";
+import { motion } from "motion/react";
+
+import {
+	iconSwapReducedVariants,
+	iconSwapVariants,
+	scrollContainerOf,
+	unreadFlashVariants,
+	urgencyRingVariants,
+	useMotionPreference,
+	useUrgencyPhase,
+} from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import type { PatientDetailsView, PatientStepper } from "../intercept-live";
@@ -95,6 +106,7 @@ import type { TimelineEvent } from "@/components/data-display/timeline-grid";
 import { LiveFeedButton } from "../shared/live-feed";
 import { patientFeedEntries, withAlertEvents } from "../shared/live-feed-entries";
 import { withSepsisFlag } from "../shared/sepsis-status";
+import { MessagesPanel, hasUrgentUnread, type MessagesPanelProps } from "../messages/messages-panel";
 import { AlertsSection } from "./sections/alerts-section";
 import { CameraSection, type PatientCamera } from "./sections/camera-section";
 import { CarePlanSection, type OverviewPathway } from "./sections/care-plan-section";
@@ -483,7 +495,71 @@ type PatientDetailsProps = {
 	 * Specialist consult card lists them with those sent from this page, and opens each in the Specialist consult panel.
 	 */
 	specialistConsults?: SpecialistConsult[];
+	/**
+	 * The clinician's conversations, as the Messages page has them: the Messages tab shows this patient's (PRD Messages
+	 * MSG-026), with the same list, thread and New message. Without it, the tab shows its empty state.
+	 */
+	messages?: PatientMessagesSource;
 };
+
+/** Unread messages about the patient: `urgent` when an unread conversation is urgent, else `unread`; none when all is read. */
+type MessagesTabUnread = "urgent" | "unread" | undefined;
+
+/**
+ * The patient's unread messages (PRD Messages MSG-026): from the conversations about them, each read once opened.
+ */
+function messagesTabUnread(
+	conversations: PatientMessagesSource["conversations"] | undefined,
+	patientId: string,
+	readIds: ReadonlySet<string>,
+): MessagesTabUnread {
+	const unread = (conversations ?? []).filter(
+		(conversation) => conversation.patient?.id === patientId && !readIds.has(conversation.id) && (conversation.unread ?? 0) > 0,
+	);
+	if (!unread.length) return undefined;
+	return hasUrgentUnread(unread, readIds) ? "urgent" : "unread";
+}
+
+const messagesTabDot = {
+	// Urgent: the critical red, as ConversationRow's urgent mark; it flashes on the Urgency clock the alert dots share.
+	urgent: { className: "bg-severity-critical", label: "Urgent unread messages" },
+	// Unread: the brand color, as the Sidebar's Messages dot and the unread Counters, on the calmer Unread pattern.
+	unread: { className: "bg-primary", label: "Unread messages" },
+} as const;
+
+/**
+ * The Messages tab's unread dot, on the label's top-right corner as the Sidebar's dot sits on its icon: the same 6px
+ * dot, colors and flashes (DESIGN.md "Unread dots"). Always mounted, so it fades in and out; steady under reduced motion.
+ */
+function MessagesTabDot({ unread }: { unread: MessagesTabUnread }) {
+	const { prefersReducedMotion } = useMotionPreference();
+	const [shown, setShown] = React.useState(unread);
+	if (unread && unread !== shown) setShown(unread);
+	const urgent = shown === "urgent";
+	const phase = useUrgencyPhase(Boolean(unread) && urgent && !prefersReducedMotion);
+	return (
+		<motion.span
+			data-slot='tab-unread-dot'
+			data-unread={unread}
+			aria-hidden='true'
+			variants={prefersReducedMotion ? iconSwapReducedVariants : iconSwapVariants}
+			initial={false}
+			animate={unread ? "shown" : "hidden"}
+			className='pointer-events-none absolute -top-0.5 -right-2 flex size-1.5'
+		>
+			<motion.span
+				key={urgent ? "urgency" : "unread"}
+				variants={urgent ? urgencyRingVariants : unreadFlashVariants}
+				initial={false}
+				animate={urgent ? phase : unread && !prefersReducedMotion ? "flash" : "rest"}
+				className={cn("size-full rounded-full transition-colors duration-160 ease-in-out", shown && messagesTabDot[shown].className)}
+			/>
+		</motion.span>
+	);
+}
+
+/** What the Messages tab needs: the Messages page's props, every conversation; the tab narrows them to the patient. */
+type PatientMessagesSource = Omit<MessagesPanelProps, "patientId">;
 
 /* -------------------------------------------------------------------------- */
 /* Product content                                                            */
@@ -527,12 +603,14 @@ type SectionId =
 	| "discharge"
 	| "emr"
 	| "notes"
+	| "messages"
 	| "sepsis"
 	| "camera";
 
 // The sections after Overview (Nov 11, 2026, user's calls: Overview · Timeline · Labs · Chart · Care Plan · Medications ·
 // Orders · Notes · EMR · Live Camera; Vitals merged into the Timeline the same day), with the empty state each shows when
-// the record has no data for it.
+// the record has no data for it. Messages comes last, after Live Camera (Dec 14, 2026, user's
+// calls: the Messages page narrowed to the patient).
 // Sepsis and Discharge, shown only for some patients, follow Care Plan: they're plans too.
 const pendingSections: { id: Exclude<SectionId, "overview">; label: string; icon: React.ComponentType<React.SVGProps<SVGSVGElement>>; title: string; description: string }[] = [
 	{
@@ -611,6 +689,13 @@ const pendingSections: { id: Exclude<SectionId, "overview">; label: string; icon
 		icon: VideoIcon,
 		title: "Camera is off",
 		description: "The bedside camera will appear here when you start a video consult.",
+	},
+	{
+		id: "messages",
+		label: "Messages",
+		icon: MessageCircleTextIcon,
+		title: "No messages yet",
+		description: "Conversations with the hospital's staff about this patient will appear here.",
 	},
 ];
 
@@ -723,7 +808,11 @@ function sectionContent(
 		noteRequest,
 		onShowNote,
 		onOrderAction,
-	}: Pick<PatientDetailsProps, "patient" | "record" | "monitor" | "onAction" | "onDischargeDecision" | "onTransitionDecision"> & {
+		messages,
+	}: Pick<
+		PatientDetailsProps,
+		"patient" | "record" | "monitor" | "onAction" | "onDischargeDecision" | "onTransitionDecision" | "messages"
+	> & {
 		/** Accept, Modify or Decline on an Orders recommendation: a specialist's goes back to its consult (SCA-052). */
 		onOrderAction?: (recommendationId: string, action: OrderRecommendationAction) => void;
 		onShowSection: (id: SectionId) => void;
@@ -832,6 +921,10 @@ function sectionContent(
 					onNewNote={() => onAction?.("new-note")}
 				/>
 			) : null;
+		case "messages":
+			// The Messages page narrowed to the patient (Dec 14, 2026, user's call), keyed by patient so the open conversation
+			// and a draft never carry over to the next one.
+			return messages ? <MessagesPanel key={patient.id} {...messages} patientId={patient.id} /> : null;
 		case "sepsis":
 			return record?.sepsis ? <SepsisSection sepsis={record.sepsis} /> : null;
 		case "camera":
@@ -855,7 +948,7 @@ const patientDetailsTabs: { id: SectionId; label: string }[] = [
 
 type PatientDetailsTabProps = Pick<
 	PatientDetailsProps,
-	"patient" | "record" | "monitor" | "alerts" | "onAction" | "onDischargeDecision" | "onTransitionDecision"
+	"patient" | "record" | "monitor" | "alerts" | "onAction" | "onDischargeDecision" | "onTransitionDecision" | "messages"
 > & {
 	/** The tab to show. */
 	section: SectionId;
@@ -878,6 +971,7 @@ function PatientDetailsTab({
 	onDischargeDecision,
 	onTransitionDecision,
 	onShowSection = () => {},
+	messages,
 }: PatientDetailsTabProps) {
 	if (section === "overview") {
 		return (
@@ -899,11 +993,14 @@ function PatientDetailsTab({
 		onShowSection,
 		carePlanPathways: [],
 		timelineAlerts: [...alerts, ...(record?.alertHistory ?? [])],
+		messages,
 	});
 	return (
 		<ConsultSessionScope patientId={patient.id}>
 			{content ? (
-				<div className={section === "notes" ? "flex h-[48rem]" : "p-6"}>{content}</div>
+				<div className={section === "notes" ? "flex h-[48rem]" : section === "messages" ? "flex h-[48rem] flex-col" : "p-6"}>
+					{content}
+				</div>
 			) : (
 				<div className='flex p-6'>
 					<EmptyState
@@ -1059,7 +1156,28 @@ function PatientDetailsContent({
 	pathways,
 	specialistRequest,
 	specialistConsults,
+	messages,
 }: PatientDetailsProps) {
+	// The conversations read: the app's when it keeps them (Monitoring, shared with the Messages page and the Sidebar),
+	// else the page's, so the Messages tab's dot leaves once its conversations are opened either way.
+	const [ownReadConversations, setOwnReadConversations] = React.useState<ReadonlySet<string>>(() => new Set());
+	const readConversations = messages?.readIds ?? ownReadConversations;
+	const onReadConversation = messages?.onRead;
+	const patientMessages = React.useMemo<PatientMessagesSource | undefined>(
+		() =>
+			messages
+				? {
+						...messages,
+						readIds: readConversations,
+						onRead: (id) => {
+							setOwnReadConversations((ids) => (ids.has(id) ? ids : new Set(ids).add(id)));
+							onReadConversation?.(id);
+						},
+					}
+				: undefined,
+		[messages, readConversations, onReadConversation],
+	);
+	const messagesUnread = messagesTabUnread(messages?.conversations, patient.id, readConversations);
 	// The tab is in the address (`tab`), so a shared link opens it; one the page doesn't know opens the Overview.
 	// An older link's `tab=vitals` opens the Timeline, where the vitals are now.
 	const [section, setSection] = useLocationState<SectionId>("tab", (defaultSection as SectionId | undefined) ?? "overview", (value) =>
@@ -1394,11 +1512,26 @@ function PatientDetailsContent({
 					<div className='flex items-center justify-between gap-4 border-y border-border px-4'>
 						<TabsList variant='line' size='lg' aria-label='Patient sections'>
 							<TabsTrigger value='overview'>Overview</TabsTrigger>
-							{sections.map((item) => (
-								<TabsTrigger key={item.id} value={item.id}>
-									{item.label}
-								</TabsTrigger>
-							))}
+							{sections.map((item) =>
+								item.id === "messages" ? (
+									// Unread messages about the patient put a dot on the tab, red when one is urgent (MSG-026).
+									// Named as the Sidebar names its items ("Messages, Urgent unread messages"); the dot is hidden.
+									<TabsTrigger
+										key={item.id}
+										value={item.id}
+										aria-label={messagesUnread ? `${item.label}, ${messagesTabDot[messagesUnread].label}` : undefined}
+									>
+										<span className='relative'>
+											{item.label}
+											<MessagesTabDot unread={messagesUnread} />
+										</span>
+									</TabsTrigger>
+								) : (
+									<TabsTrigger key={item.id} value={item.id}>
+										{item.label}
+									</TabsTrigger>
+								),
+							)}
 						</TabsList>
 						<LiveFeedButton
 							change={latestFeedLine(feedEntries)}
@@ -1436,17 +1569,26 @@ function PatientDetailsContent({
 						labTrendRequest: labTrendRequest?.patientId === patient.id ? labTrendRequest.request : undefined,
 						noteRequest: noteRequest?.patientId === patient.id ? noteRequest.request : undefined,
 						onShowNote: openNote,
+						messages: patientMessages,
 					});
 					// Keyed by patient, so a section's local state (an open form, an accepted recommendation) never
 					// carries over to the next patient. Block, not flex: the sections are size containers, which a flex
 					// row would shrink to nothing.
 					// Notes is two panes edge to edge under the tabs (intercept.ds `1516:405`), so it takes no padding and the
-					// tab's full height; the other sections sit 24px in.
+					// tab's full height; the other sections sit 24px in. Messages is the Messages page's columns edge to edge,
+					// down to the screen's bottom under the sticky Patient Header and tabs, so the message box stays in view and
+					// each column scrolls on its own (DESIGN.md "A patient's Messages tab fills the screen").
 					return content ? (
 						<TabsContent
 							key={`${item.id}-${patient.id}`}
 							value={item.id}
-							className={item.id === "notes" ? "flex flex-1" : "p-6"}
+							className={
+								item.id === "notes"
+									? "flex flex-1"
+									: item.id === "messages"
+										? "flex h-[calc(100dvh-var(--patient-sticky-bottom))] min-h-[32rem] flex-col"
+										: "p-6"
+							}
 						>
 							{content}
 						</TabsContent>
@@ -1516,6 +1658,8 @@ type PatientDetailsSources = {
 	draftSpecialistRecommendation?: DraftRecommendation;
 	/** A consult order from the hospital's EHR (SCA-015): the prototype's Prototype › EHR consult order places it. */
 	ehrConsultOrder?: EhrConsultOrderSource;
+	/** The clinician's conversations, as the Messages page has them: each patient's Messages tab shows theirs. */
+	messages?: PatientMessagesSource;
 };
 
 /**
@@ -1634,6 +1778,7 @@ function patientDetailsView(
 		respondToSpecialistRequest,
 		draftSpecialistRecommendation,
 		ehrConsultOrder,
+		messages,
 	}: PatientDetailsSources,
 ): PatientDetailsView | null {
 	const find = (id?: string) => patients.find((item) => item.id === id) ?? monitoringPatients.find((item) => item.id === id);
@@ -1744,6 +1889,7 @@ function patientDetailsView(
 				)}
 				defaultConsult={stepper.consult === "answered" ? "live" : undefined}
 				defaultPathway={stepper.pathway}
+				messages={messages}
 				specialistConsults={alertDetails
 					.filter((detail) => detail.alert.patientId === patientId)
 					.flatMap((detail) => (detail.specialistConsult ? [detail.specialistConsult] : []))}
@@ -1800,6 +1946,7 @@ export {
 	type PatientDetailsPatient,
 	type PatientDetailsProps,
 	type PatientDetailsSources,
+	type PatientMessagesSource,
 	type PatientInfusion,
 	type PatientFallRisk,
 	type PatientAllergy,

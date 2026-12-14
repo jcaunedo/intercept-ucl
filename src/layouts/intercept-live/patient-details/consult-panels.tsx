@@ -549,7 +549,7 @@ function PatientConsultPanels({
 			</PatientPanel>
 			<PatientPanel
 				id='patient-messages'
-				title='Messages'
+				title='Care team chat'
 				open={messagesOpen}
 				action={
 					// The filter, then ×, 8px apart (Intercept-Live `222:18380`).
@@ -560,7 +560,7 @@ function PatientConsultPanels({
 							value={filter}
 							onValueChange={setFilter}
 						/>
-						<Button variant='ghost' size='icon-md' aria-label='Close messages' onClick={() => setMessagesOpen(false)}>
+						<Button variant='ghost' size='icon-md' aria-label='Close care team chat' onClick={() => setMessagesOpen(false)}>
 							<XIcon aria-hidden='true' />
 						</Button>
 					</div>

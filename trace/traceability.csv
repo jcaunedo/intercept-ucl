@@ -14,7 +14,7 @@ SV-09,src/layouts/intercept-live/sample-data/sample-census.ts,PC-*,Partial,"NEWS
 SV-10,src/layouts/intercept-live/monitoring/triage-queue.tsx,MON-*,Met (UI),Escalate + targets
 SV-13,src/components/cards/patient-monitoring-card/,MON-*;PMC-*,Partial,Monitor panel only; no vent / pump class templates
 CC-04,src/layouts/intercept-live/shared/live-feed.tsx,MON-*,Partial,Triage queue opens patient; Messages page opens each message's patient (messages-panel.tsx)
-CC-01,src/layouts/intercept-live/messages/messages-panel.tsx,MSG-001;MSG-018;MSG-019,Partial,"One conversation per person from every covered hospital, each message's patient as context, hospital and channel per conversation (Nov 17, 2026); no real bridge; channel label open (Q-09)"
+CC-01,src/layouts/intercept-live/messages/messages-panel.tsx,MSG-001;MSG-018;MSG-019;MSG-026,Partial,"One conversation per person from every covered hospital, each message's patient as context, hospital and channel per conversation (Nov 17, 2026); no real bridge; channel label open (Q-09); narrowed to one patient on Patient details' Messages tab (Dec 14, 2026)"
 AL-02,src/layouts/intercept-live/monitoring/triage-queue.tsx,MON-*,Partial (UI),Alert tiers per CX-01 §4.1
 AL-03,src/layouts/intercept-live/monitoring/monitoring-panel.tsx,MON-*,Met (UI),ack -> escalate -> resolve / decline
 AL-04,src/layouts/intercept-live/monitoring/,MON-*,Partial,Alert origin / evidence per CX-01 §4.1
@@ -99,3 +99,4 @@ SC-11,src/layouts/intercept-live/specialist-request/specialist-request-store.ts,
 SC-11,src/layouts/intercept-live/specialist-request/sample-data/sample-ehr-consult-orders.ts,SCA-015,Partial,"Sample EHR consult orders (Dec 11, 2026), by the attending of record, in the hospital's EHR"
 SC-05,src/layouts/intercept-live/patient-details/patient-details.tsx,SCA-064,Partial,"A consult's steps on the Timeline and in the Live feed, each opening its card (Dec 11, 2026)"
 SC-05,src/components/data-display/timeline-grid/timeline-grid.tsx,SCA-064,Partial,"TimelineEvent onSelect: an event marker that opens what it's about (Dec 11, 2026)"
+CC-03,prds/clinical-communication.md,COM-001;COM-005;COM-020;COM-030;COM-031;COM-032;COM-036;COM-040;COM-052,Not met (proposed),"Clinical communication model (Dec 14, 2026): one set of conversations across the Messages page, the patient's tab, the header panel (proposed Care team chat) and the alert panel; message states, urgency per message, acknowledgment and escalation, integration fallbacks, Ask Intercept Live contract; pending product, clinical and compliance validation (COM-OD-01 to COM-OD-17)"

@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 11, 2026
 Created by: Julio Caunedo
-Last updated: Dec 11, 2026
-Latest update: the handoff's open bedside tasks link to the new PRD Shared bedside tasks (BTK-010). Why: the shared bedside tasks moved out of PRD Care coordination into their own PRD.
-Recent updates: Created earlier on Dec 11, 2026, moving the shift handoff out of PRD Care coordination and defining it in full: what a handoff holds, the handoff panel, sending, acknowledging, and a handoff nobody acknowledges.
+Last updated: Dec 14, 2026
+Latest update: the handoff's unresolved messages link to the new PRD Clinical communication, which proposes what counts as one (COM-033) and who sees a conversation after the shift (COM-035). Why: the communication model has its own PRD.
+Recent updates: On Dec 11, 2026, the handoff's open bedside tasks came to link to PRD Shared bedside tasks (BTK-010). Created earlier that day, moving the shift handoff out of PRD Care coordination and defining it in full.
 Scope: The shift handoff in Intercept Live's Clinical workspace: the outgoing clinician's handoff, drafted from the shift, reviewed and sent; the incoming clinician receiving and acknowledging it; what moves to their Inbox. Not built beyond the drafts in Ask Intercept Live and the Inbox's Handoff kind.
 Purpose: Gives the handoff one home and defines it before it's designed (DU-31), so sending, acknowledging and escalating follow one rule and the open decisions are settled first.
 -->
@@ -23,7 +23,7 @@ Purpose: Gives the handoff one home and defines it before it's designed (DU-31),
 **Source:** built today: `src/layouts/intercept-live/sample-data/sample-ask-intercept.ts` (`shiftHandoff`, `handoffFor`: the drafted handoff in Ask Intercept Live), `src/layouts/intercept-live/intercept-live.tsx` (`startHandoff`), `src/layouts/intercept-live/account-dialogs.tsx` (signing out on shift), `src/layouts/intercept-live/inbox/inbox-panel.tsx` (the Handoff kind; its items are sample data in `inbox/sample-data/sample-inbox.ts`). Not built: the handoff panel, sending, receiving and acknowledging  
 **Figma:** none yet  
 **Status:** Partly built (HND-001); not designed in Figma. Every ⚠️ **Decision needed:** below is listed in §12  
-**Last updated:** December 11, 2026
+**Last updated:** December 14, 2026
 
 ---
 
@@ -90,7 +90,7 @@ One handoff per outgoing clinician and shift. It lists their patients, sickest f
 | Watchlist and Clinician Intuition Alerts raised this shift | Clinical Alerting (Spec §5.6) |
 | Sepsis bundles and protocol checks in progress | Virtual Sepsis, the care plan's pathways |
 | Open actions and bedside tasks, overdue first | The care plan's actions ([care-plan.md](care-plan.md), "CPL-025 — Actions"), the bedside tasks ([bedside-tasks.md](bedside-tasks.md), "BTK-010 — What a task holds") |
-| Unresolved messages | Messages |
+| Unresolved messages | Messages; what counts as unresolved: [clinical-communication.md](clinical-communication.md) (COM-033) |
 | The I-PASS draft | CC-022, in the format PD-OD-10 settles |
 | What happened this shift | The shift's outcomes, as Start handoff's **Overnight** lists them (HND-001) |
 | The outgoing clinician's note | HND-021 |

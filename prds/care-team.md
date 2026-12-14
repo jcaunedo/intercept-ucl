@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 03, 2026
 Created by: Julio Caunedo
-Last updated: Dec 10, 2026
-Latest update: on a patient's page, the panel ends with a full-width "Request specialist" button that closes it and opens the specialist request form (CTM-022), so a clinician looking at who's on the case can bring in a specialist from the same place. Why: the user asked for it there.
-Recent updates: on Dec 3, each person's buttons got a tooltip saying what they do ("Video consult", "Start huddle", "Message"; CTM-021), and a huddle started on a patient's page became about that patient (CTM-041, CTM-OD-08). The same day, the calls split by team: a video consult with the hospital's team, a huddle with Intercept's.
+Last updated: Dec 14, 2026
+Latest update: CTM-020 links to the new PRD Clinical communication for what a person's presence changes in a conversation (a message to someone away or offline still goes, and says so). Why: the communication model has its own PRD.
+Recent updates: On Dec 10, 2026, the panel on a patient's page gained a full-width "Request specialist" button (CTM-022). On Dec 3, each person's buttons got a tooltip (CTM-021), a huddle started on a patient's page became about that patient (CTM-041), and the calls split by team: a video consult with the hospital's team, a huddle with Intercept's.
 Scope: The care team panel (UCL `CareTeamPanel`) a patient's care team opens, and each person in it (UCL `CareTeamMember`): the hospital's team and Intercept's team, presence, the call (a video consult with the hospital's team, a huddle with Intercept's) and message, the next shift. Intercept Live, Clinical workspace.
 Purpose: Records who the panel lists and how, what each person's presence changes, and what's still open, so the panel can be built and wired without Figma.
 -->
@@ -23,7 +23,7 @@ Purpose: Records who the panel lists and how, what each person's presence change
 **Source:** `src/components/overlays/care-team-panel/care-team-panel.tsx`, `src/components/data-display/care-team-member/care-team-member.tsx`, `src/components/navigation/app-header/app-header.tsx` (`careTeamPanel`, both variants), `src/layouts/intercept-live/patient-details/patient-details.tsx` (`careTeamGroups`), `src/layouts/intercept-live/shared/care-team.ts` (`withCareTeamActions`), `src/layouts/intercept-live/intercept-live.tsx` (`teamOnShiftGroups`)  
 **Figma:** intercept.ds "care-team-panel" (1784:11143), "care-team-member" (1784:8383)  
 **Status:** Designed in intercept.ds (the patient variant); built in UCL and opened from Intercept Live's patient page and its default header. ⚠️ **Gap:** a huddle with anyone but the bedside nurse is only reported to the app (CTM-021).  
-**Last updated:** December 10, 2026
+**Last updated:** December 14, 2026
 
 ---
 
@@ -93,7 +93,7 @@ Each person shows their avatar (photo, else initials in their color), name and r
 | **Offline** | Pale gray | Nothing | An "Offline" badge, Message |
 
 - **Away and offline say so once,** on the badge; the role line keeps the role alone ("Family physician on call"), so the word isn't read twice.
-- **No call unless online:** a call to someone who's away or offline would only ring out. A message still goes: it waits for them, routed through the hospital's messaging (CC-02).
+- **No call unless online:** a call to someone who's away or offline would only ring out. A message still goes: it waits for them, routed through the hospital's messaging (CC-02). ℹ️ What the message box says meanwhile, and what presence means when a hospital doesn't report it: [clinical-communication.md](clinical-communication.md) (COM-034, COM-040).
 - ~~**Away keeps both buttons:** away people can still pick up; the word warns the caller not to expect it.~~ ~~✅ **Resolved:** away looks like offline, with an "Away" badge and Message only, and no dot: an away person shouldn't be called.~~ ✅ **Resolved:** away has an amber dot and an amber "Away" badge (intercept.ds "care-team-member" Away), and Message only: an away person shouldn't be called, but a message waits for them.
 - ~~⚠️ **Figma update:** intercept.ds's Away has no Message button; add it back, as Offline has it (CTM-OD-02).~~ ✅ **Resolved:** intercept.ds's Away has the Message button, as Offline.
 

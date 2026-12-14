@@ -134,7 +134,7 @@ export const VideoConsultWithoutAlert: Story = {
 		await expect(consult.getByRole("button", { name: "End call" })).toBeInTheDocument();
 		// Messages, in the header only (the Video consult panel's header has none since Nov 5, 2026), with the messages
 		// his nurse sent before the call (his record counts them unread).
-		await expect(consult.getAllByRole("button", { name: /^Messages(, \d+ new)?$/ })).toHaveLength(1);
+		await expect(consult.getAllByRole("button", { name: /^Care team chat(, \d+ new)?$/ })).toHaveLength(1);
 		await expect(consult.queryByRole("button", { name: /pathway/i })).toBeNull();
 		// Live: the calling screen (which names the nurse too) has gone, and the nurse's label is on the video.
 		await waitFor(
@@ -264,9 +264,9 @@ export const Scenario1HeartFailure: Story = {
 		// Under the call, the AI Notetaker, started on its own: it asks Kayla before it captures the consultation.
 		await expect(await consult.findByText("Waiting for approval")).toBeInTheDocument();
 		// Messages open too, so her page picks them up.
-		await userEvent.click(consult.getByRole("button", { name: "Messages" }));
+		await userEvent.click(consult.getByRole("button", { name: "Care team chat" }));
 		// The header's and the panel's × (Nov 10, 2026).
-		await expect(await consult.findAllByRole("button", { name: "Close messages" })).toHaveLength(2);
+		await expect(await consult.findAllByRole("button", { name: "Close care team chat" })).toHaveLength(2);
 		// Her name leaves the modal for her page; the toasts stay hidden there too.
 		await userEvent.click(consult.getByRole("button", { name: "Hayes, Margaret, open patient" }));
 		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -277,7 +277,7 @@ export const Scenario1HeartFailure: Story = {
 		await expect(pageCall.getByText("Kayla Brandt, RN")).toBeInTheDocument();
 		await expect(pageCall.queryByText(/^Calling /)).not.toBeInTheDocument();
 		await expect(pageCall.queryByText("AI Notetaker")).not.toBeInTheDocument();
-		await expect(await canvas.findByRole("complementary", { name: "Messages" })).toBeInTheDocument();
+		await expect(await canvas.findByRole("complementary", { name: "Care team chat" })).toBeInTheDocument();
 		// Her Timeline has the call, and not as ended: the alert closing behind her page didn't end it.
 		await userEvent.click(canvas.getByRole("tab", { name: "Timeline" }));
 		// The table view (the View toggle's Table, Nov 24, 2026; a "Show as table" switch before).
@@ -362,6 +362,32 @@ export const ShareableLink: Story = {
 };
 
 /**
+ * The Messages tab's unread dot (PRD Messages MSG-026): Sarah Miller's conversation with Kelly Ortiz is urgent and
+ * unread, so her page's Messages tab carries a red dot, read as "Urgent unread messages". Opening the tab opens that
+ * conversation, which reads it, and the dot goes: nothing about her is left unread.
+ */
+export const MessagesTabUnreadDot: Story = {
+	beforeEach: () => {
+		clearPrototypeLocation();
+		const url = new URL(window.location.href);
+		for (const [name, value] of Object.entries({ page: "monitoring", patient: "p1", tab: "overview" })) url.searchParams.set(name, value);
+		window.history.replaceState(window.history.state, "", url);
+		return () => clearPrototypeLocation();
+	},
+	render: (args) => <LiveMonitoring {...args} />,
+	play: async ({ canvas, canvasElement, userEvent }) => {
+		const tab = await canvas.findByRole("tab", { name: "Messages, Urgent unread messages" }, { timeout: 10000 });
+		// The Sidebar's Messages dot is red too while an urgent conversation is unread.
+		await expect(canvas.getByRole("link", { name: "Messages, Urgent unread" })).toBeInTheDocument();
+		const dot = () => canvasElement.querySelector("[data-slot='tab-unread-dot']");
+		await expect(dot()).toHaveAttribute("data-unread", "urgent");
+		await userEvent.click(tab);
+		await waitFor(() => expect(canvas.getByRole("tab", { name: "Messages", selected: true })).toBeInTheDocument());
+		await waitFor(() => expect(dot()).not.toHaveAttribute("data-unread"));
+	},
+};
+
+/**
  * The alert modal's panels in a shared link (`alertPanels`): Sarah Miller's alert opens with Messages out, and closing
  * the modal takes the alert and its panels out of the address.
  */
@@ -377,7 +403,7 @@ export const ShareableLinkAlert: Story = {
 	render: (args) => <LiveMonitoring {...args} />,
 	play: async ({ userEvent }) => {
 		const alert = within(await screen.findByRole("dialog", {}, { timeout: 10000 }));
-		await expect(await alert.findByRole("complementary", { name: "Messages" })).toBeInTheDocument();
+		await expect(await alert.findByRole("complementary", { name: "Care team chat" })).toBeInTheDocument();
 		await waitFor(() => expect(addressParam("alertPanels")).toBe("messages"));
 		await userEvent.keyboard("{Escape}");
 		await waitFor(() => expect(addressParam("alert")).toBeNull());
