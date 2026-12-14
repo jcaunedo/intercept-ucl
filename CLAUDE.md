@@ -2,6 +2,8 @@
 
 Shared React component library for Intercept's frontend applications. Built with React 19, Tailwind CSS 4 and TypeScript, on shadcn/ui (Radix).
 
+@AGENTS.md
+
 ## Project
 
 Everything specific to this project is in this section, "Stack", "Figma", and DESIGN.md → "Brand names" / "Brand voice". The rest of the setup is project-agnostic.
@@ -17,6 +19,7 @@ Everything specific to this project is in this section, "Stack", "Figma", and DE
 
 ## How the rules work
 
+- **[AGENTS.md](AGENTS.md)**: the entry point for any coding agent, imported at the top of this file for Claude Code. Covers where each rule lives, which skill fits which task, and what needs approval. Every UCL repo has the same copy, so this project's values and detailed rules stay here and in the files below, never there.
 - **CLAUDE.md** (this file): operational instructions, how things are built here. Covers the stack, folder structure, component and story conventions and theme tokens.
 - **[MOTION.md](MOTION.md)**: the motion system. Covers principles, the named patterns, component guidance, accessibility and validation. Read it before any animation work. The values live in `src/lib/motion/`.
 - **[ARCHITECTURE.md](ARCHITECTURE.md)**: how each app's layouts are wired, one section per app. Covers which file does what, how the pieces connect and which files are sample data to replace.
@@ -329,6 +332,7 @@ The motion rules live in [MOTION.md](MOTION.md): principles, personality, the na
 
 | File                      | Purpose                                                       |
 | ------------------------- | ------------------------------------------------------------- |
+| `AGENTS.md`               | Entry point for any coding agent: where each rule lives, task routing, approvals. Same in every UCL repo |
 | `src/index.ts`            | Public API: every consumer-facing export                      |
 | `src/styles/theme.css`    | Design tokens and breakpoints, shipped to consumers           |
 | `src/styles/globals.css`  | Storybook entry CSS                                           |
