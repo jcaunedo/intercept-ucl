@@ -37,7 +37,7 @@ import { formatDateTime, formatTime } from "../section-parts";
 import type { PatientChart } from "./chart-section";
 import { labTests, type PatientLabTrends } from "./lab-trends";
 
-// Patient details › Timeline (PRD PD-030–PD-032): the patient's monitor, pump, ventilator and lab values and the
+// Patient details › Timeline (PRD PDT-030–PDT-032): the patient's monitor, pump, ventilator and lab values and the
 // events between them on one time axis, so cause and effect line up. The grid itself (lanes, events, crosshair,
 // Previous / Now) is UCL's TimelineGrid; this tab adds the filter bar, the window, the table view and the legend.
 
@@ -57,7 +57,7 @@ type TimelineSectionProps = {
 
 const MINUTE = 60_000;
 
-// 15 m, 30 m and 1 h for the ICU's minute-by-minute view (PD-030, Nov 24, 2026); 12 h is the default.
+// 15 m, 30 m and 1 h for the ICU's minute-by-minute view (PDT-030, Nov 24, 2026); 12 h is the default.
 const windows = [
 	{ id: "15m", label: "15 m", name: "15 min", minutes: 15, tickMinutes: 5, tableMinutes: 1, keyStep: 0.5 },
 	{ id: "30m", label: "30 m", name: "30 min", minutes: 30, tickMinutes: 5, tableMinutes: 5, keyStep: 1 },
@@ -123,7 +123,7 @@ const readingTime = (at: string, now: number) =>
 
 const intervalWords = (minutes: number) => (minutes >= 60 ? `${minutes / 60} h` : `${minutes} min`);
 
-/** The chart as tables (PD-AC-17): each lane's value at regular times, newest first, then the events. */
+/** The chart as tables (PDP-AC-17): each lane's value at regular times, newest first, then the events. */
 function TimelineTable({
 	timeline,
 	timeWindow,
@@ -267,7 +267,7 @@ function TimelineTable({
 /* -------------------------------------------------------------------------- */
 
 /**
- * The patient's Timeline (PRD PD-030): a filter bar (search, a chip per lane group, the window and chart or table),
+ * The patient's Timeline (PRD PDT-030): a filter bar (search, a chip per lane group, the window and chart or table),
  * then the TimelineGrid (an events lane and the Monitor, Pump, Ventilator, Oxygen and Labs lanes on one time axis over
  * 15 min to 24 h, each ending in Previous beside Now) and its legend, or the table view.
  *

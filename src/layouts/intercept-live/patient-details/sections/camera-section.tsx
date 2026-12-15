@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 import type { PatientDetailsPatient, PatientInfusion, PatientVentilator } from "../patient-details";
 import { formatDateTime, formatTime } from "../section-parts";
 
-// Camera view (PRD Patient details PD-090, PD-073; Monitoring SV-031): the bedside camera with telemetry-and-camera
+// Camera view (PRD Patient details PDP-090, NTE-073; Monitoring SV-031): the bedside camera with telemetry-and-camera
 // fusion, the session and audio controls, the huddle that starts the AI Scribe, who's in the room, and the room's recent
 // camera sessions. The feed is a drawn, synthetic room; the alert modal's video consult can show a video clip instead
 // (`RoomVideo`). Never a real patient (Brief: synthetic data only).
@@ -74,7 +74,7 @@ type PatientCamera = {
 	/** Whether the hospital allows two-way audio. Without it, the controls say so instead of showing Talk. */
 	talk: boolean;
 	/**
-	 * The hospital's recording consent profile (PD-073). Under `all-party`, the AI Scribe starts listening only after
+	 * The hospital's recording consent profile (NTE-073). Under `all-party`, the AI Scribe starts listening only after
 	 * consent is recorded for everyone on the call.
 	 */
 	consent: "one-party" | "all-party";
@@ -319,9 +319,9 @@ function OverlayGroup({ device, values }: { device: string; values: [string, str
 /* -------------------------------------------------------------------------- */
 
 /**
- * The patient's bedside camera (PRD PD-090): a session the clinician starts and ends, presets, Talk / mute (never
+ * The patient's bedside camera (PRD PDP-090): a session the clinician starts and ends, presets, Talk / mute (never
  * unmuted on its own), and the telemetry overlay, on by default. Start huddle opens the camera, the call and the AI
- * Scribe together; while the scribe listens, its state and Pause / Stop stay on screen (PD-073).
+ * Scribe together; while the scribe listens, its state and Pause / Stop stay on screen (NTE-073).
  */
 function CameraSection({ patient, camera, vitals, infusions, ventilator, onCameraAction }: CameraSectionProps) {
 	const now = useCurrentMinute();
@@ -667,7 +667,7 @@ function CameraSection({ patient, camera, vitals, infusions, ventilator, onCamer
 }
 
 /**
- * The AI Scribe's state, on screen for as long as it's on (PD-073): waiting for consent under an all-party profile,
+ * The AI Scribe's state, on screen for as long as it's on (NTE-073): waiting for consent under an all-party profile,
  * listening, or paused, with one action to pause and one to stop.
  */
 function ScribeBar({

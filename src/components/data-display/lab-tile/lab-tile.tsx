@@ -6,7 +6,7 @@ import { formatDayLabel, formatRelativeDate } from "@/lib/relative-date";
 import { cn } from "@/lib/utils";
 
 // A flagged result tints the whole tile, so an abnormal lab stands out in a grid of them; the flag is also a letter and
-// a screen-reader word, never color alone (PRD Patient details PD-040). Small text uses each severity's `prominent`
+// a screen-reader word, never color alone (PRD Patient details PDL-040). Small text uses each severity's `prominent`
 // step: the base severity colors are under 4.5:1 at 12px on the tinted fills (DESIGN.md "LabTile").
 const labTileVariants = cva("flex min-w-0 flex-col gap-1 rounded-lg px-3 py-2.5", {
 	variants: {

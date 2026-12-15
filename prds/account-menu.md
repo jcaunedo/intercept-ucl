@@ -133,7 +133,7 @@ Shown while the user is on shift. A submenu: when the shift ends ("Shift ends in
 
 ### ACM-031 — Start handoff
 
-Under My shift, while on shift. Opens Ask Intercept Live, about no patient in particular, asking **/handoff**: it lists the clinician's patients, sickest first (the triage order), each with its open alert or score, and says how to draft one's I-PASS handoff ("/handoff Miller"; PRD Chat composer CC-022). Drafts aren't saved or sent.
+Under My shift, while on shift. Opens Ask Intercept Live, about no patient in particular, asking **/handoff**: it lists the clinician's patients, sickest first (the triage order), each with its open alert or score, and says how to draft one's I-PASS handoff ("/handoff Miller"; PRD Chat composer CMP-022). Drafts aren't saved or sent.
 
 The report builds itself from the shift (Demo Use Cases, Scenario 5, step 6: "the 07:00 handoff report builds itself"): after the patients, **Overnight** lists each patient's outcomes in the last 12 h (the events, the transfer, the times written for the outcomes report), and **Documentation** counts the notes the AI drafted this shift and about how many minutes of typing they saved ("2 notes drafted by AI this shift, about 42 min of typing saved. Review and sign them in each patient's Notes."). A notice's **Open handoff** starts it too, once the night's events are in.
 

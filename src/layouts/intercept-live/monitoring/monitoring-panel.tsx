@@ -523,7 +523,7 @@ function MonitoringPanel({
 	const { paused, pauseProps } = useSortPause(statusFilter?.id !== "alerts");
 	const { sorts, sortNow } = useSortCadence(paused);
 	// Inside the shell, a card or a list row opens the patient's details over the page, stepping through the panel as it's
-	// shown now; an alert in the live feed opens them with the page's list as it stands (PRD PD-015).
+	// shown now; an alert in the live feed opens them with the page's list as it stands (PRD PDP-015).
 	const openPatient = (patientId: string) => {
 		navigation?.openPatient(
 			patientId,

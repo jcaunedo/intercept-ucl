@@ -2,7 +2,7 @@ import type { PatientInfusion, PatientRecord } from "../patient-details";
 import { samplePatientBaseRecords, sampleScenarioCareTeams } from "./sample-patient-records";
 import type { ContinuousMedication, PatientMedications, PrnMedication, ScheduledMedication } from "../sections/medications-section";
 
-// Synthetic data (PRD Patient details PD-150): the active medications of every patient on the Census, from their
+// Synthetic data (PRD Patient details PDP-150): the active medications of every patient on the Census, from their
 // hospital's record. Continuous infusions are the record's own (`sample-patient-records.ts`): same drugs, rates and last
 // changes, with the order's concentration, range and titration goal added. Scheduled and as-needed medications fit each
 // diagnosis, allergy and hospital. No insulin infusion is proposed for anyone; sliding-scale orders are the hospital's.

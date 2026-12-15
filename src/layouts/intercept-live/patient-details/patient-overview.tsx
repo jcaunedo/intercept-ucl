@@ -72,7 +72,7 @@ const UP_NEXT_ITEMS = 5;
 const briefQuestion = "Summarize what's behind the brief";
 
 /**
- * An AI brief across the top of a tab (PRD PD-024): UCL's AiClinicalSummaryBanner (intercept.ds `1467:13678`, Nov 9,
+ * An AI brief across the top of a tab (PRD PDO-024): UCL's AiClinicalSummaryBanner (intercept.ds `1467:13678`, Nov 9,
  * 2026), what matters now under a headline, with how many sources it read and how fresh it is. The Overview's covers
  * the patient; the Labs tab's, their labs (`title` "Labs summary", Intercept-Live `320:9153`, Nov 25, 2026). The whole
  * banner is a button (Nov 6, 2026, user's call): it opens Ask Intercept Live about the patient and asks `question`,
@@ -187,7 +187,7 @@ function formatAge(at: string, now: number) {
 }
 
 /**
- * One key lab as a UCL LabTile (PRD PD-025): the Overview's clinical findings and the top of the Labs tab. With
+ * One key lab as a UCL LabTile (PRD PDO-025): the Overview's clinical findings and the top of the Labs tab. With
  * `onOpenTrend` the tile is a button that opens the lab's trend in Lab trends (Nov 25, 2026, user's call), the same on
  * both tabs.
  */
@@ -222,7 +222,7 @@ function KeyLabTile({
 }
 
 /**
- * The clinical findings across the top (PRD PD-025; Intercept-Live `242:11805`, Nov 9, 2026: "primarily reserved for
+ * The clinical findings across the top (PRD PDO-025; Intercept-Live `242:11805`, Nov 9, 2026: "primarily reserved for
  * contextual clinical findings"): the key labs as UCL LabTiles, then what matters for this patient's situation (a vital
  * with the rule it's watched against, the breathing support since it started), so the clinician reads the numbers the
  * plan turns on first. A finding charted too long ago says how old it is, in red, instead of its context.
@@ -297,7 +297,7 @@ function ClinicalFindings({
 /* -------------------------------------------------------------------------- */
 
 /**
- * The patient's live bedside monitor (PRD PD-021) under "Live monitoring", with how many of the patient's devices are
+ * The patient's live bedside monitor (PRD PDO-021) under "Live monitoring", with how many of the patient's devices are
  * reporting: the monitor, and the ventilator and the pumps when the record has them.
  */
 function LiveMonitoringCard({
@@ -457,7 +457,7 @@ function Rate({ rate }: { rate?: string }) {
 }
 
 /**
- * Organ support (PRD PD-022) and fluids (DU-18) in one card (Intercept-Live `252:10474`): the breathing support and its
+ * Organ support (PRD PDO-022) and fluids (DU-18) in one card (Intercept-Live `252:10474`): the breathing support and its
  * main settings with the last ABG, each infusion's rate and last change, then intake and output (✅ user's call, kept
  * here) and where it all comes from.
  */
@@ -600,7 +600,7 @@ function RecentOrdersCard({ record, now, onShowAll }: { record?: PatientRecord; 
 	);
 }
 
-/** Why the patient is here (PRD PD-026): the admitting diagnosis, the problem list and when and where from. */
+/** Why the patient is here (PRD PDO-026): the admitting diagnosis, the problem list and when and where from. */
 // "ICU day 3": the day count since the ICU admission, the first day being day 1.
 const icuDay = (since: string, now: number) => Math.floor((now - Date.parse(since)) / (24 * 60 * 60_000)) + 1;
 
@@ -856,10 +856,10 @@ function FamilyContactCard({ patientId, family }: { patientId: string; family: O
 /* -------------------------------------------------------------------------- */
 
 /**
- * The Overview (Intercept-Live `149:4464`, Nov 9, 2026): the AI clinical summary (PD-024) across the top, then the
- * clinical findings (key labs, PD-025, and what matters for this patient), then a grid of cards: live monitoring
- * (PD-021), the care plan, Up next; medications, oxygen and infusions (PD-022, DU-18), recent orders; the encounter
- * (PD-026) and referrals, then the family contact when the app passes `family` (PRD Family update FAM-011). Three to a
+ * The Overview (Intercept-Live `149:4464`, Nov 9, 2026): the AI clinical summary (PDO-024) across the top, then the
+ * clinical findings (key labs, PDO-025, and what matters for this patient), then a grid of cards: live monitoring
+ * (PDO-021), the care plan, Up next; medications, oxygen and infusions (PDO-022, DU-18), recent orders; the encounter
+ * (PDO-026) and referrals, then the family contact when the app passes `family` (PRD Family update FAM-011). Three to a
  * row from 80rem of room, two from 50rem, one under that.
  *
  * A specialist consult, while the patient has one, leads the grid (PRD Specialty Care Access SCA-060).

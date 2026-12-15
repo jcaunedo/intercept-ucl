@@ -24,17 +24,17 @@ import { formatRelativeDate } from "@/lib/relative-date";
 
 import { formatTime, formatWhen, freshness, orderStatusVariants } from "../section-parts";
 
-// The Orders section (PRD Patient details PD-060–PD-062): order recommendations first, then the active orders from the
+// The Orders section (PRD Patient details PDR-060–PDR-062): order recommendations first, then the active orders from the
 // hospital's EMR, read-only. A recommendation is never an order (dashed edge, agent chip, "Recommendation"), never
 // places itself, and records its outcome as taken, declined with rationale, or elapsed. A specialist's recommendation
 // (PRD Specialty Care Access SCA-052) is one too, marked with who recommended it instead of the AI chip. Accepting sends it to the EMR
-// through write-back for signature (Integrated, PD-134). Insulin dosing is never proposed here (Spec §8.5).
+// through write-back for signature (Integrated, PDP-134). Insulin dosing is never proposed here (Spec §8.5).
 
 /* -------------------------------------------------------------------------- */
 /* Data shapes (the app's API fills these)                                    */
 /* -------------------------------------------------------------------------- */
 
-/** The v1 recommendation classes (PRD PD-061), and a care pathway's order set accepted in an alert (DU-23). */
+/** The v1 recommendation classes (PRD PDR-061), and a care pathway's order set accepted in an alert (DU-23). */
 type OrderRecommendationKind = "sepsis-bundle" | "electrolyte" | "vent-order" | "glucose" | "care-pathway" | "specialist-consult";
 
 type OrderRecommendationOutcome =
@@ -74,7 +74,7 @@ type OrderRecommendation = {
 	 */
 	recommendedBy?: { name: string; specialty: string; detail: string };
 	suggestedAt: string;
-	/** For an APP, the supervising intensivist co-signs it (PRD PD-062). */
+	/** For an APP, the supervising intensivist co-signs it (PRD PDR-062). */
 	needsCosign?: boolean;
 	outcome?: OrderRecommendationOutcome;
 };
@@ -112,7 +112,7 @@ type OrderRecommendationAction = { type: "accept" } | { type: "modify"; order: s
 
 type OrdersSectionProps = {
 	orders: PatientOrders;
-	/** Who's signed in. An APP sees co-signature before accepting; an RN sees recommendations read-only (PD-062). */
+	/** Who's signed in. An APP sees co-signature before accepting; an RN sees recommendations read-only (PDR-062). */
 	role?: "intensivist" | "app" | "rn";
 	onRecommendationAction?: (recommendationId: string, action: OrderRecommendationAction) => void;
 };
@@ -259,7 +259,7 @@ function RecommendationCard({
 	const cosign = role === "app" && recommendation.needsCosign && supervisor;
 
 	return (
-		// A recommendation, never an order (PRD PD-061): the dashed edge sets it apart, as AI rows in the triage queue.
+		// A recommendation, never an order (PRD PDR-061): the dashed edge sets it apart, as AI rows in the triage queue.
 		<li className='flex flex-col gap-3 rounded-lg border border-dashed border-badge-purple-foreground/50 bg-card p-4'>
 			<div className='flex flex-wrap items-center gap-2'>
 				{recommendation.recommendedBy ? (
@@ -395,7 +395,7 @@ function AddressedRow({
 /* -------------------------------------------------------------------------- */
 
 /**
- * The patient's orders (PRD PD-060–PD-062): open recommendations with their evidence and actions, the agents that
+ * The patient's orders (PRD PDR-060–PDR-062): open recommendations with their evidence and actions, the agents that
  * checked and found nothing, the ones addressed this shift, then the EMR's active orders by type. Outcomes are kept
  * here for the prototype and reported through `onRecommendationAction`.
  */

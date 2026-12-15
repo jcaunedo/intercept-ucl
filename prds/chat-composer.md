@@ -1,9 +1,9 @@
 <!--
 Created: Oct 28, 2026
 Created by: Julio Caunedo
-Last updated: Dec 14, 2026
-Latest update: CC-OD-06 is resolved (the Messages threads use this composer, PRD Messages MSG-005), and the Messages row links to the new PRD Clinical communication for what Ask Intercept Live may do with clinicians' conversations. Why: one communication model, with Ask Intercept Live kept apart from human conversations.
-Recent updates: On Dec 11, 2026, CC-OD-03 came to link to where the handoff lives in the new PRD Shift handoff (HND-OD-01). Before this, on Nov 23, 2026, the composer's quick requests gained an Add command and a mark for those Intercept drafts.
+Last updated: Dec 15, 2026
+Latest update: Its IDs use `CMP-` (were `CC-`, Cowork's Care Coordination prefix), same numbers. Why: done before the first ID sync with Cowork, while a rename is still safe (CONVENTIONS.md → "IDs").
+Recent updates: On Dec 14, CMP-OD-06 is resolved (the Messages threads use this composer, PRD Messages MSG-005), and the Messages row links to the new PRD Clinical communication for what Ask Intercept Live may do with clinicians' conversations. Why: one communication model, with Ask Intercept Live kept apart from human conversations.
 Scope: The chat composer (UCL ChatComposer) and the Ask Intercept Live conversation it drives in the Provider Desktop: the message field, its buttons, slash commands, suggested questions, and how answers arrive.
 Purpose: Defines the composer's behavior, states, rules for answers and acceptance criteria, pending clinical and product validation, so design, engineering and the Conversational Clinical Data Agent team build the same thing.
 -->
@@ -16,7 +16,7 @@ Purpose: Defines the composer's behavior, states, rules for answers and acceptan
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 14, 2026
+**Last updated:** December 15, 2026
 
 ---
 
@@ -47,7 +47,7 @@ The agent retrieves and summarizes. It never diagnoses, recommends therapy or ac
 | Document | What this PRD takes from it |
 |---|---|
 | System Specification (Draft v0.1, May 2026) | §5.1 Provider Desktop ("chat with the chart"), §6.14 Conversational AI (guardrails, citations, conversation audit), §8.7 Conversational Clinical Data Agent (scope, limits, example questions), §9.1 Principles 7, 9 and 12 (AI marked, explainable, honest about thin data), §9.5 (microphone and voice policies are downstream) |
-| PRD — Patient details | PD-100 Ask about this patient (scope, citations, limits, drafts), PD-110 Prepare handoff (I-PASS), PD-OD-04 (where Ask lives) |
+| PRD — Patient details | PDP-100 Ask about this patient (scope, citations, limits, drafts), PDP-110 Prepare handoff (I-PASS), PDP-OD-04 (where Ask lives) |
 | Design Phase Team Brief | Synthetic data only; show the sanctioned integration story |
 | intercept.ds `Chat` (`1200:1431`) | The panel and the composer's empty state: field, +, microphone; (removed Nov 23, 2026). The composer itself is `ChatComposer` (`1683:261`), every state |
 | DESIGN.md "ChatComposer", "Ask Intercept conversation"; MOTION.md "AI answers" | How the prototype builds it |
@@ -78,13 +78,13 @@ The agent retrieves and summarizes. It never diagnoses, recommends therapy or ac
 
 | ID | Use case | How the composer serves it |
 |---|---|---|
-| CC-UC-01 | Start of shift | Suggestion "Brief me for the start of my shift" returns the census at a glance, who needs attention first, what's overdue, concerns carried over, pending results and data gaps. |
-| CC-UC-02 | Overnight catch-up | "What happened overnight?" lists the last 12 hours, patient by patient. |
-| CC-UC-03 | One patient, fast | On a patient's page, "/labs" or "Summarize the last 24 hours" answers about that patient without naming them. |
-| CC-UC-04 | Across the census | "Lactate for everyone in the MICU", "Which of my patients are on pressors?" answer across patients, filtered by hospital, unit or assignment. |
-| CC-UC-05 | Handoff | "/handoff Miller" drafts an I-PASS handoff from the chart for the clinician to review and edit. |
-| CC-UC-06 | A long answer that's not needed | Stop ends it and keeps what's already there. |
-| CC-UC-07 | Hands busy | The microphone dictates the question (CC-031, built Nov 6, 2026). No voice conversation or voice recording: speech becomes text (CC-032). |
+| CMP-UC-01 | Start of shift | Suggestion "Brief me for the start of my shift" returns the census at a glance, who needs attention first, what's overdue, concerns carried over, pending results and data gaps. |
+| CMP-UC-02 | Overnight catch-up | "What happened overnight?" lists the last 12 hours, patient by patient. |
+| CMP-UC-03 | One patient, fast | On a patient's page, "/labs" or "Summarize the last 24 hours" answers about that patient without naming them. |
+| CMP-UC-04 | Across the census | "Lactate for everyone in the MICU", "Which of my patients are on pressors?" answer across patients, filtered by hospital, unit or assignment. |
+| CMP-UC-05 | Handoff | "/handoff Miller" drafts an I-PASS handoff from the chart for the clinician to review and edit. |
+| CMP-UC-06 | A long answer that's not needed | Stop ends it and keeps what's already there. |
+| CMP-UC-07 | Hands busy | The microphone dictates the question (CMP-031, built Nov 6, 2026). No voice conversation or voice recording: speech becomes text (CMP-032). |
 
 ---
 
@@ -98,7 +98,7 @@ The composer is one box: a field on top, a toolbar under it. The commands menu o
 | **+ (Add attachment)** | Left of the toolbar. | `onAttach`; shown only with it |
 | **/ (Commands)** | Next to +. Opens the commands menu. | `commands`; shown only with them |
 | **Microphone (Dictate)** | Right of the toolbar. | `dictation` (built in: listens, writes into the field; pressed while listening, "Stop dictating"), or `onDictate`; shown only with one of them |
-| **Send / Stop** | The last button. Nothing while the field is empty (no voice button, CC-032); Send once there's text; Stop while an answer is being written. | `onSubmit`, `generating` + `onStop` (`onVoice` is deprecated and ignored) |
+| **Send / Stop** | The last button. Nothing while the field is empty (no voice button, CMP-032); Send once there's text; Stop while an answer is being written. | `onSubmit`, `generating` + `onStop` (`onVoice` is deprecated and ignored) |
 | **Commands menu** | A list above the box: each command and what it does. | Built into `ChatComposer` |
 
 ℹ️ The panel around the composer (heading, close, conversation) is the shell's (`AskInterceptPanel`), not part of UCL.
@@ -107,26 +107,26 @@ The composer is one box: a field on top, a toolbar under it. The commands menu o
 
 ## 4. Requirements
 
-### CC-010 — Field
+### CMP-010 — Field
 
 - Placeholder: "Ask a question or search" (search moved here from the Sidebar; "How can I help?" before). The field's accessible name stays "Ask Intercept Live", since a placeholder disappears once the clinician types.
 - **Enter** sends; **Shift+Enter** starts a new line. An Enter that ends an input-method composition (IME) doesn't send.
 - What's sent is trimmed; an empty or blank message is never sent.
 - The field stays editable while an answer is being written, so the next question can be typed.
 
-### CC-011 — The last button: Send or Stop
+### CMP-011 — The last button: Send or Stop
 
 | State | Button | Does |
 |---|---|---|
-| Empty field | None; Send arrives with the first character | (CC-032) |
+| Empty field | None; Send arrives with the first character | (CMP-032) |
 | Text in the field | Send (arrow up) | Sends the message |
-| An answer is being written | Stop (square) | Stops the answer (CC-012) |
+| An answer is being written | Stop (square) | Stops the answer (CMP-012) |
 
-### CC-012 — Stop
+### CMP-012 — Stop
 
 Stop ends the answer at once and keeps what has arrived, marked "Stopped". While an answer is being written, Enter doesn't send; the clinician sends once it's done or stopped.
 
-### CC-020 — Slash commands
+### CMP-020 — Slash commands
 
 The commands button, or "/" typed at the start of the field, opens the commands menu above the box.
 
@@ -146,12 +146,12 @@ The commands button, or "/" typed at the start of the field, opens the commands 
 | **/labs** | Latest labs, flagged, with previous values | Required |
 | **/meds** | Medications: infusions, scheduled with what's due, as needed | Required |
 | **/sepsis** | Sepsis criteria and bundle, or the values screening looks at if the patient isn't screened | Required |
-| **/handoff** | A draft handoff in I-PASS (CC-022) | Required |
+| **/handoff** | A draft handoff in I-PASS (CMP-022) | Required |
 | **/clear** | Empties the conversation as soon as it's picked from the menu, without sending (typed in full and sent, the same); the chat greets the user again with its starter questions, and alert updates stop until the next question about alerts (Oct 31, 2026, product) | None |
 
-⚠️ **Decision needed:** the v1 command set, and whether commands vary by role (CC-OD-02). Spec §8.7's examples ("show me the sedation vacation and spontaneous breathing trials") suggest a /trend command with an overlay.
+⚠️ **Decision needed:** the v1 command set, and whether commands vary by role (CMP-OD-02). Spec §8.7's examples ("show me the sedation vacation and spontaneous breathing trials") suggest a /trend command with an overlay.
 
-### CC-021 — Who a command or question is about
+### CMP-021 — Who a command or question is about
 
 | The message names | It's about |
 |---|---|
@@ -163,9 +163,9 @@ The commands button, or "/" typed at the start of the field, opens the commands 
 - An unknown command says so: "There's no **/foo** command. Type **/** to see the commands."
 - A patient's summary (/summarize, or a question that asks for one) always opens with the patient's full name in bold ("**Harris, William**"), so a first name alone ("/summarize William") shows who it found. Answers about several patients already open each with the name.
 
-### CC-022 — /handoff draft
+### CMP-022 — /handoff draft
 
-A draft handoff in I-PASS (PRD PD-110), built from the chart:
+A draft handoff in I-PASS (PRD PDP-110), built from the chart:
 
 | I-PASS part | Content |
 |---|---|
@@ -176,16 +176,16 @@ A draft handoff in I-PASS (PRD PD-110), built from the chart:
 | **Synthesis by receiver** | Left for the incoming clinician |
 
 - The draft says it's a draft: "Review and edit it before you use it; it isn't saved or sent."
-- ⚠️ **Decision needed:** the handoff format is PD-OD-10; this follows the exploration's I-PASS.
-- ⚠️ **Gap:** the draft can be copied, not yet moved into the handoff surface (CC-OD-03).
+- ⚠️ **Decision needed:** the handoff format is PDP-OD-10; this follows the exploration's I-PASS.
+- ⚠️ **Gap:** the draft can be copied, not yet moved into the handoff surface (CMP-OD-03).
 
-### CC-030 — Attachments (+)
+### CMP-030 — Attachments (+)
 
-⚠️ **Gap:** not built. The button shows in the prototype and does nothing. ⚠️ **Decision needed:** what can be attached (a screenshot of a monitor, a document, an image), where it's stored, and whether the agent may read it (CC-OD-04).
+⚠️ **Gap:** not built. The button shows in the prototype and does nothing. ⚠️ **Decision needed:** what can be attached (a screenshot of a monitor, a document, an image), where it's stored, and whether the agent may read it (CMP-OD-04).
 
-### CC-031 — Dictation (microphone)
+### CMP-031 — Dictation (microphone)
 
-Built (`dictation`). Dictation fills the field with the spoken question, as it's said, for the clinician to check before sending; it never sends by itself. Browser speech recognition for the prototype; production needs a speech service the hospitals approve. ⚠️ **Decision needed:** which hospitals allow microphones, and push-to-talk (Spec §9.5, CC-OD-05).
+Built (`dictation`). Dictation fills the field with the spoken question, as it's said, for the clinician to check before sending; it never sends by itself. Browser speech recognition for the prototype; production needs a speech service the hospitals approve. ⚠️ **Decision needed:** which hospitals allow microphones, and push-to-talk (Spec §9.5, CMP-OD-05).
 
 | Rule | Behavior |
 |---|---|
@@ -203,11 +203,11 @@ Built (`dictation`). Dictation fills the field with the spoken question, as it's
 | **Blocked microphone** | Dictation stops and a line under the field says "Allow the microphone to dictate." (or "Dictation isn't working right now. Try again." for other failures), until the clinician tries again, types or sends. |
 | **No speech recognition** | In browsers without it (Firefox), the microphone button isn't shown. |
 
-### CC-032 — Voice conversation
+### CMP-032 — Voice conversation
 
-A chat takes speech only as text: voice-to-text dictation (CC-031), never a voice recording or a voice conversation, in Ask Intercept Live and anywhere else the composer is used. Voice memos (recorded audio) are reserved for person-to-person messaging (PRD Messages). The composer has no voice button; `onVoice` is deprecated and ignored. Had it been built: a spoken conversation with the agent, answers read aloud, with CC-031's policy questions plus how a spoken answer cites its sources.
+A chat takes speech only as text: voice-to-text dictation (CMP-031), never a voice recording or a voice conversation, in Ask Intercept Live and anywhere else the composer is used. Voice memos (recorded audio) are reserved for person-to-person messaging (PRD Messages). The composer has no voice button; `onVoice` is deprecated and ignored. Had it been built: a spoken conversation with the agent, answers read aloud, with CMP-031's policy questions plus how a spoken answer cites its sources.
 
-### CC-040 — Suggested questions
+### CMP-040 — Suggested questions
 
 Shown under the greeting until the first question, as pills; picking one sends it. **They keep going.** After an answer with no follow-ups of its own (the shift brief, for example), up to 4 of the suggestions not asked yet show under it, as follow-ups, in the same order.
 
@@ -217,9 +217,9 @@ Shown under the greeting until the first question, as pills; picking one sends i
 | **Census and other pages, on shift a while** | "What changed in the last hour?", "Who needs attention first?", "Which alerts are still open?", "What's overdue?", "Any results still pending?", "Which patients are sepsis candidates?" |
 | **A patient's page** | By the patient's first name: "Summarize Sarah's last 24 hours", "What changed for Sarah since I last looked?", "Show Sarah's latest labs", "What meds is Sarah on?", "Show Sarah's sepsis criteria" (labs and meds added Nov 2, 2026, user's call) (the chat opened about a patient talks about them) |
 
-Suggestions adapt to the time of shift (starting it, or on it a while). ℹ️ The 12-hour shift and the 2-hour start are the prototype's; the real shift comes from staffing. ⚠️ **Decision needed:** whether they also adapt to role or what's open on the census (CC-OD-01).
+Suggestions adapt to the time of shift (starting it, or on it a while). ℹ️ The 12-hour shift and the 2-hour start are the prototype's; the real shift comes from staffing. ⚠️ **Decision needed:** whether they also adapt to role or what's open on the census (CMP-OD-01).
 
-### CC-041 — How answers arrive
+### CMP-041 — How answers arrive
 
 | Moment | Behavior |
 |---|---|
@@ -230,23 +230,23 @@ Suggestions adapt to the time of shift (starting it, or on it a while). ℹ️ T
 | **Following** | The conversation follows the newest text, unless the clinician has scrolled up; then it stays where they are. |
 | **Done** | Copy (the plain text) and "Sources: …" under the answer. |
 | **Stopped** | What arrived stays, marked "Stopped". |
-| **Kept** | The conversation is kept while the panel is closed and reopened. ⚠️ **Decision needed:** whether it persists across sessions and devices, and its retention (Spec §6.14 "conversation persistence and audit", CC-OD-07). |
+| **Kept** | The conversation is kept while the panel is closed and reopened. ⚠️ **Decision needed:** whether it persists across sessions and devices, and its retention (Spec §6.14 "conversation persistence and audit", CMP-OD-07). |
 
-### CC-042 — What an answer may say
+### CMP-042 — What an answer may say
 
 | Rule | Behavior |
 |---|---|
 | **Marked as AI** | Every answer carries the Intercept sparkle (Spec §9.1, Principle 7). |
-| **Cites its sources** | Every answer names where its facts come from ("Sources: Monitor · Lab · MAR"); times are relative ("35 min ago"). ⚠️ **Gap:** sources are named, not linked; a citation should open its source and its place on the Timeline (PD-100, CC-OD-08). |
+| **Cites its sources** | Every answer names where its facts come from ("Sources: Monitor · Lab · MAR"); times are relative ("35 min ago"). ⚠️ **Gap:** sources are named, not linked; a citation should open its source and its place on the Timeline (PDP-100, CMP-OD-08). |
 | **Retrieves, never advises** | A request for a diagnosis, a treatment or a dose gets: "I can't recommend a treatment or make a diagnosis. I can bring up the data behind the decision, like a trend, the latest results or the sepsis criteria." (Spec §8.7) |
 | **Honest about thin data** | A question the chart can't answer gets "I don't have enough information…" with what it can answer (Spec §9.1, Principle 12). Missing values say they're missing, never zero. |
 | **Patient names stand out** | A patient's name is always bold, full ("**Miller, Sarah**") or first ("**Sarah**"). A list whose lines start with a patient (Breathing support, infusions, safety…) shows each patient's avatar before their line, as on their card, in place of the bullet, formatted as the rows of a count's patient list: the name (semibold) and, in grey under it, where they are (hospital, unit and bed), with the avatar centered beside both; then what the answer says about them below, lined up with the name. As soon as it shows (the answer may still be streaming), each of those names is a link that opens the patient's details; the chat then closes and starts over (the conversation is cleared, as with /clear), so the page has the room. A row of a count's patient list still opens the patient with the chat left as it is. Clicked while the answer streams, it stops the answer. |
 | **Readable** | Short paragraphs and lists; long lists stop at 8 with "…and 3 more". That line ends with **Show all**, which expands the same list in place with only the patients it hadn't shown (no new question); the line goes once they're shown. Every cut list in an answer has **Show all**, whatever the question ("What's overdue?", data gaps, the shift summary), never a bare "…and 10 more." |
 | **Follow-ups on recent activity** | An answer about what happened (the last hour, the last 12 hours, overnight) offers what a physician reviewing it asks next: "Who needs attention first?", "Which alerts are still open?", "What's overdue?", "Any results still pending?", then the other window ("What changed in the last hour?" after the 12 hours, "What happened overnight?" after the hour), each in the same scope (a hospital, a unit, my patients). |
 | **Counts open their patients** | A count of patients in an answer ("5 ventilated", "1 on NIV", "5 on pressors", "2 with open alerts", "8 assigned to you") is a link once the answer is written: a click lists those patients under its line (their avatar as on their card, then the name, then hospital, unit and bed; avatars Nov 10, 2026, user's call), another hides them, and a patient opens their details. A count of none stays plain text. Today the census overview's counts link; ℹ️ other answers' counts can link the same way. |
-| **One tenant** | Answers only about patients the clinician has access to, in this tenant (PRD PD-AC-15). |
+| **One tenant** | Answers only about patients the clinician has access to, in this tenant (PRD PDP-AC-15). |
 
-### CC-050 — Context
+### CMP-050 — Context
 
 Each message goes to the agent with the page the clinician is on and the patient on screen, if any. ⚠️ **Gap:** the agent doesn't yet see which section is open (e.g. answering about the Timeline's crosshair moment).
 
@@ -256,9 +256,9 @@ Each message goes to the agent with the page the clinician is on and the patient
 
 | State | What the clinician sees |
 |---|---|
-| **Empty** | Placeholder, +, commands, microphone. No voice button (CC-032), and no Send until there's text |
+| **Empty** | Placeholder, +, commands, microphone. No voice button (CMP-032), and no Send until there's text |
 | **Typing** | Text; Send grows in from its center as the first character arrives, pushing the microphone left, never covering it |
-| **Dictating** | "Listening…" while empty; the microphone Flat · Destructive with `mic-off`; the voice meter; the words appearing as they're said (CC-031) |
+| **Dictating** | "Listening…" while empty; the microphone Flat · Destructive with `mic-off`; the voice meter; the words appearing as they're said (CMP-031) |
 | **Commands menu open** | The menu above the box; the commands button pressed |
 | **Generating** | Stop instead of Send; the field still editable |
 | **Disabled** | The whole box at 50%, nothing works (e.g. no access) |
@@ -270,7 +270,7 @@ Each message goes to the agent with the page the clinician is on and the patient
 ## 6. Accessibility
 
 - The field is labeled "Ask Intercept Live"; with commands it's a combobox controlling the commands listbox, and the highlighted command is announced (`aria-activedescendant`).
-- Every button has a name: "Add attachment", "Commands", "Dictate" ("Stop dictating" while listening, pressed), "Send", "Stop generating" (, CC-032). The commands button says whether the menu is open.
+- Every button has a name: "Add attachment", "Commands", "Dictate" ("Stop dictating" while listening, pressed), "Send", "Stop generating" (, CMP-032). The commands button says whether the menu is open.
 - The conversation is a log: new messages are announced; an answer being written is busy, so it's read once, when done. Questions are prefixed "You:", answers "Intercept Live:" for screen readers.
 - The whole box shows the focus ring while the field is focused.
 - Everything works from the keyboard: Enter, Shift+Enter, ↑ ↓, Tab, Escape.
@@ -287,9 +287,9 @@ Per MOTION.md "AI answers": thinking is a soft opacity pulse; streaming arrives 
 
 | Part | In the prototype |
 |---|---|
-| **Composer** | Built in UCL (`ChatComposer`): field, commands, dictation, Stop; + reports clicks only; no voice button (CC-032) |
+| **Composer** | Built in UCL (`ChatComposer`): field, commands, dictation, Stop; + reports clicks only; no voice button (CMP-032) |
 | **Answers** | A built-in engine over every sample file (census, monitoring values and alerts, each patient's record and sections, hospitals, user and team), matching questions by topic and patient. No AI model, no API key. It doesn't truly understand a question; the real agent replaces it. |
-| **Data** | Synthetic only (Brief, PRD PD-150) |
+| **Data** | Synthetic only (Brief, PRD PDP-150) |
 
 ---
 
@@ -297,29 +297,29 @@ Per MOTION.md "AI answers": thinking is a soft opacity pulse; streaming arrives 
 
 | ID | Criterion |
 |---|---|
-| CC-AC-01 | Enter sends the trimmed message; Shift+Enter adds a line; an empty message is never sent. |
-| CC-AC-02 | While an answer is being written, Stop is shown, Enter doesn't send, and Stop keeps what arrived, marked "Stopped". |
-| CC-AC-03 | "/" at the start, or the commands button, opens the commands menu; typing filters it; ↑ ↓, Enter, Tab and Escape work, and Escape doesn't close the panel. |
-| CC-AC-04 | A command runs on the named patient, else the patient on screen; without either, a patient command asks which patient. |
-| CC-AC-05 | /handoff returns a draft in I-PASS, with illness severity and synthesis left for clinicians, marked as not saved or sent. |
-| CC-AC-06 | Every answer is marked as AI and names its sources. |
-| CC-AC-07 | A request for a diagnosis, treatment or dose is declined with what the agent can show instead. |
-| CC-AC-08 | A question the chart can't answer says "I don't have enough information" and never guesses. |
-| CC-AC-09 | Patient names in answers are always bold. |
-| CC-AC-10 | The conversation follows new text unless the clinician scrolled up, and is kept while the panel is closed. |
-| CC-AC-11 | Under reduced motion, answers appear whole and nothing pulses. |
-| CC-AC-12 | Every control has an accessible name, and the composer works by keyboard alone. |
-| CC-AC-13 | Dictating "what changed in the last hour comma since midnight period is it worse question mark" into an empty field writes "What changed in the last hour, since midnight? Is it worse? " (the period ending a question becomes "?"); stopping after "does she have a fever" leaves "Does she have a fever?", after "show me her labs" no "?"; the words appearing as they're said; nothing is sent until the clinician sends. |
-| CC-AC-14 | While dictating, the microphone is Flat · Destructive with `mic-off` and "Stop dictating"; only the microphone again or "stop listening" stops it; Send, "send" and typing don't. |
-| CC-AC-15 | With the microphone blocked, dictation stops and "Allow the microphone to dictate." shows under the field. |
-| CC-AC-16 | As the chat opens, the greeting writes itself with no Stop button; a question sent meanwhile is asked, not dropped. |
-| CC-AC-17 | With an empty field there's no Send; it grows in with the first character and shrinks away when the field empties, never covering the microphone. |
-| CC-AC-18 | Since Nov 10, 2026: opening Ask Intercept Live never asks for or opens the microphone; only pressing the microphone button does. |
-| CC-AC-19 | Dictating "what is pending" then "send" sends "What is pending?" (no "send", a question's "?"), clears the field and keeps listening; "send" while recognition is still guessing sends nothing yet. |
-| CC-AC-20 | Dictating "labs for Sarah Miller" then "delete delete" leaves "Labs for"; with "Labs for Sarah" typed and "Miller delete delete" said, the field reads "Labs for". |
-| CC-AC-21 | Saying "does she have a fever stop listening" leaves "Does she have a fever?" and ends dictation. |
-| CC-AC-22 | Woken by "Hey", "Intercept can you tell me how is Emily doing" shows "Can you tell me how is Emily doing?" once recognition settles; "okay so her lactate is down comma right" shows "Okay so her lactate is down, right?". |
-| CC-AC-23 | In the census overview, clicking "5 on pressors" lists those 5 patients under the line with where they are; clicking one opens their Patient details; clicking the count again hides the list. Copy copies the counts as plain words. |
+| CMP-AC-01 | Enter sends the trimmed message; Shift+Enter adds a line; an empty message is never sent. |
+| CMP-AC-02 | While an answer is being written, Stop is shown, Enter doesn't send, and Stop keeps what arrived, marked "Stopped". |
+| CMP-AC-03 | "/" at the start, or the commands button, opens the commands menu; typing filters it; ↑ ↓, Enter, Tab and Escape work, and Escape doesn't close the panel. |
+| CMP-AC-04 | A command runs on the named patient, else the patient on screen; without either, a patient command asks which patient. |
+| CMP-AC-05 | /handoff returns a draft in I-PASS, with illness severity and synthesis left for clinicians, marked as not saved or sent. |
+| CMP-AC-06 | Every answer is marked as AI and names its sources. |
+| CMP-AC-07 | A request for a diagnosis, treatment or dose is declined with what the agent can show instead. |
+| CMP-AC-08 | A question the chart can't answer says "I don't have enough information" and never guesses. |
+| CMP-AC-09 | Patient names in answers are always bold. |
+| CMP-AC-10 | The conversation follows new text unless the clinician scrolled up, and is kept while the panel is closed. |
+| CMP-AC-11 | Under reduced motion, answers appear whole and nothing pulses. |
+| CMP-AC-12 | Every control has an accessible name, and the composer works by keyboard alone. |
+| CMP-AC-13 | Dictating "what changed in the last hour comma since midnight period is it worse question mark" into an empty field writes "What changed in the last hour, since midnight? Is it worse? " (the period ending a question becomes "?"); stopping after "does she have a fever" leaves "Does she have a fever?", after "show me her labs" no "?"; the words appearing as they're said; nothing is sent until the clinician sends. |
+| CMP-AC-14 | While dictating, the microphone is Flat · Destructive with `mic-off` and "Stop dictating"; only the microphone again or "stop listening" stops it; Send, "send" and typing don't. |
+| CMP-AC-15 | With the microphone blocked, dictation stops and "Allow the microphone to dictate." shows under the field. |
+| CMP-AC-16 | As the chat opens, the greeting writes itself with no Stop button; a question sent meanwhile is asked, not dropped. |
+| CMP-AC-17 | With an empty field there's no Send; it grows in with the first character and shrinks away when the field empties, never covering the microphone. |
+| CMP-AC-18 | Since Nov 10, 2026: opening Ask Intercept Live never asks for or opens the microphone; only pressing the microphone button does. |
+| CMP-AC-19 | Dictating "what is pending" then "send" sends "What is pending?" (no "send", a question's "?"), clears the field and keeps listening; "send" while recognition is still guessing sends nothing yet. |
+| CMP-AC-20 | Dictating "labs for Sarah Miller" then "delete delete" leaves "Labs for"; with "Labs for Sarah" typed and "Miller delete delete" said, the field reads "Labs for". |
+| CMP-AC-21 | Saying "does she have a fever stop listening" leaves "Does she have a fever?" and ends dictation. |
+| CMP-AC-22 | Woken by "Hey", "Intercept can you tell me how is Emily doing" shows "Can you tell me how is Emily doing?" once recognition settles; "okay so her lactate is down comma right" shows "Okay so her lactate is down, right?". |
+| CMP-AC-23 | In the census overview, clicking "5 on pressors" lists those 5 patients under the line with where they are; clicking one opens their Patient details; clicking the count again hides the list. Copy copies the counts as plain words. |
 
 ---
 
@@ -332,7 +332,7 @@ Per MOTION.md "AI answers": thinking is a soft opacity pulse; streaming arrives 
 | Patient Data Aggregation, Search and Indexing (Spec §6.5, §6.9) | The data answers come from |
 | Tenancy and Data Isolation (Spec §6.4) | Answers only about patients the clinician can access |
 | Audit and Compliance Logging (Spec §6.8) | Who asked what, and what was answered |
-| PRD — Patient details | PD-100 Ask, PD-110 Handoff |
+| PRD — Patient details | PDP-100 Ask, PDP-110 Handoff |
 | UCL (this repo) | `ChatComposer`, `SidePanel`, Button |
 
 ---
@@ -341,11 +341,11 @@ Per MOTION.md "AI answers": thinking is a soft opacity pulse; streaming arrives 
 
 | ID | Decision | Owner | Notes |
 |---|---|---|---|
-| CC-OD-01 | 🙋 Do suggested questions adapt to the time of shift, role or the census? | Product | The prototype has fixed sets for the census and a patient's page |
-| CC-OD-02 | 🙋 The v1 command set, and whether it varies by role | Product / Clinical | /trend with an overlay is a candidate (Spec §8.7) |
-| CC-OD-03 | 🙋 Where a /handoff draft goes: copied only, or into the handoff surface | Product | Depends on PD-OD-10 (handoff format) and on where the handoff lives ([shift-handoff.md](shift-handoff.md), HND-OD-01) |
-| CC-OD-04 | 🙋 What can be attached, where it's stored, and whether the agent reads it | Product / Security | + is shown but does nothing |
-| CC-OD-05 | 🙋 Microphone (dictation only since Nov 23, 2026, CC-032): which hospitals allow it, push-to-talk or not | Clinical / Security | Spec §9.5 |
-| CC-OD-06 | Does the care team thread's composer reuse ChatComposer? Yes, every Messages thread uses it (PRD Messages MSG-005) | Design | Messages go to people, not the agent; voice memos belong to messaging, and ChatComposer has none (CC-032) |
-| CC-OD-07 | 🙋 Conversation persistence across sessions and devices, and retention | Product / Compliance | Spec §6.14 |
-| CC-OD-08 | 🙋 Citations: names only, or links that open the source and its moment on the Timeline | Product / Engineering | PD-100 asks for links |
+| CMP-OD-01 | 🙋 Do suggested questions adapt to the time of shift, role or the census? | Product | The prototype has fixed sets for the census and a patient's page |
+| CMP-OD-02 | 🙋 The v1 command set, and whether it varies by role | Product / Clinical | /trend with an overlay is a candidate (Spec §8.7) |
+| CMP-OD-03 | 🙋 Where a /handoff draft goes: copied only, or into the handoff surface | Product | Depends on PDP-OD-10 (handoff format) and on where the handoff lives ([shift-handoff.md](shift-handoff.md), HND-OD-01) |
+| CMP-OD-04 | 🙋 What can be attached, where it's stored, and whether the agent reads it | Product / Security | + is shown but does nothing |
+| CMP-OD-05 | 🙋 Microphone (dictation only since Nov 23, 2026, CMP-032): which hospitals allow it, push-to-talk or not | Clinical / Security | Spec §9.5 |
+| CMP-OD-06 | Does the care team thread's composer reuse ChatComposer? Yes, every Messages thread uses it (PRD Messages MSG-005) | Design | Messages go to people, not the agent; voice memos belong to messaging, and ChatComposer has none (CMP-032) |
+| CMP-OD-07 | 🙋 Conversation persistence across sessions and devices, and retention | Product / Compliance | Spec §6.14 |
+| CMP-OD-08 | 🙋 Citations: names only, or links that open the source and its moment on the Timeline | Product / Engineering | PDP-100 asks for links |

@@ -16,7 +16,7 @@ Purpose: Defines placing an order before it's designed, so the Orders tab, recom
 
 **Product:** Intercept Live — Virtual Care OS  
 **Module:** Order Entry (Spec §5.5), with AI order suggestions (Spec §8.5)  
-**Location:** a patient's page: + › **New order** ([patient-details.md](patient-details.md), PD-014) and the Orders tab; order recommendations wherever they show (the Orders tab, the alert's pathway, the Care plan, the Inbox)  
+**Location:** a patient's page: + › **New order** ([patient-details.md](patient-details.md), PDP-014) and the Orders tab; order recommendations wherever they show (the Orders tab, the alert's pathway, the Care plan, the Inbox)  
 **Audience:** Intensivists and APPs place and sign orders; Critical Care RNs read them  
 **Description:** How an Intercept clinician orders for a patient at a hospital they cover: finding the order, checking it, signing it, and seeing it reach the hospital's record.  
 **Source:** built: `src/layouts/intercept-live/patient-details/sections/orders-section.tsx` (active orders, recommendations, co-signature), `src/layouts/intercept-live/alert-panel/care-pathway.tsx` (pathway order sets), `src/layouts/intercept-live/sample-data/use-sample-live-feed.ts` (accepted pathway orders joining the active list). Not built: New order, the basket, signing outside a pathway, the allergy check, the lifecycle  
@@ -32,7 +32,7 @@ Today the Intercept clinician recommends; the hospital orders. The spec moves pa
 
 What's built covers the order's life after it exists: the active list, AI and protocol recommendations with Accept, Modify and Decline, pathway order sets from an alert, and co-signature by the hospital. What's missing is the start: a clinician deciding to order something and finding it.
 
-ℹ️ Related specs: the active list and recommendations are in [patient-details-orders.md](patient-details-orders.md) ("PD-060 — Active orders", "PD-061 — Order recommendations"); pathway order sets in [alert-maximized-modal.md](alert-maximized-modal.md) (AMM-014, AMM-015, AMM-020); drips in [patient-details-medications.md](patient-details-medications.md); a specialist's recommended orders in [specialty-care-access.md](specialty-care-access.md) (SCA-052); suggested orders in the Inbox in [inbox.md](inbox.md) (INB-023).
+ℹ️ Related specs: the active list and recommendations are in [patient-details-orders.md](patient-details-orders.md) ("PDR-060 — Active orders", "PDR-061 — Order recommendations"); pathway order sets in [alert-maximized-modal.md](alert-maximized-modal.md) (AMM-014, AMM-015, AMM-020); drips in [patient-details-medications.md](patient-details-medications.md); a specialist's recommended orders in [specialty-care-access.md](specialty-care-access.md) (SCA-052); suggested orders in the Inbox in [inbox.md](inbox.md) (INB-023).
 
 ### 1.1 Source documents
 
@@ -45,26 +45,26 @@ What's built covers the order's life after it exists: the active list, AI and pr
 
 | ID | Requirement, in short | Owned by | Today |
 |---|---|---|---|
-| OE-01 | Active orders from the EHR | [patient-details-orders.md](patient-details-orders.md) "PD-060 — Active orders"; [patient-details-overview.md](patient-details-overview.md) | ✅ Built |
+| OE-01 | Active orders from the EHR | [patient-details-orders.md](patient-details-orders.md) "PDR-060 — Active orders"; [patient-details-overview.md](patient-details-overview.md) | ✅ Built |
 | OE-02 | Search a catalog; order sets in the patient's context | This PRD, ORE-011, ORE-012; pathways AMM-014, AMM-020 | ⚠️ Order sets only through an alert's pathway; no search |
-| OE-03 | AI suggestions with evidence and source; accept, modify, decline with a reason | [patient-details-orders.md](patient-details-orders.md) "PD-061 — Order recommendations"; AMM-014, AMM-015; CPL-028; SCA-052; INB-023 | ✅ Built in the Orders tab; ⚠️ the Inbox has no Modify or reason (INB-023), the Care plan's aren't built (CPL-028) |
+| OE-03 | AI suggestions with evidence and source; accept, modify, decline with a reason | [patient-details-orders.md](patient-details-orders.md) "PDR-061 — Order recommendations"; AMM-014, AMM-015; CPL-028; SCA-052; INB-023 | ✅ Built in the Orders tab; ⚠️ the Inbox has no Modify or reason (INB-023), the Care plan's aren't built (CPL-028) |
 | OE-04 | A basket with dose, route, frequency; sign; written to the EHR; the active list updates | This PRD, ORE-013, ORE-014 | ⚠️ Only for a pathway's orders |
 | OE-05 | Allergy check on sign | This PRD, ORE-020 | ⚠️ Not built |
-| OE-06 | Write-back per hospital; where it's off, the order goes another way | PD-061 (its Constraint); PDR-OD-03; this PRD, ORE-040 | ⚠️ Partly: every sample hospital takes orders back |
-| OE-07 | An APP's supervised orders go to the intensivist to co-sign | [patient-details-orders.md](patient-details-orders.md) "PD-062 — Scope of practice"; this PRD, ORE-030 | ⚠️ Built in code, never shown (the page doesn't pass the role) |
-| OE-08 | The order's lifecycle: new, modified, discontinued, PRN to scheduled, past due, not given | This PRD, ORE-050; PD-171 (acting on an active order) | ⚠️ Not built |
+| OE-06 | Write-back per hospital; where it's off, the order goes another way | PDR-061 (its Constraint); PDR-OD-03; this PRD, ORE-040 | ⚠️ Partly: every sample hospital takes orders back |
+| OE-07 | An APP's supervised orders go to the intensivist to co-sign | [patient-details-orders.md](patient-details-orders.md) "PDR-062 — Scope of practice"; this PRD, ORE-030 | ⚠️ Built in code, never shown (the page doesn't pass the role) |
+| OE-08 | The order's lifecycle: new, modified, discontinued, PRN to scheduled, past due, not given | This PRD, ORE-050; PDR-171 (acting on an active order) | ⚠️ Not built |
 
 ## 3. The rule every order follows
 
 ### ORE-001 — A clinician orders; nothing orders itself
 
-No order is placed without a clinician signing it (BR-06). An AI suggestion, a protocol, a pathway or a specialist's recommendation proposes; a clinician accepts, modifies or declines it ([patient-details-orders.md](patient-details-orders.md), "PD-061 — Order recommendations"). The hospital's protocols take precedence over Intercept's (Spec §8.5).
+No order is placed without a clinician signing it (BR-06). An AI suggestion, a protocol, a pathway or a specialist's recommendation proposes; a clinician accepts, modifies or declines it ([patient-details-orders.md](patient-details-orders.md), "PDR-061 — Order recommendations"). The hospital's protocols take precedence over Intercept's (Spec §8.5).
 
 ## 4. Placing an order (OE-02, OE-04)
 
 ### ORE-010 — Starting
 
-**New order** in the patient page's + menu opens the order panel beside the page, with the patient in context ([patient-details.md](patient-details.md), PD-014). ⚠️ **Assumption:** a panel beside the page, like Request specialist, so the clinician keeps the patient's values in view while ordering.
+**New order** in the patient page's + menu opens the order panel beside the page, with the patient in context ([patient-details.md](patient-details.md), PDP-014). ⚠️ **Assumption:** a panel beside the page, like Request specialist, so the clinician keeps the patient's values in view while ordering.
 
 ### ORE-011 — Finding an order
 
@@ -104,7 +104,7 @@ An order may need a second signature, for one of two reasons, and the order says
 
 | Route | When | Says |
 |---|---|---|
-| **Supervising intensivist** | An Intercept APP's order outside their scope (OE-07, BR-11) | "Needs co-signature by Joanna Smith"; **Accept and route** ([patient-details-orders.md](patient-details-orders.md), "PD-062 — Scope of practice") |
+| **Supervising intensivist** | An Intercept APP's order outside their scope (OE-07, BR-11) | "Needs co-signature by Joanna Smith"; **Accept and route** ([patient-details-orders.md](patient-details-orders.md), "PDR-062 — Scope of practice") |
 | **The hospital's signer** | A hospital where Intercept's orders need local sign-off (Scenario 1) | "Sent to Tom Weller for signature", then "Signed in Meditech by Tom Weller" |
 
 Until it's co-signed, an order is **Awaiting co-signature**, not active.
@@ -117,7 +117,7 @@ Until it's co-signed, an order is **Awaiting co-signature**, not active.
 
 Each hospital's setting decides whether Intercept's signed orders are written to its EHR. Where they are, the order goes to the EHR and its status comes back. Where they aren't, the order goes to the hospital's team as a recommendation to enter, and the panel's sign button says so: **Send to the hospital team**.
 
-⚠️ **Constraint:** material shown outside the team doesn't depict screen-operated or overlay fallback paths (Team Brief; PD-061's Constraint). What a non-write-back hospital's order says is open (PDR-OD-03, DU-23's "Complete in hospital EHR").
+⚠️ **Constraint:** material shown outside the team doesn't depict screen-operated or overlay fallback paths (Team Brief; PDR-061's Constraint). What a non-write-back hospital's order says is open (PDR-OD-03, DU-23's "Complete in hospital EHR").
 
 ⚠️ **Gap:** every sample hospital takes orders back, so the non-write-back path has no example yet.
 
@@ -129,7 +129,7 @@ One set of words for an order, wherever it shows: **Proposed** (a recommendation
 
 Today the active list shows the EHR's own words (Active, Collected, Scheduled, Pending), and recommendations use taken, declined and elapsed where the data contract says accepted, modified, declined and elapsed (DU-33). ⚠️ **Decision needed:** whether the active list maps each EHR's words to this set, or shows them as the EHR does (ORE-OD-03).
 
-Acting on an active order (Discontinue, Modify) is [patient-details-orders.md](patient-details-orders.md)'s "PD-171 — Acting on an active order".
+Acting on an active order (Discontinue, Modify) is [patient-details-orders.md](patient-details-orders.md)'s "PDR-171 — Acting on an active order".
 
 ## 9. Who can do what
 
@@ -182,7 +182,7 @@ Acting on an active order (Discontinue, Modify) is [patient-details-orders.md](p
 | ORE-OD-05 | 🙋 Whether Sign anyway past an allergy needs the attending, or the clinician's reason is enough | Clinical | The reason, recorded on the order |
 | ORE-OD-06 | 🙋 The `ORE-` prefix (`OE-` is Cowork's) | Team | Keep `ORE-` |
 
-ℹ️ Open elsewhere, not repeated here: whether the RN sees recommendations (PDR-OD-01), when a recommendation elapses (PDR-OD-02), what a non-write-back hospital's order says (PDR-OD-03), whether a replaced order is discontinued (PDR-OD-04), which actions write back per tenant and mode (PD-OD-17), the pathway's open decisions ([alert-maximized-modal.md](alert-maximized-modal.md), "9. Open decisions"), Modify and bulk in the Inbox (INB-023, INB-OD-06).
+ℹ️ Open elsewhere, not repeated here: whether the RN sees recommendations (PDR-OD-01), when a recommendation elapses (PDR-OD-02), what a non-write-back hospital's order says (PDR-OD-03), whether a replaced order is discontinued (PDR-OD-04), which actions write back per tenant and mode (PDP-OD-17), the pathway's open decisions ([alert-maximized-modal.md](alert-maximized-modal.md), "9. Open decisions"), Modify and bulk in the Inbox (INB-023, INB-OD-06).
 
 ## 14. Out of scope
 

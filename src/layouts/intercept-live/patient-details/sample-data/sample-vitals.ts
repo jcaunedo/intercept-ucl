@@ -1,6 +1,6 @@
 import type { PatientVitals, VitalReading, VitalSeries } from "../sections/vitals-section";
 
-// Synthetic data (PRD Patient details PD-150): the last 24 hours of charted vitals for every patient on the Census, in
+// Synthetic data (PRD Patient details PDP-150): the last 24 hours of charted vitals for every patient on the Census, in
 // step with their records and alerts. Each series ends at the patient's live value in `sample-monitoring.ts` and follows
 // their story. Temperatures are charted by hand every 4 hours. EtCO₂ is only for intubated patients. A stay shorter than
 // 24 hours starts at ICU admission. Carter's SpO₂ (14 min) and Whitfield's RR (27 min) have stopped reporting, so their

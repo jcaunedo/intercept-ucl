@@ -29,9 +29,9 @@ type VitalSeries = {
 	source: string;
 	/** Alarm limits as [low, high]; for BP, the systolic's. */
 	limits?: [number, number];
-	/** Past this age the latest value is Stale: kept, dimmed, with its age (PRD PD-120). */
+	/** Past this age the latest value is Stale: kept, dimmed, with its age (PRD PDP-120). */
 	staleAfterMinutes: number;
-	/** How often it's charted. A longer stretch without a reading is a gap, drawn as one (PRD PD-031). */
+	/** How often it's charted. A longer stretch without a reading is a gap, drawn as one (PRD PDT-031). */
 	chartedEveryMinutes: number;
 	/** Oldest first. A time with no reading is missing, never zero. */
 	readings: VitalReading[];

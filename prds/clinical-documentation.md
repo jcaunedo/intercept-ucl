@@ -44,15 +44,15 @@ The module's promise (Spec §5.4): an Intercept clinician writes a note the same
 
 | ID | Requirement, in short | Owned by | Today |
 |---|---|---|---|
-| CD-01 | AI Scribe from a camera session; recording always visible; consent by the hospital's profile | [patient-details-notes.md](patient-details-notes.md) NTE-015, PD-073; [bedside-camera.md](bedside-camera.md) CAM-008, CAM-008a, CAM-009; [video-consult.md](video-consult.md) VID-011, VID-017 | ⚠️ Partly: the video consult asks whoever is on the call, not by profile (VID-011); no indicator on the room's side (VID-017, CAM-009) |
+| CD-01 | AI Scribe from a camera session; recording always visible; consent by the hospital's profile | [patient-details-notes.md](patient-details-notes.md) NTE-015, NTE-073; [bedside-camera.md](bedside-camera.md) CAM-008, CAM-008a, CAM-009; [video-consult.md](video-consult.md) VID-011, VID-017 | ⚠️ Partly: the video consult asks whoever is on the call, not by profile (VID-011); no indicator on the room's side (VID-017, CAM-009) |
 | CD-02 | The draft from the transcript and the chart | NTE-007; VID-015 | ⚠️ Partly: the draft isn't built from the transcript (NTE-OD-09) |
 | CD-03 | Edits kept; unverified until reviewed | NTE-007, NTE-016; [patient-details-notes.md](patient-details-notes.md) "6. Statuses" | ✅ Built in the editor; ⚠️ Unverified isn't a list status |
 | CD-04 | Pause or stop in one action; opt-out ends capture | NTE-015; VID-013; CAM-008 | ⚠️ Partly: Stop and Resume; no opt-out apart from Stop |
-| CD-05 | Sign, write back, provenance "AI-drafted, clinician-signed" | NTE-007, NTE-011, NTE-014, PD-072; VID-016 | ✅ Built from the editor; ⚠️ the video consult's approved note doesn't reach Notes on the patient's page (VID-016) |
+| CD-05 | Sign, write back, provenance "AI-drafted, clinician-signed" | NTE-007, NTE-011, NTE-014, NTE-072; VID-016 | ✅ Built from the editor; ⚠️ the video consult's approved note doesn't reach Notes on the patient's page (VID-016) |
 | CD-06 | Save draft | NTE-010 | ✅ Built |
 | CD-07 | Templates, smart phrases; the client's note types | NTE-002, NTE-003, NTE-006; [patient-details-notes.md](patient-details-notes.md) "4.4 The client's templates and the specs" | ✅ The client's five note types, the Attending attestation included; ⚠️ no smart phrases. The spec-only items (overnight events, ICU recommendations by system, H&P) are set aside until the Cowork specs are updated (NTE-OD-01) |
 | CD-08 | Dictation | NTE-006 | ✅ Built |
-| CD-09 | One format, converted per hospital, shown on confirmation | [patient-details-notes.md](patient-details-notes.md) "1.2 One format, converted per hospital", NTE-014, PD-072 | ⚠️ Partly: "Written to {EHR}" only; no conversion detail |
+| CD-09 | One format, converted per hospital, shown on confirmation | [patient-details-notes.md](patient-details-notes.md) "1.2 One format, converted per hospital", NTE-014, NTE-072 | ⚠️ Partly: "Written to {EHR}" only; no conversion detail |
 | CD-10 | Proposes the critical-care template | NTE-009 | ⚠️ Not built |
 | CD-11 | Addendum; Signed or Addendum; co-sign shown per note | NTE-012, NTE-013 | ✅ Co-sign: an APP's note assigned to an attending, Awaiting attestation, then attested and linked (NTE-013); ✅ Addendum: a signed note's dated entries under it, the note reading Addendum (NTE-012) |
 | BR-10 | Consent and opt-out per encounter | NTE-015; NTE-OD-03 | ⚠️ Partly |
@@ -77,7 +77,7 @@ The spec lets each client manage its note types and templates (Spec §5.4, Templ
 
 ### CDO-012 — Delivery where the hospital takes no write-back
 
-Where a hospital doesn't accept notes back, the spec has the note delivered another way (an import, a PDF). ⚠️ **Constraint:** material shown outside the team doesn't depict screen-operated or overlay fallback paths (Team Brief), so the prototype shows only "Written to {EHR}" or a failure with Retry. What a non-write-back hospital shows is open with the EMR tab (PDE-OD-02) and Patient details (PD-OD-17).
+Where a hospital doesn't accept notes back, the spec has the note delivered another way (an import, a PDF). ⚠️ **Constraint:** material shown outside the team doesn't depict screen-operated or overlay fallback paths (Team Brief), so the prototype shows only "Written to {EHR}" or a failure with Retry. What a non-write-back hospital shows is open with the EMR tab (PDE-OD-02) and Patient details (PDP-OD-17).
 
 ### CDO-013 — Minutes saved
 

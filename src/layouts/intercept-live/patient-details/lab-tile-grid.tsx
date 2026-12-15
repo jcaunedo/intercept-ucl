@@ -66,7 +66,7 @@ function withPrevious(lab: PatientLab, history: LabTrendPoint[] | undefined, col
 }
 
 /**
- * The lab tiles (Nov 30, 2026, user's call: "at least 6, fill the row"): the record's key labs (PD-025), then the
+ * The lab tiles (Nov 30, 2026, user's call: "at least 6, fill the row"): the record's key labs (PDO-025), then the
  * chart's other results: flagged ones first (critical, then high or low), then the rest in panel order. A result with
  * nothing in the window (`none`) or a cancelled test isn't a tile. Each takes its previous result, and that result's flag, from the chart or
  * the history.

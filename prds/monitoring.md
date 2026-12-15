@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Oct 26, 2026
 Created by: Julio Caunedo
-Last updated: Dec 14, 2026
-Latest update: the live feed panel has a line for each family update sent or not sent, and a **Family updates** filter (PRD Family update FAM-004). Why: every outcome of a family update is recorded where the team follows its patients.
-Recent updates: Earlier on Dec 14, 2026, the cards' "…" menu ends with **Update family** (PRD Monitoring card PMC-051), and Sort by's **Patient name** is now **Last name** (MON-013), as on Patients. On Dec 11, Hospital feed down came to link to the new module PRD Clinical surveillance, one connection state per hospital. On Dec 10, the cards' "…" menu lost Huddle team (PRD Monitoring card): a huddle starts from a colleague in the care team panel. On Dec 7, Sort by grew to seven orders (MON-013) and a Pressors chip joined Sepsis and Ventilated.
+Last updated: Dec 15, 2026
+Latest update: The note on the shared Patient-card open decisions names their new IDs, PC-OD-01 to PC-OD-18. Why: the Patient card's IDs took its prefix before the first ID sync with Cowork.
+Recent updates: On Dec 14, the live feed panel has a line for each family update sent or not sent, and a **Family updates** filter (PRD Family update FAM-004). Why: every outcome of a family update is recorded where the team follows its patients.
 Scope: The Monitoring page of Intercept Live (Tele-Critical Care Clinical Surveillance, Spec §5.2) inside the Provider Desktop: the patient panel, triage queue, patient focus view, camera and escalation.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Monitoring page, pending clinical and product validation and the Spec §5-DD.2 deep dive.
 -->
@@ -22,7 +22,7 @@ Purpose: Defines proposed page structure, behavior, states and acceptance criter
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 14, 2026
+**Last updated:** December 15, 2026
 
 ---
 
@@ -241,7 +241,7 @@ Sort by offers, in this order: **Last name** (the default; last name, then first
 | Hierarchy | HR, SpO₂, BP and RR lead each card, in the same order on every card (MON-071). |
 | Update | Vitals update in place; the number changes without moving the layout. |
 | Change cue | A value outside its alarm limits gets a ▲ / ▼ triangle in its label row (a ↑ / ↓ tag until Oct 30, 2026); the parameter keeps its color (MON-073). (Oct 30, 2026, product) when the bedside monitor alarms on it, the value shows as the device shows it: GE CARESCAPE's red / yellow / cyan box by the device's alarm priority, flashing for high and medium, until acknowledged at the bedside (UCL DESIGN.md "Device alarms"). Device alarms only; the platform's alert severity keeps its own treatment. Replaces a filter for the same thing (MON-010). Alarm limits can be one-sided, as the bed's device profile sets them (e.g. RR above 30 only, MAP below 65 only). The side that's off never alarms and reads **OFF** in the full monitor's limits; it never falls back to a default limit. ABP is marked when its systolic or its MAP is outside its limits, and shows the limits of the one that is. The Outside limits filters and the List table follow the same limits. |
-| Trend | Each vital can show a 1-hour sparkline (Comfortable density). ⚠️ **Decision needed:** trend window (PRD OD-07). |
+| Trend | Each vital can show a 1-hour sparkline (Comfortable density). ⚠️ **Decision needed:** trend window (PRD PC-OD-07). |
 | Freshness | Values older than their freshness interval are labeled Stale (MON-050). |
 
 (Oct 31, 2026, product; intercept.ds `patient-monitoring-card-2`) the card's alert is a full-width bar under the name and location, not a pill beside the name: the top severity, how many alerts the patient had in the last 24 h, and how long ago it started ("Critical · 3 in the last 24 h · 3:34 m ago"); "No active alerts" without one. Where the pill was, a family message icon shows while there are unread messages, and a "…" menu appears on hover. (Oct 31, 2026, product) a patient whose last alert resolved in the last 24 h keeps a green Resolved bar ("Resolved · 3 in the last 24 h · 15 h ago"); a resolved time reads in whole units (minutes, then hours), an open alert's runs like a clock. (Nov 2, 2026, user's call) closing the patient's Resolved toast, with its × or the stack's Close all, clears the Resolved bar at once: the card shows "No active alerts" until the next alert or resolution.
@@ -277,10 +277,10 @@ Every active alert for the panel, one row each: severity, patient (name, bed, ho
 
 | Field | Source |
 |---|---|
-| Severity | Critical / High / Medium / Low (PRD PC-070; ⚠️ **Decision needed:** OD-05) |
-| Source | AI agent (with agent chip), Device, Rule, Manual (Clinician Intuition Alert), System (PRD §15.1; ⚠️ **Decision needed:** OD-15) |
+| Severity | Critical / High / Medium / Low (PRD PC-070; ⚠️ **Decision needed:** PC-OD-05) |
+| Source | AI agent (with agent chip), Device, Rule, Manual (Clinician Intuition Alert), System (PRD §15.1; ⚠️ **Decision needed:** PC-OD-15) |
 | State | Active, Acknowledged, Escalated (PRD PC-071) |
-| Age | Time since it fired; Overdue after its response target (⚠️ **Decision needed:** OD-15) |
+| Age | Time since it fired; Overdue after its response target (⚠️ **Decision needed:** PC-OD-15) |
 
 (Nov 2, 2026, user's call) while the live feed panel is open, the alert toasts are hidden and paused: the feed already lists every alert. New ones wait, and they all come back when the panel closes. The same holds on the Census, whose live feed is the same panel.
 
@@ -300,7 +300,7 @@ The hover border that says a click opens the alert (2px, as on the patient cards
 
 ### MON-021 — Ordering
 
-Severity first, then the patient's acuity band, then the larger rise in their score over 4 h, then oldest first (DU-09, Oct 30, 2026; it was severity, then oldest first). A patient whose score jumps outranks one high but steady. Each row can carry a reason line, a few words on why it matters for this patient ("Rising work of breathing, positive fluid balance, HFrEF"). The card grid's Active alerts chip ranks the same way. ⚠️ **Gap:** overdue sepsis elements (DU-09) aren't in the ranking yet. ⚠️ **To clarify with the client:** the 4 h window and the severity of a score alert (PRD Patient card PC-030 "To clarify with the client", OD-18). New alerts enter at their position with a short Reveal (MOTION.md), never by pushing the row under the pointer. ⚠️ **Decision needed:** ordering rules (PRD OD-05).
+Severity first, then the patient's acuity band, then the larger rise in their score over 4 h, then oldest first (DU-09, Oct 30, 2026; it was severity, then oldest first). A patient whose score jumps outranks one high but steady. Each row can carry a reason line, a few words on why it matters for this patient ("Rising work of breathing, positive fluid balance, HFrEF"). The card grid's Active alerts chip ranks the same way. ⚠️ **Gap:** overdue sepsis elements (DU-09) aren't in the ranking yet. ⚠️ **To clarify with the client:** the 4 h window and the severity of a score alert (PRD Patient card PC-030 "To clarify with the client", PC-OD-18). New alerts enter at their position with a short Reveal (MOTION.md), never by pushing the row under the pointer. ⚠️ **Decision needed:** ordering rules (PRD PC-OD-05).
 
 ### MON-022 — Actions
 
@@ -329,7 +329,7 @@ Opening a patient (card or queue row) opens a side sheet over the panel's right 
 
 | Section | Content |
 |---|---|
-| **Header** | Patient identity, location, alert pill, acuity, code status (⚠️ **Decision needed:** PRD OD-16) |
+| **Header** | Patient identity, location, alert pill, acuity, code status (⚠️ **Decision needed:** PRD PC-OD-16) |
 | **Waveforms** | Live waveforms in a fixed order, e.g. ECG (lead II), SpO₂ pleth, arterial pressure, respiration or capnography, each with its numeric aligned on the same row (MON-070–MON-072). ⚠️ **Decision needed:** the default waveform set per bed type (MON-OD-11) |
 | **Vitals & trends** | HR, SpO₂, BP (MAP and systolic/diastolic) and RR as the primary numerics (MON-071), temperature and the rest secondary, with 1h / 6h / 24h trend charts and range bands |
 | **Respiratory** | Labeled "Ventilator" (MON-074): support mode and ventilator settings; vent-order mismatch evidence when present (PRD PC-050–052) |
@@ -480,7 +480,7 @@ An interactive page covering this whole PRD: [Intercept Live Monitoring](https:/
 
 What the exploration assumes beyond this PRD:
 
-- ⚠️ **Overdue:** example response targets of Critical 5 min, High 15, Medium 30, Low 60. Clinician concerns never go Overdue (OD-15).
+- ⚠️ **Overdue:** example response targets of Critical 5 min, High 15, Medium 30, Low 60. Clinician concerns never go Overdue (PC-OD-15).
 - ⚠️ **Parameter colors on light surfaces:** the monitor's green and teal don't reach contrast on white, so List and the focus view's trends use darker inks of the same hues, and the monitor colors in dark mode (MON-OD-10).
 - ⚠️ **Escalation by role:** the signed-in user is a Critical Care RN, so Start intervention is disabled (MON-OD-08).
 - ⚠️ **Concern priority:** Medium or High (MON-OD-13).
@@ -549,7 +549,7 @@ The **Exploration proposal** column is what the Oct 27, 2026 exploration (§12.1
 | MON-OD-11 | 🙋 The default waveform set and order per bed type (ventilated, cardiac, general ICU), and which ones a clinician can add or hide. | Clinical / Design | One set for every bed: II, Pleth, ABP, Resp. |
 | MON-OD-12 | 🙋 Whether panel cards show a mini waveform, or numerics and trends only (density vs. clarity across a full panel). | Design / Clinical | Both, behind View → Card monitor: the ECG strip (default) or a 1 h sparkline under each numeric. |
 | MON-OD-13 | 🙋 A Clinician Intuition Alert's severity, which sets its place in the queue (MON-041). | Clinical / Product | The clinician picks Medium (default) or High. Concerns never go Overdue. |
-| PRD OD-05, OD-06, OD-07, OD-15, OD-16 | Alert severity and ordering, freshness intervals, trend windows, alert source and Overdue, code status. Shared with the Patient card PRD. | See `prds/patient-card.md` §23 | Severity, then oldest first. Trend windows 1 h / 6 h / 24 h. Overdue at 5 / 15 / 30 / 60 min by severity. Code status as a chip in the focus view ("Full code", "DNR"). |
+| PRD PC-OD-05, PC-OD-06, PC-OD-07, PC-OD-15, PC-OD-16 | Alert severity and ordering, freshness intervals, trend windows, alert source and Overdue, code status. Shared with the Patient card PRD. | See `prds/patient-card.md` §23 | Severity, then oldest first. Trend windows 1 h / 6 h / 24 h. Overdue at 5 / 15 / 30 / 60 min by severity. Code status as a chip in the focus view ("Full code", "DNR"). |
 
 ---
 
@@ -587,4 +587,4 @@ The repo-local PRD IDs were renamespaced off the Cowork `SV-` prefix, so an ID l
 | `SV-UC-xx` | `MON-UC-xx` |
 | `AC-xx` | `MON-AC-xx` |
 
-Not renamed: the shared Patient-card open-decision IDs (`OD-01`…`OD-17`, defined in `prds/patient-card.md`) keep their names.
+The shared Patient-card open decisions are defined in `prds/patient-card.md`: bare `OD-01`…`OD-18` until Dec 15, 2026, `PC-OD-01`…`PC-OD-18` since.

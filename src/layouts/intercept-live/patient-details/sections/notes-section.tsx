@@ -34,7 +34,7 @@ import type { NoteContext } from "./note-chart";
 import { attestationDraft, draftFromNote, NoteEditor, newNoteDraft, noteFromDraft, type NoteDraft } from "./note-editor";
 import { noteTemplates } from "./note-templates";
 
-// The Notes section (PRD Patient details §10, PD-070–PD-072): notes imported from the hospital's record and Intercept's
+// The Notes section (PRD Patient details §10, NTE-070–NTE-072): notes imported from the hospital's record and Intercept's
 // own, newest first, with where each one went. A list with type and author filters, and the selected note beside it
 // (under it on a narrow canvas). New note and a draft's Continue writing open the note editor in the note's place (PRD
 // Notes NTE-016, `note-editor.tsx`).
@@ -64,7 +64,7 @@ type PatientNote = {
 	/** For a failed write-back: what failed and what to do, in words. */
 	failure?: string;
 	/**
-	 * Drafted by AI Scribe from a camera session: always a draft for the clinician to review and sign (PRD PD-073). The
+	 * Drafted by AI Scribe from a camera session: always a draft for the clinician to review and sign (PRD NTE-073). The
 	 * session it was written from, and about how many minutes of typing it saved the clinician (the shift's documentation
 	 * counter, Scenario 5, step 6).
 	 */
@@ -106,7 +106,7 @@ type NoteAddendum = {
 type PatientNotes = {
 	/** The hospital's record, e.g. "Epic", for "Written to Epic · 14:32". */
 	emr: string;
-	/** The hospital takes Intercept's signed notes into its record (PRD PD-072): a note signed here is written there. */
+	/** The hospital takes Intercept's signed notes into its record (PRD NTE-072): a note signed here is written there. */
 	writeBack?: boolean;
 	notes: PatientNote[];
 };
@@ -243,7 +243,7 @@ function AddendumBadge() {
 /** Only a signed note Intercept wrote takes an addendum; a hospital note is amended in the hospital's record. */
 const takesAddendum = (note: PatientNote) => note.origin === "intercept" && note.status !== "draft";
 
-/** "AI Scribe" chip: an AI draft is never mistaken for a clinician's note (PRD PD-AC-10). */
+/** "AI Scribe" chip: an AI draft is never mistaken for a clinician's note (PRD PDP-AC-10). */
 function ScribeBadge() {
 	return (
 		<Badge variant='purple' size='xs'>
@@ -559,7 +559,7 @@ type NotesSectionProps = {
 	 * With it, New note opens a menu of note types and the editor; without it, New note only reports the click.
 	 */
 	context?: NoteContext | null;
-	/** A new note started, with its type's name (PRD PD-071). */
+	/** A new note started, with its type's name (PRD NTE-071). */
 	onNewNote?: (type?: string) => void;
 	/** A draft opened in the editor. */
 	onEditNote?: (noteId: string) => void;

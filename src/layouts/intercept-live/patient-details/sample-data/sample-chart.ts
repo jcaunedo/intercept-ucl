@@ -17,7 +17,7 @@ import type { PatientNote } from "../sections/notes-section";
 import { sampleChartBackground } from "./sample-chart-background";
 import { sampleEhrByHospital, sampleEhrFor } from "../../sample-data/sample-ehr";
 
-// Synthetic data (PRD Patient details PD-150): every Census patient's record at their hospital. Each chart is built
+// Synthetic data (PRD Patient details PDP-150): every Census patient's record at their hospital. Each chart is built
 // from the patient's base record (`sample-patient-records.ts`), so its results hold their key labs with the same values
 // and times, its problems start with their diagnosis, and its allergies match the Patient Header. A short spec per
 // patient adds the rest: history, home medications, more results, cultures and reports. Sarah Miller (`p1`) is the

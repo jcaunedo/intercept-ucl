@@ -6,10 +6,10 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Dec 3, 2026
-Latest update: Lab trends' last time range is now "Since admission" (was "Encounter"), and it's the range the chart opens on: the clinician's pick holds across patients and reloads until the day ends, then it's Since admission again (24h before a pick until now, kept with no reset). Why: plain words for the whole stay ("Encounter" also names a single clinical contact, glossary conflict #10); with 24h most tests had one result in range and read 0% in Relative change.
-Recent updates: earlier on Dec 3, Lab trends lost its ten-test limit (it opens on every suggested test, the chart growing to fit the labels) and gained Reset to default view; the key lab tiles began to behave like the legend, Actual values draws one test, and the suggested tests combine the problems' tests with every test out of range.
-Scope: The Labs tab of Patient details in Intercept Live (`LabsSection`, `LabTrends`): the Labs summary, the key labs, Lab trends, the results by panel (PD-040) and microbiology (PD-041). Moved out of PRD Patient details §7.
+Last updated: Dec 15, 2026
+Latest update: The feature IDs this tab defines take its prefix, `PDL-` (PD-040, PD-041 and PD-165 → PDL-040, PDL-041 and PDL-165); references to Patient details' own IDs use its new `PDP-`. Why: done before the first ID sync with Cowork, while a rename is still safe (CONVENTIONS.md → "IDs").
+Recent updates: On Dec 3, lab trends' last time range is now "Since admission" (was "Encounter"), and it's the range the chart opens on: the clinician's pick holds across patients and reloads until the day ends, then it's Since admission again (24h before a pick until now, kept with no reset). Why: plain words for the whole stay ("Encounter" also names a single clinical contact, glossary conflict #10); with 24h most tests had one result in range and read 0% in Relative change.
+Scope: The Labs tab of Patient details in Intercept Live (`LabsSection`, `LabTrends`): the Labs summary, the key labs, Lab trends, the results by panel (PDL-040) and microbiology (PDL-041). Moved out of PRD Patient details §7.
 Purpose: One place for what the Labs tab shows and does, so its order, Lab trends and the results' rules aren't reopened, and the page PRD keeps only the page.
 -->
 
@@ -21,7 +21,7 @@ Purpose: One place for what the Labs tab shows and does, so its order, Lab trend
 **Source:** `src/layouts/intercept-live/patient-details/sections/labs-section.tsx` (`LabsSection`), `sections/lab-trends.tsx` (`LabTrends`); the Labs summary and key lab tiles are the Overview's `PatientBriefBanner` and `KeyLabTile` (`patient-overview.tsx`); the data shapes (`PatientChart`, `ChartResult`, `ChartCulture`) are in `sections/chart-section.tsx`; rendered by `patient-details.tsx` (`sectionContent`, case `labs`); samples in `patient-details/sample-data/` (`sample-chart.ts`, `sample-labs-brief.ts`, `sample-lab-trends.ts`)
 **Figma:** Intercept-Live "Labs" (`320:9153`)
 **Status:** Draft — built in the prototype, pending clinical and product validation
-**Last updated:** December 3, 2026
+**Last updated:** December 15, 2026
 
 ---
 
@@ -29,7 +29,7 @@ Purpose: One place for what the Labs tab shows and does, so its order, Lab trend
 
 When a clinician opens a patient's labs, they want to know where the labs stand, how they moved and why, before reading the full table: is the lactate still climbing, did the creatinine turn, what's still pending, has the culture grown anything. The tab answers in that order, top to bottom: a short AI summary, the key labs, their trends against the reference range and the clinical events, then every result and culture.
 
-ℹ️ Related specs: the page, its header, its tabs and their order are in [patient-details.md](patient-details.md) ("3.2 Regions"); the key lab tiles are the Overview's ([patient-details-overview.md](patient-details-overview.md), "PD-025 — Key labs snapshot"); the AI summary's rules are the Overview brief's ([patient-details-overview.md](patient-details-overview.md), "PD-024 — AI summary"); how times, freshness and missing data read is [patient-details.md](patient-details.md), "PD-120 — Freshness"; problems, history, allergies, home medications and imaging reports are the Chart tab's ([patient-details-chart.md](patient-details-chart.md)); the hospital's record itself is the EMR tab's ([patient-details-emr.md](patient-details-emr.md)).
+ℹ️ Related specs: the page, its header, its tabs and their order are in [patient-details.md](patient-details.md) ("3.2 Regions"); the key lab tiles are the Overview's ([patient-details-overview.md](patient-details-overview.md), "PDO-025 — Key labs snapshot"); the AI summary's rules are the Overview brief's ([patient-details-overview.md](patient-details-overview.md), "PDO-024 — AI summary"); how times, freshness and missing data read is [patient-details.md](patient-details.md), "PDP-120 — Freshness"; problems, history, allergies, home medications and imaging reports are the Chart tab's ([patient-details-chart.md](patient-details-chart.md)); the hospital's record itself is the EMR tab's ([patient-details-emr.md](patient-details-emr.md)).
 
 ## What the tab holds
 
@@ -41,7 +41,7 @@ The Labs tab opens, top to bottom, on:
 1. **Labs summary** (see "Labs summary").
 2. **Key labs** (see "Key labs").
 3. **Lab trends** (see "Lab trends").
-4. **Results** (PD-040) and **Microbiology** (PD-041).
+4. **Results** (PDL-040) and **Microbiology** (PDL-041).
 
 The order goes from the conclusion to the evidence: the summary says where the labs stand, the key labs and their trends show it, and the results and cultures are the full record to check it against.
 
@@ -53,34 +53,34 @@ No "EMR · n min ago" labels on Lab trends or the results.
 
 Ranges come from the hospital's lab (Spec §7.11), never hard-coded. Everything on the tab is read only: the hospital's record is the source of truth.
 
-The Timeline's Labs lanes are these results ([patient-details-timeline.md](patient-details-timeline.md), "PD-030 — One time axis"): a lane for every test with a numeric result, each result where Lab trends plots it, so the two tabs always show the same results with the same values and times.
+The Timeline's Labs lanes are these results ([patient-details-timeline.md](patient-details-timeline.md), "PDT-030 — One time axis"): a lane for every test with a numeric result, each result where Lab trends plots it, so the two tabs always show the same results with the same values and times.
 
 The Labs tab and the Timeline read the same results; the Timeline no longer keeps lab values of its own.
 
 ## Labs summary
 
-An AI summary of the labs alone: the Overview brief's banner ([patient-details-overview.md](patient-details-overview.md), "PD-024 — AI summary"), headed **Labs summary**, with how many sources it read and how fresh it is ("17 sources · 33 min ago").
+An AI summary of the labs alone: the Overview brief's banner ([patient-details-overview.md](patient-details-overview.md), "PDO-024 — AI summary"), headed **Labs summary**, with how many sources it read and how fresh it is ("17 sources · 33 min ago").
 
 - A click asks Ask Intercept Live what's behind it, about this patient ("Summarize what's behind the labs summary"). Clicked again while Ask Intercept Live is open about this patient, it closes the chat.
 - **The answer is a conversation, not the tables again.** In short paragraphs, it says how the labs are behaving: the overall picture in one sentence (mostly steady, a mixed picture, moving the wrong way across the board, or moving in the right direction); what's moving away from its range, the biggest move first with its values, since when ("since yesterday morning") and whether it's a run ("its third fall in a row"), the next two in a phrase each and the rest by name only; what's coming back toward its range; what's out of range but holding, or has nothing to compare; what's in range, named when there are few; and what isn't final (pending, preliminary, corrected, cancelled with the lab's reason). Better and worse come only from each lab's own range, as the Change column; it never says what the labs mean. The same answer comes for "How are the labs doing?" and similar; a question that names a test still lists that test's values.
   The labs summary's question gets a conversational summary of how the labs are behaving, not a list of the key labs' values.
 - **×** hides it until a newer summary or another patient.
-- It follows PD-024's rules: marked as AI, cites its sources, retrieves and summarizes only, and says so where data is thin. It never diagnoses.
+- It follows PDO-024's rules: marked as AI, cites its sources, retrieves and summarizes only, and says so where data is thin. It never diagnoses.
 - With no labs, there's no summary.
 
-The Labs summary restates where the labs stand and how they moved, never what they mean (no diagnosis, PD-024); Sarah Miller's sample ends on her values, with no "Overall…" reading.
+The Labs summary restates where the labs stand and how they moved, never what they mean (no diagnosis, PDO-024); Sarah Miller's sample ends on her values, with no "Overall…" reading.
 
 ## Key labs
 
-The Overview's lab tiles ([patient-details-overview.md](patient-details-overview.md), "PD-025 — Key labs snapshot") first, the same tiles in the same order, then the patient's other results: flagged ones first (critical, then high or low), then the rest in panel order. The key labs always show, and the other results fill the last row, at least one row of **six**; the Overview shows the same grid, with its findings after the key labs. A result with nothing in the window isn't a tile. Past six, **Show more (n)**, a link at the bottom left, opens the rest under the first row; **Show less** closes them. Each tile shows each lab's latest value, unit, flag, when it resulted, and how much it changed from the previous result ("▲ +0.5 · Was 2.2 at 2:43 AM"); a pending lab reads "Collected 7:23 AM".
+The Overview's lab tiles ([patient-details-overview.md](patient-details-overview.md), "PDO-025 — Key labs snapshot") first, the same tiles in the same order, then the patient's other results: flagged ones first (critical, then high or low), then the rest in panel order. The key labs always show, and the other results fill the last row, at least one row of **six**; the Overview shows the same grid, with its findings after the key labs. A result with nothing in the window isn't a tile. Past six, **Show more (n)**, a link at the bottom left, opens the rest under the first row; **Show less** closes them. Each tile shows each lab's latest value, unit, flag, when it resulted, and how much it changed from the previous result ("▲ +0.5 · Was 2.2 at 2:43 AM"); a pending lab reads "Collected 7:23 AM".
 
 On the Labs tab, each tile behaves like its lab in Lab trends' legend. A tile is on (`aria-pressed`; no outline, only the legend and the chart show it) while its lab is on the chart. A click puts the lab on the chart or takes it off, as a click in the legend does: in Actual values, a lab in another unit charts in place of the others, which stay picked and muted in the legend. **Shift+click** compares: the lab joins the chart and the chart switches to Relative change. **Hold Shift and click tests to compare their trends** sits under the tiles, on the right of Show more's row. The page doesn't scroll: Lab trends sits right under the tiles. On the Overview, a tile opens the Labs tab with that lab alone, its tile on.
 
 The key lab tiles and the legend behave the same, Shift+click included, so a clinician learns one way to pick and compare tests. A lab Lab trends can't chart (no numeric result) stays a plain tile.
 
-The tiles are shared with the Overview so the two never drift apart: a change to a tile is a change to PD-025.
+The tiles are shared with the Overview so the two never drift apart: a change to a tile is a change to PDO-025.
 
-Every tile has the same bottom line: the change from the result before it, in the flag's color when the lab is out of range, green on a green-tinted tile when it's back in range after a flagged result, grey when it was in range both times (PD-025) ("▼ −2 · Was 114 at 4:49 AM"), taken from the earlier results Lab trends holds when the result doesn't carry it; a lab with no earlier result says "No earlier result", and a pending one "Collected 7:23 AM".
+Every tile has the same bottom line: the change from the result before it, in the flag's color when the lab is out of range, green on a green-tinted tile when it's back in range after a flagged result, grey when it was in range both times (PDO-025) ("▼ −2 · Was 114 at 4:49 AM"), taken from the earlier results Lab trends holds when the result doesn't carry it; a lab with no earlier result says "No earlier result", and a pending one "Collected 7:23 AM".
 
 Every lab tile shows the change line, so the tiles read the same; the extra tiles had none.
 
@@ -152,11 +152,11 @@ Expand is gone, with its separate charts and its table of results.
 - (at least one test is always on) No numeric result at all: "No numeric results to chart yet."
 
 
-A Results row puts its test on Lab trends and takes it off, in sync with the legend (see "PD-040 — Results", "Rows and Lab trends").
+A Results row puts its test on Lab trends and takes it off, in sync with the legend (see "PDL-040 — Results", "Rows and Lab trends").
 
 ## Results
 
-### PD-040 — Results
+### PDL-040 — Results
 
 Every result from the hospital's record, grouped by panel (Chemistry, Hematology, Blood gases, Coagulation, Cardiac, Other), in one table so the columns line up across panels. Each panel sits under a compact band with its name (Chemistry, Hematology…), across the table. No "Results" heading over the table.
 
@@ -220,7 +220,7 @@ Each panel is named by a grid section, a compact band in the table; the larger p
 
 ## Microbiology
 
-### PD-041 — Microbiology
+### PDL-041 — Microbiology
 
 Cultures with source, collection time and status (No growth to date, Preliminary, Final), organism and susceptibilities when final. Positive cultures in the last 72 hours are also listed in the Overview's key labs.
 
@@ -234,11 +234,11 @@ Cultures with source, collection time and status (No growth to date, Preliminary
 
 | ID | Tab | Today | Made actionable (proposed) | Status |
 |---|---|---|---|---|
-| PD-165 | **Labs** | Read-only tables | A Critical result has **Acknowledge** (who and when). A test opens its trend (its Timeline lane). A resistant organism offers **Review antibiotics** (Medications filtered to antibiotics, or an order recommendation) | ⚠️ Partly built: a test's trend |
+| PDL-165 | **Labs** | Read-only tables | A Critical result has **Acknowledge** (who and when). A test opens its trend (its Timeline lane). A resistant organism offers **Review antibiotics** (Medications filtered to antibiotics, or an order recommendation) | ⚠️ Partly built: a test's trend |
 
-A key lab tile and a Results row open their test's trend in Lab trends (see "Key labs" and "PD-040 — Results"); a test's own trend opens there, not on its Timeline lane. Acknowledge and Review antibiotics are still to build.
+A key lab tile and a Results row open their test's trend in Lab trends (see "Key labs" and "PDL-040 — Results"); a test's own trend opens there, not on its Timeline lane. Acknowledge and Review antibiotics are still to build.
 
-ℹ️ The rules every tab action follows (act where you read, every action reaches the app, by role) are in [patient-details.md](patient-details.md), "3.2.1 Tab review: what each tab lets the clinician do"; who may acknowledge a critical result is PD-OD-18 there.
+ℹ️ The rules every tab action follows (act where you read, every action reaches the app, by role) are in [patient-details.md](patient-details.md), "3.2.1 Tab review: what each tab lets the clinician do"; who may acknowledge a critical result is PDP-OD-18 there.
 
 ## States
 
@@ -249,7 +249,7 @@ A key lab tile and a Results row open their test's trend in Lab trends (see "Key
 | No cultures | Microbiology: "No cultures in the last 72 hours." | Read the results |
 | Everything in range | Abnormal tests only shows "No abnormal results: everything resulted is within range." | Read the table |
 | Filters leave nothing | "No abnormal results: everything resulted is within range." with Show all results | Turn the switch off |
-| Results feed delayed | Each result and tile shows its own time; the page's banner says the hospital's data is delayed ([patient-details.md](patient-details.md), "PD-122 — Page states") | Check pending labs before acting on a trend |
+| Results feed delayed | Each result and tile shows its own time; the page's banner says the hospital's data is delayed ([patient-details.md](patient-details.md), "PDP-122 — Page states") | Check pending labs before acting on a trend |
 | No numeric result to chart | Lab trends: "No numeric results to chart yet." | Read the results |
 
 ## Accessibility
@@ -298,7 +298,7 @@ A key lab tile and a Results row open their test's trend in Lab trends (see "Key
 | PDL-OD-03 | 🙋 Where a test's baseline comes from (the patient's documented baseline, an outpatient value, the admission value). |
 | PDL-OD-04 | 🙋 Which clinical events belong on a lab chart. |
 | PDL-OD-05 | 🙋 Whether the prototype's Lab trends details become rules: three tests at first (or the flagged ones) and the picker's counts. The range (24h, then the clinician's last pick) is decided. |
-| PDL-OD-06 | 🙋 Whether positive cultures join the key labs automatically (PD-041). A result row doesn't offer its trend: the tables are read only. |
+| PDL-OD-06 | 🙋 Whether positive cultures join the key labs automatically (PDL-041). A result row doesn't offer its trend: the tables are read only. |
 
 ## Out of scope
 
@@ -306,4 +306,4 @@ A key lab tile and a Results row open their test's trend in Lab trends (see "Key
 - Lab values on the shared time axis (the Labs lane group, glucose): the Timeline ([patient-details.md](patient-details.md), "6. Timeline").
 - Problems, history, allergies, home medications and imaging reports: [patient-details-chart.md](patient-details-chart.md).
 - What Intercept receives from the hospital's record and how fresh each feed is: [patient-details-emr.md](patient-details-emr.md).
-- Ordering labs: Order Entry, through the header's Create menu ([patient-details.md](patient-details.md), "PD-014 — Header actions").
+- Ordering labs: Order Entry, through the header's Create menu ([patient-details.md](patient-details.md), "PDP-014 — Header actions").

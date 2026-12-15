@@ -24,7 +24,7 @@ import { isPressorFlag, pressorPattern } from "../shared/pressors";
 import { avatarTones, patientInitials } from "../shared/patient-avatar";
 import { sampleHospitals, sampleTeam, sampleUser } from "./sample-workspace";
 
-// Synthetic Ask Intercept Live (PRD Patient details PD-100): a stand-in for the Conversational Clinical Data Agent that
+// Synthetic Ask Intercept Live (PRD Patient details PDP-100): a stand-in for the Conversational Clinical Data Agent that
 // answers from every sample file: the census, the monitoring panel's live values and alerts, each patient's record and
 // sections (vitals, chart, timeline, medications, orders, EMR, notes, sepsis, camera), the hospitals, the user and the
 // team. It works out who a question is about (a patient it names, else the patient on screen, else the census, narrowed
@@ -1431,7 +1431,7 @@ function answerForCensus(topic: Topic | undefined, question: string, scope: Pati
 /* -------------------------------------------------------------------------- */
 
 /**
- * A draft handoff in I-PASS (PRD PD-110), from the patient's record: illness severity left for the clinician to set,
+ * A draft handoff in I-PASS (PRD PDP-110), from the patient's record: illness severity left for the clinician to set,
  * a summary, an action list from what's open, and what to watch. Never saved or sent.
  */
 function handoffFor(patient: Patient): AskInterceptAnswer {

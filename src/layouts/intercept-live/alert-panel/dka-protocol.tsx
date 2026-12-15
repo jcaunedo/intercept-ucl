@@ -28,7 +28,7 @@ import { Expand } from "./care-pathway";
 // (mock). Once the gap closes, it walks the move to subcutaneous insulin before the drip stops.
 //
 // The hub reads the same checklist the nurse fills in; it doesn't enter checks. As everywhere, the platform assists and
-// never acts (PRD PD-061): the calculator suggests a rate, the nurse runs it, the intensivist signs it.
+// never acts (PRD PDR-061): the calculator suggests a rate, the nurse runs it, the intensivist signs it.
 //
 // The thresholds are typical DKA protocol values (Demo Use Cases, Scenario 4: "replace them with Intercept's protocol
 // before the demo"); they live in the data (`DkaProtocol.rules`), so a hospital's protocol replaces them.

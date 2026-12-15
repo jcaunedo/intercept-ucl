@@ -2,7 +2,7 @@ import type { PatientBrief, PatientRecord } from "../patient-details";
 import { sampleChartByPatient } from "./sample-chart";
 import { samplePatientBaseRecords } from "./sample-patient-records";
 
-// Synthetic data (PRD Patient details PD-150): the Labs tab's AI summary (PD-024's brief, about the labs alone), as
+// Synthetic data (PRD Patient details PDP-150): the Labs tab's AI summary (PDO-024's brief, about the labs alone), as
 // Intercept's Conversational Clinical Data Agent would write it. Sarah Miller's (`p1`) is written by hand, in step with
 // her chart and her Lab trends history (`sample-lab-trends.ts`); every other patient's is put together from their key
 // labs, so it never says anything their tiles don't show.

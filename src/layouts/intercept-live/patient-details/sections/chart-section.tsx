@@ -42,7 +42,7 @@ import { formatWhen } from "../section-parts";
 // the main column; safety and background (allergies, code status, precautions, home medications, functional baseline,
 // immunizations, implanted devices) in a column a third as wide beside it. One line above the cards names the record
 // and how fresh it is. Each card's "+" adds an entry for this session, marked as added in Intercept and never written to
-// the record (PD-OD-17 is open). The record's results and cultures are the Labs tab's (`labs-section.tsx`), which reads
+// the record (PDP-OD-17 is open). The record's results and cultures are the Labs tab's (`labs-section.tsx`), which reads
 // the same `PatientChart` defined here.
 
 /* -------------------------------------------------------------------------- */
@@ -105,14 +105,14 @@ type ChartSurgicalProcedure = ChartHistoryItem & { date?: string };
 /** A label and its value, e.g. Mobility: "Walks with a cane at home". */
 type ChartFact = { label: string; value: string; added?: boolean };
 
-/** Outside the hospital's reference range. Shown as a word and a letter, never color alone (PRD PD-040). */
+/** Outside the hospital's reference range. Shown as a word and a letter, never color alone (PRD PDL-040). */
 type ChartResultFlag = "high" | "low" | "critical";
 
 type ChartResult = {
 	name: string;
 	value?: string;
 	unit?: string;
-	/** The hospital lab's reference range, preformatted ("3.5–5.1"). Never hard-coded (PRD PD-040). */
+	/** The hospital lab's reference range, preformatted ("3.5–5.1"). Never hard-coded (PRD PDL-040). */
 	range?: string;
 	flag?: ChartResultFlag;
 	/**

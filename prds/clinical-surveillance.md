@@ -47,23 +47,23 @@ The module's rule, which every screen follows: **a value is never shown as more 
 
 | ID | Requirement, in short | Owned by | Today |
 |---|---|---|---|
-| SV-01 | Live vitals and waveforms; the watch list by diagnosis | [patient-monitor.md](patient-monitor.md) PMN-010, PMN-011, PMN-020; [monitoring.md](monitoring.md) MON-014; [monitoring-card.md](monitoring-card.md) PMC-030, PMC-031; [patient-details-overview.md](patient-details-overview.md) PD-021 | ⚠️ Partly: no Temp, rhythm or EtCO₂ (PD-021); the watch list by diagnosis is §8 |
-| SV-02 | Ventilator: mode, set vs measured, alarms | [patient-card.md](patient-card.md) PC-050, PC-051; PD-022; [patient-details-timeline.md](patient-details-timeline.md) PD-030 | ⚠️ Partly: two settings, no set vs measured, no vent alarms |
-| SV-03 | Pumps: drug, dose, rate, titration | [patient-details-medications.md](patient-details-medications.md) PD-050; PC-060; PD-022 | ✅ Built |
-| SV-04 | Trends over 12 h or more, with event markers | [patient-details-timeline.md](patient-details-timeline.md) PD-030 | ✅ Built; no 4 h window (PDT-OD-02) |
+| SV-01 | Live vitals and waveforms; the watch list by diagnosis | [patient-monitor.md](patient-monitor.md) PMN-010, PMN-011, PMN-020; [monitoring.md](monitoring.md) MON-014; [monitoring-card.md](monitoring-card.md) PMC-030, PMC-031; [patient-details-overview.md](patient-details-overview.md) PDO-021 | ⚠️ Partly: no Temp, rhythm or EtCO₂ (PDO-021); the watch list by diagnosis is §8 |
+| SV-02 | Ventilator: mode, set vs measured, alarms | [patient-card.md](patient-card.md) PC-050, PC-051; PDO-022; [patient-details-timeline.md](patient-details-timeline.md) PDT-030 | ⚠️ Partly: two settings, no set vs measured, no vent alarms |
+| SV-03 | Pumps: drug, dose, rate, titration | [patient-details-medications.md](patient-details-medications.md) PDM-050; PC-060; PDO-022 | ✅ Built |
+| SV-04 | Trends over 12 h or more, with event markers | [patient-details-timeline.md](patient-details-timeline.md) PDT-030 | ✅ Built; no 4 h window (PDT-OD-02) |
 | SV-05 | Many patients at once, in densities, opening the patient | [monitoring.md](monitoring.md) MON-011, MON-012, MON-015; PMC-022, PMC-060 | ✅ Built |
 | SV-06 | Monitor and ventilator detail, closed with Escape | [monitoring.md](monitoring.md) MON-030; [alert-maximized-modal.md](alert-maximized-modal.md) AMM-010 | ⚠️ Partly: the monitor in the alert panel and Live monitoring; no focus view (MON-OD-06), no ventilator detail |
 | SV-07 | Camera with telemetry over it | [bedside-camera.md](bedside-camera.md) CAM-003; MON-031 | ✅ Built |
-| SV-08 | Source and age on every value; stale marked; missing never zero | [patient-card.md](patient-card.md) PC-090, PC-091, PC-092, PC-126, PC-143; MON-050; [patient-details.md](patient-details.md) PD-120; PMN-021; PD-031, PD-032 | ⚠️ Partly: not on the Monitoring card (PMC-OD-01) or the monitor (PMN-021); a hospital's state is §4 |
-| SV-09 | A named score, its 24 h change and what drives it | PC-030, PC-031, PC-032; PD-012; PMC-012 | ⚠️ Partly: what drives it shows only in a deterioration alert (PD-012) |
+| SV-08 | Source and age on every value; stale marked; missing never zero | [patient-card.md](patient-card.md) PC-090, PC-091, PC-092, PC-126, PC-143; MON-050; [patient-details.md](patient-details.md) PDP-120; PMN-021; PDT-031, PDT-032 | ⚠️ Partly: not on the Monitoring card (PMC-OD-01) or the monitor (PMN-021); a hospital's state is §4 |
+| SV-09 | A named score, its 24 h change and what drives it | PC-030, PC-031, PC-032; PDP-012; PMC-012 | ⚠️ Partly: what drives it shows only in a deterioration alert (PDP-012) |
 | SV-10 | From what they see to acting: open, alert, call the bedside | MON-040, MON-041; AMM-004, AMM-006, AMM-013; CAM-007 | ✅ Built |
-| SV-11 | Census changes (admit, move, discharge) to reconcile | [patients.md](patients.md) CEN-030, CEN-031; PD-122 | ⚠️ Partly: the status shows; confirming it isn't built |
+| SV-11 | Census changes (admit, move, discharge) to reconcile | [patients.md](patients.md) CEN-030, CEN-031; PDP-122 | ⚠️ Partly: the status shows; confirming it isn't built |
 | SV-12 | Camera presets | CAM-004 | ✅ Built |
 | SV-13 | One template per device class, the vendor's words from the device profile | MON-072 to MON-074, MON-062; PMN-030 | ⚠️ Partly: one monitor template; no vendor labels, no ventilator or pump template; palette open (MON-OD-10) |
 | SV-14 | Cards don't reorder under the clinician's hand | MON-013 | ✅ Built differently: the order holds while the pointer or focus is on the panel; no "Update" offer (MON-OD-05) |
-| SV-15 | The respiratory view follows the support (invasive, BiPAP, high-flow, oxygen) | PC-050; PD-022; PMC-OD-04 | ⚠️ Partly: the support is a word; BiPAP shows as a charted tile |
-| SV-16 | Charted intake and output | PD-022 | ⚠️ Partly: net balance and weight; no hourly urine output |
-| SV-17 | Each infusion beside the response it targets | PD-050 (⚠️ Gap, PDM-OD-04) | ⚠️ Not built |
+| SV-15 | The respiratory view follows the support (invasive, BiPAP, high-flow, oxygen) | PC-050; PDO-022; PMC-OD-04 | ⚠️ Partly: the support is a word; BiPAP shows as a charted tile |
+| SV-16 | Charted intake and output | PDO-022 | ⚠️ Partly: net balance and weight; no hourly urine output |
+| SV-17 | Each infusion beside the response it targets | PDM-050 (⚠️ Gap, PDM-OD-04) | ⚠️ Not built |
 | SV-18 | The same four panels for every diagnosis, ordered by it | This PRD, §8 | ⚠️ Not built; the Overview took another layout |
 | SV-19 | Post-thrombolysis neuro and BP checks | This PRD, §7 | Built in the prototype (Scenario 5); over-target alert and the shared task list still missing |
 | SV-20 | Every value's status against its target | This PRD, §6 | ⚠️ Partly: pieces in each screen, no shared set |
@@ -74,7 +74,7 @@ Design updates: DU-12, DU-13 and DU-15 are done; DU-09, DU-10, DU-14, DU-16 and 
 
 ### CSU-001 — Honest values
 
-Every value shows its source and age, or makes them one step away; a stale value says Stale (older than 3 × its expected interval, BR-08); a missing value is "--"; a value never looks live when it isn't. The rule is written once, in [patient-card.md](patient-card.md) (PC-090 to PC-092); each screen applies it. ⚠️ **Discrepancy:** the sample marks monitor numbers stale after 10 min; BR-08's rule gives 3 min (OD-06 in [patient-card.md](patient-card.md)).
+Every value shows its source and age, or makes them one step away; a stale value says Stale (older than 3 × its expected interval, BR-08); a missing value is "--"; a value never looks live when it isn't. The rule is written once, in [patient-card.md](patient-card.md) (PC-090 to PC-092); each screen applies it. ⚠️ **Discrepancy:** the sample marks monitor numbers stale after 10 min; BR-08's rule gives 3 min (PC-OD-06 in [patient-card.md](patient-card.md)).
 
 ### CSU-002 — The same meaning looks the same everywhere
 
@@ -210,12 +210,12 @@ SV-18 asks for the same four panels for every diagnosis (vital signs, ventilator
 | CSU-OD-03 | 🙋 Whether a possible-artifact reading counts toward the score and alerts | Clinical | It counts, flagged (CSU-020) |
 | CSU-OD-04 | 🙋 Whether short marks (H, L, ▲) stay where space is tight | Design | Keep them, with the word for screen readers and in a tooltip |
 | CSU-OD-05 | 🙋 Who watches post-thrombolysis checks after a transfer | Clinical | — |
-| CSU-OD-06 | ⚠️ **Discrepancy:** stale after 10 min in the sample vs 3 min by BR-08 for monitor numbers | Clinical | Follows OD-06 in [patient-card.md](patient-card.md) |
+| CSU-OD-06 | ⚠️ **Discrepancy:** stale after 10 min in the sample vs 3 min by BR-08 for monitor numbers | Clinical | Follows PC-OD-06 in [patient-card.md](patient-card.md) |
 | CSU-OD-07 | 🙋 The `CSU-` prefix (`SV-` is Cowork's) | Team | Keep `CSU-` |
 | CSU-OD-08 | 🙋 Whether a finding at a check (neuro change, headache or vomiting, bleeding) alerts the nurse and the hub as a blood pressure over target does | Intercept clinical lead | Yes, with **New finding** (CSU-041) |
 | CSU-OD-09 | 🙋 Whether Intercept schedules the rechecks after an over-target blood pressure (every 10 min until under?) and escalates when they stay over | Clinical | Show rechecks as charted; the hospital's protocol sets their rhythm (CSU-042) |
 
-ℹ️ Module-wide decisions already open elsewhere, not repeated here: the score and its name, severities, freshness intervals and trends ([patient-card.md](patient-card.md), OD-02 to OD-18); the panel's definition, reordering, the focus view and the parameter palette ([monitoring.md](monitoring.md), MON-OD-01 to MON-OD-13); the waveform set and device alarms (PMN-OD-02 to PMN-OD-04, PMC-OD-01 to PMC-OD-04).
+ℹ️ Module-wide decisions already open elsewhere, not repeated here: the score and its name, severities, freshness intervals and trends ([patient-card.md](patient-card.md), PC-OD-02 to PC-OD-18); the panel's definition, reordering, the focus view and the parameter palette ([monitoring.md](monitoring.md), MON-OD-01 to MON-OD-13); the waveform set and device alarms (PMN-OD-02 to PMN-OD-04, PMC-OD-01 to PMC-OD-04).
 
 ## 13. Out of scope
 

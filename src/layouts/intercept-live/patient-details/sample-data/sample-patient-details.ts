@@ -18,7 +18,7 @@ import { sampleSepsisByPatient, sampleSepsisScreenByPatient } from "./sample-sep
 import { sampleTimelineByPatient } from "./sample-timeline";
 import { sampleVitalsByPatient } from "./sample-vitals";
 
-// Synthetic data (PRD Patient details PD-150): every Census patient's record (`sample-patient-records.ts`) with each
+// Synthetic data (PRD Patient details PDP-150): every Census patient's record (`sample-patient-records.ts`) with each
 // section's data, which has its own file here (`sample-<name>.ts`), keyed by patient.
 // A patient with EtCO₂ (the intubated ones) gets its lane on the Timeline, from the same charted readings as the latest
 // value's tile (Nov 11, 2026: Vitals merged into the Timeline). A stretch longer than two charting intervals is a gap.

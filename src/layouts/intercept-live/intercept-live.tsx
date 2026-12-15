@@ -396,7 +396,7 @@ type PatientDetailsView = {
 	 * specialist. None without it.
 	 */
 	onRequestSpecialist?: () => void;
-	/** The patients of the list the patient was opened from, in its order, for the census list (only those in hospital show; PRD PD-015). */
+	/** The patients of the list the patient was opened from, in its order, for the census list (only those in hospital show; PRD PDP-015). */
 	patientList?: CensusListEntry[];
 	/** The patient's tags ("Ventilated"…), for Ask Intercept Live's questions about them. */
 	tags?: string[];
@@ -404,7 +404,7 @@ type PatientDetailsView = {
 	avatar?: AskInterceptPatientAvatar;
 };
 
-/** Where the open patient sits in the list it was opened from, to step to the previous or next one (PRD PD-015). */
+/** Where the open patient sits in the list it was opened from, to step to the previous or next one (PRD PDP-015). */
 type PatientStepper = {
 	previousId?: string;
 	nextId?: string;
@@ -763,7 +763,7 @@ function InterceptLive({
 	useShortcutsKey(openShortcuts);
 	const [signOutOpen, setSignOutOpen] = React.useState(false);
 	const [signedOut, setSignedOut] = React.useState(false);
-	// Patient details open over the page, which stays mounted underneath (PRD PD-001); the Sidebar shows no item active meanwhile.
+	// Patient details open over the page, which stays mounted underneath (PRD PDP-001); the Sidebar shows no item active meanwhile.
 	const [openPatient, setOpenPatient] = React.useState<OpenPatient | null>(defaultPatient ?? null);
 	// The alert modal over everything. The last alert stays after it closes, so the modal can animate out.
 	// `key` counts the openings, so each one starts the modal afresh (its consult, its scroll).
@@ -1055,14 +1055,14 @@ function InterceptLive({
 	const canvasRef = React.useRef<HTMLDivElement>(null);
 	const { scrollY } = useScroll({ container: canvasRef });
 	const [headerCompact, setHeaderCompact] = React.useState(false);
-	// The page's scroll position, restored on Back from a patient's details (PRD PD-AC-04). It's kept from the scroll
+	// The page's scroll position, restored on Back from a patient's details (PRD PDP-AC-04). It's kept from the scroll
 	// events while the page shows, not read when a patient opens: by then React's focus restore may have moved it. The
 	// details start at the top, and so does each patient stepped to.
 	const pageScroll = React.useRef(0);
 	const openPatientId = openPatient?.id ?? null;
 	const patientWasOpen = React.useRef(openPatientId !== null);
 	// On a patient's page the app header slides away while the page scrolls down and comes back as soon as it scrolls up,
-	// whatever the position (PRD Patient details PD-016, Nov 25, 2026, user's call); near the top it always shows. The
+	// whatever the position (PRD Patient details PDP-016, Nov 25, 2026, user's call); near the top it always shows. The
 	// Patient Header sticks in its place meanwhile (`appHeaderHidden` in the navigation context).
 	const [headerScrollHidden, setHeaderScrollHidden] = React.useState(false);
 	const lastScrollY = React.useRef(0);
@@ -1485,7 +1485,7 @@ function InterceptLive({
 									onOpenAlert={renderAlert ? (patientId, alertId) => navigation.openAlert(patientId, alertId) : undefined}
 								/>
 	
-								{/* On a patient's page: the list they were opened from, else the page's, to switch patient (PRD PD-015). */}
+								{/* On a patient's page: the list they were opened from, else the page's, to switch patient (PRD PDP-015). */}
 								{patientView?.patientList && openPatient ? (
 									<CensusListPanel
 										open={patientListOpen}
@@ -1615,7 +1615,7 @@ function InterceptLive({
 									)}
 	
 									{/* Under an open patient the page stays mounted, hidden, so its filters, sort and scroll are as they were on
-									    Back (PRD PD-AC-04). Its side panel hides with it (no slot) and comes back open if it was. It leaves at once
+									    Back (PRD PDP-AC-04). Its side panel hides with it (no slot) and comes back open if it was. It leaves at once
 									    and glides back in on Back. */}
 									<motion.div
 										initial={false}

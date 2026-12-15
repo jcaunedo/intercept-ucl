@@ -364,7 +364,7 @@ function PatientsPanel({
 	const resultsKey = `${query}|${JSON.stringify(filters)}|${scope}|${admittedOnly}|${sortBy}|${sortReversed}`;
 	React.useEffect(() => setLimit(pageSize), [resultsKey]);
 
-	// Tells the shell what the page shows, so a patient opened here steps through this list (PRD PD-015).
+	// Tells the shell what the page shows, so a patient opened here steps through this list (PRD PDP-015).
 	const setPageList = navigation?.setPageList;
 	const visibleKey = visible.map((patient) => patient.id).join(",");
 	React.useLayoutEffect(() => {

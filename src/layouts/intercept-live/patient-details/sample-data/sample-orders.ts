@@ -1,6 +1,6 @@
 import type { ActiveOrder, OrderAgentCheck, OrderRecommendation, PatientOrders } from "../sections/orders-section";
 
-// Synthetic data (PRD Patient details PD-150): every Census patient's orders, in step with their record in
+// Synthetic data (PRD Patient details PDP-150): every Census patient's orders, in step with their record in
 // `sample-patient-records.ts` (infusions, ventilator or oxygen, therapy), their alerts and their sepsis case.
 // Recommendations stay in the v1 classes (sepsis bundle, electrolyte replacement, vent-order alignment, glycemic
 // management enrollment) and never propose insulin dosing. A patient with nothing to recommend gets an agent check

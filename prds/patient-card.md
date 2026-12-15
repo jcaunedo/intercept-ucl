@@ -6,8 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Oct 22, 2026
 Created by: Julio Caunedo
-Last updated: Dec 07, 2026
-Latest update: **Leading flags**, in order: DNR, the sepsis flag, pressors, Ventilated, ECMO, then the rest, on every flag row. The **Sepsis flag** (PC-086): one per patient, with the germ icon, named for the status: **Sepsis risk**, **Sepsis suspected** or **Sepsis confirmed**, from their record; an open sepsis alert's flag merges into it. The pressors flag carries lucide `droplets` (a drug running into the vein; liquid and flow), Ventilated keeps lucide `wind`, and the MRN under the name carries its label, "MRN: 01033876 - F, 59" (PC-011). Why: the user's calls: what an ICU provider checks first reads first, the three sepsis states stay apart, and the number isn't mistaken for another ID.
+Last updated: Dec 15, 2026
+Latest update: Its use cases and open decisions take the card's prefix: `UC-01` → `PC-UC-01`, `OD-01` → `PC-OD-01`, same numbers ("ID mapping"). Why: done before the first ID sync with Cowork, while a rename is still safe (CONVENTIONS.md → "IDs").
+Recent updates: On Dec 07, **Leading flags**, in order: DNR, the sepsis flag, pressors, Ventilated, ECMO, then the rest, on every flag row. The **Sepsis flag** (PC-086): one per patient, with the germ icon, named for the status: **Sepsis risk**, **Sepsis suspected** or **Sepsis confirmed**, from their record; an open sepsis alert's flag merges into it. The pressors flag carries lucide `droplets` (a drug running into the vein; liquid and flow), Ventilated keeps lucide `wind`, and the MRN under the name carries its label, "MRN: 01033876 - F, 59" (PC-011). Why: the user's calls: what an ICU provider checks first reads first, the three sepsis states stay apart, and the number isn't mistaken for another ID.
 Scope: The Patient card component (compact and expanded variants) for Provider Desktop / Tele-Critical Care Clinical Surveillance.
 Purpose: Defines proposed presentation behavior, states and acceptance criteria for the Patient card, pending clinical and product validation.
 -->
@@ -20,7 +21,7 @@ Purpose: Defines proposed presentation behavior, states and acceptance criteria 
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 7, 2026
+**Last updated:** December 15, 2026
 
 ---
 
@@ -82,14 +83,14 @@ Relevant System Specification sections:
 
 | ID | Use case | Description |
 |---|---|---|
-| UC-01 | **Patient identification** | A clinician identifies a patient and their current hospital, unit, and bed without opening the patient chart. |
-| UC-02 | **Continuous surveillance** | A clinician monitors several patients simultaneously, reviewing current vital signs and detecting meaningful changes. |
-| UC-03 | **Alert triage** | A clinician identifies patients with active alerts and navigates to the related alert details. |
-| UC-04 | **Clinical deterioration** | A clinician notices changes in physiological observations or a supported acuity measure and opens the patient surveillance view. |
-| UC-05 | **Sepsis screening** | A clinician identifies a possible sepsis candidate and reviews the triggering evidence through Virtual Sepsis. |
-| UC-06 | **Respiratory monitoring** | A clinician identifies respiratory-support status or a ventilator-order mismatch and reviews additional clinical context. |
-| UC-07 | **Shift handoff** | An incoming clinician reviews patients with unresolved alerts or documented concerns inherited from the previous shift. |
-| UC-08 | **Partial data availability** | A clinician can identify when data is missing, delayed, stale, or unavailable without confusing missing observations with normal clinical findings. |
+| PC-UC-01 | **Patient identification** | A clinician identifies a patient and their current hospital, unit, and bed without opening the patient chart. |
+| PC-UC-02 | **Continuous surveillance** | A clinician monitors several patients simultaneously, reviewing current vital signs and detecting meaningful changes. |
+| PC-UC-03 | **Alert triage** | A clinician identifies patients with active alerts and navigates to the related alert details. |
+| PC-UC-04 | **Clinical deterioration** | A clinician notices changes in physiological observations or a supported acuity measure and opens the patient surveillance view. |
+| PC-UC-05 | **Sepsis screening** | A clinician identifies a possible sepsis candidate and reviews the triggering evidence through Virtual Sepsis. |
+| PC-UC-06 | **Respiratory monitoring** | A clinician identifies respiratory-support status or a ventilator-order mismatch and reviews additional clinical context. |
+| PC-UC-07 | **Shift handoff** | An incoming clinician reviews patients with unresolved alerts or documented concerns inherited from the previous shift. |
+| PC-UC-08 | **Partial data availability** | A clinician can identify when data is missing, delayed, stale, or unavailable without confusing missing observations with normal clinical findings. |
 
 ---
 
@@ -433,7 +434,7 @@ The following is a proposed presentation model derived from ADT and census-recon
 
 **Candidate scoring methods:**
 
-ℹ️ These are the scores ICUs commonly use. The prototype uses a **NEWS2-style current-state score** (scale 1) with NEWS2's bands (0–4 Low, 5–6 Medium, 7+ High), replacing the SOFA placeholder; the card shows `NEWS2 10 · High` with its 24 h change. Clinical approval of the method is still OD-02 (D-04).
+ℹ️ These are the scores ICUs commonly use. The prototype uses a **NEWS2-style current-state score** (scale 1) with NEWS2's bands (0–4 Low, 5–6 Medium, 7+ High), replacing the SOFA placeholder; the card shows `NEWS2 10 · High` with its 24 h change. Clinical approval of the method is still PC-OD-02 (D-04).
 
 | Score | Range | Higher means | Updated | Notes |
 |---|---|---|---|---|
@@ -447,7 +448,7 @@ The following is a proposed presentation model derived from ADT and census-recon
 
 - ℹ️ Show the scoring system's name with the number. A 9 on SOFA and a 9 on NEWS2 mean very different things.
 - ℹ️ Scales can run in opposite directions (the Rothman Index is lower when sicker). Color and sort by the category, never by the raw number.
-- ⚠️ **Gap:** only NEWS2 has official bands. Low/Moderate/High/Critical bands for SOFA, APACHE or the proprietary scores would be Intercept's proposal and need clinical approval (OD-03).
+- ⚠️ **Gap:** only NEWS2 has official bands. Low/Moderate/High/Critical bands for SOFA, APACHE or the proprietary scores would be Intercept's proposal and need clinical approval (PC-OD-03).
 
 **Proposed presentation categories:**
 
@@ -459,7 +460,7 @@ The following is a proposed presentation model derived from ADT and census-recon
 
 **Proposed tone treatment:**
 
-The UCL card shows the category as colored text after the score ("7 Moderate"; "7 Moderate risk" until Oct 29, 2026, when "risk" was dropped), with no pill, so it never looks like an alert. The colors follow the table below; Low uses the default text color. Only Moderate is drawn in Figma so far. Categories and colors still need clinical approval (OD-03). ⚠️ **On hold (Oct 29, 2026):** every level shows as neutral text, with no color, until acuity's design is decided (DESIGN.md "Patient census card").
+The UCL card shows the category as colored text after the score ("7 Moderate"; "7 Moderate risk" until Oct 29, 2026, when "risk" was dropped), with no pill, so it never looks like an alert. The colors follow the table below; Low uses the default text color. Only Moderate is drawn in Figma so far. Categories and colors still need clinical approval (PC-OD-03). ⚠️ **On hold (Oct 29, 2026):** every level shows as neutral text, with no color, until acuity's design is decided (DESIGN.md "Patient census card").
 
 | Category | Tone | Tokens |
 |---|---|---|
@@ -525,7 +526,7 @@ The score and its change are one line under the patient's location, on the Monit
 - ℹ️ The acuity line shows the change only. A rise of 2 or more with suspected infection is a sepsis signal, and it comes from Virtual Sepsis (PC-080) as a sepsis state or alert, never from the acuity line.
 - ℹ️ Screen readers get the full sentence, e.g. "SOFA 7, moderate, up 3 points in 24 hours."
 
-#### ⚠️ To clarify with the client: the score (Oct 30, 2026, OD-18)
+#### ⚠️ To clarify with the client: the score (Oct 30, 2026, PC-OD-18)
 
 **Context:** the prototype now uses a NEWS2-style score in place of the SOFA placeholder. That follows the current specs: Requirements v0.6 SV-09, the reference protocol profile §7.1 and Design Update DU-14, all "pending D-04". Scenario 1 (Heart failure at 2 a.m. in a 25-bed hospital) asks only for "the deterioration score" and doesn't name one. The prototype also stopped showing the word "acuity" on screen. Every item below is a prototype choice for the client and the clinical review to confirm.
 
@@ -535,7 +536,7 @@ The score and its change are one line under the patient's location, on the Monit
 | 2 | Scale 2 for hypercapnic patients (target SpO₂ 88–92%): who decides a patient is on it, and is it shown? | Only Dale Reynolds (Scenario 2, Nov 4, 2026): his score uses scale 2 and his record's SpO₂ input reads "SpO₂ (scale 2)"; the card still says "NEWS2". Everyone else is on scale 1 | The specs name it, and Dale (COPD) would score wrongly on scale 1: SpO₂ at his target would add 3 points and keep him High after NIV works |
 | 3 | What does the screen call it: the score's name ("NEWS2"), "deterioration score" or "acuity score"? | The score's name: "NEWS2" on the card, "NEWS2 10 High" in the patient header, "NEWS2 10 · High" in the patient list, "NEWS2 10, High" in Ask Intercept Live. The Census sorts read "NEWS2" / "NEWS2 change" (the score's name from the data) and the quick view "Rising score". "Acuity" stays in the code and as this PRD's general term | "Acuity" usually means care intensity or nurse staffing, and NEWS2 measures how far vitals are from normal. PC-030 asks for the score's name with the number. The specs say "deterioration score". Figma's Patient Header still reads "acuity score" |
 | 4 | Bands and their words: NEWS2's Low / Medium / High, with no Critical? Is "Medium" acceptable when alerts also have a Medium? How is NEWS2's "3 in one parameter" (low–medium, urgent ward response) shown? | Low (0–4), Medium (5–6), High (7+). A single 3 shows as Low (Anderson's new confusion) | No sample patient reads Critical acuity now. The band and an alert's severity can share a word |
-| 5 | Where do the contributing factors show (each input's value and points)? | Only in a deterioration alert's evidence ("RR 26/min, 3 points") | SV-09 and DU-14 ask for them with the score: on the card, in the patient header's breakdown (PD-012) or in the Overview Brief |
+| 5 | Where do the contributing factors show (each input's value and points)? | Only in a deterioration alert's evidence ("RR 26/min, 3 points") | SV-09 and DU-14 ask for them with the score: on the card, in the patient header's breakdown (PDP-012) or in the Overview Brief |
 | 6 | Work-list ranking: severity, then band, then the rise over **4 h**, then oldest first. Is 4 h the right window, next to the card's 24 h change? | As described (DU-09); the Active alerts chip ranks the cards the same way on the Census and Monitoring (then the score, then name) | This is what puts Margaret above Miller in Scenario 1: her score rose 5 in 4 h, his held steady. Overdue sepsis elements (DU-09) aren't in it yet |
 | 7 | What severity does a score crossing into High raise, and what does the alert say? | Critical, "NEWS2 10, High: up 5 in 4 h", source "Rule · Deterioration score", with a reason line ("Rising work of breathing, positive fluid balance, HFrEF") | NEWS2's own response for 7+ is an emergency assessment, which could map to High or Critical. The reason line's wording comes from rules, and the client should approve it |
 | 8 | Beyond NEWS2, which scores will Intercept Live support, and for which units? | NEWS2 only; SIRS criteria for sepsis episodes (a separate track, not the card's score) | The specs name one deterioration score. SOFA (ICUs), PEWS / MEOWS (pediatric, maternity: NEWS2 isn't valid there) or a hospital's own Epic Deterioration Index / Rothman Index would each be the client's addition |
@@ -589,7 +590,7 @@ Why the overall condition stays off the card for now:
 
 If the client wants it, the only safe form is a clinician-set status, attributed and timestamped like a Clinician Intuition Alert (PC-073), e.g. "Marked unstable by Dr. Palmer · 08:10".
 
-⚠️ **Decision needed:** whether the card shows an overall condition at all, who sets it (clinician only, never the system) and with what vocabulary. To discuss with the client (OD-17). Until then the card shows the acuity score only.
+⚠️ **Decision needed:** whether the card shows an overall condition at all, who sets it (clinician only, never the system) and with what vocabulary. To discuss with the client (PC-OD-17). Until then the card shows the acuity score only.
 
 ### PC-032 — Deterioration prediction
 
@@ -1144,7 +1145,7 @@ Card communicates loss of data connectivity without implying all values are curr
 
 Cards always show live data, with no freshness indicator in the normal state. When connectivity is lost or data is significantly delayed, a connectivity alert appears in the alert slot with a CTA to refresh (reconnect). Affected values keep their stale treatment (V3).
 
-⚠️ **Decision needed:** the delay that counts as "significant" (OD-06).
+⚠️ **Decision needed:** the delay that counts as "significant" (PC-OD-06).
 
 ### PC-129 — Patient transfer
 
@@ -1164,9 +1165,9 @@ Unresolved clinical concerns and relevant inherited work remain accessible to th
 
 ### 15.1 Scenario layers
 
-The full set of Patient card scenarios for design and prototype work. They are layers to combine, not one flat list: a card shows one alert slot scenario (A), with a status modifier (S) when it has an alert, plus a vitals scenario (V), patient context (P) and a card-level state (K). Each scenario has an ID (e.g. A4 + S3 + V2) that Figma variants and prototype scenarios (OD-13) can refer to.
+The full set of Patient card scenarios for design and prototype work. They are layers to combine, not one flat list: a card shows one alert slot scenario (A), with a status modifier (S) when it has an alert, plus a vitals scenario (V), patient context (P) and a card-level state (K). Each scenario has an ID (e.g. A4 + S3 + V2) that Figma variants and prototype scenarios (PC-OD-13) can refer to.
 
-ℹ️ All severities, statuses and colors here are *proposed* and follow the open decisions on severity (OD-03, OD-05) and freshness (OD-06). Names in the examples (RN Lee, Dr. Palmer) are synthetic (PC-180).
+ℹ️ All severities, statuses and colors here are *proposed* and follow the open decisions on severity (PC-OD-03, PC-OD-05) and freshness (PC-OD-06). Names in the examples (RN Lee, Dr. Palmer) are synthetic (PC-180).
 
 #### 1. Alert slot: what can appear
 
@@ -1214,7 +1215,7 @@ The full set of Patient card scenarios for design and prototype work. They are l
 | M3 | Clinical and operational together | Counted together; the line takes the highest severity. Quick view lists clinical alerts first |
 
 - With two or more alerts the compact card shows the count, not the top alert's text (PC-072). Quick view opens the full set (PC-122).
-- ℹ️ The order inside Quick view (newest first within a severity) is part of OD-05.
+- ℹ️ The order inside Quick view (newest first within a severity) is part of PC-OD-05.
 
 #### 4. Content edge cases
 
@@ -1238,7 +1239,7 @@ The full set of Patient card scenarios for design and prototype work. They are l
 | V6 | Trend view | Small trend line per vital; "Current" footer label toggles to "Trend" |
 
 - ⚠️ **Risk:** in V2 the ↑/↓ arrow means above or below the configured limit, not a trend. Changes over time use ▲/▼ triangles instead (PC-144, PC-045). V2 maps to "Outside configured limits" in §7.2, and V1 to "Within configured limits".
-- ℹ️ V3 keeps each vital's own timestamp (PC-041). V4's "—" is announced as "unavailable" to screen readers, never as zero. V6 follows §7.3 and OD-07.
+- ℹ️ V3 keeps each vital's own timestamp (PC-041). V4's "—" is announced as "unavailable" to screen readers, never as zero. V6 follows §7.3 and PC-OD-07.
 
 #### 6. Patient context (header and tags)
 
@@ -1258,7 +1259,7 @@ The full set of Patient card scenarios for design and prototype work. They are l
 - The pressor flag says how many are running, "1 pressor", "2 pressors" (it was "On pressors"): the pressors among the patient's continuous infusions (PC-060), from epinephrine, phenylephrine, norepinephrine, vasopressin, dopamine, dobutamine and angiotensin II (Giapreza). The Organ support quick view and Filters still group them as On pressors, any count.
 - A continuous infusion that's high-risk gets its own flag, as **Insulin infusion** has: **3% NaCl** (hypertonic saline). In the sample, Grace Whitfield (right MCA stroke, early swelling) is on it.
 - A click on a flag opens a popover and doesn't open the patient: what the bedside team changed in the last 12 hours ("Epinephrine drip increased by 75% in the last 3 hours", "FiO₂ increased from 40% to 60% in the last 2 hours"), what's behind it now (the pressors and their rates; the ventilator's mode and settings; a high-risk drip's rate and the lab watched with it: sodium for 3% NaCl, glucose for insulin) and its source and age ("Pump · 1 min ago"). The rule is PC-064. **It stays open until a click outside.** Once clicked, the popover stays open wherever the mouse goes, so the clinician can select and copy its text. A click anywhere outside it closes it, the flag that opened it included, and so does Escape. ℹ️ Tried the same day: closing once the mouse left both the flag and the popover; dropped. **That click only closes it.** A click outside an open flag popover closes it and does nothing else: on a card it doesn't open the patient, on a button it doesn't act, and the next click works as usual. Meanwhile everything outside the popover and its flag shows the plain arrow cursor, the card it belongs to included, so nothing looks clickable. **Swap on hover.** Once a flag's popover is open, moving the mouse onto another flag in the same row opens that flag's popover in its place, no click needed; one popover is open at a time. Hover alone, with none open, opens nothing. **Tab steps along the row.** While a flag's popover is open, Tab opens the next flag's popover in the row and moves focus to that flag, looping from the last back to the first (1, 2, 3, 4, 1…); Shift+Tab goes back. The same as moving the mouse along the row. The same on the Monitoring card and the Patient details header. Fall risk shows the latest fall assessment (Morse score, precautions, who assessed), DNR the code status order (who ordered it, who it was discussed with), isolation its reason, ECMO the console's settings; a change in the last 12 hours leads, as for the others. A flag the record has nothing on says so. ⚠️ **Gap:** confirm the real feeds behind them (nursing assessment, code status and isolation orders, ECMO console).
-- ⚠️ **Gap:** safety tags (P2) and code status (P3) aren't in the PRD's data model yet. P1 partly maps to respiratory support (PC-050) and infusions (PC-060). Include them in OD-01 (mandatory fields).
+- ⚠️ **Gap:** safety tags (P2) and code status (P3) aren't in the PRD's data model yet. P1 partly maps to respiratory support (PC-050) and infusions (PC-060). Include them in PC-OD-01 (mandatory fields).
 - ⚠️ **Gap:** "Transfer pending" (P5) isn't a census state in §5, and "Deceased" (P6) isn't one either. PC-130 says a discharged card leaves the active census; decide whether it shows greyed out first, and for how long.
 - P4 matches PC-110 (no empty containers), and P7 matches PC-013 (facility context in multi-hospital views).
 
@@ -1273,7 +1274,7 @@ The full set of Patient card scenarios for design and prototype work. They are l
 | K5 | Loading | Full skeleton |
 | K6 | Error (data unavailable) | Connectivity alert in the alert slot + refresh CTA (PC-128) |
 
-- ℹ️ The selected ring (K3) and focus ring (K4) must look different, because a card can be both. K6 relates to PC-128 (Disconnected), and its copy is part of OD-14.
+- ℹ️ The selected ring (K3) and focus ring (K4) must look different, because a card can be both. K6 relates to PC-128 (Disconnected), and its copy is part of PC-OD-14.
 
 ---
 
@@ -1579,24 +1580,24 @@ The prototype must not be represented as production-ready clinical software.
 
 | ID | Decision | Owner |
 |---|---|---|
-| OD-01 | Confirm the mandatory fields for compact and expanded variants. | Product / Clinical |
-| OD-02 | Select approved acuity scoring methodology. The prototype uses NEWS2-style (Oct 30, 2026, DU-14) until this is approved. | Clinical |
-| OD-03 | Define clinical severity labels and threshold mappings. | Clinical |
-| OD-04 | Approve the patient census status model. | Product / Clinical |
-| OD-05 | Finalize the alert severity taxonomy and prioritization rules. | Clinical / Product |
-| OD-06 | Define permitted observation freshness intervals. | Clinical / Engineering |
-| OD-07 | Confirm observation trend calculations and displayed time horizons. | Clinical / Product |
-| OD-08 | Confirm the exact respiratory parameters shown in expanded cards. | Clinical |
-| OD-09 | Define which sepsis states surface on the Patient card. | Clinical / Product |
-| OD-10 | Finalize the card's action model and navigation destinations. | Product / Design |
-| OD-11 | Determine clinical-priority sorting versus fixed census ordering. | Clinical / Product |
-| OD-12 | Establish supported density variants and responsive behavior. | Design |
-| OD-13 | Confirm which prototype scenarios exercise Patient card states. | Product / Project |
-| OD-14 | Define precise data-source provenance and error-state copy. | Product / Engineering |
-| OD-15 | Approve alert category and source (§15.1 A), the Snoozed status and Overdue response targets (§15.1 S). | Clinical / Product |
-| OD-16 | Add safety tags, code status, transfer pending and deceased to the data model (§15.1 P). | Clinical / Product |
-| OD-18 | The score questions for the client in PC-030 "To clarify with the client": which score, scale 2, the on-screen name (no "acuity"), bands, contributing factors, 4 h ranking, the threshold alert, which other scores, who chooses the card's score, scores on the details page (with proposed answers). | Client / Clinical / Product |
-| OD-17 | Decide whether the card shows an overall condition (Stable / Unstable / Guarded), who sets it and with what vocabulary. Until decided, the card shows the acuity score only (PC-031). To discuss with the client. | Clinical / Product / Client |
+| PC-OD-01 | Confirm the mandatory fields for compact and expanded variants. | Product / Clinical |
+| PC-OD-02 | Select approved acuity scoring methodology. The prototype uses NEWS2-style (Oct 30, 2026, DU-14) until this is approved. | Clinical |
+| PC-OD-03 | Define clinical severity labels and threshold mappings. | Clinical |
+| PC-OD-04 | Approve the patient census status model. | Product / Clinical |
+| PC-OD-05 | Finalize the alert severity taxonomy and prioritization rules. | Clinical / Product |
+| PC-OD-06 | Define permitted observation freshness intervals. | Clinical / Engineering |
+| PC-OD-07 | Confirm observation trend calculations and displayed time horizons. | Clinical / Product |
+| PC-OD-08 | Confirm the exact respiratory parameters shown in expanded cards. | Clinical |
+| PC-OD-09 | Define which sepsis states surface on the Patient card. | Clinical / Product |
+| PC-OD-10 | Finalize the card's action model and navigation destinations. | Product / Design |
+| PC-OD-11 | Determine clinical-priority sorting versus fixed census ordering. | Clinical / Product |
+| PC-OD-12 | Establish supported density variants and responsive behavior. | Design |
+| PC-OD-13 | Confirm which prototype scenarios exercise Patient card states. | Product / Project |
+| PC-OD-14 | Define precise data-source provenance and error-state copy. | Product / Engineering |
+| PC-OD-15 | Approve alert category and source (§15.1 A), the Snoozed status and Overdue response targets (§15.1 S). | Clinical / Product |
+| PC-OD-16 | Add safety tags, code status, transfer pending and deceased to the data model (§15.1 P). | Clinical / Product |
+| PC-OD-18 | The score questions for the client in PC-030 "To clarify with the client": which score, scale 2, the on-screen name (no "acuity"), bands, contributing factors, 4 h ranking, the threshold alert, which other scores, who chooses the card's score, scores on the details page (with proposed answers). | Client / Clinical / Product |
+| PC-OD-17 | Decide whether the card shows an overall condition (Stable / Unstable / Guarded), who sets it and with what vocabulary. Until decided, the card shows the acuity score only (PC-031). To discuss with the client. | Clinical / Product / Client |
 
 ---
 
@@ -1641,7 +1642,7 @@ The Patient card specification and design are considered ready for design-phase 
 
 ## ID mapping (Oct 28, 2026)
 
-The acceptance-criteria IDs were renamespaced so they no longer start from `AC-01` in several PRDs. The card's own `PC-xxx` IDs and the open-decision IDs (`OD-01`…`OD-17`) are unchanged.
+The acceptance-criteria IDs were renamespaced so they no longer start from `AC-01` in several PRDs. The card's own `PC-xxx` IDs were unchanged. Its use cases and open decisions kept bare IDs (`UC-01`, `OD-01`) until Dec 15, 2026, when they took the card's prefix: `PC-UC-01`…`PC-UC-08` and `PC-OD-01`…`PC-OD-18`, same numbers.
 
 | Old ID | New ID |
 |---|---|

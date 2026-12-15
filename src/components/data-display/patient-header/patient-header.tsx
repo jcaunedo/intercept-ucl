@@ -352,7 +352,7 @@ function PatientHeader({
 
 						<div className='flex min-w-0 flex-1 flex-col'>
 							{/* Sex and age follow the name on its line, outside the heading, so the page is still named by the
-							    patient alone (PRD PD-OD-01). */}
+							    patient alone (PRD PDP-OD-01). */}
 							{/* 3xl 30/36 (2xl 24/32 minimized); the heading takes the line's size, which Motion animates. */}
 							<motion.p
 								initial={false}

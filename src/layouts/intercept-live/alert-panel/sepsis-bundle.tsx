@@ -24,7 +24,7 @@ import { Expand } from "./care-pathway";
 // hour-1 bundle timer at time zero, on the hub's screen and the hospital's. Each element turns green as the bedside
 // documents it: lactate, blood cultures before antibiotics, broad-spectrum antibiotics, fluids, repeat lactate. Checks
 // driven by the patient's chronic conditions sit on the element they guard: a renal dose review on the antibiotic, a
-// fluid-tolerance reassessment after each bolus. As everywhere, the platform assists and never acts (PRD PD-061): the
+// fluid-tolerance reassessment after each bolus. As everywhere, the platform assists and never acts (PRD PDR-061): the
 // bedside documents, the intensivist reviews the dose.
 //
 // The hour-1 timer is the scenario's (Demo Use Cases, Scenario 3). The patient's page keeps the SEP-1 3-hour and 6-hour

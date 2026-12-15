@@ -3,7 +3,7 @@ import { samplePatientBaseRecords } from "./sample-patient-records";
 import type { PatientNote, PatientNotes } from "../sections/notes-section";
 import { sampleEhrFor } from "../../sample-data/sample-ehr";
 
-// Synthetic data (PRD Patient details PD-150): every Census patient's notes, newest first, written by their own care
+// Synthetic data (PRD Patient details PDP-150): every Census patient's notes, newest first, written by their own care
 // team (`sample-patient-records.ts`). Where a hospital takes Intercept notes back, signed Intercept notes are written to
 // their record (Sidney and Alliance); elsewhere they stay signed in Intercept. Sidney took Harbor Point General's place
 // here on Nov 6, 2026, when Harbor Point's patients moved to Sidney and it became Bridgeport (user's call).

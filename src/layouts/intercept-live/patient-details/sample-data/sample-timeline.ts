@@ -1,9 +1,9 @@
 import type { PatientTimeline, TimelineEventKind, TimelineLane, TimelineLaneColor, TimelinePoint } from "../sections/timeline-section";
 
-// Synthetic data (PRD Patient details PD-150): each Census patient's last 24 hours (less when the stay is shorter),
+// Synthetic data (PRD Patient details PDP-150): each Census patient's last 24 hours (less when the stay is shorter),
 // telling the same story as their record's brief and alerts and ending at their live values on Monitoring. Lanes follow
 // what the patient has: Ventilator only when ventilated, Oxygen when on charted oxygen, Pump for their infusions, Labs
-// from their key labs. A parameter that stopped reporting is drawn as a gap, never interpolated (PD-031). Curves are
+// from their key labs. A parameter that stopped reporting is drawn as a gap, never interpolated (PDT-031). Curves are
 // deterministic, so every session reads the same.
 //
 // Sarah Miller (`p1`), the reference patient: MAP drifts down from 74 to 58 as norepinephrine goes 0.08 → 0.12 → 0.15

@@ -22,7 +22,7 @@ Cowork is the Archie Labs project where Intercept Live's requirements are writte
 3. **The repo builds against the IDs.** A PRD lists the requirements it covers in its `requirements:` front-matter; a commit cites them (`[PD-01]`) and the decision it came from (`[DEC-20]`).
 4. **`traceability.csv` records which file serves which requirement** (the REF). Add or update a file's row in the same change that makes it serve a requirement, so the map matches the repo. Its `evidence` column copies the matrix's design status.
 5. **Cowork takes it from there.** An Archie prompt (AP) moves the REF into the running prototype, and a verification record (VR) on the published preview proves it works. Nothing counts as delivered until a VR passes.
-6. **Fridays reconcile both ways.** Cowork regenerates the Traceability Matrix (Operating Model §3.3, §6), and new "what" items a repo PRD introduces are added to Cowork (Operating Model §4).
+6. **The repo's IDs reach Cowork through the ID sync.** A change that adds a prefix or adds or retires IDs ends with a list for Carlos, who adds them to Cowork as they are ([CONVENTIONS.md](../CONVENTIONS.md) → "Syncing with Cowork"). Cowork regenerates the Traceability Matrix on Fridays (Operating Model §3.3, §6).
 
 ## The chain
 

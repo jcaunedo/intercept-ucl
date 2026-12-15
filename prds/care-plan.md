@@ -411,7 +411,7 @@ Each problem's card has **Update progress** (Button `outline` `sm`, in its foote
 
 **Save** records it; **Cancel** leaves everything as it was.
 
-- **A status takes effect at once.** The badge changes, the problem moves to its place in the order (CPL-011), and the history gets an evaluation line ("Evaluated · Progressing · Dr. Ana Brooks, Intercept", with the note). It's written back to the record system as a plan-of-care evaluation where the hospital allows write-back, its status shown as a note's is (PRD Patient details PD-072); elsewhere it's kept in Intercept and marked "Intercept only". Met changes progress only: the problem stays Active until a clinician resolves it (CPL-018), and its pathways don't complete with it (CPL-022).
+- **A status takes effect at once.** The badge changes, the problem moves to its place in the order (CPL-011), and the history gets an evaluation line ("Evaluated · Progressing · Dr. Ana Brooks, Intercept", with the note). It's written back to the record system as a plan-of-care evaluation where the hospital allows write-back, its status shown as a note's is (PRD Patient details NTE-072); elsewhere it's kept in Intercept and marked "Intercept only". Met changes progress only: the problem stays Active until a clinician resolves it (CPL-018), and its pathways don't complete with it (CPL-022).
 - **Recorded by a clinician who may, it's confirmed.** A progress update Intercept suggests (CPL-017) prefills the form; it changes nothing until a clinician with the permission saves it.
 - **A goal or intervention change is a proposal.** The card shows the proposed text under the current one, marked **Proposed · Awaiting the attending**, until the hospital's attending accepts it (it replaces the current text) or declines it (with a reason); both go in the history. The attending answers in the hospital's record or in Intercept's co-signature flow, as for a pathway (§3.5).
 - **Who:** the intensivist and the APP record status and propose changes; the Critical Care RN records status and a note, but proposes no changes (CPL-OD-07). A user who can't sees no button. ⚠️ **Constraint:** this is the default for Intercept's roles; who may confirm progress is configurable per hospital (CPL-070).
@@ -597,7 +597,7 @@ An unassociated pathway can address an emerging concern, a possible problem, a p
 - Associating a pathway with an established problem moves it into that problem's card (CPL-020).
 - Recommendations to establish a new problem show in the Clinical problems section, not here (CPL-028).
 - ⚠️ **Assumption:** the section doesn't show when there's no unassociated pathway.
-- ℹ️ A pathway started from the page's **Create (+)** › **Start pathway** without a problem lands here ([patient-details.md](patient-details.md), "PD-014 — Header actions").
+- ℹ️ A pathway started from the page's **Create (+)** › **Start pathway** without a problem lands here ([patient-details.md](patient-details.md), "PDP-014 — Header actions").
 
 ### CPL-024 — A pathway's details and actions
 
@@ -671,7 +671,7 @@ Each problem shows its most relevant upcoming action as **Up next**, visible whi
 - Evidence supports assessments and suggestions; it never overwrites a confirmed progress status.
 - **View evidence** opens what's behind it, where it lives (the Timeline, Labs, the Chart) or in a side panel (CPL-005).
 - Only the most relevant evidence shows; the care plan doesn't repeat the Timeline, Labs or Chart. What counts as relevant waits on the assessment rules (§9).
-- Missing, stale or insufficient evidence says so, with the page's freshness rule ([patient-details.md](patient-details.md), "PD-120 — Freshness"). 🙋 How conflicting readings from different sources show (§5.1).
+- Missing, stale or insufficient evidence says so, with the page's freshness rule ([patient-details.md](patient-details.md), "PDP-120 — Freshness"). 🙋 How conflicting readings from different sources show (§5.1).
 
 ### CPL-028 — Recommendations
 
@@ -726,7 +726,7 @@ The card leads with the problems, in the tab's order (CPL-011), each with its ov
 
 ### CPL-050 — Dates and times
 
-Every time follows Patient details' rule ([patient-details.md](patient-details.md), "PD-120 — Freshness"): a time within the last 12 hours reads as a time ("8:10 AM"), anything older carries its date ("Nov 18, 8:10 AM"). How old something is reads as an age ("reviewed 9 hr ago", "Evaluated 8 hr ago"); what's due reads as how soon ("In 45 min", "Overdue 10 min").
+Every time follows Patient details' rule ([patient-details.md](patient-details.md), "PDP-120 — Freshness"): a time within the last 12 hours reads as a time ("8:10 AM"), anything older carries its date ("Nov 18, 8:10 AM"). How old something is reads as an age ("reviewed 9 hr ago", "Evaluated 8 hr ago"); what's due reads as how soon ("In 45 min", "Overdue 10 min").
 
 ### CPL-060 — Care Plan History
 
@@ -880,7 +880,7 @@ What the PRD says for each, and what still needs a decision. None of these gets 
 | CPL-OD-06 | 🙋 Whether a status recorded in Intercept is written back to the hospital's plan of care (and in which integration modes), or stays Intercept's own; and what the card shows when the record later says otherwise. Part of §9 "EHR integration". |
 | CPL-OD-07 | 🙋 Who may record progress (the Critical Care RN too, as bedside nurses evaluate the plan today) and who may propose goal and intervention changes. Part of §9 "Clinical authority". |
 | CPL-OD-08 | Met no longer closes the problem or completes its pathways (CPL-016, CPL-022). Who may **resolve** a problem is part of §9 "Clinical authority". |
-| CPL-OD-09 | 🙋 Whether the hub may **add a problem** to the plan (from the Chart's problems, PRD Patient details PD-166), as a proposal like a goal change. The model has "recommend a problem" and "establish a problem" as separate capabilities (CPL-070). Part of §9 "Clinical authority". |
+| CPL-OD-09 | 🙋 Whether the hub may **add a problem** to the plan (from the Chart's problems, PRD Patient details PDC-166), as a proposal like a goal change. The model has "recommend a problem" and "establish a problem" as separate capabilities (CPL-070). Part of §9 "Clinical authority". |
 | CPL-OD-10 | Recommended replaces Suggested and Needs review, In progress replaces Active, Discontinued is added, and Awaiting co-signature is the state of its orders (§3.4). The alert, the Orders tab, the glossary and the code take them. The build says Recommended and In progress; awaiting co-signature still shows as the pathway's badge (not yet its orders' state), and nothing sets Discontinued yet. |
 | CPL-OD-11 | Yes, by the Orders tab's rule (CPL-028). |
 | CPL-OD-12 | 🙋 How an intervention's status (Planned, Active, On hold, Completed, Discontinued) comes from the orders and administration records behind it. Part of §9 "EHR integration": it depends on what each hospital's record exposes. |
@@ -925,7 +925,7 @@ What other PRDs depend on this one. Where a decision here settled, the PRD that 
 | [patient-details-orders.md](patient-details-orders.md) | Recommendation outcomes (Elapsed); an order recommendation is also an intervention recommendation; the **Care pathway** class | One record shown in both, care plan recommendations elapse by its rule, and a recommendation can be routed (CPL-028) |
 | [patient-details-overview.md](patient-details-overview.md) | The Care plan card (CPL-040); **Up next** on the Overview and on each problem | The card is this PRD's (CPL-040), now leading with problems; both Up nexts read the same actions and words (CPL-026) |
 | [patient-details-chart.md](patient-details-chart.md) | The problem list's "care plan" column (PDC-AC-06, PDC-OD-07) now has two dimensions: progress and lifecycle | The column links to the care plan problem that names the diagnosis (§3.3). Showing the overall progress, and Resolved once resolved, is still to settle there |
-| [patient-details.md](patient-details.md) | PD-167 (the tab's actions: chips); **Start pathway** in the Create menu | Rewrite PD-167 once the layout is designed; Start pathway lands under Pathways (CPL-023) |
+| [patient-details.md](patient-details.md) | PDP-167 (the tab's actions: chips); **Start pathway** in the Create menu | Rewrite PDP-167 once the layout is designed; Start pathway lands under Pathways (CPL-023) |
 | [patient-details-timeline.md](patient-details-timeline.md) | Which care plan events go on the events lane | Decide with CPL-060 |
 | [patient-details-notes.md](patient-details-notes.md) | Clinical updates aren't notes; the A/P draws on the care plan | Kept apart: a clinical update is never written back (CPL-061) |
 | [inbox.md](inbox.md) | Care plan actions assigned to a clinician | An assigned action is in the clinician's To do, as the same action (CPL-025). Which kind and filter chip it shows under is the Inbox's to settle |

@@ -6,9 +6,9 @@ import type { EmrFeed, EmrWriteBack, PatientEmr } from "../sections/epic-section
 import type { PatientNote } from "../sections/notes-section";
 import { sampleNotesByPatient } from "./sample-notes";
 
-// Synthetic data (PRD Patient details PD-150): each Census patient's hospital record (Cerner at Alliance, Meditech at
-// Sidney and Chadron, TruBridge at Bridgeport, Epic at Regional West). Each hospital tells a different data-depth story, in plain words (PD-121,
-// PD-134):
+// Synthetic data (PRD Patient details PDP-150): each Census patient's hospital record (Cerner at Alliance, Meditech at
+// Sidney and Chadron, TruBridge at Bridgeport, Epic at Regional West). Each hospital tells a different data-depth story, in plain words (PDP-121,
+// PDP-134):
 // - Alliance (Cerner): everything is up to date, and signed Intercept notes are written back.
 // - Sidney (Meditech): lab results arrive late and charted vitals are behind, so a charted temperature can read stale
 //   (Sarah Miller's 38.9 °C); signed Intercept notes are written back. The vitals and write-back were Harbor Point

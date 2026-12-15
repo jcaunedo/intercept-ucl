@@ -5,8 +5,8 @@ import { formatRelativeDate } from "@/lib/relative-date";
 
 // Helpers every Patient details section shares, so the Overview and the other tabs read as one page: how times and
 // freshness are written, a group without a card, a row's time, a due chip. Every value says where it's from and how old
-// it is (PRD PD-120). The sections' cards and their parts are UCL components: SectionCard, OverviewCard (with its list,
-// links and source line), NoData (a section without data says so, PD-121), Detail and SourceLabel.
+// it is (PRD PDP-120). The sections' cards and their parts are UCL components: SectionCard, OverviewCard (with its list,
+// links and source line), NoData (a section without data says so, PDP-121), Detail and SourceLabel.
 
 /**
  * An order's status badge, as the record system names the status ("Active", "Collected", "Scheduled", "Pending"): the

@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 11, 2026
 Created by: Julio Caunedo
-Last updated: Dec 14, 2026
-Latest update: FAM-OD-09 is open again, to confirm with Intercept: the video call (FAM-050) stays out of this phase for now, but Intercept hasn't decided it (D-12, CI-15). Why: CC-08 lists the video invite as optional and the family engagement idea is still to place, so the call is ours until Intercept confirms it.
-Recent updates: Earlier on Dec 14, 2026, the family video call was moved out of this phase (no Invite to a video call, no Join video call); each update sent or not sent became a line in the Live feed (FAM-004), Couldn't send was built with Try again (FAM-041), and the patient page's header got a Family updates button (FAM-020). Before that the same day, family updates moved out of Messages into the patient page's panel with a History (FAM-070).
+Last updated: Dec 15, 2026
+Latest update: the family update is in this phase only as the scenarios need it, to confirm with Intercept (FAM-OD-01): the brief doesn't name it, and CC-08 is Should only as the scenarios need it (S\*, D-12). Why: it came in through the requirements and Scenario 1, not the agreed scope, so its place is Intercept's call.
+Recent updates: On Dec 14, 2026, FAM-OD-09 was opened again, to confirm with Intercept: the video call (FAM-050) stays out of this phase for now. Earlier that day, each update sent or not sent became a line in the Live feed (FAM-004), Couldn't send was built with Try again (FAM-041), the patient page's header got a Family updates button (FAM-020), and family updates moved out of Messages into the patient page's panel with a History (FAM-070).
 Scope: The family update in Intercept Live's Clinical workspace: a plain-language update to a patient's designated family contact, drafted by Intercept Live, that a clinician sends as drafted, edits or doesn't send; the reply to a question from the family; the family's link; the video call is defined, out of this phase. Built: the panel, with a draft for every patient who has a family contact and the patient's History, the family's message in the Inbox, the Live feed lines, Couldn't send, and the family's phone; out of this phase: the video call (FAM-OD-09).
 Purpose: Defines the family update before it's designed, so the draft, the clinician's decision and what reaches the family follow one rule, and the open decisions are settled first.
 -->
@@ -22,8 +22,8 @@ Purpose: Defines the family update before it's designed, so the draft, the clini
 **Description:** The team tells a patient's family how they are, what changed and what's next, in plain language, without writing it from scratch and without anything reaching the family that a clinician hasn't read.  
 **Source:** `src/layouts/intercept-live/family-update/` (`family-update.tsx`: `FamilyUpdate`, the panel's body, and `FamilyPhone`, the family's screen; `family-update-store.ts`), `patient-details/consult-panels.tsx` (`PatientFamilyUpdatePanel`), the Family contact cards (`FamilyContactCard` in `patient-details/patient-overview.tsx`, `ChartFamilyContactCard` in `patient-details/sections/chart-section.tsx`), the Create menu in `patient-details/patient-details.tsx`, the Inbox's Family messages (`inbox/family-inbox-items.ts`, `inbox/inbox-panel.tsx`); sample data `family-update/sample-data/sample-family-updates.ts` and `sample-data/sample-family-contacts.ts`. Also `shared/quick-requests.tsx` (/family, a message to the bedside nurse)  
 **Figma:** none for the screens; the family message icon is intercept.ds `message-family` (`1865:18694`), UCL's `MessageFamilyIcon`  
-**Status:** Built, with a draft for every patient with a family contact and the family's message (FAM-021), Margaret Hayes (Scenario 1) the demo's, pending Intercept's validation and FAM-OD-01; the video call (FAM-050) defined, out of this phase, to confirm with Intercept (FAM-OD-09)  
-**Last updated:** December 14, 2026
+**Status:** In this phase only as the scenarios need it, to confirm with Intercept (FAM-OD-01). Built, with a draft for every patient with a family contact and the family's message (FAM-021), Margaret Hayes (Scenario 1) the demo's, pending Intercept's validation and FAM-OD-01; the video call (FAM-050) defined, out of this phase, to confirm with Intercept (FAM-OD-09)  
+**Last updated:** December 15, 2026
 
 ---
 
@@ -119,7 +119,7 @@ Margaret Hayes's daughter is Karen Hayes everywhere: in Omaha, she asked to be c
 
 ### FAM-011 — On the patient's Overview and Chart
 
-The patient's Overview has a **Family contact** card, last in its grid ([patient-details-overview.md](patient-details-overview.md), "PD-026 — Context"), and the Chart tab has the same card in its side column, after Code status ([patient-details-chart.md](patient-details-chart.md)). The clinician sees who the family is, and whether they've been updated, before starting an update. Each card follows its tab's look; the content and what it does are the same.
+The patient's Overview has a **Family contact** card, last in its grid ([patient-details-overview.md](patient-details-overview.md), "PDO-026 — Context"), and the Chart tab has the same card in its side column, after Code status ([patient-details-chart.md](patient-details-chart.md)). The clinician sees who the family is, and whether they've been updated, before starting an update. Each card follows its tab's look; the content and what it does are the same.
 
 | Part | Content |
 |---|---|
@@ -127,7 +127,7 @@ The patient's Overview has a **Family contact** card, last in its grid ([patient
 | **Last update** | "None sent yet", "Being drafted", "Sent 2:14 PM · Not opened yet" / "Sent 2:14 PM · Opened 2:20 PM", or "Not sent 2:14 PM · Family already updated" |
 
 - **Update family** opens the family update panel, as Create › Update family does (FAM-020): right of the title on the Overview, a link under the card on the Chart.
-- **"+"** (Add family contact) opens the Chart's Add dialog: name, relationship and mobile (required), preferred language. The contact joins both cards, marked **Added in Intercept**, for the session only, and isn't sent to the EMR, as every Chart "+" (PD-OD-17). It receives family updates like the record's contact (FAM-030).
+- **"+"** (Add family contact) opens the Chart's Add dialog: name, relationship and mobile (required), preferred language. The contact joins both cards, marked **Added in Intercept**, for the session only, and isn't sent to the EMR, as every Chart "+" (PDP-OD-17). It receives family updates like the record's contact (FAM-030).
 - The Overview's source line names the hospital's record ("Chadron Memorial record"); the Chart has one source line for the whole tab. Intercept Live never edits the record's contact (FAM-010).
 - **No contact:** "No family contact on record. Add one to send updates.", no Last update and no Update family; "+" stays. Once one is added, Last update and Update family show.
 - An app that doesn't send family updates shows neither card.
@@ -140,7 +140,7 @@ A contact added in Intercept receives family updates too, picked in the panel's 
 
 ### FAM-020 — From the patient's page
 
-**Update family** in the patient page's Create menu (the header's +, with New note and Prepare handoff; [patient-details.md](patient-details.md), PD-014) opens the family update panel with a draft. The draft covers what happened since the last update sent to this contact, or since admission when there's none.
+**Update family** in the patient page's Create menu (the header's +, with New note and Prepare handoff; [patient-details.md](patient-details.md), PDP-014) opens the family update panel with a draft. The draft covers what happened since the last update sent to this contact, or since admission when there's none.
 
 **Family updates** in the patient page's header, after Care team chat (intercept.ds `app-header` `1169:318`; [app-header.md](app-header.md)), opens the same panel to look: the update in hand, any family message and the History. It starts a draft only when the patient has no update yet; after one was sent or not sent, the panel shows it, and **New update** starts the next. Pressed while the panel is open ("Close family updates"), it closes it.
 
@@ -313,7 +313,7 @@ Family updates and messages stay in the patient page's panel, and a message from
 
 | ID | Question | Who | Recommendation |
 |---|---|---|---|
-| FAM-OD-01 | 🙋 Whether the family update is in this phase, and in which scenario (D-12). ℹ️ Built for Scenario 1 (Margaret Hayes) on Dec 14, 2026, with drafts for every patient with a contact, to confirm with Intercept | Intercept | Scenario 1, as DU-26 and the requirements' Act 1 say: after the 06:00 resolution |
+| FAM-OD-01 | 🙋 Whether the family update is in this phase, and in which scenario (D-12). The Design Phase Team Brief doesn't name it, and CC-08 is Should only as the scenarios need it (S\*, D-12). ℹ️ Built for Scenario 1 (Margaret Hayes) on Dec 14, 2026, with drafts for every patient with a contact, to confirm with Intercept | Intercept | Scenario 1, as DU-26 and the requirements' Act 1 say: after the 06:00 resolution |
 | FAM-OD-02 | 🙋 Whether a Critical Care RN can send an update, or only draft it | Clinical | Draft and send, as they already update families by phone |
 | FAM-OD-03 | The designated contact in the sample data: one contact per scenario patient | Product | One contact per scenario patient in the sample data (FAM-010); Margaret's daughter is Karen Hayes in every scenario |
 | FAM-OD-04 | 🙋 A contact whose preferred language isn't English: draft in their language, with the English beside it for the clinician, or English only | Clinical, Product | Their language, with the English beside it; the clinician reviews the English |

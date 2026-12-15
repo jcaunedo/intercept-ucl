@@ -1415,7 +1415,7 @@ function draftConsultNote(data: ConsultData, notes: readonly ConsultNote[] = [])
 /**
  * The AI Notetaker under the call (intercept.ds `alert-modal` Video; Nov 3, 2026, user's calls): Start notetaker
  * sends an approval request to everyone on the call who doesn't approve on their own, and recording starts once they
- * have (consent before capture, PD-073); with no one to ask, it starts at once. It then prepares the notes and offers
+ * have (consent before capture, NTE-073); with no one to ask, it starts at once. It then prepares the notes and offers
  * the draft for review: the draft says it's AI-written and needs the clinician's approval (Spec §5.4, §8.6). Ending the
  * call while it records stops it, and the notes are prepared from what it captured. Fills the column under the call.
  * While it records, the conversation streams in under the state line (`ConsultTranscriptView`, Nov 5, 2026, user's

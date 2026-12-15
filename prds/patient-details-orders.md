@@ -6,10 +6,10 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Dec 11, 2026
-Latest update: writing a new order points to the new PRD Order entry, which defines New order, the basket, signing, the allergy and duplicate checks, the co-signature routes and the order's statuses; Source names UCL's SectionCard, NoData and SourceLabel, now library components. Why: this tab's out-of-scope line had no PRD to send it to, and the section parts moved into the design system (DU-37).
-Recent updates: Earlier on Dec 11, 2026, a specialist's suggestions were built in the tab as recommendation cards with a "Recommended by …" chip, decided as any other (PD-061). On Dec 10, 2026, a specialist's recommended orders became this tab's recommendations (SCA-052).
-Scope: The Orders tab of Patient details in Intercept Live (`OrdersSection`, src/layouts/intercept-live/patient-details/sections/orders-section.tsx): the AI agents' order recommendations and what the clinician decides on them, the patient's active orders from the hospital's EMR, and who may act on them. Moved out of PRD Patient details (§9 "Orders", its PD-171 row in "3.2.1 Tab review", the Orders row of "Care plan and activity", PD-AC-11 (now PDR-AC-01), PD-AC-12 (now PDR-AC-02), PD-OD-09 (now PDR-OD-01)).
+Last updated: Dec 15, 2026
+Latest update: The feature IDs this tab defines take its prefix, `PDR-` (PD-060 to PD-062 and PD-171 → PDR-060 to PDR-062 and PDR-171); references to Patient details' own IDs use its new `PDP-`. Why: done before the first ID sync with Cowork, while a rename is still safe (CONVENTIONS.md → "IDs").
+Recent updates: On Dec 11, writing a new order points to the new PRD Order entry, which defines New order, the basket, signing, the allergy and duplicate checks, the co-signature routes and the order's statuses; Source names UCL's SectionCard, NoData and SourceLabel, now library components. Why: this tab's out-of-scope line had no PRD to send it to, and the section parts moved into the design system (DU-37).
+Scope: The Orders tab of Patient details in Intercept Live (`OrdersSection`, src/layouts/intercept-live/patient-details/sections/orders-section.tsx): the AI agents' order recommendations and what the clinician decides on them, the patient's active orders from the hospital's EMR, and who may act on them. Moved out of PRD Patient details (§9 "Orders", its PDR-171 row in "3.2.1 Tab review", the Orders row of "Care plan and activity", PDP-AC-11 (now PDR-AC-01), PDP-AC-12 (now PDR-AC-02), PDP-OD-09 (now PDR-OD-01)).
 Purpose: One place for what the Orders tab shows and does, and for the scope-of-practice rules on it, so they aren't spread across the page's PRD or reopened.
 -->
 
@@ -19,7 +19,7 @@ Purpose: One place for what the Orders tab shows and does, and for the scope-of-
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Description:** The order recommendations Intercept's agents make for the patient, to accept, modify or decline, and the patient's active orders from the hospital's EMR, read-only.  
 **Source:** `src/layouts/intercept-live/patient-details/sections/orders-section.tsx` (`OrdersSection`), with UCL's `SectionCard`, `NoData` and `SourceLabel` and the shared parts in `patient-details/section-parts.tsx` (`formatWhen`, `freshness`); rendered by `patient-details.tsx` (`sectionContent`); the Overview's Recent orders card in `patient-overview.tsx` (`RecentOrdersCard`); sample data in `patient-details/sample-data/sample-orders.ts`  
-**Status:** Draft — built in the prototype (recommendations with Accept, Modify and Decline; read-only active orders), pending clinical and product validation. No Figma: the tab was drafted from this PRD (DESIGN.md "Intercept Live › Patient details", Sections). The decisions don't reach the app yet, and the actions proposed in PD-171 aren't built.
+**Status:** Draft — built in the prototype (recommendations with Accept, Modify and Decline; read-only active orders), pending clinical and product validation. No Figma: the tab was drafted from this PRD (DESIGN.md "Intercept Live › Patient details", Sections). The decisions don't reach the app yet, and the actions proposed in PDR-171 aren't built.
 
 ---
 
@@ -33,8 +33,8 @@ From the hub, the clinician sees what's ordered for the patient at the hospital,
 
 - **The tab row** of Patient details, in the page's tab order ([patient-details.md](patient-details.md), "3.2 Regions").
 - **The Overview's Recent orders card:** the newest active orders with their status, and two links that open this tab: "n recommendations" (shown while any wait for a decision) and **All orders**.
-- **Up next** on the Overview lists an open recommendation that has a due time. PD-163 proposes that it opens the recommendation here; not built.
-- **New order** in the header's Create menu opens Order Entry with the patient in context, not this tab ([patient-details.md](patient-details.md), "PD-014 — Header actions").
+- **Up next** on the Overview lists an open recommendation that has a due time. PDP-163 proposes that it opens the recommendation here; not built.
+- **New order** in the header's Create menu opens Order Entry with the patient in context, not this tab ([patient-details.md](patient-details.md), "PDP-014 — Header actions").
 
 The page's link, Back and the patient switcher are the page's ([patient-details.md](patient-details.md), "3.1 Entry points"). ℹ️ In the prototype the tab is in the page's address (`tab=orders`), so a reload or a shared link opens it.
 
@@ -49,7 +49,7 @@ Recommendations come first because they're the only thing on the tab the clinici
 
 ## Order recommendations
 
-### PD-061 — Order recommendations
+### PDR-061 — Order recommendations
 
 Suggestions from the Order-Entry Suggestion Agent and the Vent-Order Mismatch Agent (Spec §8.3, §8.5), in their v1 classes only: vent-order alignment, sepsis-bundle alignment, electrolyte replacement, glucose-management enrollment.
 
@@ -67,7 +67,7 @@ Each order and each monitoring step of a delivered recommendation is its own rec
 
 - Never places an order by itself (Spec §8.5).
 - Insulin dosing is never proposed outside an integrated glycemic management system (Spec §8.5).
-- ⚠️ **Constraint:** in material Intercept shows externally, "complete it in the hospital EMR" may not be depicted as a deep-link or screen-operated fallback (Brief, "Show the sanctioned integration story"). The prototype shows the Integrated write-back path (PD-134).
+- ⚠️ **Constraint:** in material Intercept shows externally, "complete it in the hospital EMR" may not be depicted as a deep-link or screen-operated fallback (Brief, "Show the sanctioned integration story"). The prototype shows the Integrated write-back path (PDP-134).
 
 ### An open recommendation
 
@@ -110,7 +110,7 @@ An intervention the care plan recommends as an order is this tab's order recomme
 
 ## Active orders
 
-### PD-060 — Active orders
+### PDR-060 — Active orders
 
 Active orders aggregated from the hospital EMR: type, details, ordering clinician, time, status and source (Spec §5.5 "read-only visibility into active orders").
 
@@ -119,24 +119,24 @@ Active orders aggregated from the hospital EMR: type, details, ordering clinicia
 - Each order shows its name and details ("Vancomycin", "1,250 mg IV every 12 h · pharmacy to dose"), who ordered it, when, and its status as the EMR names it (Active, Collected, Scheduled, Pending).
 - ⚠️ **Gap:** OE-08 asks the list to reflect each order event from the EMR (new, modified, discontinued, PRN to scheduled, past due, not given). The list shows each order's current status only.
 
-### PD-171 — Acting on an active order
+### PDR-171 — Acting on an active order
 
-From the tab review ([patient-details.md](patient-details.md), "3.2.1 Tab review: what each tab lets the clinician do", under PD-160 to PD-162):
+From the tab review ([patient-details.md](patient-details.md), "3.2.1 Tab review: what each tab lets the clinician do", under PDP-160 to PDP-162):
 
 - **Today:** Recommendations: Accept, Modify, Decline (kept in the tab).
-- **Made actionable (proposed):** An active order gets **Discontinue** and **Modify**, as recommendations for the hospital's sign-off in Overlay mode or as orders where Integrated. Decisions reach the app with the user's role (PD-062).
+- **Made actionable (proposed):** An active order gets **Discontinue** and **Modify**, as recommendations for the hospital's sign-off in Overlay mode or as orders where Integrated. Decisions reach the app with the user's role (PDR-062).
 - **Status:** ⚠️ Not built.
 
 ## Scope of practice
 
-### PD-062 — Scope of practice
+### PDR-062 — Scope of practice
 
 For an APP, orders that need the supervising intensivist's sign-off say so before Accept, name the supervisor, and route for co-signature (Spec §3.2). An RN sees recommendations read-only, or not at all. ⚠️ **Decision needed:** which (PDR-OD-01).
 
 - **The APP:** a recommendation that needs co-signature says so on its card before any button: "Needs co-signature by Joanna Smith, your supervising intensivist. Accepting routes it to them." Its button reads **Accept and route**, and once accepted the outcome reads "Sent to Meditech for co-signature by Joanna Smith".
 - ⚠️ **Discrepancy:** the build already shows the Critical Care RN the recommendations read-only, with "View only. An intensivist or APP accepts or declines recommendations." and no buttons, ahead of PDR-OD-01.
 
-Order actions are for intensivists and APPs only, as the page's role rule says ([patient-details.md](patient-details.md), "17. Multi-tenant, authorization and audit", PD-132).
+Order actions are for intensivists and APPs only, as the page's role rule says ([patient-details.md](patient-details.md), "17. Multi-tenant, authorization and audit", PDP-132).
 
 ## Who can do what
 
@@ -145,9 +145,9 @@ Order actions are for intensivists and APPs only, as the page's role rule says (
 | See active orders | ✓ | ✓ | ✓ |
 | See order recommendations | ✓ | ✓ | Read-only, or not at all (PDR-OD-01; built read-only) |
 | Accept, Modify or Decline a recommendation | ✓ | ✓; one that needs sign-off routes to the supervising intensivist | — |
-| Discontinue or Modify an active order (proposed, PD-171) | ✓ | ✓, routed for co-signature where required | — |
+| Discontinue or Modify an active order (proposed, PDR-171) | ✓ | ✓, routed for co-signature where required | — |
 
-A role that can't take an action doesn't see its button (PD-162).
+A role that can't take an action doesn't see its button (PDP-162).
 
 ## States
 
@@ -158,15 +158,15 @@ A role that can't take an action doesn't see its button (PD-162).
 | No active orders | "No active orders from Sidney Regional." | — |
 | The hospital doesn't allow write-back | No "Goes to … for signature"; Accept records the decision only | Accept, Modify, Decline |
 | Signed in as a Critical Care RN | The recommendations read-only, with the View only line | Read them |
-| The hospital's feed is delayed, offline, or the patient discharged | The page's banners and rules ([patient-details.md](patient-details.md), "PD-122 — Page states") | As the page allows |
+| The hospital's feed is delayed, offline, or the patient discharged | The page's banners and rules ([patient-details.md](patient-details.md), "PDP-122 — Page states") | As the page allows |
 
-- ⚠️ **Discrepancy:** where the hospital doesn't allow write-back, the Design Update spec's DU-23 (Proposed) asks the tab to say "Complete in hospital EHR", while PD-061's Constraint keeps any "complete it in the hospital EMR" path out of material shown externally. The build says nothing in that case. The notice's wording, if any, follows the page's data-depth rule ([patient-details.md](patient-details.md), "PD-121 — Data depth").
+- ⚠️ **Discrepancy:** where the hospital doesn't allow write-back, the Design Update spec's DU-23 (Proposed) asks the tab to say "Complete in hospital EHR", while PDR-061's Constraint keeps any "complete it in the hospital EMR" path out of material shown externally. The build says nothing in that case. The notice's wording, if any, follows the page's data-depth rule ([patient-details.md](patient-details.md), "PDP-121 — Data depth").
 
 ## Dates and times
 
-Times follow the page's rule ([patient-details.md](patient-details.md), "PD-120 — Freshness"): an active order's time reads as a time within the last 12 hours ("8:10 AM") and with its date before ("Nov 18, 8:10 AM"); a recommendation's age reads as an age ("Suggested · 2 min ago").
+Times follow the page's rule ([patient-details.md](patient-details.md), "PDP-120 — Freshness"): an active order's time reads as a time within the last 12 hours ("8:10 AM") and with its date before ("Nov 18, 8:10 AM"); a recommendation's age reads as an age ("Suggested · 2 min ago").
 
-- ⚠️ **Discrepancy:** the outcome lines under **Addressed** ("Accepted by you · 2:14 PM", "Elapsed · no action by 9:10 AM", "Signed in Meditech …") show a bare time whatever its age, where PD-120 asks for the date after 12 hours.
+- ⚠️ **Discrepancy:** the outcome lines under **Addressed** ("Accepted by you · 2:14 PM", "Elapsed · no action by 9:10 AM", "Signed in Meditech …") show a bare time whatever its age, where PDP-120 asks for the date after 12 hours.
 
 ## Accessibility
 
@@ -190,7 +190,7 @@ The page's rules apply ([patient-details.md](patient-details.md), "Accessibility
 | PDR-AC-06 | Where the hospital allows write-back, an accepted recommendation shows "Sent to {EMR} for signature", then "Signed in {EMR} by {name}" once signed. |
 | PDR-AC-07 | An agent with nothing to recommend says so and why. |
 | PDR-AC-08 | Active orders are read-only, grouped by type with counts, each with who ordered it, when and its status. |
-| PDR-AC-09 | A decision on a recommendation survives a reload and shows on the Timeline's events lane (PD-161). |
+| PDR-AC-09 | A decision on a recommendation survives a reload and shows on the Timeline's events lane (PDP-161). |
 
 ## Open Questions
 
@@ -198,12 +198,12 @@ The page's rules apply ([patient-details.md](patient-details.md), "Accessibility
 |---|---|---|
 | PDR-OD-01 | 🙋 Whether an RN sees order recommendations (read-only) or not at all. (was PD-OD-09) | Clinical / Product |
 | PDR-OD-02 | 🙋 When a recommendation elapses, and whether the clinician is told before it does. | — |
-| PDR-OD-03 | 🙋 What the tab says where the hospital doesn't allow write-back: DU-23's "Complete in hospital EHR", or a data-depth notice that keeps within PD-061's Constraint. | — |
+| PDR-OD-03 | 🙋 What the tab says where the hospital doesn't allow write-back: DU-23's "Complete in hospital EHR", or a data-depth notice that keeps within PDR-061's Constraint. | — |
 | PDR-OD-04 | 🙋 Whether an order a pathway replaces is discontinued with it, and who signs that. | — |
 
 ## Out of scope
 
-- Writing a new order (search, order sets, the basket, sign; OE-02, OE-04, OE-05): Order Entry, opened from the header's **New order** ([patient-details.md](patient-details.md), "PD-014 — Header actions"), defined in [order-entry.md](order-entry.md).
+- Writing a new order (search, order sets, the basket, sign; OE-02, OE-04, OE-05): Order Entry, opened from the header's **New order** ([patient-details.md](patient-details.md), "PDP-014 — Header actions"), defined in [order-entry.md](order-entry.md).
 - Reviewing, editing and accepting a pathway's order set: [alert-maximized-modal.md](alert-maximized-modal.md) and the page's Pathway panel ([care-plan.md](care-plan.md)).
 - The patient's medications as given and the pumps' rates: [patient-details-medications.md](patient-details-medications.md).
 - Being the order record: the hospital's EMR ([patient-details.md](patient-details.md), "23. Out of scope").

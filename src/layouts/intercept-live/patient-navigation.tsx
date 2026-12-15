@@ -2,7 +2,7 @@ import * as React from "react";
 
 import type { AvatarFallbackProps } from "@/components/data-display/avatar";
 
-// How a page opens a patient's details over itself (PRD Patient details PD-001, PD-015). The shell provides it; a page
+// How a page opens a patient's details over itself (PRD Patient details PDP-001, PDP-015). The shell provides it; a page
 // calls it from a card, a list row or an alert. Outside the shell (a page's own story) there's no provider, and opening
 // a patient only calls the page's `onOpenPatient`.
 
@@ -96,7 +96,7 @@ type PatientNavigation = {
 	compact: boolean;
 	/**
 	 * Whether the app header has slid up out of view on a patient's page: scrolling down hides it, scrolling up brings it
-	 * back (PRD Patient details PD-016). The Patient Header sticks at the canvas's top while it's hidden, under it while
+	 * back (PRD Patient details PDP-016). The Patient Header sticks at the canvas's top while it's hidden, under it while
 	 * it shows, and the tabs slide away and back with the app header. Always false off a patient's page.
 	 */
 	appHeaderHidden: boolean;

@@ -22,7 +22,7 @@ Purpose: The single home for the communication model: what a conversation is eve
 **Source:** none of its own: each surface's files are in its PRD ([messages.md](messages.md) §9, [care-team.md](care-team.md), [chat-composer.md](chat-composer.md), [video-consult.md](video-consult.md))  
 **Figma:** none: no surface in this PRD's proposals is drawn  
 **Status:** Pending product, clinical and compliance validation. The principle (§3) comes from the team's brief; the panel's name and content, shift change and urgency are decided (below); every other choice is a ⚠️ **Decision needed:** with a recommendation, listed in §17. Built today: the Messages page and tab, and Care team chat (the header panel and the alert panel's column, named but on their own data) (§15)  
-**Applies to:** [messages.md](messages.md), [patient-details.md](patient-details.md) (PD-091, the Messages tab), [care-team.md](care-team.md), [chat-composer.md](chat-composer.md) (Ask Intercept Live), [video-consult.md](video-consult.md), [alert-maximized-modal.md](alert-maximized-modal.md), [shift-handoff.md](shift-handoff.md), [care-coordination.md](care-coordination.md)
+**Applies to:** [messages.md](messages.md), [patient-details.md](patient-details.md) (PDP-091, the Messages tab), [care-team.md](care-team.md), [chat-composer.md](chat-composer.md) (Ask Intercept Live), [video-consult.md](video-consult.md), [alert-maximized-modal.md](alert-maximized-modal.md), [shift-handoff.md](shift-handoff.md), [care-coordination.md](care-coordination.md)
 
 ---
 
@@ -50,7 +50,7 @@ Each rule has one home. This PRD owns the model and the rules that hold on every
 | One conversation per person and patient (MSG-001), provenance (MSG-019), the Messages page, the patient's Messages tab, the header panel, the alert panel's column, the thread, the composer, New message | [messages.md](messages.md) |
 | Ask Intercept Live: its answers, commands, drafts, sources and history | [chat-composer.md](chat-composer.md) |
 | Who's on a patient's care team, their presence, the call and Message buttons | [care-team.md](care-team.md) |
-| The patient page's tabs and header actions | [patient-details.md](patient-details.md) (§3.2, PD-091) |
+| The patient page's tabs and header actions | [patient-details.md](patient-details.md) (§3.2, PDP-091) |
 | The app header's buttons | [app-header.md](app-header.md) |
 | The Sidebar's Messages item, its unread dot, Ask Intercept Live's column | [sidebar.md](sidebar.md) (NAV-030), [messages.md](messages.md) (MSG-012) |
 | The video consult with the bedside; the huddle call between Intercept colleagues | [video-consult.md](video-consult.md), [bedside-camera.md](bedside-camera.md); [care-team.md](care-team.md) (CTM-041) |
@@ -68,7 +68,7 @@ Each rule has one home. This PRD owns the model and the rules that hold on every
 1. System Specification (`documents/Intercept Live - Virtual Care OS - System Specifications.md`): §3.11 (Hospital Bedside Nurse), §5.3 (multi-hospital consolidation, bridge-and-collate, prioritization, group chat, presence, audit), §6.11 (Messaging), §6.12 (Presence and Status), §6.14 (Conversational AI), §8.7 (Conversational Clinical Data Agent).
 2. Requirements specification snapshot (`documents/specs/requirements-specification.md`): CC-01 to CC-05, CC-09; WF-02, WF-06; HO-01; UX-03; §4 (prototype permissions); §8 data model (Message / Thread: hospital, channel, sender role, urgency, read state); Q-09.
 3. The team's brief for this PRD (Dec 14, 2026): the principle, the two modes and Ask Intercept Live's place, the workflows in §9.
-4. PRDs: Messages, Patient details (PD-091, PD-OD-11), Care team, Chat composer, Video consult, Care coordination, Shift handoff, Sidebar (NAV-030), Clinical surveillance (a hospital's connection state).
+4. PRDs: Messages, Patient details (PDP-091, PDP-OD-11), Care team, Chat composer, Video consult, Care coordination, Shift handoff, Sidebar (NAV-030), Clinical surveillance (a hospital's connection state).
 
 ---
 
@@ -92,7 +92,7 @@ The family isn't a participant here: what reaches them is the family update ([fa
 
 Every surface that shows a conversation shows the same one: the Messages page, the patient's Messages tab, the header panel and the alert panel's column. A message sent from any of them is in all of them; a conversation read in one is read in all; an unsent draft follows the conversation, not the screen.
 
-Why: the bedside nurse sees one conversation in their hospital's tool. If Intercept kept a second copy per screen, the clinician could answer one copy and miss a message in the other, and the unread counts would disagree. They already do: the header panel's sample thread and the tab's conversations show different messages and unread counts (MSG-026, PD-OD-11).
+Why: the bedside nurse sees one conversation in their hospital's tool. If Intercept kept a second copy per screen, the clinician could answer one copy and miss a message in the other, and the unread counts would disagree. They already do: the header panel's sample thread and the tab's conversations show different messages and unread counts (MSG-026, PDP-OD-11).
 
 ### COM-002 — Two ways to use it
 
@@ -174,7 +174,7 @@ Whichever way the clinician opens a conversation, it's the same one, at the same
 
 ### COM-011 — Care team chat: the bedside nurse's conversation beside the page
 
-Care team chat shows one conversation: the clinician's conversation with the patient's bedside nurse (the record's care team names them, MSG-002), taken from the same conversations as the patient's Messages tab and the Messages page, not a thread of its own. So it has the same messages, draft, read state and urgency as the tab's conversation with that nurse, which closes PD-OD-11's one source of truth.
+Care team chat shows one conversation: the clinician's conversation with the patient's bedside nurse (the record's care team names them, MSG-002), taken from the same conversations as the patient's Messages tab and the Messages page, not a thread of its own. So it has the same messages, draft, read state and urgency as the tab's conversation with that nurse, which closes PDP-OD-11's one source of truth.
 
 - With no conversation with the bedside nurse yet, the panel shows an empty thread (MSG-004) and the first message sent starts the conversation, about the patient.
 - Everyone else on the care team, the hospital's and Intercept's, is reached from the care team panel's **Message** (the Messages page's conversation with them, or New message) and read on the Messages tab.
@@ -274,7 +274,7 @@ A message is informal clinical communication. It never:
 
 - Carries an order to sign: orders are signed in Order entry ([order-entry.md](order-entry.md)). A message may ask the bedside to act on an order already placed.
 - Replaces the patient's note: notes are written and signed in Clinical documentation ([clinical-documentation.md](clinical-documentation.md)).
-- Replaces the hospital's emergency response: a deteriorating patient is escalated (PD-092) and a code is called by the hospital's own process.
+- Replaces the hospital's emergency response: a deteriorating patient is escalated (PDP-092) and a code is called by the hospital's own process.
 
 Why: each of those has its own sign-off, record and accountability. A message that reads like an order, without them, is a safety risk.
 
@@ -477,7 +477,7 @@ The surfaces share pieces, not one interaction model: Care team chat stays compa
 | ID | Question | Owner | Recommendation |
 |---|---|---|---|
 | COM-OD-01 | Rename the header's and the alert panel's **Messages** to **Care team chat** (COM-016): yes | Product | |
-| COM-OD-02 | What Care team chat shows (COM-011): the conversation with the patient's bedside nurse, from the shared conversations (closes PD-OD-11). 🙋 Still open: whether it moves to the new bedside nurse's conversation at shift change | Product, Design | Moves to the new nurse's |
+| COM-OD-02 | What Care team chat shows (COM-011): the conversation with the patient's bedside nurse, from the shared conversations (closes PDP-OD-11). 🙋 Still open: whether it moves to the new bedside nurse's conversation at shift change | Product, Design | Moves to the new nurse's |
 | COM-OD-03 | Who reads a conversation after the clinician's shift (COM-035, §11): the next clinician covering the patient, for a conversation about a patient | Product, Clinical | |
 | COM-OD-04 | ⚠️ **Gap:** what each hospital's messaging supports (identity, patient per conversation, history, presence, typing, delivered, read, acknowledgment, priority, attachments, groups), in Integrated and Overlay mode (COM-040, COM-006) | Engineering, Intercept | Survey Epic Secure Chat, Cerner Secure Messaging, TigerConnect first |
 | COM-OD-05 | Who marks a message urgent, and whether every urgent message asks for an acknowledgment (COM-030, COM-031): both the clinician and the hospital's flag; every urgent message asks for one | Clinical | |

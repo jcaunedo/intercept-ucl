@@ -520,7 +520,7 @@ export const ThreePanels: Story = {
 	},
 };
 
-/** The breadcrumb's back link returns to the Census as it was (PRD PD-AC-04). */
+/** The breadcrumb's back link returns to the Census as it was (PRD PDP-AC-04). */
 export const BackToCensus: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
@@ -534,7 +534,7 @@ export const BackToCensus: Story = {
 };
 
 /**
- * Scrolling (PRD Patient details PD-016): scrolling down slides the app header up out of view, and the Patient Header
+ * Scrolling (PRD Patient details PDP-016): scrolling down slides the app header up out of view, and the Patient Header
  * and the tabs stick to the top of the canvas as one row, with the shadow the app header has on other pages; the
  * Patient Header minimizes (smaller, no tags, no column labels). Scrolling up, from anywhere, brings the app header back
  * with the row right under it, still minimized; scrolling down again hides the app header again. Back at the top, the
@@ -1169,7 +1169,7 @@ export const CareTeamRequestsSpecialist: Story = {
 
 /**
  * A patient whose record hasn't arrived (Anderson's, left out here): what the card and the monitor know. Code status and
- * allergies say they're unknown, never blank (PRD PD-011), and each section without data says so.
+ * allergies say they're unknown, never blank (PRD PDP-011), and each section without data says so.
  */
 export const WithoutRecord: Story = {
 	args: {

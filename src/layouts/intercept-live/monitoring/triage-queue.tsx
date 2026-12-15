@@ -73,7 +73,7 @@ type TriageAlert = {
 	source: TriageAlertSource;
 	/** When it fired, ISO 8601. */
 	firedAt: string;
-	/** Its response target from Clinical Alerting, ISO 8601. Past it, an active alert shows Overdue (PRD OD-15). */
+	/** Its response target from Clinical Alerting, ISO 8601. Past it, an active alert shows Overdue (PRD PC-OD-15). */
 	respondBy?: string;
 	/** Defaults to `active`. */
 	status?: TriageAlertStatus;

@@ -41,7 +41,7 @@ The System Specification describes this at concept depth: the request, routing t
 
 | Topic | Owned by | This PRD |
 |---|---|---|
-| The Create menu and its **Request specialist** item | PRD Patient details PD-014 | What Request specialist opens (SCA-010) |
+| The Create menu and its **Request specialist** item | PRD Patient details PDP-014 | What Request specialist opens (SCA-010) |
 | The video call, its tile and the AI Notetaker | PRD Video consult VID-001–VID-019 | Uses them for the session; adds the specialist and imaging review (SCA-040–SCA-045) |
 | The bedside camera session and calling the bedside nurse | PRD Bedside camera CAM-001, CAM-007 | Uses it for the bedside end of the session |
 | Proposed orders, accepting them, write-back and co-sign | PRD Patient details (Orders) | Sends the specialist's order suggestions there as proposed (SCA-052) |
@@ -69,7 +69,7 @@ The System Specification describes this at concept depth: the request, routing t
 3. Requirements specification snapshot (`documents/specs/requirements-specification.md`): SC-01–SC-11, BR-11, BR-12, WF-07, the Specialist row of §4 (roles), OBJ-3, OBJ-4, A-02, Q-05, D-12; Act 3 of the proposed scenario baseline (P-DEC-20: "surge night (S5 + Specialty Care Access)").
 4. Design update spec snapshot (`documents/specs/design-update-spec.md`): DU-27 (new layout: specialist consult), DU-15 (overflow offer), DU-21 (post-thrombolysis surveillance).
 5. InterceptLIVE Demo Use Cases (`documents/scenarios/`): Scenario 5 (Walter and Linda, surge night; Linda's stroke at Sidney ED).
-6. PRD Patient details (PD-014), PRD Video consult, PRD Bedside camera, PRD Sidebar (NAV-022), PRD Patient details — Notes.
+6. PRD Patient details (PDP-014), PRD Video consult, PRD Bedside camera, PRD Sidebar (NAV-022), PRD Patient details — Notes.
 
 ---
 
@@ -100,7 +100,7 @@ The System Specification describes this at concept depth: the request, routing t
 
 | Entry point | Who | Opens | Source |
 |---|---|---|---|
-| Patient page › **+** (Create) › **Request specialist** | Intensivist, APP | The request form (SCA-010), for this patient | SC-01; PD-014 |
+| Patient page › **+** (Create) › **Request specialist** | Intensivist, APP | The request form (SCA-010), for this patient | SC-01; PDP-014 |
 | Patient page › the app header's care team › **Request specialist**, at the bottom of the Care team panel | Intensivist, APP | The request form (SCA-010), for this patient; the panel closes ([care-team.md](care-team.md), CTM-022) | User's call |
 | A video consult or Look in, the call's **Request specialist** | Intensivist, APP | The request form; the session the specialist joins is this call | SC-01 |
 | Alert panel, the overflow offer during a surge | Intensivist | No form: **Request neurology, Emergent, at the same time** on the offer, checked, sends the consult with the alert to the backup in one click, the alert's data as the packet (SCA-014) | DU-15 |
@@ -361,7 +361,7 @@ The consult isn't a page of its own: it shows up inside the flows Intercept Live
 |---|---|---|---|
 | Alert → overflow ([alert-maximized-modal.md](alert-maximized-modal.md), AMM-028) | **Request neurology, Emergent, at the same time** on the overflow offer, checked; **Send to Intercept backup** sends both in one click | SCA-014 | Yes, Scenario 5 |
 | The alert panel ([alert-maximized-modal.md](alert-maximized-modal.md)) | The **Specialist consult** card under the alert: status, who's responsible, the specialist, the steps, the recommendations with their decisions | SCA-060, SCA-055 | Yes, Scenario 5 |
-| Patient page › **+** (Create) ([patient-details.md](patient-details.md), PD-014) | **Request specialist** opens the request form, with the ranked list under the urgency | SCA-010 to SCA-029 | Yes: the form, the list, sending and the answers (simulated); the request becomes the consult card once accepted |
+| Patient page › **+** (Create) ([patient-details.md](patient-details.md), PDP-014) | **Request specialist** opens the request form, with the ranked list under the urgency | SCA-010 to SCA-029 | Yes: the form, the list, sending and the answers (simulated); the request becomes the consult card once accepted |
 | Patient page › Care team panel ([care-team.md](care-team.md), CTM-022) | **Request specialist** at the bottom of the panel opens the same request form | SCA-010 | Yes |
 | Patient page › Specialist consult panel | **Start video consult** on the card, or the specialist's call: the page's Video consult with the specialist beside the bedside | SCA-040, SCA-041 | Yes, without the specialist's video (initials only) |
 | Patient page › Overview ([patient-details.md](patient-details.md)) | The **Specialist consult** card leads the cards while there's a consult; a row opens the full card in the Specialist consult panel | SCA-060 | Yes |

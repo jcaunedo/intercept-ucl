@@ -84,7 +84,7 @@ type LabResultsTableRow = {
 /* -------------------------------------------------------------------------- */
 
 // A flag reads as a word here (the table has room), in the color LabTile gives it, so a lab's flag looks the same
-// wherever it shows (PRD Patient details PD-040). Color is never the only signal: the word is always there.
+// wherever it shows (PRD Patient details PDL-040). Color is never the only signal: the word is always there.
 const flagWords: Record<LabResultFlag, string> = {
 	high: "High",
 	low: "Low",

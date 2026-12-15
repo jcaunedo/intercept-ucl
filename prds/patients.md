@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 1, 2026
 Created by: Julio Caunedo
-Last updated: Dec 14, 2026
-Latest update: Sort by's **Patient name** is now **Last name** (CEN-013), as on Monitoring. Why: the user's call; the label says what the order is by (last name, then first name).
-Recent updates: On Dec 7, 2026, clinical context (CEN-003) gains **Sepsis**, first: the Filters option finds any sepsis status, and the table's Clinical context shows the patient's sepsis flag (Sepsis risk, Sepsis suspected or Sepsis confirmed; PRD Patient card PC-086). Why: the user's calls: sepsis is high priority wherever patients are listed.
+Last updated: Dec 15, 2026
+Latest update: Six IDs the Dec 14 cleanup deleted with their struck-through rows are back as Retired rows, each with why it was dropped (CEN-011, CEN-021, CEN-022, CEN-033, CEN-UC-01, CEN-UC-03). Why: an ID Cowork may hold keeps its meaning, so a dropped item is retired, never deleted (CONVENTIONS.md → "IDs").
+Recent updates: On Dec 14, sort by's **Patient name** is now **Last name** (CEN-013), as on Monitoring. Why: the user's call; the label says what the order is by (last name, then first name).
 Scope: The Patients page of Intercept Live (Provider Desktop, Spec §5.1), the Census page until Nov 16, 2026: its purpose, how it differs from Monitoring, the patients it shows, its search, filters, sorts, views and states, and the data it depends on.
 Purpose: Makes Patients the patient directory and record-retrieval surface, with one written purpose next to Monitoring's, so the two pages stop overlapping, and lists the decisions and data dependencies still open.
 Renamed: prds/census.md (PRD Census) → prds/patients.md (PRD Patients) on Nov 16, 2026. Requirement IDs keep the CEN- prefix, already cited in commits, the CHANGELOG and the trace.
@@ -23,7 +23,7 @@ Redesigned: Nov 17, 2026, from a Monitoring-like roster of cards to a patient di
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.3  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 14, 2026
+**Last updated:** December 15, 2026
 
 ---
 
@@ -143,7 +143,9 @@ So it has no live feed, no alert counts or alert columns, no NEWS2 column or NEW
 
 | ID | Use case | Description |
 |---|---|---|
+| CEN-UC-01 | **Shift scan** | **Retired:** Monitoring's, not Patients': reading the census by hospital to see who is sickest and who is getting worse. |
 | CEN-UC-02 | **Find a patient** | Someone calls about "bed 7 at Chadron"; the clinician finds the patient by name, MRN, hospital, unit or bed. |
+| CEN-UC-03 | **Review a group** | **Retired:** Monitoring's. Patients can still narrow by clinical context, as a secondary filter (CEN-003). |
 | CEN-UC-04 | **My patients** | The clinician narrows the directory to the patients assigned to them, current or past. |
 | CEN-UC-05 | **Roster change** | A patient is admitted, transferred or discharged; Their status on Patients follows (CEN-040); seeing roster changes as they happen is Monitoring's (CEN-030). |
 | CEN-UC-06 | **Handoff** | Handoff starts from the account menu (PRD Account menu ACM-031), not here. |
@@ -202,6 +204,7 @@ One filter bar row, as on Monitoring: the search and the chips on the left; the 
 | ID | Requirement | Status |
 |---|---|---|
 | **CEN-010 Row and card** | In the information hierarchy's order (§1.4). **Table:** Patient (avatar, name, MRN · sex · age), Status, Location (one line, as on the patient cards and the Patient Header: "Sidney Regional · SICU · Bed 2"; only the hospital truncates), Attending, Last encounter, Clinical context (up to two flags, then "+n"; each flag opens its details as on the patient cards, PRD Patient card "Flag details", without opening the row), and the "…" menu. No Last viewed column; when the clinician last opened a patient still drives Recently viewed (the default sort). **Cards** (PatientCensusCard without score or alert): identity, location, the status badge, "Attending: …", "Last encounter: …". No score, change, vitals or alert in either. The cards show no flags and no "No tags" line; the flags stay in the table's Clinical context column and the Filters panel. **Last encounter** is the patient's latest stay (glossary "Admission / encounter"), not their latest chart activity: "Admitted 3 days ago" while they're in hospital (Current, Pending reconciliation), "Ended 19 hr ago" once they've left (transferred or discharged), the exact time in its tooltip. | ✅ Built. ⚠️ **Gap:** PD-04 also lists diagnosis and tier (CEN-OD-04) |
+| **CEN-011 State at a glance** | **Retired:** Monitoring's; Patients shows flags as context only. | — |
 | **CEN-012 Views** | **Table** (default) and **Cards**, a two-option switch at the end of the filter bar, after the Unit menu. The table is the default on a desktop (wider than 768px) because it scans, sorts and compares better and scales past a few dozen patients; narrower, Cards is the default, until the clinician picks one. 50 patients show, then **Show 50 more** adds the next 50; search, filters, counts and sorts always cover everyone. | ✅ Built (PD-02); no rail by tier on Patients (CEN-OD-05). ⚠️ **Gap:** no server paging or virtualization yet: an API returning thousands needs paged loading (§4.6) |
 | **CEN-013 Order** | **Recently viewed** (default: the latest first, then patients never viewed by name), Patient name, Most recent encounter (stays still going first, the latest admission first, then stays that ended, the latest end first), Admission date (latest first), Hospital (then unit), Unit. Also **Status** (CEN-044's order), **Attending** (A–Z, none last) and **Clinical context** (the most clinical context flags first, then by name; none last). In the table, the column headers sort too: **Patient** (Patient name, A–Z), **Status**, **Location** (Hospital, then unit), **Attending** **Last encounter** (Most recent encounter, latest first) and **Clinical context** (the most flags first). A click sorts by the column; a second click reverses it (Z–A, oldest first); the Sort menu shows the column's sort, and picking a sort there starts it in its own direction. Each sortable header shows its state, as shadcn's data table: up and down chevrons while another sort is on, an arrow while it's this one, and `aria-sort`. No NEWS2 sort: ranking by acuity is Monitoring's. The order is taken when the clinician changes the sort, search or filters, never when data changes: **rows and cards never re-sort on their own.** No alert or family-message sorts. | ✅ Built (headers: UCL `TableSortHead` in `patients-table.tsx`; the direction kept with the sort, `useSortBy`) |
 | **CEN-014 Data honesty** | A missing status reads "Status unknown" (never Admitted); a missing last encounter or clinical context reads "—" (screen readers: "Unknown", "None"); A patient with no attending recorded reads "—" ("No attending recorded"). Missing is never shown as normal (SV-08). | ✅ Built |
@@ -215,6 +218,8 @@ Patients shows no alert information. Alerts reach the clinician everywhere throu
 | ID | Requirement | Status |
 |---|---|---|
 | **CEN-020 No alerts** | No alert counts, columns, filters, badges or rings on Patients. | ✅ Built |
+| **CEN-021 Live feed** | **Retired:** removed from Patients; the live feed is Monitoring's and the app's live feed panel's. | — |
+| **CEN-022 Opening resolves (prototype only)** | **Retired:** opening a patient from Patients never changes an alert (CEN-AC-07). | — |
 
 ### 4.4 Managing patients
 
@@ -223,6 +228,7 @@ Patients shows no alert information. Alerts reach the clinician everywhere throu
 | **CEN-030 Roster changes** | An admission, transfer or discharge from ADT changes the patient's status on Patients (CEN-040). Seeing roster changes as they happen is Monitoring's (the census); Patients shows where each patient now stands. A transfer is never read as a discharge (SV-11). | ✅ Built (status). ⚠️ **Gap:** on Monitoring, the "New" mark and transfer notes aren't built (PRD Monitoring) |
 | **CEN-031 Reconciliation** | Where ADT isn't automated, a patient whose census state is uncertain shows **Pending reconciliation** (Spec §5.2), and the clinician can confirm it. | ✅ Built (the status). ⚠️ **Not built:** confirming it |
 | **CEN-032 Watchlist** | The clinician flags a patient to watch; the flag persists across views and feeds the handoff (PD-09). | ⚠️ Not built. ⚠️ **Decision needed:** whether it's Monitoring's (CEN-OD-02) |
+| **CEN-033 Handoff** | **Retired:** handoff starts from the account menu (PRD Account menu ACM-031). | — |
 
 ### 4.5 Patient status and attending
 
@@ -253,7 +259,7 @@ What the design needs, and where it comes from today. Nothing is invented for th
 | Every patient touched | ⚠️ **Gap** | — | The program's interactions with a patient (coverage, consults, alerts, camera and video sessions, messages), so nobody it touched is missing (CEN-001, CEN-OD-16) |
 | Admission date | ✅ | `PatientRecord.admittedAt`, or `CensusPatient.admittedAt` | |
 | Discharge date | ✅ Added | `statusAt` with status Discharged | |
-| Care team, attending | ✅ | `PatientRecord.careTeam` (`role` "Attending of record", `you`) | Only patients with a record. In the prototype every patient but Gregory Mason (Status unknown, no record on purpose) has a record, past stays included, with the team as it was during the stay (PRD Patient details PD-150) |
+| Care team, attending | ✅ | `PatientRecord.careTeam` (`role` "Attending of record", `you`) | Only patients with a record. In the prototype every patient but Gregory Mason (Status unknown, no record on purpose) has a record, past stays included, with the team as it was during the stay (PRD Patient details PDP-150) |
 | Clinician–patient relationship | ⚠️ Partly | `mine` (assigned this shift), `careTeam[].you` | ⚠️ **Gap:** "assigned" beyond the current shift (a past patient's) isn't in the data |
 | Last encounter | ⚠️ **Gap** | — | "Encounter" is ambiguous in the specs (glossary, Open naming conflicts #10) |
 | Last encounter | ✅ | The status (in hospital or not), `admittedAt` (else the record's) and `statusAt` (when the patient left) | No chart-activity field needed: the last encounter comes from ADT |

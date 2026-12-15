@@ -5,7 +5,7 @@ import type { LabTrendBaseline, LabTrendEvent, LabTrendPoint, PatientLabTrends }
 import { sampleChartByPatient } from "./sample-chart";
 import { samplePatientBaseRecords } from "./sample-patient-records";
 
-// Synthetic data (PRD Patient details PD-150) for the Labs tab's Lab trends: each Census patient's earlier results,
+// Synthetic data (PRD Patient details PDP-150) for the Labs tab's Lab trends: each Census patient's earlier results,
 // before the chart's previous and latest, so every test has a history to chart. The history covers the whole stay
 // (Dec 3, 2026, user's call: "Labs expanded throughout all time, from admission date to current day"): a draw on
 // arrival, then once a day in the early morning, drifting from a value near the edge of the range toward the chart's

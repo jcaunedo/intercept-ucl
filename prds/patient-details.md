@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Oct 28, 2026
 Created by: Julio Caunedo
-Last updated: Dec 14, 2026
-Latest update: §1.4's family engagement idea: the "Family contact" row is now the Overview's Family contact card (PRD Family update FAM-011); notifying the family when the clinician enters the room stays open (PD-OD-14). Why: the user's call, with the family update built.
-Recent updates: Earlier on Dec 14, 2026, the header's Messages panel became **Care team chat**, showing the conversation with the bedside nurse from the Messages tab's conversations (PD-091, PD-OD-11; PRD Clinical communication COM-011, COM-016), and a Messages tab was added, last after Live Camera (PRD Messages MSG-026). On Dec 11, PD-110 came to link to the new PRD Shift handoff, and PD-014's New order to the new PRD Order entry.
+Last updated: Dec 15, 2026
+Latest update: The page's IDs use `PDP-` (were `PD-`, Cowork's Provider Desktop prefix), same numbers, and the features defined in a tab's PRD took that tab's prefix ("ID notes"); the rows that point to a tab name its new ID (`→ PDL-165`). Why: done before the first ID sync with Cowork, while a rename is still safe (CONVENTIONS.md → "IDs").
+Recent updates: On Dec 14, §1.4's family engagement idea: the "Family contact" row is now the Overview's Family contact card (PRD Family update FAM-011); notifying the family when the clinician enters the room stays open (PDP-OD-14). Why: the user's call, with the family update built.
 Scope: The Patient details page of Intercept Live (the patient chart, Spec §5.1 "patient detail view") inside the Provider Desktop: header, alerts, physiology, timeline, labs, medications, orders, notes, sepsis, camera, communication, Ask, handoff.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Patient details page, pending clinical and product validation and the Spec §5-DD.1 deep dive.
 -->
@@ -17,12 +17,12 @@ Purpose: Defines proposed page structure, behavior, states and acceptance criter
 
 **Product:** Intercept Live — Virtual Care OS  
 **Module:** Provider Desktop (Single Pane of Glass) ★, "patient detail view" (Spec §5.1). Surfaces from Surveillance, Clinical Alerting, Virtual Sepsis, Order Entry, Clinical Documentation and Care Coordination render inside it (Spec §9.1, Principle 11)  
-**Name:** the page is called **Patient details** in the product (PRD Patient card PC-100). (PD-OD-01, Oct 28, 2026) the UI names the page by the patient ("Census › Miller, Sarah", the `h1`), and actions that open it say **Open patient**. "Chart" means only the hospital's record: its slice shows in this page's sections (Timeline, Labs, Medications, Orders, Notes), and an action that leaves for the EMR may say it ("Open chart in Epic"). "View" stays for display modes (quick views, Monitoring's views, the focus view), so the page is never "Patient view"  
+**Name:** the page is called **Patient details** in the product (PRD Patient card PC-100). (PDP-OD-01, Oct 28, 2026) the UI names the page by the patient ("Census › Miller, Sarah", the `h1`), and actions that open it say **Open patient**. "Chart" means only the hospital's record: its slice shows in this page's sections (Timeline, Labs, Medications, Orders, Notes), and an action that leaves for the EMR may say it ("Open chart in Epic"). "View" stays for display modes (quick views, Monitoring's views, the focus view), so the page is never "Patient view"  
 **Surface:** Patient details page  
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 14, 2026
+**Last updated:** December 15, 2026
 
 ---
 
@@ -88,9 +88,9 @@ Relevant System Specification sections:
 |---|---|
 | **Patient card** (Census) | Selecting a card opens this page (PC-100). ⚠️ **Decision needed:** the Census Patient Card Options exploration proposes a "more info" step first, with Patient details one step further; still open in the Patient card PRD. |
 | **Focus view** (Monitoring) | A side sheet with the surveillance slice of one patient, opened over the live panel (MON-030). Its "Open chart" action opens this page. The focus view is for watching while staying on the panel; this page is for working on one patient. |
-| **Triage queue and Alert Queue** | A row's patient opens this page with that alert's evidence in view (PD-002). |
+| **Triage queue and Alert Queue** | A row's patient opens this page with that alert's evidence in view (PDP-002). |
 | **Virtual Sepsis, Messages, Order Entry, Documentation** | Their full workflows stay in their modules. This page shows the patient's slice of each and opens the workflow in context. |
-| **Ask Intercept Live** (Sidebar) | The global chat. On this page it answers about this patient (PD-100). |
+| **Ask Intercept Live** (Sidebar) | The global chat. On this page it answers about this patient (PDP-100). |
 
 ### 1.4 Client ideas that touch this page
 
@@ -98,9 +98,9 @@ Ideas from Intercept's clinical team (Slack, Israel Villanueva). None is in the 
 
 | Idea | Where it would land on this page | Status |
 |---|---|---|
-| **Family engagement:** notify the designated family contact when the tele-critical care clinician enters the room; offer an AV update or a scheduled meeting | The care team section (a "Family contact" row) and the header's Look in flow (a "Notify family" option after a session) | ⚠️ **Decision needed:** change request or roadmap (PD-OD-14). Needs consent, contact verification and notification preferences. The "Family contact" row is the Overview's Family contact card, and an update goes through the family update ([family-update.md](family-update.md), FAM-011, FAM-020); the notification when the clinician enters the room and the scheduled meeting stay open |
+| **Family engagement:** notify the designated family contact when the tele-critical care clinician enters the room; offer an AV update or a scheduled meeting | The care team section (a "Family contact" row) and the header's Look in flow (a "Notify family" option after a session) | ⚠️ **Decision needed:** change request or roadmap (PDP-OD-14). Needs consent, contact verification and notification preferences. The "Family contact" row is the Overview's Family contact card, and an update goes through the family update ([family-update.md](family-update.md), FAM-011, FAM-020); the notification when the clinician enters the room and the scheduled meeting stay open |
 | **Regional ICU bed management and repatriation** | A transfer status in the header (PC-129) and a "Transfer" action | Not on this page in v1; a separate module if pursued |
-| **ACCESS Connect:** flag patients eligible for CMS's ACCESS Model during the stay | A "Programs" row in context (PD-026) | Not in v1. Raises fraud-and-abuse review, per the note itself |
+| **ACCESS Connect:** flag patients eligible for CMS's ACCESS Model during the stay | A "Programs" row in context (PDO-026) | Not in v1. Raises fraud-and-abuse review, per the note itself |
 
 ---
 
@@ -120,18 +120,18 @@ Ideas from Intercept's clinical team (Slack, Israel Villanueva). None is in the 
 
 | ID | Use case | Description |
 |---|---|---|
-| PD-UC-01 | **Open from an alert** | A clinician selects an alert in the triage queue; the page opens on that patient with the alert's evidence in view. |
-| PD-UC-02 | **Catch up** | A clinician opens a patient they reviewed hours ago and sees what changed since then: alerts, vitals, drips, labs, notes. |
-| PD-UC-03 | **Assess deterioration** | MAP is falling; the clinician reads vitals, pressor rate, lactate and fluid events on one timeline to judge why. |
-| PD-UC-04 | **Look in** | The clinician opens the bedside camera with live values overlaid and talks to the bedside team. |
-| PD-UC-05 | **Act** | The clinician reviews an order recommendation, starts a note, messages the bedside nurse or escalates, without leaving the patient. |
-| PD-UC-06 | **Ask the chart** | The clinician asks "summarize the last 24 hours" or "show the lactate trend with antibiotics overlaid" and gets a cited answer (Spec §8.7). |
-| PD-UC-07 | **Sepsis review** | The Sepsis Sniffer flagged the patient; the clinician reviews the criteria and evidence, validates or rejects, and tracks the bundle (Spec §5.9). |
-| PD-UC-08 | **Vent-order mismatch** | The clinician sees current settings against the last order and decides which side to fix (Spec §8.3). |
-| PD-UC-09 | **Raise a concern** | Nothing crossed a threshold, but the clinician is worried; they raise a Clinician Intuition Alert (Spec §5.6). |
-| PD-UC-10 | **Handoff** | At shift end, the clinician prepares this patient's handoff; the incoming clinician sees it with carried-over concerns. |
-| PD-UC-11 | **Next patient** | The clinician moves to the next patient in the list they came from without going back. |
-| PD-UC-12 | **Thin or stale data** | The hospital is in Overlay mode or a feed is down; the clinician sees what's missing and keeps working with what's reliable. |
+| PDP-UC-01 | **Open from an alert** | A clinician selects an alert in the triage queue; the page opens on that patient with the alert's evidence in view. |
+| PDP-UC-02 | **Catch up** | A clinician opens a patient they reviewed hours ago and sees what changed since then: alerts, vitals, drips, labs, notes. |
+| PDP-UC-03 | **Assess deterioration** | MAP is falling; the clinician reads vitals, pressor rate, lactate and fluid events on one timeline to judge why. |
+| PDP-UC-04 | **Look in** | The clinician opens the bedside camera with live values overlaid and talks to the bedside team. |
+| PDP-UC-05 | **Act** | The clinician reviews an order recommendation, starts a note, messages the bedside nurse or escalates, without leaving the patient. |
+| PDP-UC-06 | **Ask the chart** | The clinician asks "summarize the last 24 hours" or "show the lactate trend with antibiotics overlaid" and gets a cited answer (Spec §8.7). |
+| PDP-UC-07 | **Sepsis review** | The Sepsis Sniffer flagged the patient; the clinician reviews the criteria and evidence, validates or rejects, and tracks the bundle (Spec §5.9). |
+| PDP-UC-08 | **Vent-order mismatch** | The clinician sees current settings against the last order and decides which side to fix (Spec §8.3). |
+| PDP-UC-09 | **Raise a concern** | Nothing crossed a threshold, but the clinician is worried; they raise a Clinician Intuition Alert (Spec §5.6). |
+| PDP-UC-10 | **Handoff** | At shift end, the clinician prepares this patient's handoff; the incoming clinician sees it with carried-over concerns. |
+| PDP-UC-11 | **Next patient** | The clinician moves to the next patient in the list they came from without going back. |
+| PDP-UC-12 | **Thin or stale data** | The hospital is in Overlay mode or a feed is down; the clinician sees what's missing and keeps working with what's reliable. |
 
 ---
 
@@ -141,9 +141,9 @@ Ideas from Intercept's clinical team (Slack, Israel Villanueva). None is in the 
 
 | ID | From | Opens |
 |---|---|---|
-| PD-001 | Patient card (Census), Monitoring card, focus view "Open patient", Search, a citation in Ask Intercept Live | The page on its default view (PD-005) |
-| PD-002 | An alert (triage queue, Alert Queue, the page's own alerts, a notification) | The page with that alert expanded and its evidence highlighted on the timeline |
-| PD-003 | Virtual Sepsis, a Messages thread | The page on the matching section (Sepsis, Care team & messages) |
+| PDP-001 | Patient card (Census), Monitoring card, focus view "Open patient", Search, a citation in Ask Intercept Live | The page on its default view (PDP-005) |
+| PDP-002 | An alert (triage queue, Alert Queue, the page's own alerts, a notification) | The page with that alert expanded and its evidence highlighted on the timeline |
+| PDP-003 | Virtual Sepsis, a Messages thread | The page on the matching section (Sepsis, Care team & messages) |
 
 - The page has its own URL per patient and tenant, so it can be bookmarked, shared with a colleague who has access, and restored after a reload.
 - The places that open a patient are links to that URL: the Monitoring and Patients cards, the Patients table's rows, the census list and the live feed's patient lines. A click opens the page here; Cmd/Ctrl+click opens it in a new tab and moves to that tab, leaving this page as it is. Alerts, Inbox rows and Messages conversations still open in place only.
@@ -158,14 +158,14 @@ The page uses the Provider Desktop shell (Sidebar, sticky AppHeader, canvas, sid
 
 | Region | Content | Notes |
 |---|---|---|
-| **Patient header** | Identity, safety badges, location, acuity, organ support, actions, patient switcher (§4) | Sticks at the top while scrolled, with the tabs under it, and minimizes (PD-016). |
-| **Alerts strip** | This patient's active alerts and concerns (PD-020) | Mandatory; under the header |
-| **Sections** | Overview, Timeline, Labs, Medications, Orders, Notes, Sepsis (§5–§11) | ⚠️ **Decision needed:** tabs or one scrolling page with a section index (PD-OD-02) |
+| **Patient header** | Identity, safety badges, location, acuity, organ support, actions, patient switcher (§4) | Sticks at the top while scrolled, with the tabs under it, and minimizes (PDP-016). |
+| **Alerts strip** | This patient's active alerts and concerns (PDO-020) | Mandatory; under the header |
+| **Sections** | Overview, Timeline, Labs, Medications, Orders, Notes, Sepsis (§5–§11) | ⚠️ **Decision needed:** tabs or one scrolling page with a section index (PDP-OD-02) |
 | **Page panel** | Camera, care team & messages, or Ask (§12, §13) | The shell's right-hand panel (`PagePanel`); resizable, closable |
 
 ℹ️ The EMR tab's name and contents are in [patient-details-emr.md](patient-details-emr.md).
 
-The tabs, in this order: **Overview · Timeline · Labs · Chart · Care Plan · Medications · Orders · Notes · EMR · Live Camera** (Vitals merged into the Timeline, see §6). Labs and Chart are separate tabs: Labs holds results and microbiology; Chart holds the rest of the hospital's record (problems, history, allergies, home medications, imaging reports). **Care Plan** is its own tab: the plan problem by problem, each pathway inside the problem it treats ([care-plan.md](care-plan.md)); the Overview's card shows four problems and its **View all** opens the tab. **Live Camera** is the bedside camera (it was "Camera view"). Sepsis and Discharge, shown only for some patients, follow Care Plan, since they're plans too. **Messages** comes last, after Live Camera (Overview · Timeline · Labs · Chart · Care Plan · Medications · Orders · Notes · EMR · Live Camera · Messages): the patient's conversations, as the Messages page shows them, narrowed to this patient (PD-091, [messages.md](messages.md) MSG-026). 🙋 **Open question:** how the sections connect and which can merge (e.g. Chart into EMR, Discharge and Sepsis into Care Plan, Labs and Vitals into the Timeline); this order is the starting point.
+The tabs, in this order: **Overview · Timeline · Labs · Chart · Care Plan · Medications · Orders · Notes · EMR · Live Camera** (Vitals merged into the Timeline, see §6). Labs and Chart are separate tabs: Labs holds results and microbiology; Chart holds the rest of the hospital's record (problems, history, allergies, home medications, imaging reports). **Care Plan** is its own tab: the plan problem by problem, each pathway inside the problem it treats ([care-plan.md](care-plan.md)); the Overview's card shows four problems and its **View all** opens the tab. **Live Camera** is the bedside camera (it was "Camera view"). Sepsis and Discharge, shown only for some patients, follow Care Plan, since they're plans too. **Messages** comes last, after Live Camera (Overview · Timeline · Labs · Chart · Care Plan · Medications · Orders · Notes · EMR · Live Camera · Messages): the patient's conversations, as the Messages page shows them, narrowed to this patient (PDP-091, [messages.md](messages.md) MSG-026). 🙋 **Open question:** how the sections connect and which can merge (e.g. Chart into EMR, Discharge and Sepsis into Care Plan, Labs and Vitals into the Timeline); this order is the starting point.
 
 Each tab has its own PRD; this one keeps the page around them (header, tabs, panels, entry points, freshness, accessibility):
 
@@ -199,24 +199,24 @@ The list below predates the order above.
 
 Every tab is reviewed for its structure, content and interactions, and made **actionable**: where the clinician reads something they'd act on, they can act on it right there, or one click away, instead of only reading it. Today most tabs are read-only, and the actions some already have (Sepsis, Orders, Notes, Live Camera, EMR) stay inside the tab: the page passes none of them to the app, so a decision is lost on reload. ⚠️ **Gap:** `patient-details.tsx` (`sectionContent`) doesn't pass `onAction`, `onRecommendationAction`, `role`, `onSignNote`, `onEditNote`, `onRetryWriteBack`, `onCameraAction` or `onOpenChart`.
 
-- **PD-160 Act where you read.** An action sits on the row or card it acts on. An action that would change the hospital's record is either written back with its status (PD-072) or sent as a proposal the bedside team accepts, never changed silently (PD-OD-17).
-- **PD-161 Every action reaches the app.** Each decision goes through the page to the app, survives a reload, shows on the Timeline's events lane and is audited (§17).
-- **PD-162 By role.** Each action names who can take it, from Requirements §4: the Critical Care RN views, acknowledges, records and messages, but signs no orders; the APP's orders route for co-signature (PD-062). An action a role can't take isn't shown.
+- **PDP-160 Act where you read.** An action sits on the row or card it acts on. An action that would change the hospital's record is either written back with its status (NTE-072) or sent as a proposal the bedside team accepts, never changed silently (PDP-OD-17).
+- **PDP-161 Every action reaches the app.** Each decision goes through the page to the app, survives a reload, shows on the Timeline's events lane and is audited (§17).
+- **PDP-162 By role.** Each action names who can take it, from Requirements §4: the Critical Care RN views, acknowledges, records and messages, but signs no orders; the APP's orders route for co-signature (PDR-062). An action a role can't take isn't shown.
 
 | ID | Tab | Today | Made actionable (proposed) | Status |
 |---|---|---|---|---|
-| PD-163 | **Overview** | ℹ️ Moved to [patient-details-overview.md](patient-details-overview.md) | | |
-| PD-164 | **Timeline** | ℹ️ Moved to [patient-details-timeline.md](patient-details-timeline.md) | | |
-| PD-165 | **Labs** | ℹ️ Moved to [patient-details-labs.md](patient-details-labs.md) | | |
-| PD-166 | **Chart** | ℹ️ Moved to [patient-details-chart.md](patient-details-chart.md) | | |
-| PD-167 | **Care Plan** | Chips (All, then by status: Met problems list with the others), View history, Review / Open pathway; problems read-only | **Update progress** on each problem: record its status with a note, propose a goal or intervention change ([care-plan.md](care-plan.md) CPL-014). Keep or transfer's checkpoints can be recorded (Passed or Missed, with the value). A bundle or task line can be marked done here | ⚠️ Not built |
-| PD-168 | **Sepsis** | ℹ️ Moved to [patient-details-sepsis.md](patient-details-sepsis.md) | | |
-| PD-169 | **Discharge** | Send to clinic; referrals Send, Skip, Undo skip | **Edit** the primary-care handoff before sending. A follow-up can be **Marked done** or **Rescheduled**. A High readmission risk shows its follow-ups | ⚠️ Not built |
-| PD-170 | **Medications** | ℹ️ Moved to [patient-details-medications.md](patient-details-medications.md) | | |
-| PD-171 | **Orders** | ℹ️ Moved to [patient-details-orders.md](patient-details-orders.md) | | |
-| PD-172 | **Notes** | New note, Continue writing, Review and sign, Try again, the editor | Save, Sign and Try again reach the app and the EMR write-back (PD-072); Try again retries for real. A signed note gets **Addendum** | ⚠️ Not built |
-| PD-173 | **EMR** | ℹ️ Moved to [patient-details-emr.md](patient-details-emr.md) | | |
-| PD-174 | **Live Camera** | Look in, End, Talk, presets, overlay, huddle and its scribe | Every action reaches the app (session log, audit). A huddle's "Note drafted" opens the draft in Notes. The people under Who's here can be messaged or called | ⚠️ Not built |
+| PDP-163 | **Overview** | ℹ️ Moved to [patient-details-overview.md](patient-details-overview.md) | | |
+| PDP-164 | **Timeline** | ℹ️ Moved to [patient-details-timeline.md](patient-details-timeline.md) | | |
+| → PDL-165 | **Labs** | ℹ️ Moved to [patient-details-labs.md](patient-details-labs.md) | | |
+| → PDC-166 | **Chart** | ℹ️ Moved to [patient-details-chart.md](patient-details-chart.md) | | |
+| PDP-167 | **Care Plan** | Chips (All, then by status: Met problems list with the others), View history, Review / Open pathway; problems read-only | **Update progress** on each problem: record its status with a note, propose a goal or intervention change ([care-plan.md](care-plan.md) CPL-014). Keep or transfer's checkpoints can be recorded (Passed or Missed, with the value). A bundle or task line can be marked done here | ⚠️ Not built |
+| → PDS-168 | **Sepsis** | ℹ️ Moved to [patient-details-sepsis.md](patient-details-sepsis.md) | | |
+| PDP-169 | **Discharge** | Send to clinic; referrals Send, Skip, Undo skip | **Edit** the primary-care handoff before sending. A follow-up can be **Marked done** or **Rescheduled**. A High readmission risk shows its follow-ups | ⚠️ Not built |
+| PDP-170 | **Medications** | ℹ️ Moved to [patient-details-medications.md](patient-details-medications.md) | | |
+| → PDR-171 | **Orders** | ℹ️ Moved to [patient-details-orders.md](patient-details-orders.md) | | |
+| PDP-172 | **Notes** | New note, Continue writing, Review and sign, Try again, the editor | Save, Sign and Try again reach the app and the EMR write-back (NTE-072); Try again retries for real. A signed note gets **Addendum** | ⚠️ Not built |
+| → PDE-173 | **EMR** | ℹ️ Moved to [patient-details-emr.md](patient-details-emr.md) | | |
+| PDP-174 | **Live Camera** | Look in, End, Talk, presets, overlay, huddle and its scribe | Every action reaches the app (session log, audit). A huddle's "Note drafted" opens the draft in Notes. The people under Who's here can be messaged or called | ⚠️ Not built |
 
 ### 3.3 Information hierarchy
 
@@ -235,19 +235,19 @@ Spec §9.1, Principle 4: some things every clinician must see; others they choos
 
 | Mandatory (never hidden by layout, role or preference) | Optional (the clinician can hide, collapse or reorder) |
 |---|---|
-| Identity with two identifiers (PD-010) | AI summary (PD-024) |
-| Code status and allergies (PD-011) | What changed (PD-023) |
-| Active alerts and carried-over concerns (PD-020): the patient header's count, always on screen, and the Alerts panel it opens | Clinical findings (PD-025) |
-| Freshness and data-depth labels (PD-120, PD-121) | Page panel content |
-| Active ambient capture indicator (PD-073) | Timeline lanes beyond the defaults |
+| Identity with two identifiers (PDP-010) | AI summary (PDO-024) |
+| Code status and allergies (PDP-011) | What changed (PDO-023) |
+| Active alerts and carried-over concerns (PDO-020): the patient header's count, always on screen, and the Alerts panel it opens | Clinical findings (PDO-025) |
+| Freshness and data-depth labels (PDP-120, PDP-121) | Page panel content |
+| Active ambient capture indicator (NTE-073) | Timeline lanes beyond the defaults |
 
-- A tenant's Client Administrator can make more surfaces mandatory (Spec §9.1, Principle 4). ⚠️ **Decision needed:** which, and whether that ships in v1 (PD-OD-03).
+- A tenant's Client Administrator can make more surfaces mandatory (Spec §9.1, Principle 4). ⚠️ **Decision needed:** which, and whether that ships in v1 (PDP-OD-03).
 
 ---
 
 ## 4. Patient header
 
-### PD-010 — Identity
+### PDP-010 — Identity
 
 | Field | Display | Source rule |
 |---|---|---|
@@ -256,22 +256,22 @@ Spec §9.1, Principle 4: some things every clinician must see; others they choos
 | Location | Hospital · Unit · Room - Bed, broad to specific, after a location pin | PC-013, PC-014 |
 | Admission | ICU day ("ICU day 3") and admitting diagnosis, on the Overview's Encounter card with the weight | PC-015 |
 
-- The Patient header shows the name and MRN together, so two identifiers are on screen at the top of the page (General: Joint Commission NPSG.01.01.01 patient identification). Once it has scrolled away, the name alone stays on screen, in the app header's breadcrumb (PD-016).
-- The name in the breadcrumb is enough while the page is scrolled; the MRN doesn't need to stay on screen. The two identifiers are in the Patient header, a scroll away. (Since then the Patient header sticks at the top while scrolled, PD-016, so both identifiers stay on screen anyway.)
-- ⚠️ **Gap:** admitting diagnosis and problem list aren't in the Patient card data model (PC-015 has encounter fields only). Add them to OD-01.
+- The Patient header shows the name and MRN together, so two identifiers are on screen at the top of the page (General: Joint Commission NPSG.01.01.01 patient identification). Once it has scrolled away, the name alone stays on screen, in the app header's breadcrumb (PDP-016).
+- The name in the breadcrumb is enough while the page is scrolled; the MRN doesn't need to stay on screen. The two identifiers are in the Patient header, a scroll away. (Since then the Patient header sticks at the top while scrolled, PDP-016, so both identifiers stay on screen anyway.)
+- ⚠️ **Gap:** admitting diagnosis and problem list aren't in the Patient card data model (PC-015 has encounter fields only). Add them to PC-OD-01.
 - The header (intercept.ds Patient Header) shows sex and age after the name, then one line with MRN and the account number (ACCT, the hospital's number for this stay), the location after a pin, and the early-warning score as the patient cards write it. ICU day and weight left the header for the Overview's Encounter card.
 - The ICU stay ID follows the account number on the same line ("ICU 00042851", the label muted, as MRN and ACCT), in both the full and the minimized header. It names this ICU stay, one per ICU admission within the hospital encounter: a patient who comes back to the ICU, in the same stay or a new one, gets a new ICU stay ID, while the MRN and (within the stay) the account number stay the same.
 - The admission date ends the same line ("Admitted Dec 3": the label muted, the date without a time, the year only when it isn't this year), in both the full and the minimized header; left out when the record doesn't have it. It's the hospital admission, the record's `admittedAt`, the date the Admission date sort on Monitoring and Patients uses. It isn't on the Monitoring card.
 
-### PD-011 — Safety badges
+### PDP-011 — Safety badges
 
 Code status ("Full code", "DNR", "DNI"), allergies ("Allergy: Penicillin"; "No known allergies" is shown explicitly, never inferred from an empty list), and isolation ("Droplet isolation").
 
 - Badges carry words, not only color (PC-160).
-- ⚠️ **Gap:** code status, allergies and isolation aren't in the data model yet (PRD OD-16). They're mandatory here, so OD-16 blocks this page.
+- ⚠️ **Gap:** code status, allergies and isolation aren't in the data model yet (PRD PC-OD-16). They're mandatory here, so PC-OD-16 blocks this page.
 - An unknown code status reads "Code status unknown", never blank (Spec §9.1, Principle 12).
 
-### PD-012 — Acuity and trajectory
+### PDP-012 — Acuity and trajectory
 
 As on the card: "NEWS2 10 High" with "▲ +6 in last 24 h" (PC-030, PC-031); the score's name, not "acuity score" (Oct 30, 2026). The header's score doesn't link to a breakdown (Nov 9, 2026). (Nov 9, 2026, user's call, following Intercept-Live `149:4464`) the Overview's Early warning score card is gone too, so the score's breakdown by input (RR, SpO₂, oxygen, BP, HR, consciousness, temperature) shows only in a deterioration alert's evidence for now.
 
@@ -280,25 +280,25 @@ As on the card: "NEWS2 10 High" with "▲ +6 in last 24 h" (PC-030, PC-031); the
 - NEWS2 with its level and its change in the last 24 h, each in its own column (no "Previous: 9" line), then **Active alerts**: how many alerts are open, in the worst one's severity color (0 when none). Updated later the same day (user's call, following intercept.ds): a third column like the other two, not the filled box with "1 critical · 1 low" first drawn. The whole column opens the Overview's Alerts card (it replaces the "View alerts" link). (Nov 9, 2026, later still, user's call, following intercept.ds) a **View alerts** button after the count opens an **Alerts side panel** with every alert of the patient, the unresolved at the top (most urgent first) and the resolved under them, each as on the Overview with its actions. (Nov 9, 2026, user's call: "3 panels can be opened at the same time") it stays open beside the video consult and Messages, three panels at once, left to right: Video consult, Alerts, then Messages (or Pathway, which still shares Messages' place). × or Escape closes it, and the alert toasts hide while it's open. (Nov 9, 2026, user's call: the pathway from the alert, without opening the alert) each alert there that comes with a pathway has a **Pathway** button, which opens that alert's pathway in the Pathway panel **right of Alerts, both open** ("Hide pathway" closes it). Review, edit, accept or decline as in the alert. (Nov 9, 2026, user's call: "apply these changes to the alerts in the Alerts panel" as on the alert modal) that **Pathway** is last in the alert's button row, where Resolve was (Ack · Escalate · Pathway), not right of the title; Resolve is a green link under the row, **Mark this alert as resolved**, opening the same Resolve form (PRD Alert maximized modal AMM-004). (Nov 10, 2026, user's call; intercept.ds `alert-modal` `1353:14304`) the row is Ack · Escalate · Resolve again, and the pathway is a **View pathway** link under it (**Hide pathway** while open); the green link is gone. (Nov 10, 2026, later, user's call; intercept.ds `alert-modal` `1355:14776`) the View pathway link is gone, here as on the alert panel; an open alert's pathway opens from the Overview's Care plan. The header no longer has "View breakdown". (Nov 9, 2026, user's calls) a **resolved** alert in the Alerts panel has no Pathway button: when it comes with a pathway, clicking anywhere on the card opens that pathway beside Alerts (again closes it). The card darkens on hover and while its pathway is open, and its bar no longer opens the alert (no maximize icon).
 - In the Alerts panel, a resolved alert's card no longer opens the alert (no maximize icon on its bar, no click); an open alert's bar still does. A resolved alert that comes with a pathway still opens that pathway.
 - In the Alerts panel, clicking an open alert's bar opens the alert modal and closes the Alerts panel; the header's alerts button opens it again.
-- No overall condition word (Stable, Unstable, Guarded) until PRD OD-17 is decided.
-- ⚠️ **To clarify with the client:** the score, its on-screen name and its breakdown are open questions in PRD Patient card PC-030 "To clarify with the client" (OD-18).
-- (Oct 30, 2026, for the prototype; DU-14) the acuity score is NEWS2-style, replacing the SOFA placeholder; clinical approval is still PRD OD-02. ⚠️ **Gap:** the breakdown isn't built; today the inputs and their points show only in a deterioration alert's evidence.
+- No overall condition word (Stable, Unstable, Guarded) until PRD PC-OD-17 is decided.
+- ⚠️ **To clarify with the client:** the score, its on-screen name and its breakdown are open questions in PRD Patient card PC-030 "To clarify with the client" (PC-OD-18).
+- (Oct 30, 2026, for the prototype; DU-14) the acuity score is NEWS2-style, replacing the SOFA placeholder; clinical approval is still PRD PC-OD-02. ⚠️ **Gap:** the breakdown isn't built; today the inputs and their points show only in a deterioration alert's evidence.
 
-### PD-013 — Organ support tags
+### PDP-013 — Organ support tags
 
 The interventions that answer "who's on a vent, who's on pressors" at a glance: Ventilated (invasive only) or NIV, the pressor count ("2 pressors"), CRRT, high-risk drips (Insulin infusion, 3% NaCl), and others as configured (PRD Patient card §15.1 P1). Flag details (Nov 3, 2026, user's call; Nov 4, 2026, client feedback): each flag opens a popover with what the bedside team changed lately and what's behind it now, as on the patient's card (PRD Patient card PC-064); it replaced linking each tag to its section (Ventilated → Respiratory, pressors → Infusions), which wasn't built.
 
-### PD-014 — Header actions
+### PDP-014 — Header actions
 
 | Action | Effect | Roles |
 |---|---|---|
-| **Look in** | Opens the camera in the page panel (PD-090) | All |
-| **Message** | Opens the patient's thread with the bedside nurse (PD-091) | All |
-| **Escalate** | Escalation dialog with an evidence snapshot (PD-092, MON-040) | All; targets vary by role (MON-OD-08) |
-| **Raise concern** | Clinician Intuition Alert form (PD-093, MON-041) | All |
-| **New note** | Opens Clinical Documentation in context (PD-071) | Intensivist, APP; ⚠️ **Decision needed:** RN notes in PD-OD-12 |
-| **More (…)** | Admission note, Share patient link, Open chart in {EMR} (Integrated, where permitted; PD-OD-01) | Per role and tenant |
-| **Create (+)** | A menu of what can be created for the patient, in this order: New note (PD-071), New order (Order Entry in context), New task, Request specialist, New referral, Start pathway, Log critical care time, Prepare handoff (PD-110) | Per role, as each item |
+| **Look in** | Opens the camera in the page panel (PDP-090) | All |
+| **Message** | Opens the patient's thread with the bedside nurse (PDP-091) | All |
+| **Escalate** | Escalation dialog with an evidence snapshot (PDP-092, MON-040) | All; targets vary by role (MON-OD-08) |
+| **Raise concern** | Clinician Intuition Alert form (PDP-093, MON-041) | All |
+| **New note** | Opens Clinical Documentation in context (NTE-071) | Intensivist, APP; ⚠️ **Decision needed:** RN notes in PDP-OD-12 |
+| **More (…)** | Admission note, Share patient link, Open chart in {EMR} (Integrated, where permitted; PDP-OD-01) | Per role and tenant |
+| **Create (+)** | A menu of what can be created for the patient, in this order: New note (NTE-071), New order (Order Entry in context), New task, Request specialist, New referral, Start pathway, Log critical care time, Prepare handoff (PDP-110) | Per role, as each item |
 
 - (Nov 9, 2026, user's call; intercept.ds `app-header` `1169:319`) a dark **+** after "…" in the app header opens a **Create** menu: New note and Prepare handoff moved there from "…", which keeps Raise concern, Escalate and Copy link.
 - The Create menu has **New order** after New note, opening Order Entry in context for the patient.
@@ -317,7 +317,7 @@ The interventions that answer "who's on a vent, who's on pressors" at a glance: 
 - The link item reads **Share patient link** (it said Copy link), so it’s clear it shares this patient’s page. It still copies the link.
 - An action that isn't available says why on hover and to screen readers ("Orders are read-only at this hospital"), instead of disappearing.
 
-### PD-015 — Patient switcher
+### PDP-015 — Patient switcher
 
 Previous / next buttons step through the list the clinician came from (the Census's or the panel's current order and filters), with ↑/↓ or J/K. The census list beside the page shows the whole census, the source page's patients first ([census-list.md](census-list.md), CNL-001).
 
@@ -333,7 +333,7 @@ Previous / next buttons step through the list the clinician came from (the Censu
 - The list has its own PRD, **PRD Census list** (`prds/census-list.md`, CNL-): what it shows, its title, position line, order and states. This section keeps Previous / next, which step through that list (CNL-040).
 - Moved to PRD Census list (CNL-001, CNL-040).
 
-### PD-016 — Sticky header
+### PDP-016 — Sticky header
 
 The app header keeps its breadcrumb ("Census › Miller, Sarah"); it never shows the patient in its place.
 
@@ -350,19 +350,19 @@ The Patient header and the tabs under it are one row that sticks to the top of t
 - While stuck, the row has a soft shadow along the tabs' bottom rule, so the page reads as scrolling under it. At the top of the page, no shadow.
 - Tabbing into the hidden app header brings it back, so focus is never off screen. The minimized header's flags are out of reach (they're not shown).
 - What sticks under the row (the Notes list beside a note, a note's header) moves with it, and a section scrolled to lands below it.
-- The app header hides while the page scrolls down and comes back as soon as it scrolls up; the Patient header sticks at the top, under the app header while it shows, with the shadow the app header has on other pages and a bottom rule. So the patient's name, identifiers, flags, score and alerts stay on screen while the clinician scrolls (PD-010), and the app header is one scroll up away.
+- The app header hides while the page scrolls down and comes back as soon as it scrolls up; the Patient header sticks at the top, under the app header while it shows, with the shadow the app header has on other pages and a bottom rule. So the patient's name, identifiers, flags, score and alerts stay on screen while the clinician scrolls (PDP-010), and the app header is one scroll up away.
 - The tabs stay sticky under the Patient header and never slide away, so switching tab is one click away while reading.
 - Another tab always starts at its top. Switching tab while the page is scrolled brings the page back to the top at once, the app header and the full Patient header with it, so the new tab shows from its start rather than at the old tab's scroll position. A tab's content starts right under the header, so the top is where it starts.
 - Once stuck with the app header out of view, the Patient header minimizes (intercept.ds `patient-header` Minimized) and grows back when the app header returns or at the top of the page, with a smooth transition between the two. It's never minimized under the app header and its breadcrumb. The minimized header keeps the name, sex and age, MRN, account, location, score with its change, clinical status and the alerts button; it drops the flags and the column labels.
-- ⚠️ **Gap:** the flags (PD-011's safety badges: code status, allergies, isolation) aren't on screen while the page is scrolled, since the minimized header doesn't show them. Confirm with the clinical team that a scroll to the top is acceptable for them, or ask the designer for a compact flag row.
+- ⚠️ **Gap:** the flags (PDP-011's safety badges: code status, allergies, isolation) aren't on screen while the page is scrolled, since the minimized header doesn't show them. Confirm with the clinical team that a scroll to the top is acceptable for them, or ask the designer for a compact flag row.
 
-- The app header doesn't swap in the patient on scroll; it shows the breadcrumb at all times. intercept.ds app-header dropped its OnScroll variant and keeps only Default and Patient Context, which draws the breadcrumb again. The name stays on screen through the breadcrumb, which is enough while scrolled (PD-010).
+- The app header doesn't swap in the patient on scroll; it shows the breadcrumb at all times. intercept.ds app-header dropped its OnScroll variant and keeps only Default and Patient Context, which draws the breadcrumb again. The name stays on screen through the breadcrumb, which is enough while scrolled (PDP-010).
 
 ---
 
 ## 5. Overview
 
-ℹ️ The Overview tab has its own PRD: [patient-details-overview.md](patient-details-overview.md). It holds PD-020 to PD-026 (alerts, live monitor, organ support, what changed, the AI summary, key labs, context) and the care plan and activity.
+ℹ️ The Overview tab has its own PRD: [patient-details-overview.md](patient-details-overview.md). It holds PDO-020 to PDO-026 (alerts, live monitor, organ support, what changed, the AI summary, key labs, context) and the care plan and activity.
 
 ### Care Plan tab
 
@@ -372,43 +372,43 @@ The Patient header and the tabs under it are one row that sticks to the top of t
 
 ## 6. Timeline
 
-ℹ️ The Timeline tab has its own PRD: [patient-details-timeline.md](patient-details-timeline.md). It holds PD-030 to PD-032 (one time axis, gaps and quality, provenance per point) and the latest values' layout (PDT-OD-01, PDT-OD-03).
+ℹ️ The Timeline tab has its own PRD: [patient-details-timeline.md](patient-details-timeline.md). It holds PDT-030 to PDT-032 (one time axis, gaps and quality, provenance per point) and the latest values' layout (PDT-OD-01, PDT-OD-03).
 
 ---
 
 ## 7. Labs and Chart
 
-ℹ️ The Labs tab has its own PRD: [patient-details-labs.md](patient-details-labs.md). It holds the tab's order (Labs summary, key labs, Lab trends), PD-040 Results and PD-041 Microbiology. The Chart tab's is [patient-details-chart.md](patient-details-chart.md), with PD-042 Imaging and other reports.
+ℹ️ The Labs tab has its own PRD: [patient-details-labs.md](patient-details-labs.md). It holds the tab's order (Labs summary, key labs, Lab trends), PDL-040 Results and PDL-041 Microbiology. The Chart tab's is [patient-details-chart.md](patient-details-chart.md), with PDC-042 Imaging and other reports.
 
 ---
 
 ## 8. Medications
 
-ℹ️ The Medications tab has its own PRD: [patient-details-medications.md](patient-details-medications.md) (PD-050, PDM-OD-01).
+ℹ️ The Medications tab has its own PRD: [patient-details-medications.md](patient-details-medications.md) (PDM-050, PDM-OD-01).
 
 ---
 
 ## 9. Orders
 
-ℹ️ The Orders tab has its own PRD: [patient-details-orders.md](patient-details-orders.md) (PD-060 to PD-062, PDR-OD-01).
+ℹ️ The Orders tab has its own PRD: [patient-details-orders.md](patient-details-orders.md) (PDR-060 to PDR-062, PDR-OD-01).
 
 ---
 
 ## 10. Notes
 
-ℹ️ The Notes tab is specified in [patient-details-notes.md](patient-details-notes.md), §5.1 "The Notes tab" (PD-070 to PD-073), with the note itself.
+ℹ️ The Notes tab is specified in [patient-details-notes.md](patient-details-notes.md), §5.1 "The Notes tab" (NTE-070 to NTE-073), with the note itself.
 
 ---
 
 ## 11. Sepsis
 
-ℹ️ The Sepsis tab has its own PRD: [patient-details-sepsis.md](patient-details-sepsis.md) (PD-080).
+ℹ️ The Sepsis tab has its own PRD: [patient-details-sepsis.md](patient-details-sepsis.md) (PDS-080).
 
 ---
 
 ## 12. Camera, messages and escalation
 
-### PD-090 — Look in
+### PDP-090 — Look in
 
 The bedside camera opens in the page panel, with telemetry-and-camera fusion and the controls from MON-031 (session state, presets, Talk / mute, overlay on or off). The Overview stays beside it.
 
@@ -417,7 +417,7 @@ The bedside camera opens in the page panel, with telemetry-and-camera fusion and
 - ⚠️ **Constraint:** synthetic or placeholder feed only in the prototype (Brief).
 - Overlay placement is shared with Monitoring (MON-OD-07).
 
-### PD-091 — Care team and messages
+### PDP-091 — Care team and messages
 
 The patient's threads from Care Coordination (Spec §5.3): bedside nurse, hospitalist, residents, with each message's hospital and channel. Reply routes through the hospital's messaging system automatically.
 
@@ -426,11 +426,11 @@ The patient's threads from Care Coordination (Spec §5.3): bedside nurse, hospit
 
 ℹ️ Who is on the patient's care team, whether each can be reached, and starting a call or a message with one of them: [care-team.md](care-team.md), "CTM-020 — A person". The communication model this page's Messages tab and header panel follow: [clinical-communication.md](clinical-communication.md).
 
-### PD-092 — Escalate
+### PDP-092 — Escalate
 
 As MON-040: send to the intensivist on call, the bedside team, or start intervention, with the alerts to attach, an evidence snapshot and a note. Targets per role and hospital are MON-OD-08.
 
-### PD-093 — Raise concern
+### PDP-093 — Raise concern
 
 As MON-041: rationale (required), category, what to watch, recheck time. It joins the alerts at once and carries over at handoff. Severity is MON-OD-13.
 
@@ -438,7 +438,7 @@ As MON-041: rationale (required), category, what to watch, recheck time. It join
 
 ## 13. Ask
 
-### PD-100 — Ask about this patient
+### PDP-100 — Ask about this patient
 
 The Conversational Clinical Data Agent answers questions about this patient (Spec §8.7). The chat composer and how answers arrive are specified in PRD — Chat composer (`prds/chat-composer.md`). Examples from the Specification: "Summarize the last 24 hours", "What changed since I last reviewed this patient?", "List all positive blood cultures in the last 72 hours", "Show me the lactate trend with the antibiotic timeline overlaid", "Show me the sedation vacation and spontaneous breathing trials".
 
@@ -456,7 +456,7 @@ The Conversational Clinical Data Agent answers questions about this patient (Spe
 | **Same data as the screen** | Answers use the alerts and values the cards show at that moment, including the clinician's own queue actions, and rank patients in the cards' priority order, so the chat never contradicts the page (Oct 31, 2026, product) |
 | **Alert updates** | While the conversation is about alerts (from a question about them, e.g. "open alerts" or "how do active alerts work?", until a question about something else), the chat posts an "Alert update" whenever a patient's alert fires, changes severity or status (acknowledged, escalated by someone else) or resolves, whether it's open or not. Changes outside that aren't saved for later. The clinician's own queue actions aren't repeated back. Shown in a neutral grey box, apart from answers; consecutive updates sit 8px apart, as one group (Oct 31, 2026, product). ⚠️ **Decision needed:** whether a closed chat also signals unread updates (e.g. a dot on the Sidebar's Ask Intercept Live), and whether every severity posts or only rising ones |
 
-- (Oct 28, 2026, for the prototype) Ask lives in the global Ask Intercept Live panel (PD-OD-04; one assistant, Spec §9.1 Principle 11). On this page the app header's sparkle opens it (the Patient Header's own Ask Intercept button was removed from Figma the same day). Scoped to the open patient (Oct 31, 2026, product): the app header's Ask Intercept button opens the chat about the patient on screen, shown as an "About {patient} ×" chip over the message box, and the button is filled (Solid · Neutral) meanwhile. Removing the chip, closing the chat or opening another patient makes the chat general again and the button plain. Opened from the Sidebar, the chat is about the patient on screen too (the chip, no question asked; Nov 6, 2026, user's call; it was general until then); on any other page it's general. Starts with the patient's overview (Nov 4, 2026, user's call): the button also asks "Quick overview" for the user, as Ask in a toast does. A conversation about anyone else (another patient, the census, the greeting) is cleared first, so the patient on screen is what the chat shows; a conversation already about them goes on, with the overview after it. No "Open patient details" here (Nov 4, 2026, user's call): an answer's follow-ups leave it out for the patient whose page is open. ⚠️ **Gap:** the prototype's answers use the patient on screen by name; the real agent scopes its data to them.
+- (Oct 28, 2026, for the prototype) Ask lives in the global Ask Intercept Live panel (PDP-OD-04; one assistant, Spec §9.1 Principle 11). On this page the app header's sparkle opens it (the Patient Header's own Ask Intercept button was removed from Figma the same day). Scoped to the open patient (Oct 31, 2026, product): the app header's Ask Intercept button opens the chat about the patient on screen, shown as an "About {patient} ×" chip over the message box, and the button is filled (Solid · Neutral) meanwhile. Removing the chip, closing the chat or opening another patient makes the chat general again and the button plain. Opened from the Sidebar, the chat is about the patient on screen too (the chip, no question asked; Nov 6, 2026, user's call; it was general until then); on any other page it's general. Starts with the patient's overview (Nov 4, 2026, user's call): the button also asks "Quick overview" for the user, as Ask in a toast does. A conversation about anyone else (another patient, the census, the greeting) is cleared first, so the patient on screen is what the chat shows; a conversation already about them goes on, with the overview after it. No "Open patient details" here (Nov 4, 2026, user's call): an answer's follow-ups leave it out for the patient whose page is open. ⚠️ **Gap:** the prototype's answers use the patient on screen by name; the real agent scopes its data to them.
 - The patient chip over the chat's message box shows the patient's avatar (photo, else initials in their color) before the name, in place of the word "About"; screen readers still hear "About Miller, Sarah".
 - ⚠️ **Decision needed:** voice input (Spec §9.1, Principle 5). Which hospitals allow microphones, and push-to-talk or wake word, are downstream (Spec §9.5).
 
@@ -464,40 +464,40 @@ The Conversational Clinical Data Agent answers questions about this patient (Spe
 
 ## 14. Handoff
 
-### PD-110 — Prepare handoff
+### PDP-110 — Prepare handoff
 
 "Prepare handoff" drafts this patient's handoff from the chart and the shift's events, with open alerts, concerns and tasks. The clinician edits it and accepts it into the handoff; the incoming clinician sees it on this page and in their shift start (PC-132, Spec §5.1 shift lifecycle).
 
 - Illness severity and the action list are the clinician's to set; the draft leaves them for review.
 - ℹ️ Sending the handoff and the incoming clinician acknowledging it are in [shift-handoff.md](shift-handoff.md) ("HND-022 — Sending, and to whom", "HND-031 — Acknowledging"); Prepare handoff edits this patient's part of it ("HND-021 — Reviewing").
-- ⚠️ **Decision needed:** the handoff format (PD-OD-10). The exploration uses I-PASS (Illness severity, Patient summary, Action list, Situation awareness, Synthesis by receiver); today Intercept uses a Teams verbal sign-out plus a SharePoint document (Spec §3.3).
+- ⚠️ **Decision needed:** the handoff format (PDP-OD-10). The exploration uses I-PASS (Illness severity, Patient summary, Action list, Situation awareness, Synthesis by receiver); today Intercept uses a Teams verbal sign-out plus a SharePoint document (Spec §3.3).
 
 ---
 
 ## 15. Data depth, freshness and degraded states
 
-### PD-120 — Freshness
+### PDP-120 — Freshness
 
 Every value follows the Patient card freshness model: Current, Stale, Unavailable, Reconnecting, Partial, Invalid (PC-090–PC-092). Stale values keep their last reading, dimmed, with their age ("18 min ago"); missing values show "--", never zero or normal.
 
 A past time within the last 12 hours reads as a time ("8:10 AM"); anything older carries its date ("Nov 18, 8:10 AM"), so a stay of several days never shows a bare time. Labs, Chart, Orders and the care plan ([care-plan.md](care-plan.md)) write their times this way.
 
-### PD-121 — Data depth
+### PDP-121 — Data depth
 
 When a section has less data because of how the hospital is connected, the section says so in plain words (Spec §9.1, Principle 1): "Orders from this hospital are read-only", "Ventilator data isn't available for this hospital".
 
 - ⚠️ **Constraint:** the notice describes what's available, never the integration mechanism. No "extracted from screen" or "via overlay" in material Intercept shows externally (Brief).
-- ⚠️ **Decision needed:** copy for each data-depth notice (PRD OD-14).
+- ⚠️ **Decision needed:** copy for each data-depth notice (PRD PC-OD-14).
 
-### PD-122 — Page states
+### PDP-122 — Page states
 
 | State | What the clinician sees |
 |---|---|
 | **Loading** | Header and section skeletons; the header fills first so identity shows before anything else |
 | **No access** | "You don't have access to this patient at {Hospital}" with Back. No patient data, not even the name (PC-131) |
 | **Not found** | "This patient isn't on any census you cover" with Back |
-| **Transferred** | Banner: "Transferred to {Unit} · {time}"; location updated (PC-129). A transfer to another hospital ends access in this tenant (PD-130) |
-| **Discharged / deceased** | Read-only, banner with time; actions that need an active encounter disabled with a reason (PC-130, PRD OD-16) |
+| **Transferred** | Banner: "Transferred to {Unit} · {time}"; location updated (PC-129). A transfer to another hospital ends access in this tenant (PDP-130) |
+| **Discharged / deceased** | Read-only, banner with time; actions that need an active encounter disabled with a reason (PC-130, PRD PC-OD-16) |
 | **Pending reconciliation** | Banner: census sources disagree; location shown as last confirmed (PRD §5) |
 | **Hospital feed down** | Banner "{Hospital} data is delayed · last update 14:02"; affected values Stale (MON-051) |
 | **Offline** | Everything Stale; actions that need the network disabled with a reason (MON-051) |
@@ -513,8 +513,8 @@ When a section has less data because of how the hospital is connected, the secti
 | New alert | Reveal at its position in the alerts strip; announced once if Critical or High |
 | Alert resolved | Fade; the rows below glide up |
 | New timeline data | Appends at the right edge; the view doesn't jump if the clinician has scrolled back in time |
-| AI summary update | Waits behind "Summary updated · Show" (PD-024) |
-| Patient switch | The header name changes with a short Reveal (PD-015) |
+| AI summary update | Waits behind "Summary updated · Show" (PDO-024) |
+| Patient switch | The header name changes with a short Reveal (PDP-015) |
 | Header compacts | Height animates on scroll, as AppHeader `compact` |
 
 Under reduced motion, every one of these is instant or opacity-only. Nothing flashes (WCAG 2.3.1).
@@ -525,12 +525,12 @@ Under reduced motion, every one of these is instant or opacity-only. Nothing fla
 
 | Requirement | Detail |
 |---|---|
-| **PD-130 Tenant isolation** | The page renders one patient record in one tenant. A patient transferred between hospitals is two records; the page never shows the other hospital's encounter or data (Spec §6.5, Brief ground rule). |
-| **PD-131 Privileges** | Per-hospital privileges decide whether the page opens and which actions it offers (Spec §5.2). |
-| **PD-132 Role-based actions** | Order actions for intensivists and APPs only, APP sign-off where required (PD-062); escalation targets by role (MON-OD-08). |
-| **PD-133 Audit** | Opening the page, every section viewed and every action is logged with who and when (Spec §6.8). AI outputs shown are logged with their version. |
-| **PD-134 Sanctioned integration story** | Nothing on this page may depict screen-operated extraction or overlay fallback paths in material Intercept shows externally (Brief). |
-| **PD-135 Provenance** | Every value, alert, note and AI output shows its source on demand (Spec §9.1, Principle 6). |
+| **PDP-130 Tenant isolation** | The page renders one patient record in one tenant. A patient transferred between hospitals is two records; the page never shows the other hospital's encounter or data (Spec §6.5, Brief ground rule). |
+| **PDP-131 Privileges** | Per-hospital privileges decide whether the page opens and which actions it offers (Spec §5.2). |
+| **PDP-132 Role-based actions** | Order actions for intensivists and APPs only, APP sign-off where required (PDR-062); escalation targets by role (MON-OD-08). |
+| **PDP-133 Audit** | Opening the page, every section viewed and every action is logged with who and when (Spec §6.8). AI outputs shown are logged with their version. |
+| **PDP-134 Sanctioned integration story** | Nothing on this page may depict screen-operated extraction or overlay fallback paths in material Intercept shows externally (Brief). |
+| **PDP-135 Provenance** | Every value, alert, note and AI output shows its source on demand (Spec §9.1, Principle 6). |
 
 ---
 
@@ -538,8 +538,8 @@ Under reduced motion, every one of these is instant or opacity-only. Nothing fla
 
 WCAG 2.1 AA (Spec §9.1, Principle 13; ⚠️ **Decision needed:** 2.1 vs 2.2 is open, glossary conflict 2).
 
-- **Structure:** one `h1` (the patient's name), a heading per section, landmarks for header, sections and page panel. Tabs (if chosen, PD-OD-02) follow the Radix Tabs pattern.
-- **Keyboard:** every action is reachable; ↑/↓ or J/K switch patients (PD-015); on the Timeline, ←/→ move the crosshair and the values at it are announced.
+- **Structure:** one `h1` (the patient's name), a heading per section, landmarks for header, sections and page panel. Tabs (if chosen, PDP-OD-02) follow the Radix Tabs pattern.
+- **Keyboard:** every action is reachable; ↑/↓ or J/K switch patients (PDP-015); on the Timeline, ←/→ move the crosshair and the values at it are announced.
 - **Charts:** every chart has a table alternative with the same data, one keystroke away.
 - **Screen readers:** new Critical and High alerts are announced once (`aria-live` polite); live vitals are not live regions; a patient switch announces the new patient's name and MRN.
 - **Color is never the only signal:** severity, flags, acuity and freshness carry words or glyphs (PC-160).
@@ -551,11 +551,11 @@ WCAG 2.1 AA (Spec §9.1, Principle 13; ⚠️ **Decision needed:** 2.1 vs 2.2 is
 
 | Requirement | Detail |
 |---|---|
-| **PD-150 Synthetic data** | All patients, results, notes, messages and camera imagery are synthetic (Brief). The reference patient is Sarah Miller (`sample-monitoring.ts` `p1`: MICU Bed 11, Sidney (Harbor Point General until Nov 6, 2026), SOFA 13, ventilated, on pressors), as in the exploration. Every patient on Patients opens a page with data, not only the census: the past stays (discharged, transferred, home monitoring), Rebecca Ward (pending reconciliation) and Joan Whitaker (Hospital at home) have records too (`sample-patient-records.ts`, "The directory's other patients"). A past stay's record is the stay as it ended: its brief, results, chart, notes, plan of care and alerts, all dated inside the stay; nothing live (no monitor, oxygen, infusions, Timeline or camera); its medications show their last dose with none due, and its orders read Discontinued. A few keep empty states on purpose, for prototyping: Gregory Mason (Status unknown) has no record at all; Michael Price's stay, 45 days ago, keeps only its chart, discharge summary and team; Paula Simmons's ED visit has no plan of care or imaging. ⚠️ **Not built:** the Transferred and Discharged banners (PD-122), and the Chart's "Hospital day" still counts to today for a stay that ended. |
-| **PD-151 Simulator** | The real-time data simulator drives the page so a scenario runs end to end: MAP falls on rising norepinephrine, lactate rises, a Critical alert and a Sepsis Sniffer candidate arrive, the clinician reviews, looks in, accepts a bundle recommendation and escalates. |
-| **PD-152 Scenarios** | ⚠️ **Decision needed:** which of the ~6 demo scenarios use this page (PD-OD-13). Candidates: deterioration to escalation (shared with Monitoring), sepsis candidate to bundle tracking, vent-order mismatch resolution, Clinician Intuition Alert through handoff, AI Scribe note from a camera session. |
-| **PD-153 Layout** | A UCL layout at `src/layouts/intercept-live/patient-details/`, opened from the Census and Monitoring in `InterceptLive`, with its data in `sample-patient-details.ts` (CLAUDE.md "Sample Data"). |
-| **PD-154 Reuse** | Built from UCL: Sidebar, AppHeader, Tabs, Badge, Counter, Avatar, Button, DropdownMenu, Tooltip, EmptyState, PatientCardAlert, `PatientMonitoringCard` (full view), `SidePanel` / `PagePanel`. New components (patient header, alert row, timeline lanes, lab table, AI answer with citations, recommendation card) go through `ucl-generate-component` once intercept.ds draws them. |
+| **PDP-150 Synthetic data** | All patients, results, notes, messages and camera imagery are synthetic (Brief). The reference patient is Sarah Miller (`sample-monitoring.ts` `p1`: MICU Bed 11, Sidney (Harbor Point General until Nov 6, 2026), SOFA 13, ventilated, on pressors), as in the exploration. Every patient on Patients opens a page with data, not only the census: the past stays (discharged, transferred, home monitoring), Rebecca Ward (pending reconciliation) and Joan Whitaker (Hospital at home) have records too (`sample-patient-records.ts`, "The directory's other patients"). A past stay's record is the stay as it ended: its brief, results, chart, notes, plan of care and alerts, all dated inside the stay; nothing live (no monitor, oxygen, infusions, Timeline or camera); its medications show their last dose with none due, and its orders read Discontinued. A few keep empty states on purpose, for prototyping: Gregory Mason (Status unknown) has no record at all; Michael Price's stay, 45 days ago, keeps only its chart, discharge summary and team; Paula Simmons's ED visit has no plan of care or imaging. ⚠️ **Not built:** the Transferred and Discharged banners (PDP-122), and the Chart's "Hospital day" still counts to today for a stay that ended. |
+| **PDP-151 Simulator** | The real-time data simulator drives the page so a scenario runs end to end: MAP falls on rising norepinephrine, lactate rises, a Critical alert and a Sepsis Sniffer candidate arrive, the clinician reviews, looks in, accepts a bundle recommendation and escalates. |
+| **PDP-152 Scenarios** | ⚠️ **Decision needed:** which of the ~6 demo scenarios use this page (PDP-OD-13). Candidates: deterioration to escalation (shared with Monitoring), sepsis candidate to bundle tracking, vent-order mismatch resolution, Clinician Intuition Alert through handoff, AI Scribe note from a camera session. |
+| **PDP-153 Layout** | A UCL layout at `src/layouts/intercept-live/patient-details/`, opened from the Census and Monitoring in `InterceptLive`, with its data in `sample-patient-details.ts` (CLAUDE.md "Sample Data"). |
+| **PDP-154 Reuse** | Built from UCL: Sidebar, AppHeader, Tabs, Badge, Counter, Avatar, Button, DropdownMenu, Tooltip, EmptyState, PatientCardAlert, `PatientMonitoringCard` (full view), `SidePanel` / `PagePanel`. New components (patient header, alert row, timeline lanes, lab table, AI answer with citations, recommendation card) go through `ucl-generate-component` once intercept.ds draws them. |
 
 ### 19.1 Exploration (Oct 27, 2026)
 
@@ -567,7 +567,7 @@ WCAG 2.1 AA (Spec §9.1, Principle 13; ⚠️ **Decision needed:** 2.1 vs 2.2 is
 | **B · Brief** | A live AI-written brief with a ranked "What matters now"; each claim's evidence chip jumps to its lane and moment on the timeline. The AI agents watching the patient, "since you last looked" shading, Read aloud | Opens on what matters without asking; claims are checkable; silence has a reason ("no mismatch") | The ranking decides what comes first and needs clinical sign-off; text that changes can move under the reader (PC-171); the Deterioration Predictor is roadmap only |
 | **C · Huddle** | The patient as a shared room: bedside camera, presence, a care team thread where people and AI agents post (@Intercept answers there). Start huddle runs an AI Scribe that drafts a note and captures tasks, which stay drafts until confirmed | Brings the team to the patient; one story for people and agents | Recording needs consent and retention rules per hospital; a per-patient thread competes with Messages; less room for physiology |
 
-**Proposal for review:** take B's structure for the Overview (PD-020–PD-026), with the mandatory surfaces in fixed places and B's evidence chips as the citation pattern; A's Ask as the agent entry and its drafts (PD-100, PD-110); C's thread as this page's view of Messages, not a new inbox (PD-091). The open questions each direction raised are in §22.
+**Proposal for review:** take B's structure for the Overview (PDO-020–PDO-026), with the mandatory surfaces in fixed places and B's evidence chips as the citation pattern; A's Ask as the agent entry and its drafts (PDP-100, PDP-110); C's thread as this page's view of Messages, not a new inbox (PDP-091). The open questions each direction raised are in §22.
 
 ---
 
@@ -577,23 +577,23 @@ WCAG 2.1 AA (Spec §9.1, Principle 13; ⚠️ **Decision needed:** 2.1 vs 2.2 is
 
 | ID | Criterion |
 |---|---|
-| PD-AC-01 | The patient's name and MRN are visible in every scroll position and section. |
-| PD-AC-02 | Code status and allergies are always shown; an unknown value says so and is never blank. |
-| PD-AC-03 | Opening the page from an alert shows that alert expanded with its evidence highlighted on the Timeline. |
-| PD-AC-04 | Back returns to the Census or Monitoring with filters, sort and scroll as they were. |
-| PD-AC-05 | Previous / next switch patients in the source list's order in under a second, keep the section, and announce the new patient. |
-| PD-AC-06 | Every alert on the page can be acknowledged, escalated and resolved (or declined, for AI) with who and when shown. |
-| PD-AC-08 | A gap in data is drawn as a gap; a stale value keeps its reading, dimmed, with its age; a missing value shows "--". |
-| PD-AC-09 | Every value, result and note shows its source and time on demand. |
-| PD-AC-10 | Every AI output is labeled with its agent, cites its sources, and never sends, saves or orders anything on its own. |
-| PD-AC-13 | Ventilator and pump values are labeled by source and separate from monitored vitals. |
-| PD-AC-15 | A user without privileges at the patient's hospital sees no patient data, including the name. |
-| PD-AC-16 | Nothing on the page shows another tenant's data, or depicts screen-operated or overlay fallback paths in the prototype. |
-| PD-AC-17 | Every interaction works by keyboard and with reduced motion on; every chart has a table alternative. |
-| PD-AC-18 | Each page state in PD-122 shows its message, and each empty section says what's empty. |
-| PD-AC-20 | On every tab, the clinician can act on what they read there (PD-163–PD-174) without leaving the tab, and the action shows on the Timeline's events lane. |
-| PD-AC-21 | Every tab action reaches the app and survives a reload; none is kept only in the tab. |
-| PD-AC-22 | A Critical Care RN sees only the actions their role allows; the others aren't shown. |
+| PDP-AC-01 | The patient's name and MRN are visible in every scroll position and section. |
+| PDP-AC-02 | Code status and allergies are always shown; an unknown value says so and is never blank. |
+| PDP-AC-03 | Opening the page from an alert shows that alert expanded with its evidence highlighted on the Timeline. |
+| PDP-AC-04 | Back returns to the Census or Monitoring with filters, sort and scroll as they were. |
+| PDP-AC-05 | Previous / next switch patients in the source list's order in under a second, keep the section, and announce the new patient. |
+| PDP-AC-06 | Every alert on the page can be acknowledged, escalated and resolved (or declined, for AI) with who and when shown. |
+| PDP-AC-08 | A gap in data is drawn as a gap; a stale value keeps its reading, dimmed, with its age; a missing value shows "--". |
+| PDP-AC-09 | Every value, result and note shows its source and time on demand. |
+| PDP-AC-10 | Every AI output is labeled with its agent, cites its sources, and never sends, saves or orders anything on its own. |
+| PDP-AC-13 | Ventilator and pump values are labeled by source and separate from monitored vitals. |
+| PDP-AC-15 | A user without privileges at the patient's hospital sees no patient data, including the name. |
+| PDP-AC-16 | Nothing on the page shows another tenant's data, or depicts screen-operated or overlay fallback paths in the prototype. |
+| PDP-AC-17 | Every interaction works by keyboard and with reduced motion on; every chart has a table alternative. |
+| PDP-AC-18 | Each page state in PDP-122 shows its message, and each empty section says what's empty. |
+| PDP-AC-20 | On every tab, the clinician can act on what they read there (PDP-163–PDP-174) without leaving the tab, and the action shows on the Timeline's events lane. |
+| PDP-AC-21 | Every tab action reaches the app and survives a reload; none is kept only in the tab. |
+| PDP-AC-22 | A Critical Care RN sees only the actions their role allows; the others aren't shown. |
 
 ---
 
@@ -612,7 +612,7 @@ WCAG 2.1 AA (Spec §9.1, Principle 13; ⚠️ **Decision needed:** 2.1 vs 2.2 is
 | Conversational Clinical Data Agent (Spec §8.7) | AI summary and Ask |
 | Audit and Compliance Logging (Spec §6.8) | Access and action audit, "last viewed" |
 | PRD — Patient card, PRD — Monitoring | Identity, acuity, alerts, freshness, monitor conventions, escalation |
-| UCL (this repo) | Components in PD-154 |
+| UCL (this repo) | Components in PDP-154 |
 
 ---
 
@@ -622,20 +622,20 @@ WCAG 2.1 AA (Spec §9.1, Principle 13; ⚠️ **Decision needed:** 2.1 vs 2.2 is
 
 | ID | Decision | Owner | Exploration proposal |
 |---|---|---|---|
-| PD-OD-01 | (Oct 28, 2026) "Patient details" is the page; the UI shows the patient's name and says "Open patient". "Chart" is reserved for the hospital's record (shown in the sections, or "Open chart in Epic"), since it can imply the EMR of record, which this page isn't in Overlay mode. "View" stays for display modes. | Product / Clinical | "Patient details" in the breadcrumb and title |
-| PD-OD-02 | 🙋 Sections as tabs, or one scrolling page with a section index. | Design / Clinical | One page per direction, no tabs |
-| PD-OD-03 | 🙋 Which surfaces a tenant can make mandatory, and whether that ships in v1. | Product | Not explored |
-| PD-OD-04 | (Oct 28, 2026, prototype) the global Ask Intercept Live panel, opened from the app header's sparkle. | Product / Design | A: a box on the page; C: @Intercept in the thread |
-| PD-OD-06 | 🙋 How "last viewed" is recorded per clinician, and whether it comes from the access audit. | Product / Compliance | B: shading since last looked |
-| PD-OD-07 | 🙋 Which sections ship in v1 (Overview, Timeline, Labs, Medications, Orders, Notes, Sepsis). | Product / Clinical | Overview, timeline, labs, drips, vent, sepsis criteria |
-| PD-OD-10 | 🙋 The handoff format (I-PASS or Intercept's current sign-out), and where the incoming clinician reads it. | Clinical | A: I-PASS draft |
-| PD-OD-11 | 🙋 One source of truth for patient threads between Messages and this page. | Product | C: one thread per patient, people and agents. The header panel, Care team chat, shows the bedside nurse's conversation from the tab's conversations, one source ([clinical-communication.md](clinical-communication.md), COM-011); not built |
-| PD-OD-12 | 🙋 Whether RNs author notes on this page. | Clinical | Not explored |
-| PD-OD-13 | 🙋 Which demo scenarios use this page. | Product / Project | Not explored |
-| PD-OD-14 | 🙋 The client's family-engagement idea: change request, roadmap or out (§1.4). | Product / Carlos | Not explored |
-| PD-OD-17 | 🙋 Which tab actions write back to the hospital's record, which go as proposals to the bedside team, and which stay Intercept's own, per tenant and integration mode (Integrated or Overlay) (PD-160). | Product / Integration | Not explored |
-| PD-OD-18 | 🙋 Who may annotate a value, acknowledge a critical result and reconcile home medications; whether the Critical Care RN can (PD-162). | Clinical | Not explored |
-| PRD OD-01, OD-02, OD-07, OD-08, OD-09, OD-14, OD-16, OD-17 | Mandatory fields, acuity score, trend windows, respiratory parameters, sepsis states, error copy, code status and safety tags, overall condition. Shared with the Patient card PRD. | See `prds/patient-card.md` §23 | Code status, allergy and isolation as header badges; trends 1 h / 6 h / 24 h |
+| PDP-OD-01 | (Oct 28, 2026) "Patient details" is the page; the UI shows the patient's name and says "Open patient". "Chart" is reserved for the hospital's record (shown in the sections, or "Open chart in Epic"), since it can imply the EMR of record, which this page isn't in Overlay mode. "View" stays for display modes. | Product / Clinical | "Patient details" in the breadcrumb and title |
+| PDP-OD-02 | 🙋 Sections as tabs, or one scrolling page with a section index. | Design / Clinical | One page per direction, no tabs |
+| PDP-OD-03 | 🙋 Which surfaces a tenant can make mandatory, and whether that ships in v1. | Product | Not explored |
+| PDP-OD-04 | (Oct 28, 2026, prototype) the global Ask Intercept Live panel, opened from the app header's sparkle. | Product / Design | A: a box on the page; C: @Intercept in the thread |
+| PDP-OD-06 | 🙋 How "last viewed" is recorded per clinician, and whether it comes from the access audit. | Product / Compliance | B: shading since last looked |
+| PDP-OD-07 | 🙋 Which sections ship in v1 (Overview, Timeline, Labs, Medications, Orders, Notes, Sepsis). | Product / Clinical | Overview, timeline, labs, drips, vent, sepsis criteria |
+| PDP-OD-10 | 🙋 The handoff format (I-PASS or Intercept's current sign-out), and where the incoming clinician reads it. | Clinical | A: I-PASS draft |
+| PDP-OD-11 | 🙋 One source of truth for patient threads between Messages and this page. | Product | C: one thread per patient, people and agents. The header panel, Care team chat, shows the bedside nurse's conversation from the tab's conversations, one source ([clinical-communication.md](clinical-communication.md), COM-011); not built |
+| PDP-OD-12 | 🙋 Whether RNs author notes on this page. | Clinical | Not explored |
+| PDP-OD-13 | 🙋 Which demo scenarios use this page. | Product / Project | Not explored |
+| PDP-OD-14 | 🙋 The client's family-engagement idea: change request, roadmap or out (§1.4). | Product / Carlos | Not explored |
+| PDP-OD-17 | 🙋 Which tab actions write back to the hospital's record, which go as proposals to the bedside team, and which stay Intercept's own, per tenant and integration mode (Integrated or Overlay) (PDP-160). | Product / Integration | Not explored |
+| PDP-OD-18 | 🙋 Who may annotate a value, acknowledge a critical result and reconcile home medications; whether the Critical Care RN can (PDP-162). | Clinical | Not explored |
+| PRD PC-OD-01, PC-OD-02, PC-OD-07, PC-OD-08, PC-OD-09, PC-OD-14, PC-OD-16, PC-OD-17 | Mandatory fields, acuity score, trend windows, respiratory parameters, sepsis states, error copy, code status and safety tags, overall condition. Shared with the Patient card PRD. | See `prds/patient-card.md` §23 | Code status, allergy and isolation as header badges; trends 1 h / 6 h / 24 h |
 | MON-OD-07, MON-OD-08, MON-OD-10, MON-OD-11, MON-OD-13 | 🙋 Camera overlay placement, escalation targets, parameter palette, waveform set, concern severity. Shared with Monitoring. | See `prds/monitoring.md` §15 | As in the Monitoring exploration |
 
 ---
@@ -661,13 +661,13 @@ WCAG 2.1 AA (Spec §9.1, Principle 13; ⚠️ **Decision needed:** 2.1 vs 2.2 is
 - Clinical and product leadership have reviewed this PRD and closed or scheduled every PD-OD item.
 - The page is designed in Intercept-Live from intercept.ds components and built in the prototype from UCL components.
 - The agreed scenarios run end to end on the real-time data simulator.
-- Acceptance criteria PD-AC-01 to PD-AC-18 pass in the prototype.
+- Acceptance criteria PDP-AC-01 to PDP-AC-18 pass in the prototype.
 - New terms are in `prds/glossary.md`.
 
 ---
 
-## ID notes (Oct 28, 2026)
+## ID notes
 
-- References to the Monitoring PRD were renamespaced to match it: `SV-0xx → MON-0xx`, `SV-OD-xx → MON-OD-xx`.
-- ⚠️ **Decision needed:** this PRD mints `PD-xxx` (plus `PD-AC-`, `PD-OD-`, `PD-UC-`), which **collides with the Cowork `PD-` (Provider Desktop) requirement prefix**. It needs a repo-local namespace of its own — the name is Julio's choice (G0-3). It was **left unchanged** here; pick a namespace and renamespace it in a follow-up (see `CONVENTIONS.md` → "IDs").
-- Each tab's PRD numbers its own acceptance criteria and open decisions (Nov 25, 2026, user's call): `PDO-` Overview, `PDT-` Timeline, `PDL-` Labs, `PDC-` Chart, `PDS-` Sepsis, `PDM-` Medications, `PDR-` Orders, `PDE-` EMR, each from 01 (`PDL-AC-01`, `PDR-OD-01`). A criterion or decision moved from this PRD says its old ID ("was PD-AC-07"); the numbers it left here stay unused. This PRD keeps `PD-AC-` and `PD-OD-` for the page.
+- References to the Monitoring PRD were renamespaced to match it (Oct 28, 2026): `SV-0xx → MON-0xx`, `SV-OD-xx → MON-OD-xx`.
+- ✅ **Resolved:** this PRD's IDs use `PDP-` (`PDP-AC-`, `PDP-OD-`, `PDP-UC-`), with the same numbers. Until Dec 15, 2026 they were `PD-`, which is Cowork's Provider Desktop prefix. The feature IDs defined in a tab's PRD took that tab's prefix (`PD-040` → `PDL-040`; the Notes tab's `PD-070` to `PD-073` → `NTE-070` to `NTE-073`), and the rows here that only point to a tab name its new ID (`→ PDL-165`). See `CONVENTIONS.md` → "IDs".
+- Each tab's PRD has its own prefix for its features, acceptance criteria and open decisions (Nov 25, 2026, user's call): `PDO-` Overview, `PDT-` Timeline, `PDL-` Labs, `PDC-` Chart, `PDS-` Sepsis, `PDM-` Medications, `PDR-` Orders, `PDE-` EMR, and the Notes tab's `NTE-` (`PDL-AC-01`, `PDR-OD-01`). A criterion or decision moved from this PRD says the ID it had then ("was PD-AC-07"); the numbers it left here stay unused. This PRD keeps `PDP-` for the page.

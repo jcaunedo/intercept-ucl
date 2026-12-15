@@ -190,7 +190,7 @@ A "…" button right of the name opens the patient's actions. It's always shown,
 
 **Update family** is the menu's last item, after the escalation actions, with the family message icon; on Virtual Sepsis's cards too.
 
-The menu has no **Huddle team**, as the patient page's "…" (PRD Patient details PD-014). A huddle starts from a colleague in the care team panel, which knows who it's with and makes it about the patient ([care-team.md](care-team.md), "CTM-021 — Video consult, huddle and message").
+The menu has no **Huddle team**, as the patient page's "…" (PRD Patient details PDP-014). A huddle starts from a colleague in the care team panel, which knows who it's with and makes it about the patient ([care-team.md](care-team.md), "CTM-021 — Video consult, huddle and message").
 
 ### PMC-060 — Open the patient
 

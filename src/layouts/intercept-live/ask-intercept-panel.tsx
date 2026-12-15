@@ -25,7 +25,7 @@ import { SidePanel } from "./side-panel";
 
 // The Ask Intercept Live chat (intercept.ds `Chat`, `1200:1431`; Intercept-Live "Chat open", `129:14814`): a global
 // panel of the Provider Desktop, opened from the Sidebar's Ask Intercept Live on any page or the app header's sparkle on
-// a patient's page. Figma draws the empty chat and its message box; the conversation follows PRD Patient details PD-100
+// a patient's page. Figma draws the empty chat and its message box; the conversation follows PRD Patient details PDP-100
 // (marked as AI, sources named, no diagnosis or therapy) until it's designed. Answers come from the app (`respond`).
 
 /* -------------------------------------------------------------------------- */

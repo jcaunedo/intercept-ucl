@@ -1,7 +1,7 @@
 import type { SepsisScreen } from "../patient-details";
 import type { SepsisCase, SepsisCriterion } from "../sections/sepsis-section";
 
-// Synthetic data (PRD Patient details PD-150): a case for each patient with Sepsis suspected or Sepsis confirmed, in step with
+// Synthetic data (PRD Patient details PDP-150): a case for each patient with Sepsis suspected or Sepsis confirmed, in step with
 // their record, live values and orders (`sample-orders.ts`). Three cases:
 // - Sarah Miller (`p1`), Sepsis suspected: a candidate flagged 2 min ago. Time zero is 2 h 30 min ago; the 3-hour elements are done or
 //   declined and the 6-hour ones are due. 64 kg, so 30 mL/kg is 1,920 mL. Penicillin allergy: vancomycin and aztreonam.

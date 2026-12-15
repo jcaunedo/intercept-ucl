@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 16, 2026
 Created by: Julio Caunedo
-Last updated: Dec 14, 2026
-Latest update: Messages' dot turns red, flashing with the alert dots, while an unread conversation is urgent, read "Messages, Urgent unread" (NAV-041). Why: the same rule as a patient's Messages tab, so an urgent message stands out from any page.
-Recent updates: Earlier on Dec 14, 2026, Messages' icon became a speech bubble with lines of text (intercept.ds `message-circle-text`), outlined when current too (NAV-040). On Dec 11, NAV-022 came to link to the new PRD Marketplace, and the independent clinician's Marketplace Sidebar was built.
+Last updated: Dec 15, 2026
+Latest update: The Protocols criterion is NAV-AC-09; it had reused NAV-AC-08 since Nov 20. Why: each ID names one item, as the ID sync with Cowork needs.
+Recent updates: On Dec 14, Messages' dot turns red, flashing with the alert dots, while an unread conversation is urgent, read "Messages, Urgent unread" (NAV-041). Why: the same rule as a patient's Messages tab, so an urgent message stands out from any page.
 Scope: The left navigation (UCL Sidebar): its three workspaces (Clinical, Administration, Marketplace), the items each one shows, the workspace switcher, Ask Intercept Live's place in it, and the rail's states. Source: documents/Intercept Live — Left Nav Spec.md and intercept.ds `sidebar` (1001:544).
 Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, records where the design follows it and where it doesn't yet, and lists what's still open.
 -->
@@ -21,7 +21,7 @@ Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, reco
 **Audience:** Every signed-in user, in each workspace they have (§2): intensivists, APPs and Critical Care RNs in Clinical; administrators and operations roles in Administration; Independent Clinicians in Marketplace  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** December 14, 2026
+**Last updated:** December 15, 2026
 
 ---
 
@@ -317,7 +317,6 @@ The width animates between 280 and 64px and the rail's fill follows it; hovering
 | ID | Criterion |
 |---|---|
 | NAV-AC-01 | A clinician with only the Clinical workspace sees no switcher, lands on Monitoring, and sees Ask Intercept Live, Monitoring, Inbox, Messages, Protocols · Patients, Schedule, Analytics, then Documentation and Support (NAV-011, NAV-020). |
-| NAV-AC-08 | Protocols lists Virtual Sepsis; its **Open** shows the Virtual Sepsis page under a Protocols › Virtual Sepsis breadcrumb, with Protocols still current in the Sidebar; the breadcrumb's Protocols goes back (NAV-044). |
 | NAV-AC-02 | Switching workspace changes the items and the landing page; the hospital filter on the page stays as it was (NAV-010). |
 | NAV-AC-03 | Opening Ask Intercept Live never changes the current page (NAV-030). |
 | NAV-AC-04 | Exactly one item is current, in both rail modes, and none while a patient's page is open (NAV-040). |
@@ -325,6 +324,7 @@ The width animates between 280 and 64px and the rail's fill follows it; hovering
 | NAV-AC-06 | Collapsed, every item shows its label in a tooltip on hover and on keyboard focus (NAV-050). |
 | NAV-AC-07 | Open shifts never lists a shift the clinician isn't eligible for (NAV-022). |
 | NAV-AC-08 | Census, Alert Queue, Documentation, Orders, Home and Search are not Sidebar items in any workspace (NAV-070). |
+| NAV-AC-09 | Protocols lists Virtual Sepsis; its **Open** shows the Virtual Sepsis page under a Protocols › Virtual Sepsis breadcrumb, with Protocols still current in the Sidebar; the breadcrumb's Protocols goes back (NAV-044). |
 
 ## 9. Dependencies
 

@@ -13,7 +13,7 @@ import type { PatientTimeline, TimelineEventKind } from "./sections/timeline-sec
 // What was done and decided about the patient, so the page tracks it (Nov 3, 2026, user's call): the care plan in force,
 // on the Overview (the pathway sent, and keep or transfer with its checkpoints: DU-22, DU-23), and the activity log, in
 // the Overview's log (`patient-overview.tsx`) and on the Timeline's events lane, so each decision lines up with the vitals.
-// The app records the log as things happen, with who and when (PRD PD-133).
+// The app records the log as things happen, with who and when (PRD PDP-133).
 
 /* -------------------------------------------------------------------------- */
 /* Data shapes (the app's API fills these)                                    */

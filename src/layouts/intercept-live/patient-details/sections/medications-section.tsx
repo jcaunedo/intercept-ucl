@@ -11,7 +11,7 @@ import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 
 import { formatDateTime, formatElapsed, formatTime, freshness, SectionGroup } from "../section-parts";
 
-// Patient details › Medications (PRD PD-050): the active medications from the hospital's record, read-only. Continuous
+// Patient details › Medications (PRD PDM-050): the active medications from the hospital's record, read-only. Continuous
 // infusions show the ordered rate beside the pump's when both are known; a difference isn't flagged until an infusion
 // mismatch rule is approved (PDM-OD-01). Scheduled medications say when they're due; as-needed ones, when they were last
 // given and how often today.
@@ -124,7 +124,7 @@ function GivenLabel({ at, now }: { at?: string; now: number | null }) {
 }
 
 /**
- * The drug's name with its source and age under it (PRD PD-050: every row has source and time). A row whose Last given
+ * The drug's name with its source and age under it (PRD PDM-050: every row has source and time). A row whose Last given
  * already shows the time only names the source.
  */
 function DrugCell({
@@ -287,7 +287,7 @@ function PrnGroup({ items, now }: { items: PrnMedication[]; now: number | null }
 /* -------------------------------------------------------------------------- */
 
 /**
- * Patient details › Medications (PRD PD-050): continuous infusions, scheduled and as-needed medications from the
+ * Patient details › Medications (PRD PDM-050): continuous infusions, scheduled and as-needed medications from the
  * hospital's record, read-only, each with its source and time. Filtered by group, and by name.
  */
 function MedicationsSection({ medications, onShowPumpValues }: MedicationsSectionProps) {

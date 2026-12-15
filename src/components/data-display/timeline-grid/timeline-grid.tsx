@@ -9,7 +9,7 @@ import { GridSection } from "@/components/data-display/grid-section";
 import { layoutSpring, useMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-// A patient's values and the events between them on one time axis, so cause and effect line up (PRD PD-030–PD-032): a
+// A patient's values and the events between them on one time axis, so cause and effect line up (PRD PDT-030–PDT-032): a
 // header (the window, its time columns, the events lane, Previous and Now), then a lane per value, grouped by source. A
 // crosshair (pointer, or the arrow keys once the grid has focus) reads every lane at one moment; a sideways swipe
 // scrolls through time. The page owns the window (which lanes, which span, where it ends); the grid draws and reads it.
@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 /* Data shapes (the app's API fills these)                                    */
 /* -------------------------------------------------------------------------- */
 
-/** One reading. `null` is a gap (no data), drawn as a gap, never interpolated (PD-031). */
+/** One reading. `null` is a gap (no data), drawn as a gap, never interpolated (PDT-031). */
 type TimelinePoint = {
 	at: string;
 	value: number | null;
@@ -55,11 +55,11 @@ type TimelineLane = {
 	/** `line` for continuous values, `band` for a line with its range, `step` for settings and rates, `dots` for discrete results. */
 	kind: "line" | "band" | "step" | "dots";
 	color: TimelineLaneColor;
-	/** Where the values come from, e.g. "Monitor", "Pump", "Lab" (PD-032). */
+	/** Where the values come from, e.g. "Monitor", "Pump", "Lab" (PDT-032). */
 	source: string;
 	/** Alarm or reference limits, drawn as dashed lines. */
 	limits?: { low?: number; high?: number };
-	/** A latest reading older than this reads stale: kept, dimmed, with its time (PD-120). */
+	/** A latest reading older than this reads stale: kept, dimmed, with its time (PDP-120). */
 	staleAfterMinutes?: number;
 	/** Print each dot's value beside it (labs). */
 	showValues?: boolean;
@@ -872,7 +872,7 @@ type TimelineGridProps = Omit<React.ComponentProps<"div">, "children"> & {
 
 /**
  * For reading a patient's values against the same hours, e.g. what changed before an alert: the Patient details
- * Timeline tab (PRD PD-030). A head with the window, its time columns, the events lane and Previous / Now; then the
+ * Timeline tab (PRD PDT-030). A head with the window, its time columns, the events lane and Previous / Now; then the
  * lanes, grouped by source, each a name, a plot (dashed limits, gaps drawn as gaps, what's new since the clinician last
  * looked shaded) and two values: Previous (at the crosshair while it's on, else at the window's start) and Now (live
  * from the monitor where it has one). The page owns the window, the filters, a table view and the legend. Use it when

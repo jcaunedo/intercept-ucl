@@ -6,10 +6,10 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Dec 14, 2026
-Latest update: the Family contact card (PD-026) shows an initials avatar for each contact, and a contact added with its "+" can receive family updates, so the card shows Last update and Update family once there's any contact (PRD Family update FAM-011). Why: the user's calls.
-Recent updates: Earlier on Dec 14, the **Family contact** card came last in the grid: the designated contact from the hospital's record, any added with the Chart's "+", and where the latest family update stands (FAM-011). On Dec 11, Source came to name UCL's OverviewCard, now a library component (DU-37). On Dec 10, the Specialist consult card leads the grid while the patient has a consult (SCA-060). On Dec 9, Up next also lists the care plan's open actions with a due time (PRD Care plan CPL-025).
-Scope: The Overview tab of Patient details in Intercept Live (`PatientOverview`, src/layouts/intercept-live/patient-details/patient-overview.tsx): the AI clinical summary, the clinical findings, and the cards under them (Live monitoring, Care plan, Up next, Medications, Oxygen and infusions, Recent orders, Encounter, Referrals, Family contact), plus how the page tracks what was done and decided (Care plan and activity). Moved out of PRD Patient details §5 (PD-020 to PD-026).
+Last updated: Dec 15, 2026
+Latest update: The feature IDs this tab defines take its prefix, `PDO-` (PD-020 to PD-026 → PDO-020 to PDO-026); references to Patient details' own IDs use its new `PDP-`. Why: done before the first ID sync with Cowork, while a rename is still safe (CONVENTIONS.md → "IDs").
+Recent updates: On Dec 14, the Family contact card (PDO-026) shows an initials avatar for each contact, and a contact added with its "+" can receive family updates, so the card shows Last update and Update family once there's any contact (PRD Family update FAM-011). Why: the user's calls.
+Scope: The Overview tab of Patient details in Intercept Live (`PatientOverview`, src/layouts/intercept-live/patient-details/patient-overview.tsx): the AI clinical summary, the clinical findings, and the cards under them (Live monitoring, Care plan, Up next, Medications, Oxygen and infusions, Recent orders, Encounter, Referrals, Family contact), plus how the page tracks what was done and decided (Care plan and activity). Moved out of PRD Patient details §5 (PDO-020 to PDO-026).
 Purpose: One place for what the Overview shows and does, so the default view of a patient stays "what matters now" and its decisions aren't reopened.
 -->
 
@@ -21,7 +21,7 @@ Purpose: One place for what the Overview shows and does, so the default view of 
 **Source:** `src/layouts/intercept-live/patient-details/patient-overview.tsx` (`PatientOverview`, `PatientBriefBanner`, `KeyLabTile`); the cards are UCL's `OverviewCard` and its parts (`src/components/cards/overview-card`); the Care plan card in `sections/care-plan-section.tsx` (`CarePlanCard`); rendered by `patient-details.tsx`  
 **Figma:** Intercept-Live "Overview" (`149:4464`); clinical findings (`242:11805`); the cards (`242:12310` and its neighbors: Live monitoring `239:11253`, Up next `239:11497`, Oxygen and infusions `252:10474`, Recent orders `252:10517`, Referrals `242:11802`); the brief is intercept.ds AI Clinical Summary Banner (`1467:13678`); a lab tile is intercept.ds `lab-tile` (`1405:43`)  
 **Status:** Draft — built in the prototype, pending clinical and product validation  
-**Last updated:** December 14, 2026
+**Last updated:** December 15, 2026
 
 ---
 
@@ -35,34 +35,34 @@ A clinician who opens a patient, from an alert, a card or a list, first needs to
 
 Top to bottom:
 
-1. **AI clinical summary** (PD-024), across the top, when the patient has one.
-2. **Clinical findings** (PD-025): the key labs, then what matters for this patient's situation.
+1. **AI clinical summary** (PDO-024), across the top, when the patient has one.
+2. **Clinical findings** (PDO-025): the key labs, then what matters for this patient's situation.
 3. A grid of cards, three to a row on a wide screen, two on a narrower one, one under that (the side panels narrow it):
    - **Specialist consult**, first, only while the patient has a consult: a row per consult that opens it in the Specialist consult panel ([specialty-care-access.md](specialty-care-access.md), "4.6 Following a consult"). No empty card without one.
-   - **Live monitoring** (PD-021), **Care plan** ([care-plan.md](care-plan.md), "CPL-040 — The Overview's Care plan card"), **Up next**.
-   - **Medications**, **Oxygen and infusions** (PD-022), **Recent orders**.
-   - **Encounter** (PD-026), **Referrals** (PD-026), **Family contact** (PD-026), when the app sends family updates.
+   - **Live monitoring** (PDO-021), **Care plan** ([care-plan.md](care-plan.md), "CPL-040 — The Overview's Care plan card"), **Up next**.
+   - **Medications**, **Oxygen and infusions** (PDO-022), **Recent orders**.
+   - **Encounter** (PDO-026), **Referrals** (PDO-026), **Family contact** (PDO-026), when the app sends family updates.
 
-Cards in a row share its height. A card's list never scrolls: it shows the rows that fit whole (fewer on a narrow card, never one cut in half), and its **View all** opens the rest. Every card names its source and age where it has one (PD-120), and data that's missing says it's missing; only an empty list says there's none (States).
+Cards in a row share its height. A card's list never scrolls: it shows the rows that fit whole (fewer on a narrow card, never one cut in half), and its **View all** opens the rest. Every card names its source and age where it has one (PDP-120), and data that's missing says it's missing; only an empty list says there's none (States).
 
-The alerts, the activity log and the score breakdown are not on the Overview. The patient header's alert count, on every tab, opens the Alerts panel (PD-020); the activity is on the Timeline (PD-023); the score's breakdown shows in a deterioration alert's evidence ([patient-details.md](patient-details.md), "PD-012 — Acuity and trajectory"). Each surface shows once, in one place.
+The alerts, the activity log and the score breakdown are not on the Overview. The patient header's alert count, on every tab, opens the Alerts panel (PDO-020); the activity is on the Timeline (PDO-023); the score's breakdown shows in a deterioration alert's evidence ([patient-details.md](patient-details.md), "PDP-012 — Acuity and trajectory"). Each surface shows once, in one place.
 
-### PD-020 — Alerts and concerns
+### PDO-020 — Alerts and concerns
 
-(Nov 9, 2026, user's call, following Intercept-Live `149:4464`) the alerts are no longer on the Overview. The patient header shows how many are open, in the worst one's color, on every tab, and **View alerts** opens them all in the Alerts panel (PD-012), with the rows and actions below. That keeps them a mandatory surface ([patient-details.md](patient-details.md), "3.4 Mandatory and optional surfaces") without a second copy on the page.
+(Nov 9, 2026, user's call, following Intercept-Live `149:4464`) the alerts are no longer on the Overview. The patient header shows how many are open, in the worst one's color, on every tab, and **View alerts** opens them all in the Alerts panel (PDP-012), with the rows and actions below. That keeps them a mandatory surface ([patient-details.md](patient-details.md), "3.4 Mandatory and optional surfaces") without a second copy on the page.
 
 Every active alert and Clinician Intuition Alert for the patient, highest severity first (MON-021), with the same rows and actions as the triage queue: Acknowledge, Escalate, Resolve with a reason, Decline with rationale for AI rows (MON-022, MON-023).
 
-- Each row shows source, age, state with who and when, and Overdue (PRD OD-15).
+- Each row shows source, age, state with who and when, and Overdue (PRD PC-OD-15).
 - A concern carried over from the last shift says so, with who raised it (PC-132).
 - Selecting an alert highlights its evidence on the Timeline ([patient-details-timeline.md](patient-details-timeline.md)).
 - With no active alerts: "No active alerts · Last alert 14:22" (MON-051).
 
-ℹ️ These rows now live in the Alerts panel, which the patient header opens on every tab ([patient-details.md](patient-details.md), "PD-012 — Acuity and trajectory"). They stay here until the Alerts panel has a section of its own.
+ℹ️ These rows now live in the Alerts panel, which the patient header opens on every tab ([patient-details.md](patient-details.md), "PDP-012 — Acuity and trajectory"). They stay here until the Alerts panel has a section of its own.
 
 ⚠️ **Discrepancy:** selecting an alert doesn't highlight its evidence on the Timeline in the prototype; an open alert's bell on the Timeline opens the alert instead.
 
-### PD-024 — AI summary
+### PDO-024 — AI summary
 
 A short summary of the last 24 hours written by the Conversational Clinical Data Agent (Spec §8.7), on request or kept current.
 
@@ -78,13 +78,13 @@ A short summary of the last 24 hours written by the Conversational Clinical Data
 - ⚠️ **Discrepancy:** the banner shows how many sources it read, not a citation per sentence, and doesn't name the agent; there's no "Summary updated · Show" (the prototype's summary doesn't change while open). The citations are in Ask Intercept Live's answer.
 - ⚠️ **Gap:** the follow-up "What changed since I last looked?" still shows under the brief's answer in Ask Intercept Live, which already covers it.
 
-### PD-025 — Key labs snapshot
+### PDO-025 — Key labs snapshot
 
 The latest value of the labs that matter for this patient (by default lactate, creatinine, potassium, hemoglobin, WBC, the last ABG), each with its result time, previous value and direction. Pending labs show "Pending · collected 13:10". The full list is in Labs ([patient-details.md](patient-details.md), "Labs").
 
 Each lab tile says how much the result changed, not only which way: "▲ +0.5 · Was 2.2 at 2:43 AM", the amount at the results' own precision. The arrow and the amount take the lab's flag color (amber High, blue Low, red Critical); on an in-range lab they're **green**, on a green-tinted tile, when the result before was flagged (back in range: improving) and grey when it was in range too, so red, amber or blue always means out of range and green always means back in range; when either result isn't a number ("<0.5", "Positive"), the line shows only "Was …".
 
-(Nov 9, 2026, user's call, following Intercept-Live `149:4464`, annotated "section primarily reserved for contextual clinical findings") the row is the Overview's **clinical findings**: the key labs, then what matters for this patient's situation as tiles of the same kind: a vital watched against a rule ("SBP 128 · Nitro stops < 110"), the breathing support and since when ("BiPAP 10/5 · 40% · Since 8:03 AM"), a charted temperature ("Charted · Normal"). A charted value older than its limit says how old it is in red ("2 h old"), so a stale number never reads as current (PD-120). ⚠️ **Decision needed:** who picks each patient's findings (the care plan, a rule per condition, or the clinician) and each one's staleness limit; the prototype's samples set them by hand.
+(Nov 9, 2026, user's call, following Intercept-Live `149:4464`, annotated "section primarily reserved for contextual clinical findings") the row is the Overview's **clinical findings**: the key labs, then what matters for this patient's situation as tiles of the same kind: a vital watched against a rule ("SBP 128 · Nitro stops < 110"), the breathing support and since when ("BiPAP 10/5 · 40% · Since 8:03 AM"), a charted temperature ("Charted · Normal"). A charted value older than its limit says how old it is in red ("2 h old"), so a stale number never reads as current (PDP-120). ⚠️ **Decision needed:** who picks each patient's findings (the care plan, a rule per condition, or the clinician) and each one's staleness limit; the prototype's samples set them by hand.
 
 A key lab tile opens that lab's trend: the page switches to the Labs tab, where Lab trends charts that test alone and scrolls to it ([patient-details.md](patient-details.md), "Labs"). Only labs Lab trends can chart (a numeric result) open; any other lab, and every finding that isn't a lab, stays a plain tile. The same tile on the Labs tab opens the same trend, so a key lab behaves the same on both tabs.
 
@@ -94,7 +94,7 @@ The Overview shows the Labs tab's lab tile grid (the same code), with its findin
 
 An in-range result after a flagged one shows its change in green (improving, back in range); in range before and now, grey. A flagged result keeps its flag color whichever way it moved.
 
-### PD-021 — Live monitor
+### PDO-021 — Live monitor
 
 The patient's full bedside monitor: the four-lane `PatientMonitoringCard` view (ECG II, Pleth, ABP, Resp) with HR, SpO₂, BP and MAP, RR as primary numerics and temperature, EtCO₂ and the rest secondary.
 
@@ -104,7 +104,7 @@ The patient's full bedside monitor: the four-lane `PatientMonitoringCard` view (
 - ⚠️ **Decision needed:** the waveform set per bed type (MON-OD-11) and the parameter palette (MON-OD-10) are shared with Monitoring.
 - ⚠️ **Discrepancy:** the card shows the four lanes and their numbers (HR, SpO₂, ABP with MAP, RR); temperature, EtCO₂ and the other secondary values aren't on it. ℹ️ The component is now `PatientMonitor`, its own PRD.
 
-### PD-022 — Organ support
+### PDO-022 — Organ support
 
 | Group | Label | Content |
 |---|---|---|
@@ -113,7 +113,7 @@ The patient's full bedside monitor: the four-lane `PatientMonitoringCard` view (
 | **Other support** | By device | CRRT, ECMO and others, when sourced |
 
 - Organ support and fluids share one card, **Oxygen and infusions** (Intercept-Live `252:10474`): the breathing support with its mode, its first two settings and when the last ABG was drawn; each infusion with its rate and its last change ("▲ Up from 0.15 at 2:57 PM"); then intake and output ("Net balance … · weight … over … · charted by … at …") and where it all comes from (DU-18). **View all · n** opens Medications.
-- ⚠️ **Decision needed:** the exact respiratory parameters (PRD OD-08).
+- ⚠️ **Decision needed:** the exact respiratory parameters (PRD PC-OD-08).
 - ⚠️ **Discrepancy:** the card shows two ventilator settings, not the full respiratory group above; set and measured values, plateau pressure, vent-order mismatch evidence and other support (CRRT, ECMO) aren't on it.
 
 ### Up next
@@ -130,35 +130,35 @@ The care plan's actions are listed here as the same records each problem's card 
 - **Medications:** the scheduled medications, the most recently given first, each with its dose, route, frequency and indication, and when it was last given ("Given 2:53 PM", "Not given yet"; older than 12 hours, with its day). Five show; the rest join the line under them with the infusions and as-needed ones ("Plus 2 more scheduled, 4 infusions and 4 as needed: …"). **View all · n** opens Medications. When it's next due is Up next's.
 - **Recent orders:** the four newest active orders with their status (Active, Collected, Scheduled, Pending), and the source line. **n recommendations** (order recommendations waiting for a decision) and **All orders** both open Orders.
 
-### PD-023 — What changed
+### PDO-023 — What changed
 
 Changes since this clinician last viewed the patient: new and resolved alerts, acuity change, drip and ventilator changes, new results, new notes, ADT events. Each item has its time and opens its place on the Timeline.
 
 - "Since you last viewed · 06:40" heads the list; first view of the shift shows the last 12 hours.
 - (Nov 9, 2026, user's call, following Intercept-Live `149:4464`) the Overview no longer has the Now line and its log; what changed is on the Timeline ([patient-details-timeline.md](patient-details-timeline.md)), shaded since the last look.
-- ⚠️ **Decision needed:** how "last viewed" is recorded per clinician, and whether it's derived from the access audit (PD-OD-06, PC-153).
+- ⚠️ **Decision needed:** how "last viewed" is recorded per clinician, and whether it's derived from the access audit (PDP-OD-06, PC-153).
 
-### PD-026 — Context
+### PDO-026 — Context
 
 | Item | Content |
 |---|---|
-| **Diagnosis and problems** | Admitting diagnosis, active problem list (⚠️ **Gap:** PD-010) |
+| **Diagnosis and problems** | Admitting diagnosis, active problem list (⚠️ **Gap:** PDP-010) |
 | **Care team** | Bedside nurse, attending of record, Intercept intensivist, APP and RN on this shift, with presence (Spec §6.12) and a message action each |
-| **Encounter** | Admitted, ICU day, encounter status (PC-015), transfer pending (PRD OD-16) |
+| **Encounter** | Admitted, ICU day, encounter status (PC-015), transfer pending (PRD PC-OD-16) |
 | **Referrals** | (Nov 9, 2026, user's call; Intercept-Live draws the card empty) the patient's referrals, today the discharge workflow's, each with who receives it and Sent, Skipped or To send. None reads "No referrals for this patient." |
-| **Family contact** | A card of its own, last in the grid: the designated contact from the hospital's record (an initials avatar, name and relationship, mobile, preferred language, read only), any added with the Chart's "+" (marked Added in Intercept, for the session, and receiving updates too), where the latest family update stands, and **Update family**, which opens the family update panel; the Chart tab has the same card ([family-update.md](family-update.md), "FAM-011 — On the patient's Overview and Chart"). Notifying the family when the clinician enters the room stays open (PD-OD-14) |
+| **Family contact** | A card of its own, last in the grid: the designated contact from the hospital's record (an initials avatar, name and relationship, mobile, preferred language, read only), any added with the Chart's "+" (marked Added in Intercept, for the session, and receiving updates too), where the latest family update stands, and **Update family**, which opens the family update panel; the Chart tab has the same card ([family-update.md](family-update.md), "FAM-011 — On the patient's Overview and Chart"). Notifying the family when the clinician enters the room stays open (PDP-OD-14) |
 
-- The **Encounter** card holds the diagnosis, the problems, when and where from the patient was admitted (its date and time, then "from" where they came), the ICU day ("ICU day 3", the admission day being day 1) and the weight; ICU day and weight left the patient header for it ([patient-details.md](patient-details.md), "PD-010 — Identity").
+- The **Encounter** card holds the diagnosis, the problems, when and where from the patient was admitted (its date and time, then "from" where they came), the ICU day ("ICU day 3", the admission day being day 1) and the weight; ICU day and weight left the patient header for it ([patient-details.md](patient-details.md), "PDP-010 — Identity").
 - ⚠️ **Discrepancy:** the Overview has no care team card: the care team shows as avatars in the app header. Encounter status and a pending transfer aren't on the Encounter card.
 
 ## Care plan and activity
 
-Built (Nov 3, 2026, user's call): the page displays and tracks what was done and decided about the patient, so whoever opens it later, or the next shift, sees the plan in force and how it came about. It answers the scenario's "tracked on her record" (Demo Use Cases, Scenario 1, steps 3 to 6), and is the synthetic audit trail the requirements allow "as a design element, not a compliance system" (CC-09). ⚠️ **Decision needed:** requirement IDs; Cowork owns the PD- range, so these parts are unnumbered until it adds them. Related: DU-22 (keep or transfer), DU-23 (order sets and the co-sign route), DU-24 (AI-drafted notes), PD-133 (audit).
+Built (Nov 3, 2026, user's call): the page displays and tracks what was done and decided about the patient, so whoever opens it later, or the next shift, sees the plan in force and how it came about. It answers the scenario's "tracked on her record" (Demo Use Cases, Scenario 1, steps 3 to 6), and is the synthetic audit trail the requirements allow "as a design element, not a compliance system" (CC-09). ⚠️ **Decision needed:** requirement IDs; Cowork owns the PD- range, so these parts are unnumbered until it adds them. Related: DU-22 (keep or transfer), DU-23 (order sets and the co-sign route), DU-24 (AI-drafted notes), PDP-133 (audit).
 
 | Part | Where | What it shows |
 |---|---|---|
 | **Care plan** | Overview card | ℹ️ Moved to [care-plan.md](care-plan.md) ("CPL-040 — The Overview's Care plan card"): its rows, its four-row cap, **View all · n** and its sources. |
-| **Activity** | The Timeline (Nov 9, 2026, user's call: the Overview's log is gone) | Every action and decision with who and when, newest first: the alert fired, acknowledged, escalated or resolved; the video consult started and ended, with how long it lasted; the consult note approved; the pathway sent, co-signed or declined; keep or transfer decided or taken back; the checkpoints; Transfer avoided. Since Nov 6, 2026 (Intercept-Live `149:4464`): the log shows the last 24 h, what's new since the clinician last looked shaded (PD-023), with **Open Timeline** |
+| **Activity** | The Timeline (Nov 9, 2026, user's call: the Overview's log is gone) | Every action and decision with who and when, newest first: the alert fired, acknowledged, escalated or resolved; the video consult started and ended, with how long it lasted; the consult note approved; the pathway sent, co-signed or declined; keep or transfer decided or taken back; the checkpoints; Transfer avoided. Since Nov 6, 2026 (Intercept-Live `149:4464`): the log shows the last 24 h, what's new since the clinician last looked shaded (PDO-023), with **Open Timeline** |
 | **Pathway panel** | A pathway's **Review pathway** / **Open pathway** in the Care Plan tab, on that alert's pathway, a resolved alert's whole card in the Alerts panel (opens beside it), the Fall risk flag's **View fall prevention pathway**, and a notice's **Review referrals** (opens the page with the panel at the referrals). (Nov 11, 2026, user's call: the demo's four scenarios need it) the alert panel has its pathway again (**Pathway** on its score line, PRD Alert maximized modal); this panel shows the same pathway in the same state, open or closed, both ways. Without the consult panels, the Care plan's way to the pathway opens the alert. The Alerts panel's **View pathway** link stays gone (Nov 10, 2026). (Nov 10, 2026, user's call) the Fall risk flag's popover (here, on the Monitoring and Census cards) has **View fall prevention pathway**, a button at its bottom, when the patient has one (a bed sensor alert suggests it); on a card it opens the patient's page with the panel on that pathway, here the panel itself. | (Nov 9, 2026, user's call) the app header no longer has **Pathway**: a pathway is suggested by an alert, reviewed and decided by the clinician, then becomes part of the care plan, so it belongs to the alert, not to the patient. The page reaches it through the alert's suggestion in the Care plan; the alert modal keeps its Pathway button. Built (Nov 6, 2026, user's call: a side panel, not a tab): the alert panel's Pathway column, right of the page in Messages' place (one at a time, as on the alert): review, edit a dose, add a note, accept or decline, write your own; then the bundle, the DKA protocol, the bedside tasks, keep or transfer and discharge, as on the alert. Work in progress (a dose being edited, a note, a decline's reason) and whether it's open carry over between the alert and the page, both ways. With more than one alert's pathway, a select picks the alert. A reopened alert shows the decline's reason, the edited doses, the note and the sent and co-signed times. ⚠️ **Gap (Figma):** neither the panel nor the header's Pathway button is drawn; Figma's Pathways tab is superseded |
 | **Up next** | Overview card, beside the Care plan | What's due in the next 12 h, soonest first: scheduled medications, checkpoints not yet recorded, order recommendations with a due time, and the pathway's open bundle elements, DKA checks (those due or overdue, then the next), open bedside tasks and the care plan's actions with a due time, each with how soon (Overdue, within the hour, later) |
 | **Timeline** | Events lane | The activity as events beside the vitals: alerts as alerts, notes as notes, the rest as care events. The axis ends at the newest data when it's newer than the clock's last minute |
@@ -166,19 +166,19 @@ Built (Nov 3, 2026, user's call): the page displays and tracks what was done and
 | **Notes** | First in the list | The consult note the clinician approved from the AI Notetaker: a draft for signature (CD-05) |
 | **At the resolution** | Brief, early warning score, oxygen, vitals, Timeline | Scenario 1 at 06:00: stable on 2 L, RR 20, SpO₂ 95%, HR 88, NEWS2 3 (Low) |
 
-- ⚠️ **Naming conflict:** the alert panel calls the AI that drafts the consult note the **AI Notetaker**; Notes marks AI drafts **AI Scribe** (PD-073, PRD Bedside camera). Pick one name.
+- ⚠️ **Naming conflict:** the alert panel calls the AI that drafts the consult note the **AI Notetaker**; Notes marks AI drafts **AI Scribe** (NTE-073, PRD Bedside camera). Pick one name.
 - ⚠️ **Gap:** the prototype's night passes in seconds, so the night's activity bunches at the right edge of a 6 h Timeline; the table view lists it.
 - ⚠️ **Gap:** an order the pathway replaces isn't discontinued: Furosemide IV 120 mg is Active beside the earlier furosemide order.
-- ℹ️ In the prototype the activity, the plan, the orders and the note come from the decisions taken in the alert (the live feed); the app gets them from Clinical Alerting, Order Entry and Clinical Documentation, with the audit trail (PD-133).
+- ℹ️ In the prototype the activity, the plan, the orders and the note come from the decisions taken in the alert (the live feed); the app gets them from Clinical Alerting, Order Entry and Clinical Documentation, with the audit trail (PDP-133).
 
 ## Making it actionable
 
-The page-wide rules (act where you read, every action reaches the app, by role: PD-160 to PD-162) are in [patient-details.md](patient-details.md), "3.2.1 Tab review: what each tab lets the clinician do".
+The page-wide rules (act where you read, every action reaches the app, by role: PDP-160 to PDP-162) are in [patient-details.md](patient-details.md), "3.2.1 Tab review: what each tab lets the clinician do".
 
-**PD-163 — Overview.** ⚠️ Not built.
+**PDP-163 — Overview.** ⚠️ Not built.
 
 - **Today:** the brief opens Ask Intercept Live; View all links open Medications, Care Plan and Orders; a key lab tile opens its trend on the Labs tab; the rest is read-only.
-- **Made actionable (proposed):** **Up next**: Mark done, and each item opens what it is (a dose in Medications, a checkpoint in Care Plan, a task in its pathway). A key lab opens its trend on the Labs tab (PD-025). A Critical one has **Acknowledge**. Oxygen and infusions' View all opens the Timeline's Pump lanes, where the rates are (it opens Medications today). A referral opens Discharge.
+- **Made actionable (proposed):** **Up next**: Mark done, and each item opens what it is (a dose in Medications, a checkpoint in Care Plan, a task in its pathway). A key lab opens its trend on the Labs tab (PDO-025). A Critical one has **Acknowledge**. Oxygen and infusions' View all opens the Timeline's Pump lanes, where the rates are (it opens Medications today). A referral opens Discharge.
 
 ## States
 
@@ -198,7 +198,7 @@ The page-wide rules (act where you read, every action reaches the app, by role: 
 | Family contact | "No family contact on record. Add one to send updates." | — |
 | Care plan | As [care-plan.md](care-plan.md), "CPL-040 — The Overview's Care plan card" | — |
 
-Page states (loading, no access, feed down, offline) are the page's ([patient-details.md](patient-details.md), "PD-122 — Page states").
+Page states (loading, no access, feed down, offline) are the page's ([patient-details.md](patient-details.md), "PDP-122 — Page states").
 
 ## Accessibility
 
@@ -231,9 +231,9 @@ The page's rules are in [patient-details.md](patient-details.md), "18. Accessibi
 |---|---|
 | PDO-OD-01 | 🙋 The AI summary: on by default or on request; AI ranking or a fixed rule it explains; frozen while read. (Exploration: B, AI-ranked, live.) (was PD-OD-05) |
 
-- 🙋 Who picks each patient's clinical findings (the care plan, a rule per condition, or the clinician), and each one's staleness limit (PD-025).
-- 🙋 The exact respiratory parameters on Oxygen and infusions (PRD OD-08, PD-022).
-- 🙋 How "last viewed" is recorded per clinician (PD-OD-06, page-wide, in [patient-details.md](patient-details.md), "22. Open decisions").
+- 🙋 Who picks each patient's clinical findings (the care plan, a rule per condition, or the clinician), and each one's staleness limit (PDO-025).
+- 🙋 The exact respiratory parameters on Oxygen and infusions (PRD PC-OD-08, PDO-022).
+- 🙋 How "last viewed" is recorded per clinician (PDP-OD-06, page-wide, in [patient-details.md](patient-details.md), "22. Open decisions").
 - 🙋 Requirement IDs for the care plan and activity parts (Cowork owns the PD- range).
 - 🙋 One name for the AI that drafts the consult note: AI Notetaker or AI Scribe.
 

@@ -12,10 +12,10 @@ import { cn } from "@/lib/utils";
 
 import { formatDateTime, formatTime, freshness } from "../section-parts";
 
-// The Epic section (PRD Patient details PD-OD-01, PD-121): what Intercept receives from the hospital's record for
+// The Epic section (PRD Patient details PDP-OD-01, PDP-121): what Intercept receives from the hospital's record for
 // this patient, how fresh each part is, and what Intercept has written back. A status page, not a copy of the EMR: the
 // record stays in Epic, and "Open chart in Epic" leaves for it. Copy describes what's available, never how it's
-// connected (PD-134).
+// connected (PDP-134).
 
 /* -------------------------------------------------------------------------- */
 /* Data shapes (the app's API fills these)                                    */

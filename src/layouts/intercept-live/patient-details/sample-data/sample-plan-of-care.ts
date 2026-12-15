@@ -1,6 +1,6 @@
 import type { PatientPlanOfCare, PatientPlanOfCareEvaluation, PatientPlanOfCareItem, PatientPlanOfCareStatus } from "../activity";
 
-// Synthetic data (PRD Patient details PD-150): every patient's plan of care, as the hospital's record system holds it
+// Synthetic data (PRD Patient details PDP-150): every patient's plan of care, as the hospital's record system holds it
 // (Nov 11, 2026, user's call: every admitted patient has one, ICU or not). A row per problem: its goal, what the bedside
 // team does toward it and how it's going, in step with each patient's diagnosis and problems
 // (`sample-patient-records.ts`), live values and alerts (`sample-monitoring.ts`): Miller's MAP and Clark's pressure

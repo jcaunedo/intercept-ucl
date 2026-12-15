@@ -35,7 +35,7 @@ In Intercept Live the handoff **builds itself from the shift** (Scenario 5 step 
 
 It follows Care coordination's shared rules ([care-coordination.md](care-coordination.md), §3): Intercept drafts and a clinician decides (CCO-001), urgent work never waits in a list alone (CCO-002), and every step shows on the patient's record (CCO-003).
 
-ℹ️ Related specs: the per-patient I-PASS draft in [chat-composer.md](chat-composer.md) ("CC-022 — /handoff draft") and [patient-details.md](patient-details.md) ("PD-110 — Prepare handoff"); Start handoff and signing out on shift in [account-menu.md](account-menu.md); handed-over items in the Inbox in [inbox.md](inbox.md) ("INB-050 — Handoff"); who's on the next shift in [schedule.md](schedule.md); the term in [glossary.md](glossary.md) ("Handoff acknowledgment").
+ℹ️ Related specs: the per-patient I-PASS draft in [chat-composer.md](chat-composer.md) ("CMP-022 — /handoff draft") and [patient-details.md](patient-details.md) ("PDP-110 — Prepare handoff"); Start handoff and signing out on shift in [account-menu.md](account-menu.md); handed-over items in the Inbox in [inbox.md](inbox.md) ("INB-050 — Handoff"); who's on the next shift in [schedule.md](schedule.md); the term in [glossary.md](glossary.md) ("Handoff acknowledgment").
 
 ### 1.1 Source documents
 
@@ -48,7 +48,7 @@ It follows Care coordination's shared rules ([care-coordination.md](care-coordin
 
 | Experience | Where it belongs |
 |---|---|
-| The per-patient I-PASS draft and its format | [chat-composer.md](chat-composer.md) (CC-022), [patient-details.md](patient-details.md) (PD-110, PD-OD-10) |
+| The per-patient I-PASS draft and its format | [chat-composer.md](chat-composer.md) (CMP-022), [patient-details.md](patient-details.md) (PDP-110, PDP-OD-10) |
 | The Inbox's Handoff items once they're there | [inbox.md](inbox.md) ("INB-050 — Handoff") |
 | The handoff to the patient's clinic at discharge | [transitions-of-care.md](transitions-of-care.md) |
 | A shift swap or give-away | [schedule.md](schedule.md) |
@@ -72,7 +72,7 @@ It follows Care coordination's shared rules ([care-coordination.md](care-coordin
 ### HND-001 — Drafts in Ask Intercept Live
 
 - **Start handoff** (account menu, while on shift) opens Ask Intercept Live asking "/handoff". The answer leads with **Overnight** (each patient's outcomes in the last 12 h), then **Documentation** (the notes AI drafted this shift and the minutes saved), then "**Your handoff:** 9 patients assigned to you, sickest first", each with their open alert or score ([account-menu.md](account-menu.md), "ACM-031 — Start handoff").
-- "/handoff Miller" drafts that patient's I-PASS ([chat-composer.md](chat-composer.md), "CC-022 — /handoff draft"). Drafts say "Review and edit it before you use it; it isn't saved or sent."
+- "/handoff Miller" drafts that patient's I-PASS ([chat-composer.md](chat-composer.md), "CMP-022 — /handoff draft"). Drafts say "Review and edit it before you use it; it isn't saved or sent."
 - Signing out on shift asks to hand off first ([account-menu.md](account-menu.md), "ACM-060 — Sign out").
 - The Inbox has a **Handoff** kind with **Accept**, but its items are sample data: nothing hands them over ([inbox.md](inbox.md), "INB-050 — Handoff").
 
@@ -91,7 +91,7 @@ One handoff per outgoing clinician and shift. It lists their patients, sickest f
 | Sepsis bundles and protocol checks in progress | Virtual Sepsis, the care plan's pathways |
 | Open actions and bedside tasks, overdue first | The care plan's actions ([care-plan.md](care-plan.md), "CPL-025 — Actions"), the bedside tasks ([bedside-tasks.md](bedside-tasks.md), "BTK-010 — What a task holds") |
 | Unresolved messages | Messages; what counts as unresolved: [clinical-communication.md](clinical-communication.md) (COM-033) |
-| The I-PASS draft | CC-022, in the format PD-OD-10 settles |
+| The I-PASS draft | CMP-022, in the format PDP-OD-10 settles |
 | What happened this shift | The shift's outcomes, as Start handoff's **Overnight** lists them (HND-001) |
 | The outgoing clinician's note | HND-021 |
 
@@ -118,11 +118,11 @@ The handoff opens in a panel over the current page, the same panel for the outgo
 
 For each patient the outgoing clinician can:
 
-- Set the illness severity, which the draft leaves for them (CC-022).
+- Set the illness severity, which the draft leaves for them (CMP-022).
 - Add a note for the next shift, e.g. "Family meeting at 10 AM, daughter driving in".
 - Edit the draft's lines.
 
-Opening a patient's page from the panel keeps the handoff open behind it, and the patient page's **Prepare handoff** edits that patient's part of it ([patient-details.md](patient-details.md), "PD-110 — Prepare handoff").
+Opening a patient's page from the panel keeps the handoff open behind it, and the patient page's **Prepare handoff** edits that patient's part of it ([patient-details.md](patient-details.md), "PDP-110 — Prepare handoff").
 
 ### HND-022 — Sending, and to whom
 
@@ -213,7 +213,7 @@ Requirements §4 is the baseline. Each role hands off to the next clinician of t
 |---|---|
 | [inbox.md](inbox.md) | Where acknowledged items land (INB-050) |
 | [account-menu.md](account-menu.md) | Start handoff and signing out on shift (ACM-031, ACM-060) |
-| [chat-composer.md](chat-composer.md), [patient-details.md](patient-details.md) | The per-patient I-PASS draft (CC-022, PD-110) and its format (PD-OD-10) |
+| [chat-composer.md](chat-composer.md), [patient-details.md](patient-details.md) | The per-patient I-PASS draft (CMP-022, PDP-110) and its format (PDP-OD-10) |
 | [schedule.md](schedule.md), [care-team.md](care-team.md) | Who is on the next shift (HND-022) |
 | [care-plan.md](care-plan.md), [bedside-tasks.md](bedside-tasks.md) | Open actions and bedside tasks (CPL-025, BTK-010) |
 | Clinical Alerting (Spec §5.6) | The alert for a handoff nobody acknowledges (HND-033) |
@@ -223,7 +223,7 @@ Requirements §4 is the baseline. Each role hands off to the next clinician of t
 | ID | Question | Who | Recommendation |
 |---|---|---|---|
 | HND-OD-01 | 🙋 Where the handoff lives: its own panel (DU-31) or the drafted answer in Ask Intercept Live (counted "Done differently") | Intercept, Product | The handoff panel, with Ask keeping the per-patient draft (HND-020) |
-| HND-OD-02 | 🙋 The handoff format: I-PASS or Intercept's current sign-out | Clinical | PD-OD-10; I-PASS until decided |
+| HND-OD-02 | 🙋 The handoff format: I-PASS or Intercept's current sign-out | Clinical | PDP-OD-10; I-PASS until decided |
 | HND-OD-03 | 🙋 Who receives a handoff: one named clinician, or the next shift's clinician for the same hospitals | Product, Clinical | The next shift's clinician of the same role for the same hospitals, from the schedule, changeable before sending (HND-022) |
 | HND-OD-04 | 🙋 Acknowledge the whole handoff, or each patient | Clinical | The whole handoff, once each patient has been opened (HND-031) |
 | HND-OD-05 | 🙋 When an unacknowledged handoff alerts, and whom | Clinical | 30 min after the shift starts, to both clinicians; who next is Clinical's call (HND-033) |

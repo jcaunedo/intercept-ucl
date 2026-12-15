@@ -9,7 +9,7 @@ Created by: Julio Caunedo
 Last updated: Dec 1, 2026
 Latest update: a **search** button left of × opens a field under the header that narrows the list by name or location (CNL-022), so a clinician finds a patient in a long census without scrolling. Why: user's call.
 Recent updates: On Nov 30, 2026 the list started showing the whole census whatever page the patient was opened from, the source page's patients first and the patient on screen marked (CNL-001, CNL-012), because opened from a filtered page or a link it showed one patient (user's call).
-Scope: The census list on a patient's page (UCL CensusList, in Intercept Live's census-list-panel.tsx): the patients it shows, its title, how it's opened and how picking a patient works. Taken out of PRD Patient details PD-015, which keeps Previous / next. Sources: documents/Intercept Live — Left Nav Spec.md ("Census column"), the System Specification §5.1, PRD Patients, PRD Monitoring.
+Scope: The census list on a patient's page (UCL CensusList, in Intercept Live's census-list-panel.tsx): the patients it shows, its title, how it's opened and how picking a patient works. Taken out of PRD Patient details PDP-015, which keeps Previous / next. Sources: documents/Intercept Live — Left Nav Spec.md ("Census column"), the System Specification §5.1, PRD Patients, PRD Monitoring.
 Purpose: Gives the census list its own rules, now that it's its own component and only shows the census.
 -->
 
@@ -31,7 +31,7 @@ The census list lets a clinician on a patient's page jump to another patient wit
 
 The Left Nav Spec calls it the "Census column": "a list of the clinician's patients that opens from the third header icon, for jumping between patients without leaving the chart."
 
-ℹ️ Until Nov 16, 2026 its rules were in PRD Patient details PD-015 (the patient switcher), which keeps Previous / next.
+ℹ️ Until Nov 16, 2026 its rules were in PRD Patient details PDP-015 (the patient switcher), which keeps Previous / next.
 
 ### 1.1 Product objectives
 
@@ -50,7 +50,7 @@ The Left Nav Spec calls it the "Census column": "a list of the clinician's patie
 | System Specification | §5.1 (sub-second patient pivots) |
 | Requirements Specification | PD-05 (move between patients from the patient view), UX-09 (keyboard paths) |
 | PRD Patients, PRD Monitoring | What the census is (Monitoring's "The census"), and who isn't in it (Patients' discharged and transferred-out patients, CEN-OD-09) |
-| PRD Patient details | PD-015 (Previous / next), the app header's list button |
+| PRD Patient details | PDP-015 (Previous / next), the app header's list button |
 | intercept.ds | The header's list button only; no design for the list. ⚠️ **Gap:** design it (CNL-OD-01) |
 
 ## 2. Users and use cases
@@ -135,7 +135,7 @@ From the app header's list button on a patient's page. It takes turns with Ask I
 
 ### CNL-040 — Previous / next
 
-When PD-015's Previous / next buttons (↑/↓, J/K) are built, they step through this same list.
+When PDP-015's Previous / next buttons (↑/↓, J/K) are built, they step through this same list.
 
 ## 5. States
 

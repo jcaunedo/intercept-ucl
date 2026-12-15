@@ -42,7 +42,7 @@ The care team panel answers that in one place: one group per team, each person w
 | Requirements Specification | CC-05 (presence: available, in camera, busy; visible to the bedside; simulated), CC-02 (a reply routes to the hospital's channel) |
 | System Specification | §5.3 (messaging, calls and the bedside camera across hospitals), §6.12 (Presence and Status) |
 | intercept.ds | "care-team-panel" and "care-team-member" (Default, Hover, Offline, Away) |
-| PRD Patient details | PD-091 "Care team and messages": the patient's threads; this panel is how a thread with one person starts ([patient-details.md](patient-details.md), "PD-091 — Care team and messages") |
+| PRD Patient details | PDP-091 "Care team and messages": the patient's threads; this panel is how a thread with one person starts ([patient-details.md](patient-details.md), "PDP-091 — Care team and messages") |
 
 ## 2. Users and use cases
 

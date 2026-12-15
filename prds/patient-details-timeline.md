@@ -6,10 +6,10 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Dec 11, 2026
-Latest update: a specialist consult's steps are on the events lane, as care events ("Cardiology consult: Ordered in Meditech by Tom Weller"), for a consult sent from the page or ordered in the hospital's EHR; each marker, and each line of the table view, opens the consult's card ("Open consult"). Why: PRD Specialty Care Access SCA-064 asks for every step of the consult in the Timeline, opening its card.
-Recent updates: on Dec 2 the clinician got to pick where Previous and Now sit (left of the plot or right, right by default), kept across patients and reloads (PDT-OD-03). On Nov 30 high and low limits were told apart by color, the grid moved into UCL's TimelineGrid, and the Labs lanes became the Labs tab's results.
-Scope: The Timeline tab of Patient details in Intercept Live (`TimelineSection`, src/layouts/intercept-live/patient-details/sections/timeline-section.tsx): monitor, pump, ventilator, oxygen, other support and lab lanes and the events between them on one time axis, the Previous and Now columns, the time windows, scrolling through time, the crosshair, the filter bar and the table view. Moved out of PRD Patient details §6 (PD-030 to PD-032).
+Last updated: Dec 15, 2026
+Latest update: The feature IDs this tab defines take its prefix, `PDT-` (PD-030 to PD-032 → PDT-030 to PDT-032); references to Patient details' own IDs use its new `PDP-`. Why: done before the first ID sync with Cowork, while a rename is still safe (CONVENTIONS.md → "IDs").
+Recent updates: On Dec 11, a specialist consult's steps are on the events lane, as care events ("Cardiology consult: Ordered in Meditech by Tom Weller"), for a consult sent from the page or ordered in the hospital's EHR; each marker, and each line of the table view, opens the consult's card ("Open consult"). Why: PRD Specialty Care Access SCA-064 asks for every step of the consult in the Timeline, opening its card.
+Scope: The Timeline tab of Patient details in Intercept Live (`TimelineSection`, src/layouts/intercept-live/patient-details/sections/timeline-section.tsx): monitor, pump, ventilator, oxygen, other support and lab lanes and the events between them on one time axis, the Previous and Now columns, the time windows, scrolling through time, the crosshair, the filter bar and the table view. Moved out of PRD Patient details §6 (PDT-030 to PDT-032).
 Purpose: One place for what the Timeline shows and does, so "what is it now" and "what changed, and why" stay answered on one tab and its decisions aren't reopened.
 -->
 
@@ -21,7 +21,7 @@ Purpose: One place for what the Timeline shows and does, so "what is it now" and
 **Source:** `src/layouts/intercept-live/patient-details/sections/timeline-section.tsx` (`TimelineSection`: the filter bar, window, table view and legend) around UCL's `TimelineGrid` (`src/components/data-display/timeline-grid/`, intercept.ds `timeline-grid` `1751:17332`: the lanes, events lane, crosshair, Previous and Now); its events from the activity log and the patient's alerts (`withActivityEvents` in `patient-details/activity.tsx`, `withAlertEvents` in `shared/live-feed-entries.ts`); rendered by `patient-details.tsx` (`sectionContent`); the latest-value tiles for a record without a timeline in `sections/vitals-section.tsx` (`LatestVitals`)  
 **Figma:** Intercept-Live › Timeline (`311:8791`); the side toggle (`376:9069`); Timeline option 2, Previous and Now on the left (`316:16920`); the compared mockups A (`310:7329`) and B (`310:7992`), and the screen as built then (`307:7009`)  
 **Status:** Draft — built in the prototype, pending clinical and product validation  
-**Last updated:** December 11, 2026
+**Last updated:** December 15, 2026
 
 ---
 
@@ -39,7 +39,7 @@ Why the merge: the Vitals tab's trends and flowsheet repeated the Timeline's mon
 
 **Blood glucose** is there too (the clinical advisor's request): its Previous and Now values (the result's time under each), where it came from (a fingerstick by the bedside nurse, or the lab) and how old it is, outside 70–180 mg/dL marked, and a **Fingerstick glucose** lane after the lab lanes, with each value printed (the lab's Glucose is its own lane, from the Labs tab's results). Checks follow the patient's care: hourly on an insulin infusion, every 6 h in the ICU or for a diabetic, every 12 h on the floor. 🙋 **Open question:** the target range per patient (the prototype uses 70–180 mg/dL for everyone; insulin protocols often target 140–180).
 
-## PD-030 — One time axis
+## PDT-030 — One time axis
 
 Lanes share one time axis so cause and effect line up:
 
@@ -55,7 +55,7 @@ Lanes share one time axis so cause and effect line up:
 - Each lane's plot agrees with the values beside it. A monitor reading the bedside monitor streams (HR, SpO₂, MAP, RR) runs on to now and ends at the live value Now shows; a pump rate or ventilator setting holds until it changes, so it runs to now as Now reads it, and ends where a record says it stopped; a charted or lab value ends at its last reading (Now marks it stale when it's old).
 - **Labs lanes are the Labs tab's results.** A lane for every test the Labs tab's Results has a numeric result for, in the same order; each result plotted where Lab trends plots it (when it was collected, else when it resulted), from the same results: the earlier ones Lab trends holds, then the previous and the latest. The reference range is the lab's (Spec §7.11), drawn as the lane's dashed limits. A result is never on one tab and not the other, and never with another value or time. A Labs lane from another source (the bedside nurse's fingerstick glucose) comes after them, named apart.
 - The Timeline's lab lanes come from the Labs tab's results, every test with a numeric result; they were one or two hand-picked labs per patient, with values and times of their own.
-- What's new since the clinician last looked is shaded, from that moment to now (PD-023, [patient-details-overview.md](patient-details-overview.md)), and the legend names it "Since you last looked".
+- What's new since the clinician last looked is shaded, from that moment to now (PDO-023, [patient-details-overview.md](patient-details-overview.md)), and the legend names it "Since you last looked".
 - Limits show as a band from configuration; out-of-limit stretches get a neutral wash, not a severity color (MON-073).
 - A medication can be overlaid on any trend (Spec §8.7: "the lactate trend with the antibiotic timeline overlaid").
 - The clinician can add, hide and reorder lanes; the defaults are restored with one action.
@@ -118,13 +118,13 @@ The timeline scrolls through time, chart and table alike: a sideways swipe on a 
 - The patient's alerts come from their alert list (live, resolved and history), so each shows once, with its severity.
 - The events lane shows the page's activity (the Overview's former log): alerts as alerts, notes as notes, the rest as care events ([patient-details-overview.md](patient-details-overview.md), "Care plan and activity"). A specialist consult's steps join them as care events, "Cardiology consult: Recommendation 1 delivered", for a consult sent from the page or ordered in the EHR, each opening the consult's card ([specialty-care-access.md](specialty-care-access.md), SCA-064). The axis ends at the newest data when it's newer than the clock's last minute.
 
-## PD-031 — Gaps and quality
+## PDT-031 — Gaps and quality
 
 A period with no data is drawn as a gap, never interpolated. A value marked Invalid (PC-090) is drawn hollow with its reason. A device change is marked on its lane.
 
 ⚠️ **Discrepancy:** gaps are drawn as gaps; no value is drawn hollow as Invalid, and device changes aren't marked.
 
-## PD-032 — Provenance per point
+## PDT-032 — Provenance per point
 
 Any point opens its value, unit, observation time, ingestion time and source ("Monitor · Philips via Ceiba", "Lab · Epic") (PC-092, Spec §9.1, Principle 6).
 
@@ -132,12 +132,12 @@ Any point opens its value, unit, observation time, ingestion time and source ("M
 
 ## Making it actionable
 
-The page-wide rules (act where you read, every action reaches the app, by role: PD-160 to PD-162) are in [patient-details.md](patient-details.md), "3.2.1 Tab review: what each tab lets the clinician do".
+The page-wide rules (act where you read, every action reaches the app, by role: PDP-160 to PDP-162) are in [patient-details.md](patient-details.md), "3.2.1 Tab review: what each tab lets the clinician do".
 
-**PD-164 — Timeline.** ⚠️ Partly built.
+**PDP-164 — Timeline.** ⚠️ Partly built.
 
 - **Today:** table view, the window, the crosshair, filters; an open alert's bell opens the alert.
-- **Made actionable (proposed):** an event marker opens what it is (the note, order or pathway; an open alert's bell opens the alert, built). A lane's value opens its provenance (PD-032). An out-of-limit stretch can be **annotated** ("Artifact", "Repositioned", free text), marked on the lane and in the table. Finer windows and the Previous / Now columns: built.
+- **Made actionable (proposed):** an event marker opens what it is (the note, order or pathway; an open alert's bell opens the alert, built). A lane's value opens its provenance (PDT-032). An out-of-limit stretch can be **annotated** ("Artifact", "Repositioned", free text), marked on the lane and in the table. Finer windows and the Previous / Now columns: built.
 
 ## States
 
@@ -152,7 +152,7 @@ The page-wide rules (act where you read, every action reaches the app, by role: 
 | No events in the window (table) | "No events in this window." | Change the window or scroll |
 | Scrolled back | The window's span in the corner, **Now** in the filter bar | **Now** returns to now |
 
-Page states (loading, no access, feed down, offline) are the page's ([patient-details.md](patient-details.md), "PD-122 — Page states").
+Page states (loading, no access, feed down, offline) are the page's ([patient-details.md](patient-details.md), "PDP-122 — Page states").
 
 ## Accessibility
 
@@ -181,7 +181,7 @@ The page's rules are in [patient-details.md](patient-details.md), "18. Accessibi
 | PDT-AC-10 | The Labs lanes hold every test with a numeric result on the Labs tab, in the Results table's order, with the same values at the same times as Lab trends; the fingerstick glucose lane, when there is one, is named "Fingerstick glucose". |
 | PDT-AC-11 | The filter bar's side toggle puts Previous and Now left of the plot or right of it (right by default); the columns slide to their new side; the pick holds on another patient and after a reload; in the table view the toggle is disabled. |
 
-ℹ️ Page-wide criteria (gaps, stale and missing values, provenance on demand, keyboard and reduced motion: PD-AC-08, PD-AC-09, PD-AC-17) are in [patient-details.md](patient-details.md), "20. Acceptance criteria".
+ℹ️ Page-wide criteria (gaps, stale and missing values, provenance on demand, keyboard and reduced motion: PDP-AC-08, PDP-AC-09, PDP-AC-17) are in [patient-details.md](patient-details.md), "20. Acceptance criteria".
 
 ## Open Questions
 
@@ -192,7 +192,7 @@ The page's rules are in [patient-details.md](patient-details.md), "18. Accessibi
 | PDT-OD-03 | Where the Timeline's Previous and Now sit, right or left of the plot: both, with a toggle in the filter bar; right by default, the pick kept as the clinician's preference ([Figma](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=376-9069)). Owner: Design / Clinical. [Option 2](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=316-16920). (was PD-OD-19) |
 
 - 🙋 The blood glucose target range per patient (70–180 mg/dL for everyone in the prototype; insulin protocols often target 140–180).
-- 🙋 Who may annotate a value (PD-OD-18, page-wide, in [patient-details.md](patient-details.md), "22. Open decisions").
+- 🙋 Who may annotate a value (PDP-OD-18, page-wide, in [patient-details.md](patient-details.md), "22. Open decisions").
 
 ## Out of scope
 

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 import { SidePanel } from "./side-panel";
 
-// The census list (PRD Census list; the patient switcher, PRD Patient details PD-015): on a patient's page, the census, the patients in
+// The census list (PRD Census list; the patient switcher, PRD Patient details PDP-015): on a patient's page, the census, the patients in
 // hospital now (Nov 16, 2026, user's call: it only shows the census), all of them whatever page the user came from
 // (Nov 30, 2026, user's call), that page's patients first in its order, opened from the app header's list button.
 // Picking a patient switches the page to them and keeps the list open, so the user can work down it. Ahead of Figma:
@@ -64,7 +64,7 @@ function CensusListPanel({
 		<SidePanel
 			id='patient-list'
 			side='left'
-			// The census, from any page (Nov 16, 2026, user's call; PRD Patient details PD-015).
+			// The census, from any page (Nov 16, 2026, user's call; PRD Patient details PDP-015).
 			title='Census'
 			header='bar'
 			action={

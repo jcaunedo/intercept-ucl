@@ -37,7 +37,7 @@ A patient in Intercept Live is looked after by people who never share a room: th
 
 They share one rule (CCO-001): Intercept drafts, a clinician decides, and nothing reaches another person on its own.
 
-ℹ️ Related specs: an action's model and statuses are in [care-plan.md](care-plan.md) ("CPL-025 — Actions"); handed-over items in the Inbox in [inbox.md](inbox.md) ("INB-050 — Handoff"); Start handoff and signing out on shift in [account-menu.md](account-menu.md); the per-patient I-PASS draft in [chat-composer.md](chat-composer.md) ("CC-022 — /handoff draft") and [patient-details.md](patient-details.md) ("PD-110 — Prepare handoff"); messages with the bedside in [messages.md](messages.md); a family member in a specialist consult in [specialty-care-access.md](specialty-care-access.md) (SCA-044).
+ℹ️ Related specs: an action's model and statuses are in [care-plan.md](care-plan.md) ("CPL-025 — Actions"); handed-over items in the Inbox in [inbox.md](inbox.md) ("INB-050 — Handoff"); Start handoff and signing out on shift in [account-menu.md](account-menu.md); the per-patient I-PASS draft in [chat-composer.md](chat-composer.md) ("CMP-022 — /handoff draft") and [patient-details.md](patient-details.md) ("PDP-110 — Prepare handoff"); messages with the bedside in [messages.md](messages.md); a family member in a specialist consult in [specialty-care-access.md](specialty-care-access.md) (SCA-044).
 
 ### 1.1 Source documents
 
@@ -88,7 +88,7 @@ Nothing in this PRD reaches another person on its own:
 - A task an agent creates comes from an order or protocol a clinician accepted ([bedside-tasks.md](bedside-tasks.md), "BTK-020 — From an order or protocol").
 - A message Intercept drafts goes to the hospital's team only when the clinician sends it ([clinical-communication.md](clinical-communication.md), "COM-052 — The clinician sends, or nothing goes").
 
-This is the product's rule for every draft (order recommendations in [patient-details-orders.md](patient-details-orders.md), "PD-061 — Order recommendations"; drafts in Ask Intercept Live in [chat-composer.md](chat-composer.md)). It holds because each of these speaks for the clinician to someone who will act on it.
+This is the product's rule for every draft (order recommendations in [patient-details-orders.md](patient-details-orders.md), "PDR-061 — Order recommendations"; drafts in Ask Intercept Live in [chat-composer.md](chat-composer.md)). It holds because each of these speaks for the clinician to someone who will act on it.
 
 ### CCO-002 — Urgent work never depends on this alone
 

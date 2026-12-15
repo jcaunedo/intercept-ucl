@@ -24,7 +24,7 @@ import { useSessionState } from "./consult-session";
 // set; the intensivist reviews it, edits a dose if needed, and accepts it, which sends the orders to the local physician
 // for co-signature. Once co-signed the orders are active and the bedside team carries them out. Or the intensivist
 // declines it, with a reason, and can then write their own pathway (Nov 3, 2026, user's call), which goes to the same
-// co-signer. A suggestion never becomes an order on its own (PRD PD-061).
+// co-signer. A suggestion never becomes an order on its own (PRD PDR-061).
 
 /* -------------------------------------------------------------------------- */
 /* Data shapes (the app's API fills these)                                    */

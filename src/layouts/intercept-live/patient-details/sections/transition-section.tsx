@@ -16,7 +16,7 @@ import { usePatientNavigation } from "../../patient-navigation";
 // read without a shared EHR; scores the readmission risk from the record (never from payer or rurality, which are for
 // reporting only); and schedules the follow-up that risk calls for, the hub tele-RN's phone check and the clinic visit.
 // When the patient comes back to one of the network's hospitals, the return is matched to this stay and shown here.
-// Nothing goes out on its own: the clinician reviews the handoff and sends it (PRD PD-061, as the discharge referrals).
+// Nothing goes out on its own: the clinician reviews the handoff and sends it (PRD PDR-061, as the discharge referrals).
 // It shows as the patient page's Discharge section, above the social needs and referrals when there are any.
 
 /* -------------------------------------------------------------------------- */

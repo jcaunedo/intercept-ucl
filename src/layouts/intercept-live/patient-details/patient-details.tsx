@@ -256,7 +256,7 @@ type PatientLab = {
 	name: string;
 	value?: string;
 	unit?: string;
-	/** Outside the hospital's reference range. Shown as words and a letter, not color alone (PRD PD-040). */
+	/** Outside the hospital's reference range. Shown as words and a letter, not color alone (PRD PDL-040). */
 	flag?: "high" | "low" | "critical";
 	resultedAt?: string;
 	/** The result before this one, with the lab's flag for it when it had one (an in-range result after a flagged one is "back in range"). */
@@ -278,7 +278,7 @@ type CareTeamMember = {
 	you?: boolean;
 };
 
-/** An AI-written brief of what matters now (PRD PD-024), by the Conversational Clinical Data Agent. */
+/** An AI-written brief of what matters now (PRD PDO-024), by the Conversational Clinical Data Agent. */
 type PatientBrief = {
 	/** Its headline, e.g. "Worsening hemodynamic and respiratory status". */
 	title?: string;
@@ -368,7 +368,7 @@ type PatientRecord = {
 	 * the patient had (Nov 10, 2026, user's call: "all alerts, historical data, should stay").
 	 */
 	alertHistory?: TriageAlert[];
-	/** "Full code", "DNR", "DNR/DNI". Missing reads "Code status unknown", never blank (PRD PD-011). */
+	/** "Full code", "DNR", "DNR/DNI". Missing reads "Code status unknown", never blank (PRD PDP-011). */
 	codeStatus?: string;
 	/** An empty list reads "No known allergies"; missing reads "Allergies unknown". */
 	allergies?: string[];
@@ -385,7 +385,7 @@ type PatientRecord = {
 	infusions?: PatientInfusion[];
 	/** The key labs: the Overview's clinical findings, and the top of the Labs tab. */
 	labs?: PatientLab[];
-	/** The Labs tab's AI summary (PD-024's brief about the labs alone), "Labs summary" across its top. */
+	/** The Labs tab's AI summary (PDO-024's brief about the labs alone), "Labs summary" across its top. */
 	labsBrief?: PatientBrief;
 	/** Each test's earlier results, baselines and clinical events, for the Labs tab's Lab trends. */
 	labTrends?: PatientLabTrends;
@@ -402,7 +402,7 @@ type PatientRecord = {
 	orders?: PatientOrders;
 	emr?: PatientEmr;
 	notes?: PatientNotes;
-	/** Only for a patient under sepsis screening or tracking (PRD PD-080): Sepsis suspected, then Sepsis confirmed. */
+	/** Only for a patient under sepsis screening or tracking (PRD PDS-080): Sepsis suspected, then Sepsis confirmed. */
 	sepsis?: SepsisCase;
 	/**
 	 * Sepsis Sniffer's screen before any case is open: the indicators it found, so the patient's Sepsis risk flag can say
@@ -450,7 +450,7 @@ type PatientDetailsProps = {
 	tone?: AvatarFallbackProps["tone"];
 	record?: PatientRecord;
 	monitor?: PatientMonitorData;
-	/** The patient's alerts, for the Overview's alerts (PRD PD-020). */
+	/** The patient's alerts, for the Overview's alerts (PRD PDO-020). */
 	alerts?: TriageAlert[];
 	/**
 	 * Alerts that left `alerts` (the feed resolved them), shown as resolved in the Alerts panel with the record's
@@ -575,7 +575,7 @@ type PatientMessagesSource = Omit<MessagesPanelProps, "patientId">;
 /* Product content                                                            */
 /* -------------------------------------------------------------------------- */
 
-/** The patient's actions (PRD PD-014): the app header's, the "…" menu's, and the Patient Header's Video consult and Messages. */
+/** The patient's actions (PRD PDP-014): the app header's, the "…" menu's, and the Patient Header's Video consult and Messages. */
 type PatientAction =
 	| "raise-concern"
 	| "video-consult"
@@ -711,7 +711,7 @@ const pendingSections: { id: Exclude<SectionId, "overview">; label: string; icon
 	},
 ];
 
-/** The Patient Header's badges: safety first, in words (PRD PD-011), then the patient's tags. */
+/** The Patient Header's badges: safety first, in words (PRD PDP-011), then the patient's tags. */
 /** "Full code": no limit on resuscitation, every patient's default. */
 const isFullCode = (codeStatus?: string) => codeStatus?.trim().toLowerCase() === "full code";
 
@@ -721,7 +721,7 @@ function patientBadges(patient: PatientDetailsPatient, record?: PatientRecord): 
 	// safety badge.
 	const shown = [record?.codeStatus, record?.isolation].map((label) => label?.toLowerCase());
 	// intercept.ds `Patient Header` (`1191:3147`, Nov 5, 2026): every tag is Badge `outline` (PatientHeader's default),
-	// the words carry the meaning (PRD PD-011); the interventions come first, then the safety tags.
+	// the words carry the meaning (PRD PDP-011); the interventions come first, then the safety tags.
 	return [
 		// Every flag opens its popover here too. The sepsis status's flag leads, as on the cards (`withSepsisFlag`).
 		...(withSepsisFlag(patient.tags, record) ?? [])
@@ -774,7 +774,7 @@ function alertCountsBySeverity(alerts: TriageAlert[]): NonNullable<PatientHeader
 	return counts;
 }
 
-/** The Create menu, the header's "+" (PRD PD-014; Nov 9, 2026, user's call: out of "…"). */
+/** The Create menu, the header's "+" (PRD PDP-014; Nov 9, 2026, user's call: out of "…"). */
 const createActions: { label: string; icon: React.ComponentType<React.SVGProps<SVGSVGElement>>; action: PatientAction }[] = [
 	{ label: "New note", icon: FilePenLineIcon, action: "new-note" },
 	// Opens Order Entry in context (Nov 13, 2026, user's call).
@@ -786,7 +786,7 @@ const createActions: { label: string; icon: React.ComponentType<React.SVGProps<S
 	// Access SCA-OD-10).
 	{ label: "Request specialist", icon: StethoscopeIcon, action: "consult-request" },
 	// A referral outside the discharge workflow, a care pathway without waiting for an alert, and the minutes toward the
-	// critical care attestation (Nov 13, 2026, user's call: "add them now"; whether all belong here is open, PD-014).
+	// critical care attestation (Nov 13, 2026, user's call: "add them now"; whether all belong here is open, PDP-014).
 	{ label: "New referral", icon: SendIcon, action: "new-referral" },
 	{ label: "Start pathway", icon: GitForkIcon, action: "start-pathway" },
 	{ label: "Log critical care time", icon: ClockPlusIcon, action: "log-time" },
@@ -797,7 +797,7 @@ const createActions: { label: string; icon: React.ComponentType<React.SVGProps<S
 ];
 
 /**
- * The "…" menu's own items, after the patient's actions (PRD PD-014 More). Admission note opens the note the patient
+ * The "…" menu's own items, after the patient's actions (PRD PDP-014 More). Admission note opens the note the patient
  * was admitted with, the original clinical documentation.
  */
 const moreActions: { label: string; icon: LucideIcon; action: PatientAction }[] = [
@@ -1043,8 +1043,8 @@ const patientName = (patient: Pick<PatientDetailsPatient, "lastName" | "firstNam
 /* -------------------------------------------------------------------------- */
 
 /**
- * One patient's page (PRD Patient details): the Patient Header, then the sections as Line tabs (PD-OD-02), Overview first.
- * Stepping to another patient keeps the section and announces the new patient to screen readers (PD-015). The page is
+ * One patient's page (PRD Patient details): the Patient Header, then the sections as Line tabs (PDP-OD-02), Overview first.
+ * Stepping to another patient keeps the section and announces the new patient to screen readers (PDP-015). The page is
  * in the patient's consult session (`consult-session.tsx`), so its panels, its Care plan and the alert panel share the
  * call, the thread and the pathway.
  */
@@ -1069,7 +1069,7 @@ const minimizeScrollRoom = 120;
 const minimizeRelease = 60;
 
 /**
- * The Patient Header and the tabs on scroll (PRD Patient details PD-016, Nov 25 and Nov 30, 2026, user's calls). The
+ * The Patient Header and the tabs on scroll (PRD Patient details PDP-016, Nov 25 and Nov 30, 2026, user's calls). The
  * Patient Header and the tabs under it stick to the top of the canvas as one row: right under the app header while it
  * shows, at the very top once the app header has slid away (scrolling down), moving between the two with it. The tabs
  * never leave. Once stuck **and** the app header has slid away, the Patient Header minimizes (`minimized`; intercept.ds
@@ -1389,7 +1389,7 @@ function PatientDetailsContent({
 				: undefined,
 	}));
 	// Sepsis is a section only once the patient has a sepsis case, Suspected or Confirmed, or one rejected or excluded
-	// (PRD PD-080; Sepsis risk alone has none: nothing is being evaluated yet), Discharge only once the
+	// (PRD PDS-080; Sepsis risk alone has none: nothing is being evaluated yet), Discharge only once the
 	// discharge workflow has something for it: a transition of care (Scenario 6) or social needs (Scenario 2, step 6).
 	// The hospital's record tab is always "EMR", whatever its system (Meditech, Epic, Cerner…; Nov 11, 2026, user's call);
 	// its empty state names the system when the record knows it.
@@ -1496,7 +1496,7 @@ function PatientDetailsContent({
 				className='flex flex-1 flex-col gap-0'
 			>
 				{/* The Patient Header (16px below the app header: its own padding, intercept.ds `patient-header` `1746:4050`) and
-				    the tabs under it stick to the top of the canvas as one row (`useStickyPatientHeader`; PRD PD-016, Nov 25
+				    the tabs under it stick to the top of the canvas as one row (`useStickyPatientHeader`; PRD PDP-016, Nov 25
 				    and Nov 30, 2026, user's calls): under the app header, or at the very top while the app header has slid away,
 				    moving with it on the app header's curve (300ms, standardTransition's; instant under reduced motion). The
 				    tabs stay. Once stuck, the Patient Header minimizes, animating in place (Motion, in PatientHeader), and the

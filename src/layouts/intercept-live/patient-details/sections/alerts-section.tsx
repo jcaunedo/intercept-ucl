@@ -28,7 +28,7 @@ import { usePatientNavigation } from "../../patient-navigation";
 import type { PatientDetailsProps } from "../patient-details";
 import { formatTime } from "../section-parts";
 
-// The patient's alerts (PRD PD-020): the list in the page's Alerts panel, which the patient header's View alerts opens
+// The patient's alerts (PRD PDO-020): the list in the page's Alerts panel, which the patient header's View alerts opens
 // (`PatientAlertsPanel` in `../consult-panels.tsx`; `patient-details.tsx` renders this in it). Not a tab: it was the
 // Overview's until Nov 9, 2026, and left `patient-overview.tsx` for its own file on Nov 20, 2026. Each alert is a card
 // with the alert modal's own lifecycle (`useAlertLifecycle`), so an action here is the same action there.
@@ -59,7 +59,7 @@ const reducedCardVariants: Variants = {
 const alertDayLabel = (firedAt: string, now: number | null) => formatDayLabel(firedAt, now ?? Date.now());
 
 /**
- * One alert as the alert panel shows it (PRD PD-020): its bar (which opens the alert, with the consult, the pathway and
+ * One alert as the alert panel shows it (PRD PDO-020): its bar (which opens the alert, with the consult, the pathway and
  * the messages), the reason and title, the source with Feedback for an AI alert, who did what, and the lifecycle
  * buttons with their forms. The same hook as the alert panel, so an action here is the same action there.
  */
@@ -169,7 +169,7 @@ function OverviewAlertCard({
 }
 
 /**
- * The patient's alerts (PRD PD-020, mandatory, PRD §3.4): every open one, highest severity first, then the ones addressed
+ * The patient's alerts (PRD PDO-020, mandatory, PRD §3.4): every open one, highest severity first, then the ones addressed
  * this shift behind "Show resolved". With none open: "No active alerts · Last alert 2:14 PM" (MON-051).
  */
 function AlertsSection({

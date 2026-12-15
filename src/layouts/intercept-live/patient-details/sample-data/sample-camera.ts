@@ -2,10 +2,10 @@ import type { CareTeamMember } from "../patient-details";
 import { samplePatientBaseRecords, sampleScenarioCareTeams } from "./sample-patient-records";
 import type { CameraPerson, CameraPreset, CameraSession, PatientCamera } from "../sections/camera-section";
 
-// Synthetic data (PRD Patient details PD-150): every Census patient's bedside camera. Who's here comes from each
+// Synthetic data (PRD Patient details PDP-150): every Census patient's bedside camera. Who's here comes from each
 // record's care team (`sample-patient-records.ts`), with what each person is doing now; anyone else in the room (a
 // respiratory therapist, a perfusionist) is added per patient. Cameras and consent follow the hospital: Sidney is
-// all-party, so a huddle waits for consent before the AI Scribe listens (PD-073); Alliance's cameras have no pump preset;
+// all-party, so a huddle waits for consent before the AI Scribe listens (NTE-073); Alliance's cameras have no pump preset;
 // Chadron's med-surg room has only bed and monitor; Bridgeport's has only bed and monitor and no two-way audio. Sidney
 // took Harbor Point General's cameras and consent on Nov 6, 2026, with its patients, when Harbor Point became
 // Bridgeport (user's call); until then Sidney's cameras had no two-way audio and no door preset.

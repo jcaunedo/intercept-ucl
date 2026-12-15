@@ -1,7 +1,7 @@
 import type { PatientTimeline, TimelineLane } from "../sections/timeline-section";
 import type { PatientVitals, VitalSeries } from "../sections/vitals-section";
 
-// Synthetic data (PRD Patient details PD-150): each patient's blood glucose, on the Timeline tab's latest values and as
+// Synthetic data (PRD Patient details PDP-150): each patient's blood glucose, on the Timeline tab's latest values and as
 // a lane on its chart (Nov 11, 2026, the clinical advisor's request). Fingerstick (point-of-care) checks charted by the
 // bedside nurse: every hour on an insulin infusion (Miller), every 6 h for an ICU or diabetic patient, every 12 h on the
 // floor, from admission. Values follow each record: diabetics run higher, Carter's steroids push hers over 180, Clark

@@ -32,6 +32,8 @@ Examples, with the file each one touches:
 
 The chain and the home of every prefix are defined in the Operating Model (§6) and mapped in [`trace/`](trace/README.md).
 
+**Who creates them.** Carlos creates every Cowork ID, in Cowork. Julio creates the repo's: each PRD's prefix and the IDs in it. Cowork takes the repo's IDs as they are, so both sides use one set of IDs, kept the same by the sync below.
+
 **Referenced here, never minted here** (the source of record is the Cowork Requirements Spec / Workbook / RAID):
 
 `PD-`, `SV-`, `CC-`, `CD-`, `OE-`, `AL-`, `SA-`, `CA-`, `VS-`, `SC-`, `CH-`, `HO-`, `UX-`, `NFR-`, `BR-`, `SIM-`, `DEC-`, `CL-`, `R-`, `I-`, `A-`, `D-`, `CI-`.
@@ -44,6 +46,8 @@ Each PRD has its own prefix. The same prefix with a suffix numbers the PRD's oth
 |---|---|---|
 | `MON-` | Monitoring (`prds/monitoring.md`) | Oct 26, 2026 |
 | `PC-` | Patient card (`prds/patient-card.md`) | Oct 22, 2026 |
+| `PDP-` | Patient details (`prds/patient-details.md`; `PD-` until Dec 15, 2026, which is Cowork's) | Oct 28, 2026 |
+| `CMP-` | Chat composer (`prds/chat-composer.md`; `CC-` until Dec 15, 2026, which is Cowork's) | Oct 28, 2026 |
 | `CEN-` | Patients (`prds/patients.md`; PRD Census, `prds/census.md`, until Nov 16, 2026, IDs unchanged) | Nov 1, 2026 |
 | `AMM-` | Alert maximized modal (`prds/alert-maximized-modal.md`) | Nov 2, 2026 |
 | `CAM-` | Bedside camera (`prds/bedside-camera.md`) | Nov 3, 2026 |
@@ -55,23 +59,60 @@ Each PRD has its own prefix. The same prefix with a suffix numbers the PRD's oth
 | `NAV-` | Sidebar (`prds/sidebar.md`) | Nov 16, 2026 |
 | `ACM-` | Account menu (`prds/account-menu.md`) | Nov 16, 2026 |
 | `CNL-` | Census list (`prds/census-list.md`; `CL-` is Cowork's) | Nov 16, 2026 |
-| `SCA-` | Specialty Care Access (`prds/specialty-care-access.md`; `SC-` is Cowork's) | Nov 19, 2026 |
-| `PDO-` | Patient details — Overview (`prds/patient-details-overview.md`): its `-AC-` and `-OD-` lists only | Nov 25, 2026 |
-| `PDT-` | Patient details — Timeline (`prds/patient-details-timeline.md`): its `-AC-` and `-OD-` lists only | Nov 25, 2026 |
-| `PDL-` | Patient details — Labs (`prds/patient-details-labs.md`): its `-AC-` and `-OD-` lists only | Nov 25, 2026 |
-| `PDC-` | Patient details — Chart (`prds/patient-details-chart.md`): its `-AC-` and `-OD-` lists only | Nov 25, 2026 |
-| `PDS-` | Patient details — Sepsis (`prds/patient-details-sepsis.md`): its `-AC-` and `-OD-` lists only | Nov 25, 2026 |
-| `PDM-` | Patient details — Medications (`prds/patient-details-medications.md`): its `-AC-` and `-OD-` lists only | Nov 25, 2026 |
-| `PDR-` | Patient details — Orders (`prds/patient-details-orders.md`): its `-AC-` and `-OD-` lists only | Nov 25, 2026 |
-| `PDE-` | Patient details — EMR (`prds/patient-details-emr.md`): its `-AC-` and `-OD-` lists only | Nov 25, 2026 |
+| `SCH-` | Schedule (`prds/schedule.md`) | Nov 17, 2026 |
+| `INB-` | Inbox (`prds/inbox.md`) | Nov 17, 2026 |
+| `TOC-` | Transitions of care (`prds/transitions-of-care.md`) | Nov 18, 2026 |
+| `OUT-` | Outcomes dashboard (`prds/outcomes-dashboard.md`) | Nov 18, 2026 |
+| `PMC-` | Monitoring card (`prds/monitoring-card.md`) | Nov 18, 2026 |
+| `SCA-` | Specialty Care Access (`prds/specialty-care-access.md`; `SC-` is Cowork's, confirmed Dec 10, 2026) | Nov 19, 2026 |
+| `CPL-` | Care plan (`prds/care-plan.md`; `CP-` avoided, as `PC-` is the Patient card's) | Nov 20, 2026 |
+| `PDO-` | Patient details — Overview (`prds/patient-details-overview.md`) | Nov 25, 2026 |
+| `PDT-` | Patient details — Timeline (`prds/patient-details-timeline.md`) | Nov 25, 2026 |
+| `PDL-` | Patient details — Labs (`prds/patient-details-labs.md`) | Nov 25, 2026 |
+| `PDC-` | Patient details — Chart (`prds/patient-details-chart.md`) | Nov 25, 2026 |
+| `PDS-` | Patient details — Sepsis (`prds/patient-details-sepsis.md`) | Nov 25, 2026 |
+| `PDM-` | Patient details — Medications (`prds/patient-details-medications.md`) | Nov 25, 2026 |
+| `PDR-` | Patient details — Orders (`prds/patient-details-orders.md`) | Nov 25, 2026 |
+| `PDE-` | Patient details — EMR (`prds/patient-details-emr.md`) | Nov 25, 2026 |
+| `CTM-` | Care team (`prds/care-team.md`) | Dec 3, 2026 |
+| `HDR-` | App header (`prds/app-header.md`) | Dec 9, 2026 |
+| `CCO-` | Care coordination (`prds/care-coordination.md`; `CC-` is Cowork's) | Dec 11, 2026 |
+| `CSU-` | Clinical surveillance (`prds/clinical-surveillance.md`; `SV-` is Cowork's) | Dec 11, 2026 |
+| `CDO-` | Clinical documentation (`prds/clinical-documentation.md`; `CD-` is Cowork's) | Dec 11, 2026 |
+| `ORE-` | Order entry (`prds/order-entry.md`; `OE-` is Cowork's) | Dec 11, 2026 |
+| `FAM-` | Family update (`prds/family-update.md`) | Dec 11, 2026 |
+| `MKT-` | Marketplace (`prds/marketplace.md`) | Dec 11, 2026 |
+| `HND-` | Shift handoff (`prds/shift-handoff.md`; `HO-` is Cowork's) | Dec 11, 2026 |
+| `BTK-` | Shared bedside tasks (`prds/bedside-tasks.md`) | Dec 11, 2026 |
+| `COM-` | Clinical communication (`prds/clinical-communication.md`; `CC-` is Cowork's and the Chat composer's, `CCO-` Care coordination's) | Dec 14, 2026 |
 
-All are pending the team's OK, and are reconciled into Cowork as below. A new PRD takes a prefix that isn't in either list above, and gets its row here and in CLAUDE.md → "Traceability" in the same change.
+This table is the only list of the repo's prefixes: other docs point here.
 
-> ⚠️ **Open:** `prds/patient-details.md` currently mints `PD-xxx` (plus `PD-AC-`, `PD-OD-`, `PD-UC-`), which **collides with the Cowork `PD-` (Provider Desktop) prefix** above. It needs a repo-local namespace of its own — the name is Julio's choice (G0-3) — and was **left unchanged** in the governance PR that added this file. Pick a namespace and renamespace it in a follow-up. Each Patient details tab's PRD numbers its own acceptance criteria and open decisions with a `PD` + letter prefix (table above; Nov 25, 2026), each from 01, a criterion moved from `patient-details.md` noting its old ID ("was PD-AC-07"); the tabs' feature IDs (PD-030, PD-040…) stay as they were.
+**Renamed before the first sync (Dec 15, 2026):** three PRDs used IDs that collided with Cowork's or had no prefix, so they changed while Cowork held none of them yet, numbers unchanged:
 
-> ⚠️ **Open:** `prds/chat-composer.md` mints `CC-xxx` (plus `CC-AC-`, `CC-OD-`, `CC-UC-`), which **collides with the Cowork `CC-` (Care Coordination) prefix** the same way (e.g. Cowork CC-05 is presence; the PRD's CC-022 is the /handoff draft). It needs its own namespace too.
+- Patient details: `PD-` → `PDP-` (Cowork's `PD-` is Provider Desktop). The feature IDs a tab's PRD defines took that tab's prefix (`PD-040` → `PDL-040`; the Notes tab's `PD-070` to `PD-073` → `NTE-070` to `NTE-073`).
+- Chat composer: `CC-` → `CMP-` (Cowork's `CC-` is Care Coordination).
+- Patient card: its bare `UC-` and `OD-` → `PC-UC-` and `PC-OD-`.
 
-New "what" items a repo PRD introduces are reconciled back into Cowork on Fridays (Operating Model §4).
+A note that gives an item's earlier ID ("was PD-AC-07") keeps the old one: it records what the item was called.
+
+### Creating and keeping IDs
+
+These rules keep Cowork's copy valid: an ID it already holds always means the same item.
+
+1. **A new PRD reserves its prefix first:** one that isn't in either list above, with its row in the table, in the same change that creates the PRD.
+2. **A new item takes the next free number** in its list (a PRD may leave gaps to group items: `ACM-010`, `ACM-020`).
+3. **An ID is never renumbered or reused once it's been synced,** even for an item that comes back later. Before its first sync, Cowork doesn't hold it yet, so a prefix can still be renamed (see "Renamed before the first sync" above).
+4. **A dropped item keeps its row:** its text becomes `**Retired:**` and the reason (`| MON-074 | **Retired:** merged into MON-073 |`). Never delete it, and never mark it only by striking it through: cleaning up superseded text removes struck passages, and the ID would go with them.
+5. **An item that moves to another PRD** gets an ID there that notes the old one ("was PD-AC-07"), and its old row is retired, naming the new ID.
+
+### Syncing with Cowork
+
+1. **A change that adds a prefix, or adds or retires IDs, ends with a list for Carlos:** for each PRD, its new prefix, each new ID with its title, each retired ID with its reason, and the Cowork requirements the PRD covers (its `requirements:`). Julio sends it; Carlos adds the IDs to Cowork as they are.
+2. **When a list is sent,** "Last sync" below takes that day's date. The next list covers every PRD change since the start of that day: it may repeat something already sent, but never misses one.
+3. **Before a review with Carlos,** or when it isn't clear whether something was sent, the list since the last sync shows what Cowork may be missing.
+
+**Last sync with Cowork:** none yet. The first sync sends every prefix in the table above and every ID the PRDs define.
 
 ## Versioning
 
@@ -124,7 +165,7 @@ The project profile: what `ucl-generate-prd` reads before it writes or reviews a
 | --- | --- |
 | PRD folder | `prds/`, one file per screen, component or flow, no category folders. Terms in [prds/glossary.md](prds/glossary.md). Each PRD gets a Storybook page (CLAUDE.md → "PRDs and Documents in Storybook") |
 | Product | Intercept Live, the Clinical workspace (CLAUDE.md → "Project"). The Marketplace workspace has [prds/marketplace.md](prds/marketplace.md); Administration has no PRDs yet |
-| Requirement IDs | Cowork's, plus the repo-local PRD prefixes (CLAUDE.md → "Traceability") |
+| Requirement IDs | Cowork's, plus the repo-local PRD prefixes ("IDs" above) |
 | Shared rules | [prds/clinical-communication.md](prds/clinical-communication.md): the communication model every surface that shows a conversation follows (Messages, the patient's tab and header panel, the alert panel, Ask Intercept Live's contract). [prds/care-coordination.md](prds/care-coordination.md): Intercept drafts, a clinician decides; urgent work never waits in a list; each step on the patient's record |
 | Copy | Load `intercept-copywriter` before writing UI copy |
 | Screen sizes | The breakpoints in `src/lib/breakpoints.ts`. Clinicians work on multi-monitor desktops, so the desktop is the main case |
@@ -152,7 +193,7 @@ Not prototype users: Scheduling Coordinator, Support Coordinator and Operations 
 - **"The clinician"** means any of the three clinical roles. Name the role only where behavior differs.
 - **The Critical Care RN and the bedside nurse are never merged.** They sit on opposite sides of the service (glossary, "Service-deliverer"); never write "the nurse" alone.
 - **Where behavior differs by role**, the PRD says what each role can do and what a role without the permission sees, with Requirements §4 as the baseline: a table of capabilities against roles when more than two roles differ. No PRD owns permissions as a shared rule; a role rule goes in the PRD of the surface it applies to. Ask before creating a shared Roles PRD.
-- **Open role questions** stay with their PRD's open decisions: the default Monitoring view by role (NAV-OD-04, ACM-OD-04), escalation targets by role (MON-OD-08), which work reaches an RN's Inbox (INB-OD-05), commands and suggestions by role (CC-OD-01, CC-OD-02).
+- **Open role questions** stay with their PRD's open decisions: the default Monitoring view by role (NAV-OD-04, ACM-OD-04), escalation targets by role (MON-OD-08), which work reaches an RN's Inbox (INB-OD-05), commands and suggestions by role (CMP-OD-01, CMP-OD-02).
 
 **Model PRDs:** [prds/inbox.md](prds/inbox.md) §2 "Users and use cases" for users by role; [prds/account-menu.md](prds/account-menu.md) for what changes with the user's role and workspace. No PRD has a capability × role table yet; the first one becomes the model.
 

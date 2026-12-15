@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 
 import { formatTime, freshness } from "../section-parts";
 
-// The Sepsis section (PRD Patient details PD-080): one screening or tracked case. Its state and who decided it, the
+// The Sepsis section (PRD Patient details PDS-080): one screening or tracked case. Its state and who decided it, the
 // criteria with their values, the SEP-1 bundle's 3-hour and 6-hour elements counted from time zero, and the hospital's
 // own protocol in a card of its own, never merged with SEP-1 (PDS-AC-01). Sepsis Sniffer only flags: validating or
 // rejecting is a clinician's call, intensivist or APP.
@@ -49,7 +49,7 @@ type SepsisCriterion = {
 	at?: string;
 	/** "Monitor", "Lab", "Pump", "Ventilator". */
 	source?: string;
-	/** Past its freshness window: still shown, marked "stale" (PRD PD-120). */
+	/** Past its freshness window: still shown, marked "stale" (PRD PDP-120). */
 	stale?: boolean;
 	/** What a missing value reads instead, e.g. "No result in 24 h". */
 	missingLabel?: string;
@@ -96,7 +96,7 @@ type SepsisAction =
 
 type SepsisSectionProps = {
 	sepsis: SepsisCase;
-	/** Who's signed in. An RN sees the case read-only (PRD PD-080 Validation: intensivist or APP). */
+	/** Who's signed in. An RN sees the case read-only (PRD PDS-080 Validation: intensivist or APP). */
 	role?: "intensivist" | "app" | "rn";
 	onAction?: (action: SepsisAction) => void;
 	/** Opens Virtual Sepsis on this patient (PRD PC-103). */
@@ -365,7 +365,7 @@ function ElementList({
 /** "3 of 4 addressed": done, declined and elapsed count; open elements don't. */
 const addressedCount = (elements: SepsisElement[]) => elements.filter((element) => !isOpen(element)).length;
 
-/** Reject needs a reason; an exclusion turns the rejection into an exclusion (PRD PD-080 Validation). */
+/** Reject needs a reason; an exclusion turns the rejection into an exclusion (PRD PDS-080 Validation). */
 function RejectForm({ onSubmit, onCancel }: { onSubmit: (action: Extract<SepsisAction, { type: "reject" }>) => void; onCancel: () => void }) {
 	const id = React.useId();
 	const [reason, setReason] = React.useState<string>();
@@ -423,7 +423,7 @@ function RejectForm({ onSubmit, onCancel }: { onSubmit: (action: Extract<SepsisA
 /* -------------------------------------------------------------------------- */
 
 /**
- * The patient's sepsis screening or tracking (PRD PD-080): state with Validate and Reject, the criteria, the SEP-1
+ * The patient's sepsis screening or tracking (PRD PDS-080): state with Validate and Reject, the criteria, the SEP-1
  * bundle and the hospital's protocol. Decisions are kept here for the prototype and reported through `onAction`.
  */
 function SepsisSection({ sepsis, role = "intensivist", onAction, onOpenVirtualSepsis }: SepsisSectionProps) {
