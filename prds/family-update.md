@@ -7,9 +7,9 @@ status: proposed — confirm with Intercept
 Created: Dec 11, 2026
 Created by: Julio Caunedo
 Last updated: Dec 14, 2026
-Latest update: family updates moved out of Messages into the patient page's panel: the panel keeps the patient's **History** (each update sent or not sent and each message from the family, with who and when) and starts the next with **New update** (FAM-070). A message from the family comes in to the **Inbox** as a Family message, and its **Reply** opens the panel with the message above the drafted reply (FAM-021); the family's phone has **Ask a question** (FAM-060). Why: messages with a patient's family aren't clinical, so they stay apart from the care team's conversations in Messages, and the Inbox is where a clinician already finds what's waiting on them.
-Recent updates: Earlier on Dec 14, 2026, every patient with a family contact came to get a draft from their record (FAM-031), each update came to name the clinician who sent it (FAM-070), and family updates were briefly tracked in a family thread in Messages, now reversed. Before that the same day, contacts added in Intercept came to receive updates (FAM-011, FAM-030), a Monitoring card's "…" menu got Update family (FAM-020), the Family contact card came to the Overview and Chart, and the family update was built for Margaret Hayes (Scenario 1).
-Scope: The family update in Intercept Live's Clinical workspace: a plain-language update to a patient's designated family contact, drafted by Intercept Live, that a clinician sends as drafted, edits or doesn't send; the reply to a question from the family; the family's link and the optional video call. Built: the panel, with a draft for every patient who has a family contact and the patient's History, the family's message in the Inbox, and the family's phone; not built: the video call, the Live feed line and Couldn't send.
+Latest update: each update sent or not sent is a line in the patient's **Live feed** and everyone's, with who and the outcome ("Family update sent to Karen Hayes", "Joanna Smith · Sent edited"), under a new **Family updates** filter (FAM-004); **Couldn't send** is built: a text that doesn't go out keeps the draft, says so, and Send update reads **Try again** (FAM-041), shown with Prototype › **Texts fail to send**; the patient page's header has a **Family updates** button that opens the panel to look, as intercept.ds draws it (FAM-020). Why: every outcome is recorded where the team follows the patient, and the panel needs a way in that doesn't start a new update.
+Recent updates: Earlier on Dec 14, 2026, family updates moved out of Messages into the patient page's panel, with a **History** and **New update** (FAM-070), a message from the family came to reach the Inbox as a Family message whose Reply opens the panel (FAM-021), and the family's phone got **Ask a question** (FAM-060); before that, every patient with a family contact came to get a draft from their record (FAM-031).
+Scope: The family update in Intercept Live's Clinical workspace: a plain-language update to a patient's designated family contact, drafted by Intercept Live, that a clinician sends as drafted, edits or doesn't send; the reply to a question from the family; the family's link and the optional video call. Built: the panel, with a draft for every patient who has a family contact and the patient's History, the family's message in the Inbox, the Live feed lines, Couldn't send, and the family's phone; not built: the video call.
 Purpose: Defines the family update before it's designed, so the draft, the clinician's decision and what reaches the family follow one rule, and the open decisions are settled first.
 -->
 
@@ -17,12 +17,12 @@ Purpose: Defines the family update before it's designed, so the draft, the clini
 
 **Product:** Intercept Live — Virtual Care OS  
 **Module:** Care Coordination, Communication & Telepresence (Spec §5.3)  
-**Location:** **Update family** in the patient page's Create menu (the header's +), in a Monitoring card's "…" menu, on the **Family contact** card on the Overview and the Chart (FAM-011), and from a family message in the Inbox (FAM-021); the updates sent and not sent, and the family's messages, in the panel's History (FAM-070); the family's screen is a phone mock beside the prototype (FAM-060)  
+**Location:** **Family updates** in the patient page's header and **Update family** in its Create menu (the header's +), in a Monitoring card's "…" menu, on the **Family contact** card on the Overview and the Chart (FAM-011), and from a family message in the Inbox (FAM-021); the updates sent and not sent, and the family's messages, in the panel's History (FAM-070); the family's screen is a phone mock beside the prototype (FAM-060)  
 **Audience:** Intensivists and APPs; the Critical Care RN is open (FAM-OD-02). The family reads the update on their phone, with no Intercept Live account  
 **Description:** The team tells a patient's family how they are, what changed and what's next, in plain language, without writing it from scratch and without anything reaching the family that a clinician hasn't read.  
 **Source:** `src/layouts/intercept-live/family-update/` (`family-update.tsx`: `FamilyUpdate`, the panel's body, and `FamilyPhone`, the family's screen; `family-update-store.ts`), `patient-details/consult-panels.tsx` (`PatientFamilyUpdatePanel`), the Family contact cards (`FamilyContactCard` in `patient-details/patient-overview.tsx`, `ChartFamilyContactCard` in `patient-details/sections/chart-section.tsx`), the Create menu in `patient-details/patient-details.tsx`, the Inbox's Family messages (`inbox/family-inbox-items.ts`, `inbox/inbox-panel.tsx`); sample data `family-update/sample-data/sample-family-updates.ts` and `sample-data/sample-family-contacts.ts`. Also `shared/quick-requests.tsx` (/family, a message to the bedside nurse)  
 **Figma:** none for the screens; the family message icon is intercept.ds `message-family` (`1865:18694`), UCL's `MessageFamilyIcon`  
-**Status:** Built, with a draft for every patient with a family contact and the family's message (FAM-021), Margaret Hayes (Scenario 1) the demo's, pending Intercept's validation and FAM-OD-01; the video call (FAM-050), the Live feed line (FAM-004) and Couldn't send (FAM-041) defined, not built  
+**Status:** Built, with a draft for every patient with a family contact and the family's message (FAM-021), Margaret Hayes (Scenario 1) the demo's, pending Intercept's validation and FAM-OD-01; the video call (FAM-050) defined, not built  
 **Last updated:** December 14, 2026
 
 ---
@@ -52,7 +52,11 @@ The rule that holds it together: **nothing reaches the family that a clinician h
 - ~~The Monitoring card counts unread family messages, with nothing to open them ([monitoring-card.md](monitoring-card.md), "PMC-050 — Family messages").~~ ✅ **Resolved:** the Monitoring card no longer shows family messages (PMC-050).
 - Margaret Hayes's video consult has the bedside nurse say her daughter asked to be called if anything changed.
 
-Not built: the video call (FAM-050), the Live feed line (FAM-004) and Couldn't send (FAM-041). The update lives in the prototype's session, not on the patient's record.
+- Each update sent or not sent is a line in the patient's **Live feed** and in everyone's (FAM-004).
+- A text message that doesn't go out shows **Couldn't send**, the draft kept, with **Try again** (FAM-041); **Prototype › Texts fail to send** makes every send fail, to show it.
+- **Family updates** in the patient page's header opens the panel (FAM-020).
+
+Not built: the video call (FAM-050). The update lives in the prototype's session, not on the patient's record.
 
 ## 2. Users and use cases
 
@@ -87,7 +91,7 @@ The draft is written for a family member, not a clinician (FAM-031). Every state
 
 ### FAM-004 — Every outcome is recorded
 
-Each update records its outcome, as every suggestion does (BR-07): **Sent as drafted**, **Sent edited**, **Not sent** (with the reason) or **Left unsent** (FAM-OD-06). Each sent or not-sent update is a line in the patient's Live feed with who and when ([care-coordination.md](care-coordination.md), "CCO-003 — It's on the patient's record").
+Each update records its outcome, as every suggestion does (BR-07): **Sent as drafted**, **Sent edited**, **Not sent** (with the reason) or **Left unsent** (FAM-OD-06). Each sent or not-sent update is a line in the patient's Live feed with who and when ([care-coordination.md](care-coordination.md), "CCO-003 — It's on the patient's record"). ✅ **Resolved:** built, on the patient's page and in everyone's Live feed, with the family message icon: "Family update sent to Karen Hayes", then "Joanna Smith · Sent edited" or "Sent as drafted"; "Family update not sent: Family already updated", then who and the note. The Live feed's filter has **Family updates** for them. The family's messages aren't lines: they're in the Inbox (FAM-021). ⚠️ **Gap:** Left unsent isn't recorded yet (FAM-OD-06), and the lines last while the app is open (the prototype's store).
 
 ## 4. The designated contact
 
@@ -137,6 +141,8 @@ The patient's Overview has a **Family contact** card, last in its grid ([patient
 ### FAM-020 — From the patient's page
 
 **Update family** in the patient page's Create menu (the header's +, with New note and Prepare handoff; [patient-details.md](patient-details.md), PD-014) opens the family update panel with a draft. The draft covers what happened since the last update sent to this contact, or since admission when there's none.
+
+**Family updates** in the patient page's header, after Care team chat (intercept.ds `app-header` `1169:318`; [app-header.md](app-header.md)), opens the same panel to look: the update in hand, any family message and the History. ✅ **Resolved:** it starts a draft only when the patient has no update yet; after one was sent or not sent, the panel shows it, and **New update** starts the next. Pressed while the panel is open ("Close family updates"), it closes it.
 
 **Update family** is also the last item of a Monitoring card's "…" menu ([monitoring-card.md](monitoring-card.md), PMC-051): it opens the patient's page with the same panel out, so the clinician starts from the panel without opening the patient first. ✅ **Resolved:** from the card, the update is written on the patient's page, where the chart is in view, not in a panel over Monitoring.
 
@@ -210,7 +216,7 @@ When the record has too little since the last update, it says so instead of padd
 
 The update goes to the contact's mobile number as a text message with a secure link: "Dr. Joanna Smith sent an update about Margaret Hayes from Chadron Memorial. View it: {link}". The link needs no account and opens only this patient's updates (FAM-002). The family's screen (FAM-060) shows when it was opened; the panel then reads "Sent · opened 6:20 AM".
 
-- **Couldn't send** (the number fails): "Couldn't send the update. Try again." with **Try again**; the draft is kept. ⚠️ **Gap:** not built; the prototype's sends always go through.
+- **Couldn't send** (the number fails): "Couldn't send the update. Try again." with **Try again**; the draft is kept. ~~⚠️ **Gap:** not built; the prototype's sends always go through.~~ ✅ **Resolved:** built: the line, with an alert icon, sits above the panel's buttons and is announced; **Send update** reads **Try again** and stays editable; nothing reaches the family and nothing goes to History or the Live feed until a send goes through. In the prototype, **Prototype › Texts fail to send** (with Family's phone) makes every send fail until it's turned off.
 
 ⚠️ **Decision needed:** how long a link works (FAM-OD-08). Recommended: until the patient leaves the hospital, then it shows "This link has expired. Call {hospital} for news."
 
@@ -296,7 +302,9 @@ Every update sent or not sent to a patient's family, and every message from them
 | FAM-AC-05 | A patient with no contact on record shows "No family contact on record…" and nothing to send (FAM-010) | ✅ Built |
 | FAM-AC-06 | The family's screen shows only the update, who sent it and when, the call button and Ask a question; never a value, the chart or another patient (FAM-002, FAM-060) | ✅ Built |
 | FAM-AC-07 | A question sent from the family's screen ~~raises the Monitoring card's family count and~~ comes in to the Inbox as an unread Family message, whose Reply opens the patient's page with the panel, the message above a drafted reply; sending answers it (FAM-021) | ✅ Built (the draft doesn't answer the question first) |
-| FAM-AC-08 | Each update sent or not sent shows in the patient's Live feed with who and when (FAM-004) | ⚠️ Not built |
+| FAM-AC-08 | Each update sent or not sent shows in the patient's Live feed with who and when (FAM-004) | ✅ Built (and in everyone's Live feed) |
+| FAM-AC-12 | With texts failing, Send update shows "Couldn't send the update. Try again.", keeps the draft and reads Try again; once texts go through, Try again sends it (FAM-041) | ✅ Built (Prototype › Texts fail to send) |
+| FAM-AC-13 | The header's Family updates, after Care team chat, opens the panel, is pressed while it's open and closes it; opened after an update was sent, it shows that update, not a new draft (FAM-020) | ✅ Built |
 | FAM-AC-09 | The Overview's and the Chart's Family contact cards show the contact from the record and the latest update's status, and their Update family opens the panel; without a contact they say so, with no Update family (FAM-011) | ✅ Built |
 | FAM-AC-11 | ~~After Send update, View in Messages opens the Messages page on the patient's family thread~~ After Send update, New update starts the next draft, and the panel's History lists the update sent ("Sent to Karen Hayes", "Joanna Smith · … · Not opened yet") and every one not sent, newest first; the Messages page shows nothing about the family (FAM-070) | ✅ Built |
 | FAM-AC-10 | The card's "+" adds a contact that shows on both cards marked Added in Intercept, stays while the app is open, is never sent to the EMR, and can receive an update: the panel offers each contact as a checkbox, all picked, and sends to those picked (FAM-011, FAM-030) | ✅ Built |

@@ -7,6 +7,13 @@ import samplePhoto3 from "@/components/data-display/avatar/images/sample-photo-3
 import { LiveFeed, LiveFeedFilter, type LiveFeedEntry, type LiveFeedFilterId } from "./live-feed";
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+/** Yesterday at a clock time, so a line lands under "Yesterday" whenever the story runs. */
+const yesterdayAt = (hours: number, minutes = 0) => {
+	const at = new Date();
+	at.setDate(at.getDate() - 1);
+	at.setHours(hours, minutes, 0, 0);
+	return at.toISOString();
+};
 
 // One patient's day, as their own page shows it: no patient on the lines.
 const patientEntries: LiveFeedEntry[] = [
@@ -27,13 +34,13 @@ const patientEntries: LiveFeedEntry[] = [
 	{ id: "f1", at: minutesAgo(320), kind: "family", title: "Family update sent to Karen Hayes", detail: "Joanna Smith · Sent edited" },
 	{
 		id: "a2-resolved",
-		at: minutesAgo(60 * 20),
+		at: yesterdayAt(14, 30),
 		kind: "alert-status",
 		title: "Resolved: MAP below 65 for 10 min",
 		detail: "Lucy Hart, RN · Treated",
 		resolved: true,
 	},
-	{ id: "a2", at: minutesAgo(60 * 20 + 30), kind: "alert", title: "Low alert: MAP below 65 for 10 min", severity: "low" },
+	{ id: "a2", at: yesterdayAt(14), kind: "alert", title: "Low alert: MAP below 65 for 10 min", severity: "low" },
 ];
 
 const miller = { name: "Miller, Sarah", detail: "Sidney Regional · MICU Bed 11", photo: samplePhoto3, initials: "SM", tone: 1 as const };
