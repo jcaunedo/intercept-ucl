@@ -17,7 +17,17 @@ import { sampleInboxItems } from "../inbox/sample-data/sample-inbox";
 import { sampleOutcomes } from "../analytics/sample-data/sample-analytics";
 import { sampleAskIntercept, useLiveAskIntercept } from "../sample-data/sample-ask-intercept";
 import { interceptLivePages } from "../intercept-live";
-import { clearPrototypeLocation, prototypeShortcuts, resetPrototype, usePrototypeLocation } from "../sample-data/prototype-links";
+import {
+	clearPrototypeLocation,
+	familyPhoneShortcut,
+	familyTextsFailShortcut,
+	prototypeShortcuts,
+	resetPrototype,
+	usePrototypeLocation,
+} from "../sample-data/prototype-links";
+import { FamilyPhoneMock } from "../family-update/family-update";
+import { setFamilyPhoneOpen, setFamilyTextsFail, useFamilyPhoneOpen, useFamilyTextsFail } from "../family-update/family-update-store";
+import { sampleFamilyUpdates } from "../family-update/sample-data/sample-family-updates";
 import { useSampleLiveFeed, withFeedAlerts } from "../sample-data/use-sample-live-feed";
 import { sampleSpecialistRequests } from "../specialist-request/sample-data/sample-specialist-network";
 import { Patients } from "./patients";
@@ -557,7 +567,7 @@ export const Sort: Story = {
 		const options = (await screen.findAllByRole("option")).map((option) => option.textContent);
 		await expect(options).toEqual([
 			"Recently viewed",
-			"Patient name",
+			"Last name",
 			"Status",
 			"Most recent encounter",
 			"Admission date",
@@ -566,7 +576,7 @@ export const Sort: Story = {
 			"Attending",
 			"Clinical context",
 		]);
-		await userEvent.click(screen.getByRole("option", { name: "Patient name" }));
+		await userEvent.click(screen.getByRole("option", { name: "Last name" }));
 		const table = within(await showTable(canvas, userEvent));
 		const first = [...directory].sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName))[0];
 		await expect(table.getAllByRole("row")[1]).toHaveTextContent(`${first.lastName}, ${first.firstName}`);
@@ -589,7 +599,7 @@ export const SortByColumn: Story = {
 		await userEvent.click(table.getByRole("button", { name: "Patient" }));
 		await waitFor(() => expect(header("Patient")).toHaveAttribute("aria-sort", "ascending"));
 		await expect(firstRow()).toHaveTextContent(`${byName[0].lastName}, ${byName[0].firstName}`);
-		await expect(canvas.getByRole("combobox", { name: "Sort by" })).toHaveTextContent("Patient name");
+		await expect(canvas.getByRole("combobox", { name: "Sort by" })).toHaveTextContent("Last name");
 
 		await userEvent.click(table.getByRole("button", { name: "Patient" }));
 		await waitFor(() => expect(header("Patient")).toHaveAttribute("aria-sort", "descending"));
@@ -809,39 +819,51 @@ function LiveDirectory(props: React.ComponentProps<typeof Patients>) {
 		},
 		{ censusPatients, patientRecords },
 	);
+	// Prototype › Family's phone: the family's screen beside the prototype (PRD Family update FAM-060).
+	const familyPhoneOpen = useFamilyPhoneOpen();
+	const familyTextsFail = useFamilyTextsFail();
 	return (
-		<Patients
-			{...props}
-			patients={withFeedAlerts(censusPatients, alerts)}
-			patientRecords={patientRecords}
-			monitoringPatients={monitoringPatients}
-			alertDetails={alertDetails}
-			patientConsults={samplePatientConsults({ censusPatients, monitoringPatients: monitoringPatients, records: patientRecords })}
-			// Create › Request specialist on a patient's page (PRD Specialty Care Access).
-			specialistRequests={sampleSpecialistRequests}
-			onPathwayDecision={onPathwayDecision}
-			onTransferDecision={onTransferDecision}
-			onDischargeDecision={onDischargeDecision}
-			onTransitionDecision={onTransitionDecision}
-			// Scenario 6 adds a follow-up to the Inbox (the hub tele-RN's phone check), then marks it done.
-			inbox={props.inbox && { ...props.inbox, items: withScenarioInbox(props.inbox.items) }}
-			onBundleDecision={onBundleDecision}
-			onConsultChange={onConsultChange}
-			onConsultNote={onConsultNote}
-			alerts={alerts}
-			askIntercept={live.askIntercept}
-			askInterceptNotice={live.notice}
-			onAlertAction={live.onAlertAction}
-			liveFeed={caption}
-			notices={notices}
-			prototype={prototypeShortcuts({ startScenario })}
-			onResetPrototype={resetPrototype}
-			defaultPage={location.defaultPage}
-			defaultPatient={location.defaultPatient}
-			defaultAlert={location.defaultAlert}
-			defaultLocationState={location.defaultLocationState}
-			onLocationChange={location.onLocationChange}
-			locationHref={location.locationHref}
-		/>
+		<>
+			<Patients
+				{...props}
+				patients={withFeedAlerts(censusPatients, alerts)}
+				patientRecords={patientRecords}
+				monitoringPatients={monitoringPatients}
+				alertDetails={alertDetails}
+				patientConsults={samplePatientConsults({ censusPatients, monitoringPatients: monitoringPatients, records: patientRecords })}
+				// Create › Request specialist on a patient's page (PRD Specialty Care Access).
+				specialistRequests={sampleSpecialistRequests}
+				// Create › Update family on a patient's page (PRD Family update).
+				familyUpdates={sampleFamilyUpdates}
+				onPathwayDecision={onPathwayDecision}
+				onTransferDecision={onTransferDecision}
+				onDischargeDecision={onDischargeDecision}
+				onTransitionDecision={onTransitionDecision}
+				// Scenario 6 adds a follow-up to the Inbox (the hub tele-RN's phone check), then marks it done.
+				inbox={props.inbox && { ...props.inbox, items: withScenarioInbox(props.inbox.items) }}
+				onBundleDecision={onBundleDecision}
+				onConsultChange={onConsultChange}
+				onConsultNote={onConsultNote}
+				alerts={alerts}
+				askIntercept={live.askIntercept}
+				askInterceptNotice={live.notice}
+				onAlertAction={live.onAlertAction}
+				liveFeed={caption}
+				notices={notices}
+				prototype={[
+					...prototypeShortcuts({ startScenario }),
+					familyPhoneShortcut(familyPhoneOpen, setFamilyPhoneOpen),
+					familyTextsFailShortcut(familyTextsFail, setFamilyTextsFail),
+				]}
+				onResetPrototype={resetPrototype}
+				defaultPage={location.defaultPage}
+				defaultPatient={location.defaultPatient}
+				defaultAlert={location.defaultAlert}
+				defaultLocationState={location.defaultLocationState}
+				onLocationChange={location.onLocationChange}
+				locationHref={location.locationHref}
+			/>
+			<FamilyPhoneMock open={familyPhoneOpen} />
+		</>
 	);
 }

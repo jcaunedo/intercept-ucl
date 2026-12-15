@@ -6,14 +6,14 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Nov 13, 2026
 Created by: Julio Caunedo
-Last updated: Dec 11, 2026
-Latest update: linked from the new module PRD Clinical documentation, which maps CD-01 to CD-11 to this PRD's rules; the out-of-scope row for ambient capture, which moved here as §5.1, is corrected. Why: the module needed one place to see where it stands without rewriting these rules.
-Recent updates: Earlier on Dec 11, 2026, the Specialist consult note was built: one per consult, by the specialist, AI-drafted and signed, written back where the hospital allows it (§4.1). On Dec 10, 2026, a specialist's signed note became a Specialist consult note, which Intercept's clinicians read but don't write (SCA-053).
-Scope: Clinical notes in Intercept Live (Clinical Documentation, Spec §5.4): what a note is, the note types and their templates, writing, signing, co-signing and attesting a note, AI drafts, and write-back to the hospital's record. Governs the note itself and its editor (`sections/note-editor.tsx`, `note-templates.ts`, `note-chart.ts`); the Notes tab's list and reader stay in PRD Patient details (PD-070).
+Last updated: Dec 14, 2026
+Latest update: the addendum is built: a signed Intercept note offers **Add addendum**, which signs a dated entry under the note, written to the hospital's record with it, and the note reads Addendum; the note itself never changes (NTE-012, §6, NTE-AC-05). §7 Data now lists the note's `attestation`, `attests` and `addenda` fields, taken out of "Not in the data yet". Why: a signed note had no way to add or correct anything (CD-11).
+Recent updates: Earlier on Dec 14, 2026, this PRD was renamed from `notes.md` to `patient-details-notes.md` (Patient details — Notes), as the other tabs' PRDs, and the Attending attestation was built, so all five of the client's note types are in the prototype, walked through in §4.5 (NTE-013); the client's templates are the target for note types, differences from the Cowork specs set aside (§4.4).
+Scope: Clinical notes in Intercept Live (Clinical Documentation, Spec §5.4): what a note is, the note types and their templates, writing, signing, co-signing and attesting a note, AI drafts, and write-back to the hospital's record. Governs the note itself and its editor (`sections/note-editor.tsx`, `note-templates.ts`, `note-chart.ts`), and the Notes tab of Patient details: its list, reader, New note and write-back status (§5.1, PD-070 to PD-073).
 Purpose: The client sent Intercept's current Epic note templates (`documents/notes/`). This PRD records what they show, how a tele-ICU clinician works with notes, and what Intercept's note editor has to do, with what's still open.
 -->
 
-# PRD — Notes
+# Patient details — Notes
 
 **Product:** Intercept Live — Virtual Care OS  
 **Module:** Clinical Documentation (Spec §5.4), on Template and Lexicon Management (Spec §6.19), with the AI Scribe (Spec §8.6) and the Professional Fee Optimization Agent (Spec §8.12)  
@@ -22,7 +22,7 @@ Purpose: The client sent Intercept's current Epic note templates (`documents/not
 **Audience:** Intensivists and APPs; whether Critical Care RNs write notes is open (PD-OD-12). The bedside team reads the signed note in their hospital's EMR  
 **Version:** 0.2  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 11, 2026
+**Last updated:** December 14, 2026
 
 ---
 
@@ -187,6 +187,8 @@ Every version ends with the telehealth lines: **Telemedicine consent: in chart**
 
 CD-07 and DU-24 list different note types from the client's templates. Cowork owns those requirements, so the gap goes to them (NTE-OD-01).
 
+✅ **Resolved:** the client's five templates (§4.1) are the note types the product is built to, all five built. The differences from CD-07 and DU-24 below are set aside until the Cowork specs are updated; nothing is built for the spec-only types meanwhile.
+
 | Specs (CD-07, DU-24) | Client's templates |
 |---|---|
 | Initial note (consult) | Initial note ✓ |
@@ -198,6 +200,25 @@ CD-07 and DU-24 list different note types from the client's templates. Cowork ow
 | — | **Attending attestation** |
 | Critical-care vs non-critical-care auto-selection (CD-10) | Every type comes in both versions, so CD-10 picks between them |
 
+### 4.5 The attending attestation: how it works
+
+An APP (a nurse practitioner or physician assistant) often writes the patient's daily note. The attending, the senior doctor responsible for the patient, has to review it and confirm it in writing; the hospital bills on that confirmation (§4.3). The rules are NTE-013's.
+
+1. **The APP writes the note.** An APP's note ends with **Attending attestation**: who attests it, one of the Intercept intensivists on the patient's care team, the one covering the patient picked first. It's required to sign: "Once you sign, the note waits for this attending's attestation."
+2. **The APP signs.** The note reads **Awaiting attestation** (an amber badge beside its write-back status, in the list and the reader) and "Waiting for {attending}'s attestation."
+3. **The attending writes the attestation.** Only the attending it was assigned to sees **Write attestation** (**Continue attestation** once started). It opens the **Tele-ICU attending attestation**, "Attests {APP}'s progress note" under its byline, with the client's sections (§4.1):
+   - HPI and Assessment and plan carried over from the APP's note, for the attending to confirm or change.
+   - Vitals and Intake and output from the chart.
+   - Their own Camera / physical exam (general, cardiac, lungs, neuro) and Pertinent labs.
+   - Drips and Oxygen device settings.
+   - **Attending agreement**: "I have examined this patient independently via real-time interactive audiovisual telecommunication and agree with APC {APP}'s note and the assessment/plan with the following modifications/additions:", then their changes (required; "None" when there are none).
+   - The telemedicine attestation, their minutes "separate from/in addition to the time spent by APC {APP}" (critical care) or "in addition and separate from" it (standard).
+4. **Once it's signed, the two notes link to each other.** The APP's note reads "Attested by {attending} · {time}" with **View attestation**; the attestation reads "Attests {APP}'s progress note" with **View note**.
+
+The Attending attestation isn't in New note's menu: it only starts from an APP's note waiting for it (NTE-002).
+
+⚠️ **Not built:** the attending's waiting notes listed in their Inbox (NTE-OD-05), and reassigning a note once signed. Either note takes addenda once signed (NTE-012).
+
 ---
 
 ## 5. Requirements
@@ -205,7 +226,7 @@ CD-07 and DU-24 list different note types from the client's templates. Cowork ow
 | ID | Requirement | Detail |
 |---|---|---|
 | NTE-001 | **A note is a document in the stay** | Each note has a type, an author (name and role), a time, a status and its sections, and files under the patient's encounter (the stay). One encounter has many notes. The UI says **note** and the type's name, never "Encounter note". |
-| NTE-002 | **Note types** | **New note** offers the note types the clinician can write: Initial note, Progress note, Event note, Brief event note, and Attending attestation (only on an APP's signed note, NTE-013). A tenant can add types (H&P, Procedure) under the Client Administrator's note-type governance (Spec §5.4). ✅ **Resolved:** the Notes list's "+" opens a **New note** menu of four types, each with when it's written: **Tele-ICU progress note** (Daily follow-up), **Tele-ICU event note** (Something happened and you examined the patient), **Tele-ICU brief event note** (A small intervention), **Tele-ICU initial note** (Taking over the patient). "Tele-ICU" keeps them apart from the hospital's own progress notes in the list. The sample notes use these names (the admission note is now the initial note). ⚠️ **Not built:** the Attending attestation. ⚠️ **Decision needed:** the final list (NTE-OD-01). |
+| NTE-002 | **Note types** | **New note** offers the note types the clinician can write: Initial note, Progress note, Event note, Brief event note, and Attending attestation (only on an APP's signed note, NTE-013). A tenant can add types (H&P, Procedure) under the Client Administrator's note-type governance (Spec §5.4). ✅ **Resolved:** the Notes list's "+" opens a **New note** menu of four types, each with when it's written: **Tele-ICU progress note** (Daily follow-up), **Tele-ICU event note** (Something happened and you examined the patient), **Tele-ICU brief event note** (A small intervention), **Tele-ICU initial note** (Taking over the patient). "Tele-ICU" keeps them apart from the hospital's own progress notes in the list. The sample notes use these names (the admission note is now the initial note). ~~⚠️ **Not built:** the Attending attestation.~~ ✅ **Resolved:** the **Tele-ICU attending attestation** is built (NTE-013). It isn't in New note's menu: it starts from an APP's signed note waiting for it. ~~⚠️ **Decision needed:** the final list (NTE-OD-01).~~ ✅ **Resolved:** the client's five types (§4.4). |
 | NTE-003 | **Templates** | Each type starts from its template: its sections, in order, which are required, and which are filled from the chart. Templates are versioned, with tenant overrides on Intercept's defaults (Spec §6.19). A signed note keeps the template version it was written with. |
 | NTE-004 | **Chart data fills in** | Sections the platform has data for (vitals, I/O, meds, allergies, history, labs, and drips and O₂ settings, which the client's templates leave to the clinician) fill in when the note starts, each with **as of {time}** and **Refresh**. They're part of the note once signed and never change after. ✅ **Resolved:** each chart section reads the patient's record when the note starts, shows "As of {time} · {source}", and reads again only on **Refresh**. **Vitals:** a table of the last six charted times (the BP's) and the monitor's **Now**, BP, Pulse, Resp, Temp and SpO₂, a value outside its alarm limits marked "(!)" in red ("Out of range" for screen readers). **Intake and output:** net balance and weight change. **Current medications:** infusions, scheduled and as-needed, from the MAR. **Outpatient medications**, **Allergies** and **History** (medical, surgical, social) from the hospital's record. **Drips:** each infusion's rate and its last change, from the pump. **Oxygen device settings:** the support, mode and settings, and the last ABG. **Labs:** the last 24 h, one line per panel, out-of-range values marked H / L / C. A section the record has nothing for says "Not in the patient's record". ⚠️ **Proposed:** whether data refreshes on its own until signing (NTE-OD-08). |
 | NTE-005 | **Required blanks** | A required section left empty is marked, and the note can't be signed until it's filled (Epic's `***`). A key moves to the next blank. Signing with blanks left lists them and focuses the first. ✅ **Resolved:** required are every section the clinician writes (except where a template says otherwise), all five ICU best practices, and the attestation's minutes, distant site and persons involved. Each is marked **Required**; the Sections menu marks it with an empty circle. **Sign** with any left: "Before signing, fill in or review:" lists them as links, each taking focus to its field, focus goes to the first, and the blanks turn red. ⚠️ **Not built:** a key to move to the next blank. |
@@ -215,11 +236,11 @@ CD-07 and DU-24 list different note types from the client's templates. Cowork ow
 | NTE-009 | **Attestation** | The clinician picks **critical care** or **standard**; the platform may propose one from the patient's data (P/F ratio, pressors; CD-10, a Nice-to-have) but never picks it. Prefilled for the clinician to confirm: the minutes, from the consult time logged today for this patient; persons involved, from the call's participants; the distant site, from the clinician's profile. Consent and "two-way interactive audiovisual" are fixed lines. Prompts only ever say what the documentation is missing for work actually done, e.g. "32 min of consult time logged, 0 documented" (Spec §8.12: alignment, never upcoding). ✅ **Resolved:** **Telemedicine attestation**, the last section of every type but the brief event note: **Critical care** (selected first) or **Standard**, each with what it's for; **Minutes**, prefilled with the video consult time logged today (the activity's ended consults), with "{n} min of video consult logged today for this patient. Add your chart review and other time." (or "No video consult logged today…"), and with Critical care under 30 minutes, "Critical care time needs 30 minutes or more; under that, use Standard."; the wording, with the minutes in it; "Telemedicine consent: In chart"; **Provider distant site (state abbreviation)**; **Persons involved**: "Patient," and a field prefilled with the bedside nurse; the audiovisual line. ⚠️ **Gap:** the distant site is typed: the clinician's state isn't in the data. ⚠️ **Not built:** CD-10's proposal. |
 | NTE-010 | **Save draft** | A draft saves as it's written and stays with the patient, listed in Notes as **Draft** (CD-06, PD-070). ✅ **Resolved:** a new note joins the list as a **Draft** the moment it starts, selected, and updates as it's written. **Save draft** closes the editor and shows the draft in the reader, with **Continue writing**; selecting another note keeps the draft as written. A draft from before (or the AI Scribe's, **Review and sign**) opens in its type's template, each earlier section in the one its heading names (Assessment and Plan both in Assessment and plan); a type with no template keeps its own sections. ⚠️ **Gap (prototype):** drafts and signed notes live in the tab, and are gone once the patient's page closes. |
 | NTE-011 | **Sign** | Signing locks the note: no more edits, only addenda (NTE-012). The note shows who signed it and when. ✅ **Resolved:** a signed note goes to the top of the list at the time of signing: **Written to {EMR} · {time}** where the hospital takes Intercept's notes back, **Signed** elsewhere (PD-072). Its chart sections keep what they read, with "As of {time} · {source}". |
-| NTE-012 | **Addendum** | A signed note takes an addendum, its own dated entry linked to the original; the note's status reads **Addendum** (CD-11, DU-24). |
-| NTE-013 | **Co-signature and the attending attestation** | An APP's signed note shows that it needs the attending's attestation (CD-11), and can be assigned to an attending. The attending writes the **Attending attestation**: linked to the APP's note, with their independent exam, their changes to the A/P, and their own time, "separate from the APP's". ⚠️ **Decision needed:** how notes get routed to the attending, and who decides (NTE-OD-05). |
+| NTE-012 | **Addendum** | A signed note takes an addendum, its own dated entry linked to the original; the note's status reads **Addendum** (CD-11, DU-24). ✅ **Resolved:** a signed note Intercept wrote has **Add addendum** at the end of the reader, where a draft has Continue writing (a hospital's note is amended in the hospital's record, so it has none). It opens a form in place, focused: **Addendum**, "Dated and signed as its own entry under the note. The note itself doesn't change.", the text (required), **Sign addendum** (off until something is written) and **Cancel**; what's written stays while the clinician looks at other notes. Signed, the addendum joins **Addenda** under the note, oldest first: "Addendum by {name}, {role} · {time}", then **Written to {EMR} · {time}** where the note went to the hospital's record, **Signed** otherwise, then its text. The note's text and signature never change, and it reads **Addendum** in the list and the reader. ⚠️ **Proposed:** any signed-in Intercept clinician can add one, each naming its author (as built); whether only the note's author can is open (NTE-OD-14). |
+| NTE-013 | **Co-signature and the attending attestation** | An APP's signed note shows that it needs the attending's attestation (CD-11), and can be assigned to an attending. The attending writes the **Attending attestation**: linked to the APP's note, with their independent exam, their changes to the A/P, and their own time, "separate from the APP's". ~~⚠️ **Decision needed:** how notes get routed to the attending, and who decides (NTE-OD-05).~~ ✅ **Resolved:** the APP assigns it while writing, the attending covering the patient picked first; signed, the note is **Awaiting attestation** until that attending writes the attestation, linked both ways. The steps, screen by screen, are in §4.5. ⚠️ **Not built:** the attending's waiting notes listed in their Inbox, and reassigning a note once signed. |
 | NTE-014 | **Write-back** | A signed note is converted into the hospital's format and written to its record (Integrated), or delivered as a structured import or PDF (Overlay) (Spec §5.4, CD-09). Notes shows where it went: "Written to Epic · 14:32", or what failed and what to do (PD-072). The conversion shows as a confirmation detail (CD-09). |
 | NTE-015 | **Ambient capture** | While the AI Scribe or AI Notetaker captures, its state is always on screen with Pause and Stop; consent follows the hospital's state profile, and a patient's opt-out ends capture for that session (CD-01, CD-04, BR-10; PD-073, VID-011, VID-013). ⚠️ **Decision needed:** whether "for the encounter" in CD-04 and BR-10 means the session or the whole stay (NTE-OD-03). |
-| NTE-016 | **The editor** | The note type and its template at the top; an index of the note's sections beside it, each marked when required and empty; each section with its way to write it (NTE-006), and a chart section's **as of** and **Refresh**; **Save draft**, **Assign** (an APP's note) and **Sign**. ✅ **Resolved:** in the Notes tab's right pane, in the reader's place, beside the list. A header that stays under the page's while the note scrolls: the type, **Unverified** while an AI section waits and **Draft**, the author and "Started {time}", then **Save draft** and **Sign**. ~~Beside the sections, while the pane is wide enough, the index: each section's heading, a check when done, an empty circle while required and blank (red after a failed sign), a sparkle for an AI draft to review; a click scrolls to it.~~ ✅ **Resolved:** the index is a menu: an outline icon button (lucide `menu`, "Note sections") before Save draft opens **Sections**, each section's heading with a check when done, an empty circle while required and blank (red after a failed sign), a sparkle for an AI draft to review; picking one scrolls to it and puts focus in its first field. The sections take the pane's full width. ⚠️ **Not built:** Assign; the app header's Create › New note only reports the click (it doesn't open the Notes tab). |
+| NTE-016 | **The editor** | The note type and its template at the top; an index of the note's sections beside it, each marked when required and empty; each section with its way to write it (NTE-006), and a chart section's **as of** and **Refresh**; **Save draft**, **Assign** (an APP's note) and **Sign**. ✅ **Resolved:** in the Notes tab's right pane, in the reader's place, beside the list. A header that stays under the page's while the note scrolls: the type, **Unverified** while an AI section waits and **Draft**, the author and "Started {time}", then **Save draft** and **Sign**. ~~Beside the sections, while the pane is wide enough, the index: each section's heading, a check when done, an empty circle while required and blank (red after a failed sign), a sparkle for an AI draft to review; a click scrolls to it.~~ ✅ **Resolved:** the index is a menu: an outline icon button (lucide `menu`, "Note sections") before Save draft opens **Sections**, each section's heading with a check when done, an empty circle while required and blank (red after a failed sign), a sparkle for an AI draft to review; picking one scrolls to it and puts focus in its first field. The sections take the pane's full width. ~~⚠️ **Not built:** Assign~~ ✅ **Resolved:** Assign is the **Attending attestation** pick at the end of an APP's note (NTE-013), not a header button: the note is assigned as it's signed. ⚠️ **Not built:** the app header's Create › New note only reports the click (it doesn't open the Notes tab). |
 | NTE-017 | **Accessibility** | Required blanks are announced as required, and the list of blanks on a failed sign is read out. AI-written sections say so in text, not only by color. The section index is a navigation landmark. Dictation is a peer to typing, not a hidden shortcut (Spec §5.4). |
 | NTE-018 | **Synthetic data** | Every note in the prototype is made up (Brief; PD-150). Nothing from the client's screenshots is reused as sample data. |
 
@@ -234,7 +255,7 @@ Notes imported from the hospital EMR (by the tenant's note-type rules, Spec §5.
 - ✅ **Resolved:** the Notes tab is two panes side by side: the list, and the selected note beside it (under it on a narrow screen). The newest note is selected first; the selected row is filled grey.
 - ✅ **Resolved:** a search at the start of the list's header opens across it and narrows the list by note type, author and the note's text; Escape clears it, then closes it. With no match: "No notes match “{search}”." The type and author filters stay beside it.
 - ✅ **Resolved:** **New note** (PD-071) is a "+" button at the end of the list's header. The list has no title or "{shown} of {all}" count on screen.
-- ✅ **Resolved:** "+" opens a menu of the note types, and the chosen one opens in the note editor in the selected note's place, beside the list; a draft's **Continue writing** (an AI Scribe draft's **Review and sign**) opens it there too (PRD Notes NTE-002, NTE-016).
+- ✅ **Resolved:** "+" opens a menu of the note types, and the chosen one opens in the note editor in the selected note's place, beside the list; a draft's **Continue writing** (an AI Scribe draft's **Review and sign**) opens it there too (PRD Patient details — Notes NTE-002, NTE-016).
 - ✅ **Resolved:** beside the note, the list's pane is as tall as the page shows under its top, so its last note can always be scrolled to, before the page scrolls too.
 - ✅ **Resolved:** an AI Scribe draft is marked by its **AI Scribe** badge, in the list and next to the note's title (PD-073); ~~a dashed purple edge~~ no longer.
 - ✅ **Resolved:** the selected note shows its type as the title with its status beside it, then who wrote it and when, then its sections (Assessment, Plan…).
@@ -243,7 +264,7 @@ Notes imported from the hospital EMR (by the tenant's note-type rules, Spec §5.
 
 Opens the Clinical Documentation surface in context, in the Intercept standard format, with the patient's data available to insert (Spec §5.4). The page shows the draft's status until it is signed.
 
-- ~~The note's own PRD (Clinical Documentation, AI Scribe) defines the editor.~~ ✅ **Resolved:** PRD Notes (`prds/notes.md`) defines the note itself: the note types and their templates, the editor, signing, the attending attestation, AI drafts and write-back. The "Intercept standard format" is what the clinician writes in; Intercept's templates in a hospital's Epic are what it converts to (NTE-OD-01 lists the note types still open). This page only starts a note and shows its status.
+- ~~The note's own PRD (Clinical Documentation, AI Scribe) defines the editor.~~ ✅ **Resolved:** PRD Patient details — Notes (`prds/patient-details-notes.md`) defines the note itself: the note types and their templates, the editor, signing, the attending attestation, AI drafts and write-back. The "Intercept standard format" is what the clinician writes in; Intercept's templates in a hospital's Epic are what it converts to (NTE-OD-01 lists the note types still open). This page only starts a note and shows its status.
 
 #### PD-072 — Write-back status
 
@@ -262,10 +283,10 @@ When the AI Scribe is listening during a camera session, the page shows it at al
 | **Draft** | Being written, not signed | `draft` |
 | **Unverified** | An AI draft the clinician hasn't reviewed (CD-03) | In the editor: the header's **Unverified** badge and each AI section's "AI draft · Unverified" (NTE-007). ⚠️ **Gap:** not a status of its own; the list shows the note as Draft, an AI Scribe draft with its AI Scribe badge |
 | **Signed** | Signed in Intercept (or, for an imported note, in the hospital's record) | `signed` |
-| **Awaiting attestation** | An APP's signed note waiting for the attending (CD-11) | ⚠️ Not built |
+| **Awaiting attestation** | An APP's signed note waiting for the attending (CD-11) | `PatientNote.attestation` without `attestedAt`: an amber **Awaiting attestation** badge beside its write-back status, in the list and the reader (NTE-013) |
 | **Written to {EMR}** | Signed and in the hospital's record | `written-back` |
 | **Write-back failed** | Signed, but the hospital's record didn't take it | `write-back-failed` |
-| **Addendum** | Signed, with one or more addenda (CD-11) | ⚠️ Not built |
+| **Addendum** | Signed, with one or more addenda (CD-11) | `PatientNote.addenda`: a blue **Addendum** badge beside its write-back status, in the list and the reader (NTE-012) |
 
 ---
 
@@ -282,12 +303,15 @@ When the AI Scribe is listening during a camera session, the page shows it at al
 | `sections` | Heading and text, in order | `PatientNote.sections` |
 | `fields` | Coded fields recorded with the text (a social need's Z code) | `PatientNote.fields` |
 | `aiDrafted` | Signed with AI-drafted sections: "AI-drafted, clinician-signed" | `PatientNote.aiDrafted` |
+| `attestation` | An APP's note: the attending it waits for, then when they attested and their attestation's id | `PatientNote.attestation` (`attending`, `attestedAt?`, `noteId?`) |
+| `attests` | An attending attestation: the APP's note it answers, its type and author | `PatientNote.attests` (`noteId`, `type`, `author`) |
+| `addenda` | The addenda signed under the note, oldest first: author, time, text, and when it went to the hospital's record | `PatientNote.addenda` (`NoteAddendum`: `id`, `author`, `at`, `text`, `writtenBackAt?`) |
 | `emr` | The hospital's record, "Epic" | `PatientNotes.emr` |
 | `writeBack` | The hospital takes Intercept's signed notes into its record: a note signed here reads Written to {EMR} | `PatientNotes.writeBack` |
 | Note context | The author (the care team's signed-in clinician, `you`), the chart sections, the AI drafts (the brief; the pathway in force), the day's consult minutes, the bedside nurse | `NoteContext`, `noteContextFrom(record, monitor)` (`note-chart.ts`) |
 | Consult minutes | How long a video consult lasted, on its "ended" activity entry | `PatientActivity.durationMs` |
 | A draft being written | The template, each section's text, which are Unverified, the chart as read, the best practices, the attestation | `NoteDraft` (`note-editor.tsx`) |
-| ⚠️ **Not in the data yet** | The encounter (ACCT); the template's version; each section's provenance once signed (typed, dictated, AI); the attestation as structured fields (it's text once signed); the clinician's state; the co-signer and the APP's note an attestation answers; addenda and the note they amend | — |
+| ⚠️ **Not in the data yet** | The encounter (ACCT); the template's version; each section's provenance once signed (typed, dictated, AI); the attestation statement as structured fields (it's text once signed); the clinician's state | — |
 
 ---
 
@@ -312,11 +336,11 @@ All proposed until the editor is built.
 
 | ID | Topic | Decision needed |
 |---|---|---|
-| NTE-OD-01 | ⚠️ **Note types** | The client's five types vs CD-07 and DU-24 (§4.4): the overnight-events section, ICU recommendations by system vs the best-practices checklist, H&P, Procedure, Consult. Send to Cowork. |
+| NTE-OD-01 | ⚠️ **Note types** | The client's five types vs CD-07 and DU-24 (§4.4): the overnight-events section, ICU recommendations by system vs the best-practices checklist, H&P, Procedure, Consult. Send to Cowork. ✅ **Resolved:** the product follows the client's five types, all built; the Cowork differences wait for the specs to be updated (§4.4). |
 | NTE-OD-02 | 🙋 **The workflow** | Confirm §3 with the client: how templates are inserted (SmartText list or dot-phrase); when notes are written (during the call, right after, or at the end of the shift); how critical-care minutes are tracked today; whether every hospital has the same templates; whether APPs or physicians write most notes; how many of each type per shift. |
 | NTE-OD-03 | 🙋 **"Encounter" in CD-04 and BR-10** | "Opt-out ends capture for the encounter": the session (one consult) or the whole stay. The specs use "encounter" both ways (glossary). |
 | NTE-OD-04 | 🙋 **AI Scribe vs AI Notetaker** | One name for the AI that drafts notes. Notes badges drafts **AI Scribe**; the video consult calls it **AI Notetaker** (PRD Patient details, Care plan and activity). |
-| NTE-OD-05 | 🙋 **Routing to the attending** | How an APP's note reaches the attending (assigned by the APP, by coverage, or by pairing), and where the attending sees what's waiting. |
+| NTE-OD-05 | ~~🙋 **Routing to the attending** · How an APP's note reaches the attending (assigned by the APP, by coverage, or by pairing), and where the attending sees what's waiting.~~ ✅ **Resolved:** the APP assigns it when signing, the attending covering the patient picked first; the attending sees it in the patient's Notes as Awaiting attestation (NTE-013). 🙋 **Open question:** whether the attending's Inbox lists their notes waiting. |
 | NTE-OD-06 | 🙋 **Which encounter** | Whether Intercept's notes file under the hospital's inpatient encounter, or a separate telemedicine or professional-billing encounter. It decides where write-back lands (PD-072). |
 | NTE-OD-07 | 🙋 **Critical-care time** | What counts toward the minutes (video consults, chart review, messages) and whether a running daily total per patient is shown (Spec §6.21 time-on-task). |
 | NTE-OD-08 | 🙋 **Data freshness** | Whether chart sections refresh on their own until signing, or only on Refresh, and whether a change since insertion is flagged. The prototype reads them once and on Refresh. |
@@ -325,6 +349,7 @@ All proposed until the editor is built.
 | NTE-OD-11 | 🙋 **RN notes** | Whether Intercept Critical Care RNs write notes, and which types (PD-OD-12). |
 | NTE-OD-12 | ~~⚠️ **Where the editor opens** · A panel beside the patient's page, the Notes tab's right pane, or a page of its own; and whether it can stay open beside the video consult.~~ ✅ **Resolved:** the Notes tab's right pane (NTE-016). 🙋 **Open question:** whether it can stay open beside the video consult. |
 | NTE-OD-13 | 🙋 **ID prefix** | `NTE-`, `NTE-AC-`, `NTE-UC-` and `NTE-OD-` are new repo-local IDs, to confirm with the team. |
+| NTE-OD-14 | 🙋 **Who adds an addendum** | Any Intercept clinician signed in, each addendum naming its author (as built), or only the note's author (NTE-012). |
 
 ---
 
@@ -335,10 +360,10 @@ All proposed until the editor is built.
 | The Notes tab (list, reader, statuses, AI Scribe badge) | `src/layouts/intercept-live/patient-details/sections/notes-section.tsx` (`PatientNote`, `PatientNoteStatus`, `NotesSection`; `onNewNote`, `onEditNote`, `onRetryWriteBack`) |
 | Sample notes | `src/layouts/intercept-live/patient-details/sample-data/sample-notes.ts` |
 | The AI Notetaker's draft and Approve notes | `src/layouts/intercept-live/alert-panel/alert-panel.tsx` (the notetaker), `consult-transcript.tsx` (the transcript) |
-| The note editor | `src/layouts/intercept-live/patient-details/sections/note-editor.tsx` (`NoteEditor`, `NoteDraft`, `newNoteDraft`, `draftFromNote`, `noteFromDraft`, `signBlockers`) |
-| Note types and templates | `sections/note-templates.ts` (`noteTemplates`, `noteTemplateFor`, `bestPracticeItems`, `attestationVersions`): product content |
+| The note editor | `src/layouts/intercept-live/patient-details/sections/note-editor.tsx` (`NoteEditor`, `NoteDraft`, `newNoteDraft`, `draftFromNote`, `attestationDraft`, `noteFromDraft`, `signBlockers`) |
+| Note types and templates | `sections/note-templates.ts` (`noteTemplates`, `attendingAttestationTemplate`, `attendingAgreement`, `noteTemplateFor`, `bestPracticeItems`, `attestationVersions`, `isAppRole`): product content |
 | What a note fills in | `sections/note-chart.ts` (`noteContextFrom`, `readNoteChart`), from `PatientRecord` and the live monitor; passed in by `patient-details.tsx` |
 | Figma | intercept.ds `Notes` (`1516:98`, its content `1516:405`): the tab. ⚠️ **Pending (Figma):** no editor |
 | Decisions | DESIGN.md › "Intercept Live › Notes: two panes edge to edge" |
 | Client reference | `documents/notes/` (NTE-OD-10) |
-| Stories | Layouts/Intercept Live/Patient details › Default, Notes tab (Sarah Miller: New note, her progress note draft, the AI Scribe huddle draft) |
+| Stories | Layouts/Intercept Live/Patient details › Default, Notes tab (Sarah Miller: New note, her progress note draft, the AI Scribe huddle draft); Patient details/Tabs › Notes Attending Attestation (NTE-AC-06), Notes By App (Assign), Notes Addendum (NTE-AC-05; Sarah Miller's initial note, an addendum after her MRSA results) |

@@ -767,7 +767,7 @@ Two kinds of words a clinician adds:
 
 **Add update** sits on the plan (CPL-002) and on each problem's card (CPL-012). The Intercept team and the hospital team can add one, as their permissions and access allow. Each is recorded with its author, role, team and time, and shows in the Care Plan History and, when it's about a problem, in that problem's history.
 
-- A clinical update isn't a note: it isn't signed or filed as clinical documentation ([notes.md](notes.md)), and it doesn't repeat the record's documentation. It stays Intercept's own and is never written back to the hospital's record; what belongs in the record is written as a note.
+- A clinical update isn't a note: it isn't signed or filed as clinical documentation ([patient-details-notes.md](patient-details-notes.md)), and it doesn't repeat the record's documentation. It stays Intercept's own and is never written back to the hospital's record; what belongs in the record is written as a note.
 - ⚠️ **Risk:** urgent communication must never depend on a clinical update or a recommendation being read. Escalation, calls and messages stay the way to reach someone now ([monitoring.md](monitoring.md), "MON-040 — Escalation paths"; [messages.md](messages.md)).
 
 ### CPL-070 — Who can do what
@@ -933,7 +933,7 @@ What other PRDs depend on this one. Where a decision here settled, the PRD that 
 | [patient-details-chart.md](patient-details-chart.md) | The problem list's "care plan" column (PDC-AC-06, PDC-OD-07) now has two dimensions: progress and lifecycle | The column links to the care plan problem that names the diagnosis (§3.3). Showing the overall progress, and Resolved once resolved, is still to settle there |
 | [patient-details.md](patient-details.md) | PD-167 (the tab's actions: chips, ~~Show met~~); **Start pathway** in the Create menu | Rewrite PD-167 once the layout is designed; Start pathway lands under Pathways (CPL-023) |
 | [patient-details-timeline.md](patient-details-timeline.md) | Which care plan events go on the events lane | Decide with CPL-060 |
-| [notes.md](notes.md) | Clinical updates aren't notes; the A/P draws on the care plan | Kept apart: a clinical update is never written back (CPL-061) |
+| [patient-details-notes.md](patient-details-notes.md) | Clinical updates aren't notes; the A/P draws on the care plan | Kept apart: a clinical update is never written back (CPL-061) |
 | [inbox.md](inbox.md) | Care plan actions assigned to a clinician | An assigned action is in the clinician's To do, as the same action (CPL-025). Which kind and filter chip it shows under is the Inbox's to settle |
 | [care-team.md](care-team.md) | The two teams actions are assigned to | Use its names: the hospital team, the Intercept team |
 | [prds/glossary.md](glossary.md) | The model's terms | Updated with each decision; naming conflict 13 (the pathway's status words) is settled |

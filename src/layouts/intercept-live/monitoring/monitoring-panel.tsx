@@ -86,6 +86,7 @@ import { avatarTone, patientInitials } from "../shared/patient-avatar";
 import { isPressorFlag } from "../shared/pressors";
 import { bySepsisUrgency, sepsisStatusLabels, sepsisStatusOrder, type SepsisFields } from "../shared/sepsis-status";
 import { usePatientTones } from "../shared/patient-tones";
+import { askForFamilyUpdate } from "../family-update/family-update-store";
 import {
 	alertFilterGroup,
 	FiltersButton,
@@ -165,6 +166,11 @@ type MonitoringPanelProps = {
 	 * resolutions up to then and shows no alert; a later one shows again.
 	 */
 	closedResolutions?: Record<string, string>;
+	/**
+	 * The app sends family updates (PRD Family update): each card's "…" offers Update family, which opens the patient's
+	 * page with its Family update panel (FAM-020).
+	 */
+	offersFamilyUpdate?: boolean;
 	/**
 	 * The page's place, for a page opened from another one: a breadcrumb over the summary, its first link back to the
 	 * parent page (Virtual Sepsis under Protocols, PRD Sidebar NAV-044). None on Monitoring itself.
@@ -262,9 +268,9 @@ function useFeedResolutions(alerts: TriageAlert[]) {
 // what needs attention is the triage queue's job, so the Census's other quick views stay there. Acuity sorts are left out too (the score can be hidden from the cards); Group
 // by location is a switch, as on the Census. The Filters panel (Oct 30, 2026, user's call) adds Unit, Highest alert, alarm
 // limits per parameter and the tags.
-// Patient name (the default, A–Z), Recently viewed (the most recent first), Alert severity (the highest first), Latest
+// Last name (the default, A–Z), Recently viewed (the most recent first), Alert severity (the highest first), Latest
 // alert (the most recent open alert first), NEWS2 score (the highest first), NEWS2 change (the largest rise first) and
-// Admission date (the most recently admitted first) (Dec 7, 2026, user's call; Patient name and Recently viewed only
+// Admission date (the most recently admitted first) (Dec 7, 2026, user's call; Last name, then "Patient name", and Recently viewed only
 // from Nov 10, 2026). Who to see first is still the Active alerts chip's order, whatever the sort.
 // The List's column headers sort too (Dec 3, 2026, user's call): its vitals' sorts aren't offered in the menu; while one
 // is on, the menu shows it, and picking one of the menu's returns to it.
@@ -440,6 +446,7 @@ function MonitoringPanel({
 	onOpenLiveFeed,
 	groupedView = "board",
 	closedResolutions = {},
+	offersFamilyUpdate = false,
 	parent,
 	sepsisOrder = false,
 }: MonitoringPanelProps) {
@@ -739,6 +746,14 @@ function MonitoringPanel({
 			tags,
 			showsAlert: Boolean(cardAlert(id)),
 			alertCount: cardAlert(id)?.count,
+			// The patient's page, then its Family update panel, which opens on the page's first render (FAM-020).
+			onUpdateFamily:
+				offersFamilyUpdate && canOpenPatient
+					? () => {
+							openPatient(id);
+							askForFamilyUpdate(id);
+						}
+					: undefined,
 		});
 		const onOpen = canOpenPatient ? () => openPatient(id) : undefined;
 		// The patient's page as a link too, so Cmd/Ctrl+click opens it in a new tab.

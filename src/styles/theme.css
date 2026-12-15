@@ -220,6 +220,11 @@
 	--color-severity-message: var(--severity-message);
 	--color-severity-on-message: var(--severity-on-message);
 	--color-severity-foreground: var(--severity-foreground);
+	--color-severity-critical-foreground: var(--severity-critical-foreground);
+	--color-severity-high-foreground: var(--severity-high-foreground);
+	--color-severity-medium-foreground: var(--severity-medium-foreground);
+	--color-severity-low-foreground: var(--severity-low-foreground);
+	--color-severity-resolved-foreground: var(--severity-resolved-foreground);
 	--color-severity-critical-subtle: var(--severity-critical-subtle);
 	--color-severity-critical-muted: var(--severity-critical-muted);
 	--color-severity-critical-defined: var(--severity-critical-defined);
@@ -977,22 +982,29 @@
 	/* A person away (presence): the avatar's dot. intercept.ds binds palettes/amber/600 (Dec 3, 2026). */
 	--presence-away: var(--amber-600);
 
-	/* Alert severity (PatientCardAlert, Counter, the alert bar and buttons): the solid fills a white label sits on, so
-	   each reaches 4.6:1 with white (WCAG AA for text) and 4:1 on the dark page; the same in both modes (DU-02,
-	   Dec 10, 2026; DESIGN.md "Severity fills carry a white label at AA"). Darker than intercept.ds `alerts-patient/*`
-	   (#ef0000, #f96324 / #ff530b, warning, #029cd4, success), which still has to follow. Medium is its own ochre,
-	   no longer `warning`, which keeps it apart from High. */
-	--severity-critical: oklch(0.59 0.241 29.23); /* #ea0402 */
-	--severity-high: oklch(0.58 0.18 40.22); /* #cd4803 */
-	--severity-medium: oklch(0.57 0.128 65); /* #aa6500 */
-	--severity-low: oklch(0.555 0.115 233.13); /* #007dab */
-	/* Resolved's fill, darker than `success` for its white label (DU-02); /message and /on-message alias tones. */
-	--severity-resolved: oklch(0.545 0.155 148.68); /* #008737 */
+	/* Alert severity (PatientCardAlert, Counter, the alert bar and buttons): intercept.ds `alerts-patient/*`, the same in
+	   both modes, each with Critical's white label (DESIGN.md "Severity labels are Critical's white"). White reaches AA
+	   on Critical only (4.65:1); on High, Medium, Low and Resolved it's 3.3, 3.65, 3.7 and 3.3:1, the user's call.
+	   Medium is its own amber, apart from High and from `warning`. */
+	--severity-critical: oklch(0.589 0.241 29.25); /* #ea0402 */
+	--severity-high: oklch(0.666 0.212 39.36); /* #f95500 */
+	--severity-medium: oklch(0.628 0.142 64.47); /* #c27300 */
+	--severity-low: oklch(0.609 0.126 233.38); /* #008ec2 */
+	/* Resolved's fill (`alerts-patient/resolved`), its own green, not `success`; /message and /on-message alias tones. */
+	--severity-resolved: oklch(0.624 0.179 148.3); /* #00a342 */
 	--severity-message: var(--neutral-muted);
 	/* The message pill's label. intercept.ds aliases `tone/neutral/prominent`, gray-400 in light (2.3:1 on the pill): code
 	   keeps gray-600 so it stays readable (DESIGN.md "Faint text is for disabled states only"); dark follows Figma's alias. */
 	--severity-on-message: var(--gray-600);
+	/* The white label on a solid severity fill (the camera's Live badge); the alert colors use `--severity-<s>-foreground`. */
 	--severity-foreground: var(--white);
+	/* Each severity fill's label and icon: Critical's white on every fill, as intercept.ds draws them (`colors/white`).
+	   One token per severity, so a fill's label can change on its own. */
+	--severity-critical-foreground: var(--white);
+	--severity-high-foreground: var(--severity-critical-foreground);
+	--severity-medium-foreground: var(--severity-critical-foreground);
+	--severity-low-foreground: var(--severity-critical-foreground);
+	--severity-resolved-foreground: var(--severity-critical-foreground);
 	/* Each severity's tone steps (intercept.ds `alerts-patient/<severity>-<step>`, Oct 31, 2026), named like
 	   archielabs.ds's tone scale: `subtle` and `muted` fills, a `defined` border, `prominent` and `strong` text. Raw
 	   values in Figma too, built from each base color's hue; `prominent` on `muted` is at least 4.5:1 in both modes. */

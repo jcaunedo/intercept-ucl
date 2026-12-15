@@ -14,6 +14,7 @@ import { AnimatePresence, motion } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
 import { Avatar, AvatarFallback, AvatarImage, type AvatarFallbackProps } from "@/components/data-display/avatar";
+import { MessageFamilyIcon } from "@/components/icons/message-family-icon";
 import {
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
@@ -29,8 +30,11 @@ import { formatDayLabel } from "@/lib/relative-date";
 import { handleLinkClick } from "@/lib/new-tab-click";
 import { cn } from "@/lib/utils";
 
-/** What a line is: an alert as it fired, a change of an alert's status, or something done or measured. */
-type LiveFeedKind = "alert" | "alert-status" | "care" | "drip" | "ventilator" | "lab" | "note";
+/**
+ * What a line is: an alert as it fired, a change of an alert's status, something done or measured, or an update to the
+ * patient's family (`family`: sent or not sent, with the family message icon).
+ */
+type LiveFeedKind = "alert" | "alert-status" | "care" | "drip" | "ventilator" | "lab" | "note" | "family";
 
 type LiveFeedSeverity = "critical" | "high" | "medium" | "low";
 
@@ -86,7 +90,7 @@ type LiveFeedProps = Omit<React.ComponentProps<"div">, "children"> & {
 	emptyText?: string;
 };
 
-const kindIcons: Record<LiveFeedKind, LucideIcon> = {
+const kindIcons: Record<LiveFeedKind, LucideIcon | React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
 	alert: BellRingIcon,
 	"alert-status": BellRingIcon,
 	care: StethoscopeIcon,
@@ -94,6 +98,7 @@ const kindIcons: Record<LiveFeedKind, LucideIcon> = {
 	ventilator: WindIcon,
 	lab: FlaskConicalIcon,
 	note: FileTextIcon,
+	family: MessageFamilyIcon,
 };
 
 // Read before a line's text, so a screen reader knows what it is.
@@ -105,10 +110,11 @@ const kindLabels: Record<LiveFeedKind, string> = {
 	ventilator: "Ventilator change",
 	lab: "Lab result",
 	note: "Note",
+	family: "Family update",
 };
 
 /** A filter of `LiveFeedFilter`: an alert and its status changes are one ("alerts"). */
-type LiveFeedFilterId = "alerts" | "care" | "drips" | "ventilator" | "labs" | "notes";
+type LiveFeedFilterId = "alerts" | "care" | "drips" | "ventilator" | "labs" | "notes" | "family";
 
 // The filters, in the menu's order.
 const filters: { id: LiveFeedFilterId; label: string; kinds: LiveFeedKind[] }[] = [
@@ -118,6 +124,7 @@ const filters: { id: LiveFeedFilterId; label: string; kinds: LiveFeedKind[] }[] 
 	{ id: "ventilator", label: "Ventilator", kinds: ["ventilator"] },
 	{ id: "labs", label: "Labs", kinds: ["lab"] },
 	{ id: "notes", label: "Notes", kinds: ["note"] },
+	{ id: "family", label: "Family updates", kinds: ["family"] },
 ];
 
 const severityClassNames: Record<LiveFeedSeverity, string> = {
@@ -204,9 +211,9 @@ function EntryBody({ entry }: { entry: LiveFeedEntry }) {
 }
 
 /**
- * For following what happens to patients as it happens (alerts, care, drips, the ventilator, labs, notes), on a
- * patient's page or across the app in a live feed panel. A log, newest first, by day ("Today", "Yesterday", "Saturday,
- * Nov 7"), each line its time, an icon for what it is (an alert's bell in its severity's color, a green check for a
+ * For following what happens to patients as it happens (alerts, care, drips, the ventilator, labs, notes, updates to
+ * the family), on a patient's page or across the app in a live feed panel. A log, newest first, by day ("Today",
+ * "Yesterday", "Saturday, Nov 7"), each line its time, an icon for what it is (an alert's bell in its severity's color, a green check for a
  * resolution) and what happened. With a `patient`, a line starts with who it's about, as the chat's patient rows.
  * `hiddenKinds` leaves kinds out; LiveFeedFilter, usually in the panel's header, is the control for it, and is
  * optional: the page can set `hiddenKinds` any other way. A line that arrives while it's on screen grows in (Reveal);

@@ -44,6 +44,7 @@ import { SquareFilledIcon } from "./square-filled-icon";
 import { TriangleAlertSolidIcon } from "./triangle-alert-solid-icon";
 import { PanelRightAltIcon } from "./panel-right-alt-icon";
 import { UnreadIcon } from "./unread-icon";
+import { MessageFamilyIcon } from "./message-family-icon";
 
 // Each solid icon beside its lucide outline. Most replace the outline while a SidebarMenuButton is active;
 // message-circle is the "message" PatientCardAlert's icon.
@@ -162,6 +163,17 @@ export const Unread: Story = {
 			<span>unread</span>
 			<UnreadIcon className='size-4 text-brand' />
 			<UnreadIcon className='size-6 text-brand' />
+		</div>
+	),
+};
+
+/** message-family (intercept.ds, custom): a message with a patient's family, in the icon color, at 16px and 24px. */
+export const MessageFamily: Story = {
+	render: () => (
+		<div className='flex items-center gap-4 text-sm text-foreground'>
+			<span>message-family</span>
+			<MessageFamilyIcon className='size-4 text-icon' />
+			<MessageFamilyIcon className='size-6 text-icon' />
 		</div>
 	),
 };

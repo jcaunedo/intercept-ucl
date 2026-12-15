@@ -17,6 +17,8 @@ import { sampleAskIntercept } from "../sample-data/sample-ask-intercept";
 import { sortOrderById } from "../shared/patient-panel";
 import { sampleSpecialistRequests } from "../specialist-request/sample-data/sample-specialist-network";
 import { resetSpecialistRequests } from "../specialist-request/specialist-request-store";
+import { resetFamilyUpdates, setFamilyTextsFail } from "../family-update/family-update-store";
+import { sampleFamilyUpdates } from "../family-update/sample-data/sample-family-updates";
 import { sampleScenario1Activity, sampleScenario1CarePlan } from "./sample-data/sample-patient-activity";
 import { samplePatientRecords } from "./sample-data/sample-patient-details";
 import { sampleScenario1ResolvedRecord } from "./sample-data/sample-patient-records";
@@ -615,6 +617,264 @@ export const TabStartsAtTop: Story = {
 		// The tab's content starts right under the header row, nothing of it hidden.
 		const panel = canvas.getByRole("tabpanel", { name: "Labs" });
 		await waitFor(() => expect(panel.getBoundingClientRect().top).toBeGreaterThanOrEqual(row.getBoundingClientRect().bottom - 1));
+	},
+};
+
+/**
+ * A family update from Margaret Hayes's page (PRD Family update FAM-020, FAM-021, FAM-030, FAM-040): + › Update family
+ * opens the panel right of the page, Karen Hayes's message above it ("How is Mom doing?"), and Intercept Live drafts the
+ * reply to her; the clinician changes it and sends it. "Sent to Karen Hayes", edited by you; nothing went out before
+ * Send update, and the message moves to History, answered.
+ */
+export const FamilyUpdateOnPage: Story = {
+	args: {
+		defaultPatient: { id: "p15", list: censusOrder },
+		familyUpdates: sampleFamilyUpdates,
+	},
+	beforeEach: () => resetFamilyUpdates(),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const body = within(document.body);
+		await canvas.findByRole("heading", { level: 1, name: "Hayes, Margaret" });
+		await userEvent.click(canvas.getByRole("button", { name: "Create" }));
+		await userEvent.click(await body.findByRole("menuitem", { name: "Update family" }));
+		const heading = await canvas.findByRole("heading", { name: "Family update" });
+		await waitFor(() => expect(heading).toHaveFocus());
+		const panel = within(canvasElement.querySelector<HTMLElement>("#patient-family-update")!);
+		await expect(panel.getByText("Karen Hayes, daughter · (402) 555-0137")).toBeVisible();
+
+		// Her daughter's message waits above the draft, which reads as the reply (FAM-021).
+		await expect(panel.getByText(/^How is Mom doing\?/)).toBeVisible();
+		// The draft arrives; nothing is sent until Send update (FAM-001).
+		const field = await panel.findByRole("textbox", { name: "Reply to Karen Hayes" }, { timeout: 4000 });
+		await expect((field as HTMLTextAreaElement).value).toMatch(/^Hi Karen, this is Dr\. Joanna Smith/);
+		await userEvent.type(field, " Thank you for checking in.");
+		await expect(panel.getByText("Drafted by Intercept from the chart, edited by you.")).toBeVisible();
+		await userEvent.click(panel.getByRole("button", { name: "Send update" }));
+
+		await waitFor(() => expect(panel.getByText(/^Sent to Karen Hayes · /)).toBeVisible(), { timeout: 4000 });
+		await expect(panel.getByText(/Edited by you · Not opened yet/)).toBeVisible();
+		await expect(panel.queryByRole("button", { name: "Send update" })).toBeNull();
+		await expect(within(panel.getByRole("region", { name: "History" })).getByText(/Answered .* by Joanna Smith$/)).toBeVisible();
+	},
+};
+
+/** Don't send asks why, sends nothing and keeps the draft as Not sent with its reason (FAM-040, FAM-AC-04). */
+export const FamilyUpdateNotSent: Story = {
+	args: {
+		defaultPatient: { id: "p15", list: censusOrder },
+		familyUpdates: sampleFamilyUpdates,
+	},
+	beforeEach: () => resetFamilyUpdates(),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const body = within(document.body);
+		await canvas.findByRole("heading", { level: 1, name: "Hayes, Margaret" });
+		await userEvent.click(canvas.getByRole("button", { name: "Create" }));
+		await userEvent.click(await body.findByRole("menuitem", { name: "Update family" }));
+		const panel = within(await waitFor(() => canvasElement.querySelector<HTMLElement>("#patient-family-update")!));
+		await panel.findByRole("textbox", { name: "Reply to Karen Hayes" }, { timeout: 4000 });
+		await userEvent.click(panel.getByRole("button", { name: "Don't send" }));
+		await userEvent.click(panel.getByRole("radio", { name: "Family already updated" }));
+		await userEvent.click(panel.getByRole("button", { name: "Don't send" }));
+		await expect(panel.getByText("Not sent · Family already updated")).toBeVisible();
+		await expect(panel.queryByRole("textbox", { name: "Reply to Karen Hayes" })).toBeNull();
+		// Not sending leaves her message open: Reply starts the next.
+		await expect(panel.getByRole("button", { name: "Reply" })).toBeVisible();
+	},
+};
+
+/**
+ * Couldn't send, then the Live feed (FAM-041, FAM-004, FAM-AC-08): with Prototype › Texts fail to send on, Send update
+ * fails: "Couldn't send the update. Try again.", the draft kept. With it off, Try again sends, and the patient's Live
+ * feed has the line: "Family update sent to Karen Hayes", "Joanna Smith · Sent as drafted".
+ */
+export const FamilyUpdateCouldntSend: Story = {
+	args: {
+		defaultPatient: { id: "p15", list: censusOrder },
+		familyUpdates: sampleFamilyUpdates,
+	},
+	beforeEach: () => {
+		resetFamilyUpdates();
+		setFamilyTextsFail(true);
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const body = within(document.body);
+		await canvas.findByRole("heading", { level: 1, name: "Hayes, Margaret" });
+		await userEvent.click(canvas.getByRole("button", { name: "Create" }));
+		await userEvent.click(await body.findByRole("menuitem", { name: "Update family" }));
+		const panel = within(await waitFor(() => canvasElement.querySelector<HTMLElement>("#patient-family-update")!));
+		const field = await panel.findByRole("textbox", { name: "Reply to Karen Hayes" }, { timeout: 4000 });
+		const text = (field as HTMLTextAreaElement).value;
+		await userEvent.click(panel.getByRole("button", { name: "Send update" }));
+		await expect(await panel.findByRole("alert")).toHaveTextContent("Couldn't send the update. Try again.");
+		await expect(panel.getByRole("textbox", { name: "Reply to Karen Hayes" })).toHaveValue(text);
+
+		setFamilyTextsFail(false);
+		await userEvent.click(panel.getByRole("button", { name: "Try again" }));
+		await expect(await panel.findByText(/^Sent to Karen Hayes · /)).toBeVisible();
+		await expect(panel.queryByRole("alert")).toBeNull();
+
+		await userEvent.click(canvas.getByRole("button", { name: /^Live feed/ }));
+		const feed = within(await canvas.findByRole("complementary", { name: "Live feed" }));
+		const log = within(feed.getByRole("log", { name: "Live feed" }));
+		await expect(log.getByText("Family update sent to Karen Hayes")).toBeVisible();
+		await expect(log.getByText("Joanna Smith · Sent as drafted")).toBeVisible();
+	},
+};
+
+/**
+ * The header's Family updates (intercept.ds `app-header` `1169:318`): after Care team chat, it opens the family update
+ * panel and is pressed while it's open ("Close family updates"), closing it again. Opened after an update was sent, it
+ * shows that update and its History, with no new draft until New update.
+ */
+export const FamilyUpdatesHeaderButton: Story = {
+	args: {
+		defaultPatient: { id: "p15", list: censusOrder },
+		familyUpdates: sampleFamilyUpdates,
+	},
+	beforeEach: () => resetFamilyUpdates(),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await canvas.findByRole("heading", { level: 1, name: "Hayes, Margaret" });
+		const actions = within(canvas.getByRole("group", { name: "Patient actions" }));
+		const names = actions.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent);
+		await expect(names.indexOf("Family updates")).toBe(names.findIndex((name) => name?.startsWith("Care team chat")) + 1);
+		await userEvent.click(actions.getByRole("button", { name: "Family updates" }));
+		const panel = within(await waitFor(() => canvasElement.querySelector<HTMLElement>("#patient-family-update")!));
+		await panel.findByRole("textbox", { name: "Reply to Karen Hayes" }, { timeout: 4000 });
+		await userEvent.click(panel.getByRole("button", { name: "Send update" }));
+		await expect(await panel.findByText(/^Sent to Karen Hayes · /)).toBeVisible();
+
+		const close = actions.getByRole("button", { name: "Close family updates" });
+		await expect(close).toHaveAttribute("aria-expanded", "true");
+		await userEvent.click(close);
+		await waitFor(() => expect(actions.getByRole("button", { name: "Family updates" })).toHaveAttribute("aria-expanded", "false"));
+		// Opened again: the update sent, not a new draft.
+		await userEvent.click(actions.getByRole("button", { name: "Family updates" }));
+		await expect(await panel.findByText(/^Sent to Karen Hayes · /)).toBeVisible();
+		await expect(panel.queryByRole("textbox")).toBeNull();
+		await expect(panel.getByRole("button", { name: "New update" })).toBeVisible();
+	},
+};
+
+/**
+ * Michael Wilson, with no family contact on record: the panel says so, with nothing to send (FAM-010, FAM-AC-05).
+ */
+export const FamilyUpdateNoContact: Story = {
+	args: {
+		defaultPatient: { id: "p8", list: censusOrder },
+		familyUpdates: sampleFamilyUpdates,
+	},
+	beforeEach: () => resetFamilyUpdates(),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const body = within(document.body);
+		await canvas.findByRole("heading", { level: 1 });
+		await userEvent.click(canvas.getByRole("button", { name: "Create" }));
+		await userEvent.click(await body.findByRole("menuitem", { name: "Update family" }));
+		const panel = within(await waitFor(() => canvasElement.querySelector<HTMLElement>("#patient-family-update")!));
+		await expect(await panel.findByText("No family contact on record.")).toBeVisible();
+		await expect(panel.queryByRole("button", { name: "Send update" })).toBeNull();
+	},
+};
+
+/**
+ * The Overview's Family contact card (FAM-011): Karen Hayes from the hospital's record, read only, with where the latest
+ * update stands. Its Update family opens the same panel as + › Update family, and once the update is sent the card says
+ * so.
+ */
+export const FamilyContactOnOverview: Story = {
+	args: {
+		defaultPatient: { id: "p15", list: censusOrder },
+		familyUpdates: sampleFamilyUpdates,
+	},
+	beforeEach: () => resetFamilyUpdates(),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const card = within(await canvas.findByRole("region", { name: "Family contact" }));
+		await expect(card.getByText("Karen Hayes")).toBeVisible();
+		await expect(card.getByText(/\(402\) 555-0137 · English/)).toBeVisible();
+		await expect(card.getByText("None sent yet")).toBeVisible();
+		await expect(card.getByText(/record$/)).toBeVisible();
+
+		await userEvent.click(card.getByRole("button", { name: "Update family" }));
+		const panel = within(await waitFor(() => canvasElement.querySelector<HTMLElement>("#patient-family-update")!));
+		await userEvent.click(await panel.findByRole("button", { name: "Send update" }, { timeout: 4000 }));
+		await waitFor(() => expect(card.getByText(/^Sent .* · Not opened yet$/)).toBeVisible(), { timeout: 4000 });
+	},
+};
+
+/**
+ * The Family contact card's "+" (FAM-011): the Chart's Add dialog, the contact joining the card marked Added in
+ * Intercept, and the same card on the Chart tab showing it too. The family update then offers both, each picked.
+ */
+export const FamilyContactAdded: Story = {
+	args: {
+		defaultPatient: { id: "p15", list: censusOrder },
+		familyUpdates: sampleFamilyUpdates,
+	},
+	beforeEach: () => resetFamilyUpdates(),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const body = within(document.body);
+		const card = within(await canvas.findByRole("region", { name: "Family contact" }));
+		await userEvent.click(card.getByRole("button", { name: "Add family contact" }));
+		const dialog = within(await body.findByRole("dialog", { name: "Add family contact" }));
+		await userEvent.type(dialog.getByLabelText("Name"), "Michael Hayes");
+		await userEvent.type(dialog.getByLabelText("Relationship"), "Son");
+		await userEvent.type(dialog.getByLabelText("Mobile"), "(402) 555-0182");
+		await userEvent.click(dialog.getByRole("button", { name: "Add" }));
+		await waitFor(() => expect(card.getByText("Michael Hayes")).toBeVisible());
+		await expect(card.getByText("Added in Intercept")).toBeVisible();
+
+		// The dialog hides the page from assistive tech until it has closed.
+		await userEvent.click(await canvas.findByRole("tab", { name: "Chart" }));
+		const chartCard = within(await canvas.findByRole("region", { name: "Family contact" }));
+		await expect(chartCard.getByText("Karen Hayes")).toBeVisible();
+		await expect(chartCard.getByText("Michael Hayes")).toBeVisible();
+		await expect(chartCard.getByRole("button", { name: "Add family contact" })).toBeVisible();
+
+		await userEvent.click(chartCard.getByRole("button", { name: "Update family" }));
+		const panel = within(await waitFor(() => canvasElement.querySelector<HTMLElement>("#patient-family-update")!));
+		await expect(await panel.findByRole("checkbox", { name: "Karen Hayes, daughter · (402) 555-0137" })).toBeChecked();
+		await expect(panel.getByRole("checkbox", { name: "Michael Hayes, son · (402) 555-0182" })).toBeChecked();
+	},
+};
+
+/**
+ * Michael Wilson, with no family contact on record: the card says so, with no Update family until one is added in
+ * Intercept; the update then goes to that contact (FAM-011).
+ */
+export const FamilyContactNone: Story = {
+	args: {
+		defaultPatient: { id: "p8", list: censusOrder },
+		familyUpdates: sampleFamilyUpdates,
+	},
+	beforeEach: () => resetFamilyUpdates(),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const card = within(await canvas.findByRole("region", { name: "Family contact" }));
+		await expect(card.getByText(/^No family contact on record\./)).toBeVisible();
+		await expect(card.queryByRole("button", { name: "Update family" })).toBeNull();
+
+		const body = within(document.body);
+		await userEvent.click(card.getByRole("button", { name: "Add family contact" }));
+		const dialog = within(await body.findByRole("dialog", { name: "Add family contact" }));
+		await userEvent.type(dialog.getByLabelText("Name"), "Tina Wilson");
+		await userEvent.type(dialog.getByLabelText("Relationship"), "Sister");
+		await userEvent.type(dialog.getByLabelText("Mobile"), "(308) 555-0124");
+		await userEvent.click(dialog.getByRole("button", { name: "Add" }));
+		await waitFor(() => expect(card.getByText("None sent yet")).toBeVisible());
+
+		await userEvent.click(await canvas.findByRole("button", { name: "Update family" }));
+		const panel = within(await waitFor(() => canvasElement.querySelector<HTMLElement>("#patient-family-update")!));
+		await expect(await panel.findByText("Tina Wilson, sister · (308) 555-0124")).toBeVisible();
+		// No draft for Michael Wilson (FAM-OD-01): the clinician writes it.
+		await userEvent.type(await panel.findByRole("textbox", { name: "Update to Tina Wilson" }, { timeout: 4000 }), "Your brother is resting.");
+		await userEvent.click(panel.getByRole("button", { name: "Send update" }));
+		await waitFor(() => expect(panel.getByText(/^Sent to Tina Wilson · /)).toBeVisible(), { timeout: 4000 });
 	},
 };
 

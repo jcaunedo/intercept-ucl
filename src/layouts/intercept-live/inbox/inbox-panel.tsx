@@ -20,6 +20,7 @@ import { Badge, type BadgeProps } from "@/components/data-display/badge";
 import { Button } from "@/components/buttons/button";
 import { Checkbox } from "@/components/forms/checkbox";
 import { Counter } from "@/components/data-display/counter";
+import { MessageFamilyIcon } from "@/components/icons/message-family-icon";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { FilterBar, FilterBarChip, FilterBarControls, FilterBarFilters } from "@/components/forms/filter-bar";
 import { SearchInput } from "@/components/forms/search-input";
@@ -42,6 +43,8 @@ import { cn } from "@/lib/utils";
 import type { TriageAlert, TriageAlertAction, TriageAlertSeverity } from "../monitoring/triage-queue";
 import { usePatientNavigation } from "../patient-navigation";
 import { useSpecialistConsultInboxItems } from "./consult-inbox-items";
+import { useFamilyMessageInboxItems } from "./family-inbox-items";
+import { askForFamilyUpdate } from "../family-update/family-update-store";
 import { patientInitials } from "../shared/patient-avatar";
 import { usePatientTones } from "../shared/patient-tones";
 
@@ -55,7 +58,7 @@ import { usePatientTones } from "../shared/patient-tones";
  * phone check the readmission risk scheduled, Scenario 6; PRD Inbox INB-002) and a specialist's recommendation with
  * suggestions to decide (PRD Specialty Care Access SCA-051). Alerts come from the alerts themselves.
  */
-type InboxItemKind = "signature" | "order" | "consult" | "write-back" | "handoff" | "follow-up";
+type InboxItemKind = "signature" | "order" | "consult" | "write-back" | "handoff" | "follow-up" | "family";
 
 /** One work item that isn't an alert. */
 type InboxItem = {
@@ -123,7 +126,7 @@ type InboxPanelProps = {
 /** The rows' filter chips, by what the work is. */
 type InboxFilter = "alerts" | InboxItemKind;
 
-const filterLabels: Record<InboxFilter, { label: string; icon: LucideIcon }> = {
+const filterLabels: Record<InboxFilter, { label: string; icon: LucideIcon | React.ComponentType<React.SVGProps<SVGSVGElement>> }> = {
 	alerts: { label: "Alerts", icon: BellRingIcon },
 	signature: { label: "To sign", icon: FileSignatureIcon },
 	order: { label: "Suggested orders", icon: PillIcon },
@@ -131,8 +134,9 @@ const filterLabels: Record<InboxFilter, { label: string; icon: LucideIcon }> = {
 	"write-back": { label: "Write-backs", icon: CloudOffIcon },
 	handoff: { label: "Handoff", icon: HandHelpingIcon },
 	"follow-up": { label: "Follow-ups", icon: PhoneIcon },
+	family: { label: "Family messages", icon: MessageFamilyIcon },
 };
-const filterOrder: InboxFilter[] = ["alerts", "signature", "order", "consult", "write-back", "handoff", "follow-up"];
+const filterOrder: InboxFilter[] = ["alerts", "signature", "order", "consult", "write-back", "handoff", "follow-up", "family"];
 
 const severityBadges: Record<TriageAlertSeverity, { label: string; variant: BadgeProps["variant"] }> = {
 	critical: { label: "Critical alert", variant: "red" },
@@ -148,6 +152,7 @@ const kindBadges: Record<InboxItemKind, { label: string; variant: BadgeProps["va
 	"write-back": { label: "Write-back failed", variant: "outline" },
 	handoff: { label: "Handoff", variant: "green" },
 	"follow-up": { label: "Follow-up", variant: "sky" },
+	family: { label: "Family message", variant: "pink" },
 };
 
 /** Each item's main action, and what it does. */
@@ -160,6 +165,9 @@ const primaryActions: Record<InboxItemKind, { label: string; opens?: boolean }> 
 	handoff: { label: "Accept" },
 	// A follow-up is done where it's recorded (the patient's Discharge section), so its button opens it there.
 	"follow-up": { label: "Open", opens: true },
+	// A family message is answered with an update, written beside the chart (PRD Family update FAM-021): Reply opens the
+	// patient's page with the family update panel.
+	family: { label: "Reply", opens: true },
 };
 
 type SortBy = "priority" | "newest" | "due";
@@ -267,7 +275,9 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, onAlertAction, on
 	const navigation = usePatientNavigation();
 	// Specialists' recommendations come in while the app runs, from the consult service (SCA-051).
 	const consultItems = useSpecialistConsultInboxItems();
-	const items = React.useMemo(() => [...consultItems, ...itemsProp], [consultItems, itemsProp]);
+	// Messages from patients' families come in from their link (PRD Family update FAM-021).
+	const familyItems = useFamilyMessageInboxItems();
+	const items = React.useMemo(() => [...consultItems, ...familyItems, ...itemsProp], [consultItems, familyItems, itemsProp]);
 	const minute = useCurrentMinute();
 	const { prefersReducedMotion } = useMotionPreference();
 	const now = minute ?? Date.now();
@@ -337,6 +347,8 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, onAlertAction, on
 		if (!row.patientId || !navigation) return;
 		if (row.alert) navigation.openAlert(row.patientId, row.alert.id);
 		else navigation.openPatient(row.patientId, undefined, row.item?.section ? { section: row.item.section } : undefined);
+		// A family message opens the family update panel on the patient's page, the message above the reply.
+		if (row.item?.kind === "family") askForFamilyUpdate(row.patientId);
 	};
 
 	const toggleSelected = (id: string, checked: boolean) =>
@@ -409,28 +421,30 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, onAlertAction, on
 								Unread
 							</FilterBarChip>
 						) : null}
-						{/* Specialist consults only once one has come in: most shifts have none. */}
-						{filterOrder.filter((filter) => filter !== "consult" || consultItems.length).map((filter) => {
-							const { label, icon: Icon } = filterLabels[filter];
-							return (
-								<FilterBarChip
-									key={filter}
-									pressed={filters.has(filter)}
-									onPressedChange={(pressed) =>
-										setFilters((current) => {
-											const next = new Set(current);
-											if (pressed) next.add(filter);
-											else next.delete(filter);
-											return next;
-										})
-									}
-									count={filterCounts[filter]}
-								>
-									<Icon />
-									{label}
-								</FilterBarChip>
-							);
-						})}
+						{/* Specialist consults and family messages only once one has come in: most shifts have none. */}
+						{filterOrder
+							.filter((filter) => (filter !== "consult" || consultItems.length) && (filter !== "family" || familyItems.length))
+							.map((filter) => {
+								const { label, icon: Icon } = filterLabels[filter];
+								return (
+									<FilterBarChip
+										key={filter}
+										pressed={filters.has(filter)}
+										onPressedChange={(pressed) =>
+											setFilters((current) => {
+												const next = new Set(current);
+												if (pressed) next.add(filter);
+												else next.delete(filter);
+												return next;
+											})
+										}
+										count={filterCounts[filter]}
+									>
+										<Icon />
+										{label}
+									</FilterBarChip>
+								);
+							})}
 					</FilterBarFilters>
 					{tab === "todo" ? (
 						<FilterBarControls>

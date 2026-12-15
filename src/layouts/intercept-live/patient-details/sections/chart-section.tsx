@@ -2,6 +2,7 @@ import * as React from "react";
 import { ArrowUpRightIcon, CalendarIcon, HistoryIcon, PlusIcon } from "lucide-react";
 
 import { Button } from "@/components/buttons/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/data-display/avatar";
 import { Badge } from "@/components/data-display/badge";
 import { ImagingRow } from "@/components/data-display/imaging-row";
 import { SourceLabel } from "@/components/data-display/source-label";
@@ -25,6 +26,14 @@ import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { formatRelativeDate } from "@/lib/relative-date";
 import { cn } from "@/lib/utils";
 
+import {
+	addFamilyContact,
+	familyUpdateDeclineReasons,
+	useAddedFamilyContacts,
+	useFamilyUpdate,
+	type FamilyUpdateState,
+} from "../../family-update/family-update-store";
+import { familyContactAvatar, type FamilyContact } from "../../shared/family-contact";
 import type { PatientPlanOfCareStatus } from "../activity";
 import { formatWhen } from "../section-parts";
 
@@ -458,6 +467,15 @@ const addForms = {
 			{ id: "when", label: "When", placeholder: "Oct 2026", required: true },
 		],
 	},
+	familyContact: {
+		noun: "family contact",
+		fields: [
+			{ id: "name", label: "Name", placeholder: "Michael Hayes", required: true },
+			{ id: "relationship", label: "Relationship", placeholder: "Son", required: true },
+			{ id: "phone", label: "Mobile", placeholder: "(308) 555-0100", required: true },
+			{ id: "language", label: "Preferred language", options: ["English", "Spanish", "Other"] },
+		],
+	},
 	devices: {
 		noun: "implanted device",
 		fields: [
@@ -582,6 +600,19 @@ function AddedBadge() {
 /* -------------------------------------------------------------------------- */
 
 /**
+ * A card's "+" (Intercept-Live `368:20876`), which opens its Add dialog: 28px, a 14px icon and a 10px radius (Figma
+ * `radius/button/sm`, the same 10px as `rounded-input`). UCL's Button has no 28px size, so `icon-sm` (32px) is resized
+ * here (user's call). The Overview's Family contact card uses it too.
+ */
+function ChartAddButton({ label, onClick }: { label?: string; onClick: () => void }) {
+	return (
+		<Button variant='outline' size='icon-sm' aria-label={label} onClick={onClick} className='size-7 shrink-0 rounded-input'>
+			<PlusIcon aria-hidden='true' className='size-3.5' />
+		</Button>
+	);
+}
+
+/**
  * One of the Chart's cards (Intercept-Live `368:20876`): an 18px bold title with its "+" on the right, an optional line
  * under it, then the content.
  */
@@ -621,13 +652,7 @@ function ChartCard({
 					<h2 id={headingId} className='text-lg font-bold text-foreground'>
 						{title}
 					</h2>
-					{onAdd ? (
-					// 28px with a 14px icon and a 10px radius (Figma `radius/button/sm`, the same 10px as `rounded-input`): UCL's
-					// Button has no 28px size, so `icon-sm` (32px) is resized here (user's call).
-					<Button variant='outline' size='icon-sm' aria-label={addLabel} onClick={onAdd} className='size-7 shrink-0 rounded-input'>
-						<PlusIcon aria-hidden='true' className='size-3.5' />
-					</Button>
-					) : null}
+					{onAdd ? <ChartAddButton label={addLabel} onClick={onAdd} /> : null}
 				</div>
 				{subtitle ? <div className='text-sm text-foreground'>{subtitle}</div> : null}
 			</div>
@@ -974,6 +999,119 @@ function ImagingTable({ reports, now }: { reports: ChartImagingReport[]; now: nu
 }
 
 /* -------------------------------------------------------------------------- */
+/* Family contact                                                             */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The Family contact card's data, on the Overview and the Chart (PRD Family update FAM-011): the designated contact from
+ * the hospital's record, the hospital, and what opens the family update panel.
+ */
+type FamilyContactSource = {
+	/** The designated contact from the hospital's record; none says there's none on record. */
+	contact?: FamilyContact;
+	/** The hospital whose record holds it. */
+	hospital: string;
+	/** Opens the page's Family update panel (Create › Update family). */
+	onUpdate?: () => void;
+};
+
+type ListedFamilyContact = FamilyContact & { added: boolean };
+
+/** A family contact's avatar on the Family contact cards (FAM-011): their photo when the record has one, else initials. */
+function FamilyContactAvatar({ contact }: { contact: FamilyContact }) {
+	const { initials, tone } = familyContactAvatar(contact);
+	return (
+		<Avatar size='sm' aria-hidden='true'>
+			{contact.photo ? <AvatarImage src={contact.photo} alt='' /> : null}
+			<AvatarFallback tone={tone}>{initials}</AvatarFallback>
+		</Avatar>
+	);
+}
+
+const familyTime = (at: number) => new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+/** "Daughter", from the record's lowercase relationship. */
+const familyRelationship = (contact: FamilyContact) => contact.relationship.charAt(0).toUpperCase() + contact.relationship.slice(1);
+
+/** Where the latest family update stands: "None sent yet", "Being drafted", "Sent 2:14 PM · Opened 2:20 PM"… */
+function familyLastUpdate(update: FamilyUpdateState | undefined) {
+	if (update === undefined) return "None sent yet";
+	if (update.status === "sent")
+		return `Sent ${familyTime(update.at)} · ${update.openedAt ? `Opened ${familyTime(update.openedAt)}` : "Not opened yet"}`;
+	if (update.status === "not-sent") return `Not sent ${familyTime(update.at)} · ${familyUpdateDeclineReasons[update.reason]}`;
+	return "Being drafted";
+}
+
+/**
+ * The Family contact card's content, the same wherever it shows: the record's contact first, then those added in
+ * Intercept this session (marked), and where the latest update stands. An update can go to any of them (FAM-011), so
+ * its status and Update family show once there's one.
+ */
+function useFamilyContacts(patientId: string, source: FamilyContactSource) {
+	const added = useAddedFamilyContacts(patientId);
+	const update = useFamilyUpdate(patientId);
+	const contacts: ListedFamilyContact[] = [
+		...(source.contact ? [{ ...source.contact, added: false }] : []),
+		...added.map((contact) => ({ ...contact, added: true })),
+	];
+	return {
+		contacts,
+		lastUpdate: contacts.length ? familyLastUpdate(update) : undefined,
+		onUpdate: contacts.length ? source.onUpdate : undefined,
+		noContact: `No family contact on record. Add one to send updates.`,
+	};
+}
+
+/** Adds a contact from the "+" dialog's values. */
+const addFamilyContactFrom = (patientId: string, values: Record<string, string>) =>
+	addFamilyContact(patientId, { name: values.name, relationship: values.relationship.toLowerCase(), phone: values.phone, language: values.language ?? "" });
+
+/** The Chart's Family contact card, in the side column after Code status. */
+function ChartFamilyContactCard({ patientId, source, onAdd }: { patientId: string; source: FamilyContactSource; onAdd: () => void }) {
+	const { contacts, lastUpdate, onUpdate, noContact } = useFamilyContacts(patientId, source);
+	return (
+		<ChartCard title='Family contact' compact addLabel='Add family contact' onAdd={onAdd}>
+			{contacts.length ? (
+				<RowList>
+					{contacts.map((contact, index) => (
+						<Row
+							key={`${contact.name}-${index}`}
+							first={
+								<span className='flex min-w-0 items-center gap-3'>
+									<FamilyContactAvatar contact={contact} />
+									<span className='flex min-w-0 flex-col'>
+										<span className='flex flex-wrap items-center gap-2 font-semibold'>
+											{contact.name}
+											{contact.added ? <AddedBadge /> : null}
+										</span>
+										<span className='text-muted-foreground'>{familyRelationship(contact)}</span>
+									</span>
+								</span>
+							}
+							second={
+								<span className='flex flex-col'>
+									<span>{contact.phone}</span>
+									{contact.language ? <span className='text-muted-foreground'>{contact.language}</span> : null}
+								</span>
+							}
+						/>
+					))}
+				</RowList>
+			) : (
+				<NoData>{noContact}</NoData>
+			)}
+			{lastUpdate ? (
+				<p className='text-sm text-foreground'>
+					<span className='text-muted-foreground'>Last update: </span>
+					{lastUpdate}
+				</p>
+			) : null}
+			{onUpdate ? <TextLink onClick={onUpdate}>Update family</TextLink> : null}
+		</ChartCard>
+	);
+}
+
+/* -------------------------------------------------------------------------- */
 /* ChartSection                                                               */
 /* -------------------------------------------------------------------------- */
 
@@ -991,6 +1129,8 @@ type ChartSectionProps = {
 	onShowOrders?: () => void;
 	/** Opens the EMR tab, the hospital's whole record: Medical history's "View full history". Without it, no link. */
 	onShowRecord?: () => void;
+	/** The patient's family contact (PRD Family update FAM-011): without it, no Family contact card. */
+	familyContact?: FamilyContactSource;
 };
 
 /**
@@ -998,7 +1138,16 @@ type ChartSectionProps = {
  * the main column; allergies, code status, precautions, home medications, functional baseline, immunizations and
  * implanted devices in a column half as wide beside it on a wide canvas (after them on a narrow one).
  */
-function ChartSection({ chart, patientId, onOpenAdmissionNote, onShowMedications, onOpenNote, onShowOrders, onShowRecord }: ChartSectionProps) {
+function ChartSection({
+	chart,
+	patientId,
+	onOpenAdmissionNote,
+	onShowMedications,
+	onOpenNote,
+	onShowOrders,
+	onShowRecord,
+	familyContact,
+}: ChartSectionProps) {
 	const now = useCurrentMinute();
 	const [added, setAdded] = React.useState<AddedEntries>(() => (patientId ? (sessionEntries.get(patientId) ?? {}) : {}));
 	const [adding, setAdding] = React.useState<ChartCardKey | null>(null);
@@ -1010,6 +1159,11 @@ function ChartSection({ chart, patientId, onOpenAdmissionNote, onShowMedications
 	}, [patientId]);
 
 	const add = (key: ChartCardKey, values: Record<string, string>) => {
+		// A family contact is shared with the Overview's card, so it lives in the family update's store.
+		if (key === "familyContact") {
+			if (patientId) addFamilyContactFrom(patientId, values);
+			return;
+		}
 		setAdded((current) => {
 			const next = { ...current, [key]: [...(current[key] ?? []), values] };
 			if (patientId) sessionEntries.set(patientId, next);
@@ -1372,6 +1526,10 @@ function ChartSection({ chart, patientId, onOpenAdmissionNote, onShowMedications
 						{onShowOrders && chart.codeStatus?.orderedAt ? <TextLink onClick={onShowOrders}>View orders</TextLink> : null}
 					</ChartCard>
 
+					{familyContact && patientId ? (
+						<ChartFamilyContactCard patientId={patientId} source={familyContact} onAdd={addProps("familyContact").onAdd} />
+					) : null}
+
 					<ChartCard title='Precautions' subtitle={count(precautions.length, "precaution", "precautions")} compact {...addProps("precautions")}>
 						{precautions.length ? (
 							<RowList>
@@ -1523,7 +1681,15 @@ function ChartSection({ chart, patientId, onOpenAdmissionNote, onShowMedications
 }
 
 export {
+	AddEntryDialog,
+	AddedBadge,
+	addFamilyContactFrom,
+	ChartAddButton,
 	ChartSection,
+	familyRelationship,
+	FamilyContactAvatar,
+	useFamilyContacts,
+	type FamilyContactSource,
 	chartWithRecord,
 	emrLabel,
 	isActiveProblem,

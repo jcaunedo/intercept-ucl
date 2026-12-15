@@ -223,4 +223,34 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 	};
 }
 
-export { clearPrototypeLocation, prototypeShortcuts, resetPrototype, usePrototypeLocation };
+/**
+ * Prototype › Family's phone (PRD Family update FAM-060, FAM-OD-10): shows or hides the phone mock beside the
+ * prototype, where the family gets the update a clinician sent. A switch, checked while the phone shows; it leaves the
+ * page and the open patient as they are.
+ */
+const familyPhoneShortcut = (open: boolean, onToggle: (open: boolean) => void): PrototypeShortcut => ({
+	group: "Family update",
+	label: "Family's phone",
+	checked: open,
+	onSelect: () => onToggle(!open),
+});
+
+/**
+ * Prototype › Texts fail to send (PRD Family update FAM-041): while checked, every family update's text message fails, so
+ * the panel shows Couldn't send with Try again and the draft kept. Uncheck it and Try again sends.
+ */
+const familyTextsFailShortcut = (fail: boolean, onToggle: (fail: boolean) => void): PrototypeShortcut => ({
+	group: "Family update",
+	label: "Texts fail to send",
+	checked: fail,
+	onSelect: () => onToggle(!fail),
+});
+
+export {
+	clearPrototypeLocation,
+	familyPhoneShortcut,
+	familyTextsFailShortcut,
+	prototypeShortcuts,
+	resetPrototype,
+	usePrototypeLocation,
+};

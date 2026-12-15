@@ -77,7 +77,7 @@ export const Default: Story = {};
  * fallback. 44px, centered on the name and identity; 32px on the small card. Clicks on it open the patient.
  */
 export const WithAvatar: Story = {
-	args: { initials: "MS", tone: 1, unreadMessages: 1 },
+	args: { initials: "MS", tone: 1 },
 	play: async ({ args, canvasElement }) => {
 		// The avatar lets clicks through, so click what's under its center: the card's open target.
 		const avatar = canvasElement.querySelector("[data-slot='avatar']")!.getBoundingClientRect();
@@ -167,23 +167,12 @@ export const OpenAlert: Story = {
 	},
 };
 
-/** A new message from the patient's family: a message icon right of the name, a button with `onOpenMessages`. */
-export const FamilyMessage: Story = {
-	args: { unreadMessages: 1, onOpenMessages: fn() },
-	play: async ({ args, canvasElement }) => {
-		await userEvent.click(within(canvasElement).getByRole("button", { name: "1 new message from family" }));
-		await expect(args.onOpenMessages).toHaveBeenCalled();
-		await expect(args.onOpen).not.toHaveBeenCalled();
-	},
-};
-
 /**
- * The "…" menu right of the name (`moreActions`): it shows on hover, on keyboard focus in the card, while its menu is
- * open, and always where the device can't hover. It slides in as its slot opens, so the message icon glides aside.
+ * The "…" menu right of the name (`moreActions`): always shown, its ellipsis `icon-subtle` at rest and `foreground`
+ * while the card is hovered, keyboard focus is in it or the menu is open (always where the device can't hover).
  */
 export const MoreActions: Story = {
 	args: {
-		unreadMessages: 2,
 		moreActions: [
 			{ label: "Raise concern", icon: FlagIcon, onSelect: fn() },
 			{ label: "Huddle team", icon: WebcamIcon, onSelect: fn() },
@@ -192,7 +181,7 @@ export const MoreActions: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		// Tab reaches it while it's hidden, and focus shows it (it slides in).
+		// It's shown at rest, quiet (`icon-subtle`); focus in the card makes it `foreground`.
 		const button = canvas.getByRole("button", { name: "More actions for Miller, Sarah" });
 		button.focus();
 		await waitFor(() => expect(button).toBeVisible());

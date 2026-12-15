@@ -28,7 +28,7 @@ Purpose: One place for what the EMR tab is called, shows and does, and what's st
 
 Intercept Live shows parts of each hospital's record across the page (Timeline, Labs, Chart, Medications, Orders, Notes), and each hospital is connected differently. When a value looks stale, a note didn't arrive or an order can't be changed, the clinician needs to know whether that's the patient or the connection. The EMR tab answers that in plain words, for this patient at this hospital, and is where the clinician leaves for the hospital's own chart when the hospital allows it.
 
-ℹ️ Related specs: the page, its header, its tabs and their order are in [patient-details.md](patient-details.md) ("3.2 Regions"); how a section says it has less data, and the rule against naming the integration mechanism, are [patient-details.md](patient-details.md), "PD-121 — Data depth", and "17. Multi-tenant, authorization and audit" (PD-134); a signed note's write-back status is [notes.md](notes.md), "PD-072 — Write-back status"; **Open chart in {EMR}** in the header's "…" is [patient-details.md](patient-details.md), "PD-014 — Header actions".
+ℹ️ Related specs: the page, its header, its tabs and their order are in [patient-details.md](patient-details.md) ("3.2 Regions"); how a section says it has less data, and the rule against naming the integration mechanism, are [patient-details.md](patient-details.md), "PD-121 — Data depth", and "17. Multi-tenant, authorization and audit" (PD-134); a signed note's write-back status is [patient-details-notes.md](patient-details-notes.md), "PD-072 — Write-back status"; **Open chart in {EMR}** in the header's "…" is [patient-details.md](patient-details.md), "PD-014 — Header actions".
 
 ## The tab's name
 
@@ -52,7 +52,7 @@ On a wide screen, the feeds and the write-backs sit side by side under the recor
 
 ⚠️ **Copy:** the record's line names a Vitals tab (merged into the Timeline) and leaves out the Timeline and Chart: "Intercept shows part of it in Vitals, Labs, Medications, Orders and Notes".
 
-⚠️ **Discrepancy:** a signed note in Overlay mode reads "Ready to import" with its format ([notes.md](notes.md), "PD-072 — Write-back status"); Written back has no such status, only Written, Failed and Waiting.
+⚠️ **Discrepancy:** a signed note in Overlay mode reads "Ready to import" with its format ([patient-details-notes.md](patient-details-notes.md), "PD-072 — Write-back status"); Written back has no such status, only Written, Failed and Waiting.
 
 ## Acting on what's here
 

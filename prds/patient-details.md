@@ -7,8 +7,8 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 Created: Oct 28, 2026
 Created by: Julio Caunedo
 Last updated: Dec 14, 2026
-Latest update: PD-091 and PD-OD-11: the header's Messages panel becomes **Care team chat** and shows the conversation with the bedside nurse from the Messages tab's conversations (PRD Clinical communication COM-011, COM-016), which settles PD-OD-11's one source of truth; the name is built, the shared conversation isn't yet. Why: the user's calls, in one communication model across every surface.
-Recent updates: Earlier on Dec 14, 2026, a Messages tab, last after Live Camera (§3.2, PD-091): the Messages page narrowed to the patient's conversations (PRD Messages MSG-026). On Dec 11, PD-110 came to link to the new PRD Shift handoff, and PD-014's New order to the new PRD Order entry.
+Latest update: §1.4's family engagement idea: the "Family contact" row is now the Overview's Family contact card (PRD Family update FAM-011); notifying the family when the clinician enters the room stays open (PD-OD-14). Why: the user's call, with the family update built.
+Recent updates: Earlier on Dec 14, 2026, the header's Messages panel became **Care team chat**, showing the conversation with the bedside nurse from the Messages tab's conversations (PD-091, PD-OD-11; PRD Clinical communication COM-011, COM-016), and a Messages tab was added, last after Live Camera (PRD Messages MSG-026). On Dec 11, PD-110 came to link to the new PRD Shift handoff, and PD-014's New order to the new PRD Order entry.
 Scope: The Patient details page of Intercept Live (the patient chart, Spec §5.1 "patient detail view") inside the Provider Desktop: header, alerts, physiology, timeline, labs, medications, orders, notes, sepsis, camera, communication, Ask, handoff.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Patient details page, pending clinical and product validation and the Spec §5-DD.1 deep dive.
 -->
@@ -98,7 +98,7 @@ Ideas from Intercept's clinical team (Slack, Israel Villanueva). None is in the 
 
 | Idea | Where it would land on this page | Status |
 |---|---|---|
-| **Family engagement:** notify the designated family contact when the tele-critical care clinician enters the room; offer an AV update or a scheduled meeting | The care team section (a "Family contact" row) and the header's Look in flow (a "Notify family" option after a session) | ⚠️ **Decision needed:** change request or roadmap (PD-OD-14). Needs consent, contact verification and notification preferences |
+| **Family engagement:** notify the designated family contact when the tele-critical care clinician enters the room; offer an AV update or a scheduled meeting | The care team section (a "Family contact" row) and the header's Look in flow (a "Notify family" option after a session) | ⚠️ **Decision needed:** change request or roadmap (PD-OD-14). Needs consent, contact verification and notification preferences. ✅ **Resolved:** the "Family contact" row is the Overview's Family contact card, and an update goes through the family update ([family-update.md](family-update.md), FAM-011, FAM-020); the notification when the clinician enters the room and the scheduled meeting stay open |
 | **Regional ICU bed management and repatriation** | A transfer status in the header (PC-129) and a "Transfer" action | Not on this page in v1; a separate module if pursued |
 | **ACCESS Connect:** flag patients eligible for CMS's ACCESS Model during the stay | A "Programs" row in context (PD-026) | Not in v1. Raises fraud-and-abuse review, per the note itself |
 
@@ -178,7 +178,7 @@ Each tab has its own PRD; this one keeps the page around them (header, tabs, pan
 - **Discharge:** [transitions-of-care.md](transitions-of-care.md), with the social needs and referrals in [alert-maximized-modal.md](alert-maximized-modal.md) (AMM-026, AMM-027)
 - **Medications:** [patient-details-medications.md](patient-details-medications.md)
 - **Orders:** [patient-details-orders.md](patient-details-orders.md)
-- **Notes:** [notes.md](notes.md), §5.1 "The Notes tab"
+- **Notes:** [patient-details-notes.md](patient-details-notes.md), §5.1 "The Notes tab"
 - **EMR:** [patient-details-emr.md](patient-details-emr.md)
 - **Live Camera:** [bedside-camera.md](bedside-camera.md)
 
@@ -311,7 +311,7 @@ The interventions that answer "who's on a vent, who's on pressors" at a glance: 
 - ~~ℹ️ Considered for the menu and left out for now: **Log critical care time**, **Referral** and **Pathway**.~~ ✅ **Resolved:** they're in the menu too, after Request specialist:
   - **New referral**: a referral (home health, rehab, a follow-up clinic) outside the discharge workflow, which keeps its own referrals.
   - **Start pathway**: starts a care pathway or protocol (sepsis bundle, DKA) for the patient without waiting for an alert to suggest it.
-  - **Log critical care time**: minutes spent on the patient, toward the critical care attestation (30 minutes or more; PRD Notes), so they don't have to be rebuilt when the note is signed.
+  - **Log critical care time**: minutes spent on the patient, toward the critical care attestation (30 minutes or more; PRD Patient details — Notes), so they don't have to be rebuilt when the note is signed.
 - **Request specialist** opens the request form with the ranked list of specialists in a panel right of the page ([specialty-care-access.md](specialty-care-access.md), "4.1 Requesting a consult").
 - ⚠️ **Gap:** New order ([order-entry.md](order-entry.md), "ORE-010 — Starting"), New task, New referral, Start pathway and Log critical care time are in the menu but open nothing in the prototype yet: the app receives the action (`new-order`, `new-task`, `new-referral`, `start-pathway`, `log-time`). Their forms (what each asks for, who receives it, where it shows afterwards) are still to design.
 - ⚠️ **Decision needed:** whether all eight belong in the menu. Eight items make a long list for the clinician to scan; options are grouping them under labels (documents, requests, time), or moving the rarer ones (Start pathway, Log critical care time) elsewhere, e.g. Start pathway to the Care Plan and the time to the note.
@@ -410,7 +410,7 @@ The Patient header and the tabs under it are one row that sticks to the top of t
 
 ## 10. Notes
 
-ℹ️ The Notes tab is specified in [notes.md](notes.md), §5.1 "The Notes tab" (PD-070 to PD-073), with the note itself.
+ℹ️ The Notes tab is specified in [patient-details-notes.md](patient-details-notes.md), §5.1 "The Notes tab" (PD-070 to PD-073), with the note itself.
 
 ---
 

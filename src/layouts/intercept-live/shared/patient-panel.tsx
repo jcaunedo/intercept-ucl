@@ -28,6 +28,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/forms/select";
+import { MessageFamilyIcon } from "@/components/icons/message-family-icon";
 import { Tabs, TabsList, TabsTrigger } from "@/components/navigation/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/overlays/tooltip";
 import {
@@ -289,8 +290,9 @@ const sortOrders = [
 		label: "Score change",
 		compare: (a: PanelPatient, b: PanelPatient) => descending(acuityChange)(a, b) || byName(a, b),
 	},
-	// Last name, then first name, A–Z. "Patient name" (Oct 31, 2026, user's call; was "Name"), next to Family messages.
-	{ id: "name", label: "Patient name", compare: byName },
+	// Last name, then first name, A–Z. "Last name" (Dec 14, 2026, user's call), so the label says what it sorts by; was
+	// "Patient name" from Oct 31, 2026, and "Name" before.
+	{ id: "name", label: "Last name", compare: byName },
 	{ id: "viewed", label: "Recently viewed", compare: (a: PanelPatient, b: PanelPatient) => byViewed(a, b) || byName(a, b) },
 	{
 		id: "resolved",
@@ -709,7 +711,8 @@ type QuickView<Patient> = {
  * modal with the call to the bedside already ringing; Scenario 1, step 3; with no active alert, the modal without one),
  * then View alert while the card shows an alert (the alert modal its alert bar opens; "View alerts" when the card counts
  * several, Nov 4, 2026, user's call), set apart by a divider; then the patient's actions, as in the patient's header, in
- * alphabetical order (the app wires them up). Ask, Video consult and View only inside the shell (`navigation`).
+ * alphabetical order (the app wires them up). Ask, Video consult and View only inside the shell (`navigation`). Update
+ * family (`onUpdateFamily`, where the app sends family updates; PRD Family update FAM-020) comes last, in that order.
  */
 function patientCardActions(
 	navigation: PatientNavigation | null,
@@ -719,7 +722,16 @@ function patientCardActions(
 		tags,
 		showsAlert = false,
 		alertCount = 1,
-	}: { id: string; name: string; tags?: { label: string }[]; showsAlert?: boolean; alertCount?: number },
+		onUpdateFamily,
+	}: {
+		id: string;
+		name: string;
+		tags?: { label: string }[];
+		showsAlert?: boolean;
+		alertCount?: number;
+		/** Opens the patient's page with its Family update panel; without it, no Update family. */
+		onUpdateFamily?: () => void;
+	},
 ): PatientCardAction[] {
 	return [
 		...(navigation
@@ -749,6 +761,7 @@ function patientCardActions(
 			: []),
 		{ label: "Escalate", icon: ArrowUpIcon },
 		{ label: "Raise concern", icon: FlagIcon },
+		...(onUpdateFamily ? [{ label: "Update family", icon: MessageFamilyIcon, onSelect: onUpdateFamily }] : []),
 	];
 }
 

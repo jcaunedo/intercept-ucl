@@ -129,10 +129,10 @@ const alertSeverities: PatientHeaderAlertSeverity[] = ["critical", "high", "medi
 // The alerts button by the highest open severity: its fill and white label, as the cards' alert bar, darkened under the
 // solid buttons' 20% black on hover. Full class names, so Tailwind sees them.
 const alertButtonSeverityClassNames: Record<PatientHeaderAlertSeverity, string> = {
-	critical: "bg-severity-critical text-severity-foreground hover:bg-[color-mix(in_srgb,var(--severity-critical)_80%,black)]",
-	high: "bg-severity-high text-severity-foreground hover:bg-[color-mix(in_srgb,var(--severity-high)_80%,black)]",
-	medium: "bg-severity-medium text-severity-foreground hover:bg-[color-mix(in_srgb,var(--severity-medium)_80%,black)]",
-	low: "bg-severity-low text-severity-foreground hover:bg-[color-mix(in_srgb,var(--severity-low)_80%,black)]",
+	critical: "bg-severity-critical text-severity-critical-foreground hover:bg-[color-mix(in_srgb,var(--severity-critical)_80%,black)]",
+	high: "bg-severity-high text-severity-high-foreground hover:bg-[color-mix(in_srgb,var(--severity-high)_80%,black)]",
+	medium: "bg-severity-medium text-severity-medium-foreground hover:bg-[color-mix(in_srgb,var(--severity-medium)_80%,black)]",
+	low: "bg-severity-low text-severity-low-foreground hover:bg-[color-mix(in_srgb,var(--severity-low)_80%,black)]",
 };
 
 /** PRD PC-031's trajectory statuses. */

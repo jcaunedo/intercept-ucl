@@ -6,10 +6,10 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 18, 2026
 Created by: Julio Caunedo
-Last updated: Dec 10, 2026
-Latest update: the "…" menu no longer has Huddle team (PMC-051). Why: Huddle team didn't say who to call; a huddle starts from a colleague in the care team panel, about the patient (PRD Care team CTM-021).
-Recent updates: On Dec 7, the identity line started labeling the MRN, "MRN: 01033876 - F, 59" (PMC-010), as intercept.ds's card draws it, and the Patients card and Monitoring's List view followed.
-Scope: The Monitoring card (UCL PatientMonitoringCard), one patient on the Monitoring page's panel: identity, location, score, alert bar, live monitor, flags, family messages and the "…" menu.
+Last updated: Dec 14, 2026
+Latest update: the "…" menu ends with **Update family**, which opens the patient's page with its Family update panel (PMC-051; PRD Family update FAM-020). Why: the user's call; the clinician can write to the family from the panel without opening the patient first.
+Recent updates: Earlier on Dec 14, the card dropped the family message icon (PMC-050, closing PMC-OD-03), and the "…" button became always shown, pale at rest and darker while the card is hovered or focused (PMC-051). On Dec 10, the "…" menu dropped Huddle team: a huddle starts from a colleague in the care team panel, about the patient (PRD Care team CTM-021). On Dec 7, the identity line started labeling the MRN, "MRN: 01033876 - F, 59" (PMC-010), as intercept.ds's card draws it.
+Scope: The Monitoring card (UCL PatientMonitoringCard), one patient on the Monitoring page's panel: identity, location, score, alert bar, live monitor, flags and the "…" menu.
 Purpose: Collects the card's behavior, states and acceptance criteria in one place. Until now they were spread across PRD Monitoring, PRD Patient card and PRD Patient monitor. Pending clinical and product validation.
 -->
 
@@ -21,7 +21,7 @@ Purpose: Collects the card's behavior, states and acceptance criteria in one pla
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 10, 2026
+**Last updated:** December 14, 2026
 
 ---
 
@@ -73,7 +73,7 @@ It's built from the Patients card's parts (identity, location, score line, flags
 | **Scan the panel** | Looks across the cards: the alert bars and rings first, then the monitors, then the scores. |
 | **Work an alert** | Clicks the alert bar; the alert modal opens for that patient. |
 | **Open the patient** | Clicks anywhere else on the card; Patient details opens. |
-| **Act from the panel** | Opens the "…" menu: Ask Intercept Live, Video consult, View alert, Escalate, Raise concern. |
+| **Act from the panel** | Opens the "…" menu: Ask Intercept Live, Video consult, View alert, Escalate, Raise concern, Update family. |
 | **Check a flag** | Clicks a flag (Ventilated, Pressors, Fall risk…); its details open in a popover without opening the patient. |
 
 ## 3. Anatomy
@@ -82,7 +82,7 @@ Top to bottom:
 
 | Part | What it shows | Rule |
 |---|---|---|
-| **Header** | Avatar, name, "MRN: 01033876 - F, 59"; on the right, the family message icon and the "…" menu | PMC-010, PMC-050, PMC-051 |
+| **Header** | Avatar, name, "MRN: 01033876 - F, 59"; on the right, the "…" menu | PMC-010, PMC-051 |
 | **Location** | Map pin, "Hospital · Unit · Room - Bed", then the record system badge | PMC-011 |
 | **Score line** | Trend arrow, "NEWS2: 7 High · 1 point up in 24 h" | PMC-012 |
 | **Alert bar** | "Critical · 3 in the last 24 h", the time since on the right, or "No active alerts" | PMC-020–PMC-024 |
@@ -173,11 +173,13 @@ The patient's flags (Ventilated, Pressors, DNR, Fall risk…) in one row under t
 
 ### PMC-050 — Family messages
 
-While the patient's family has unread messages, a message icon shows right of the name, read "2 new messages from family". With a handler it's a button that opens them. ⚠️ **Gap:** Monitoring passes the unread count but no handler, so the icon is only an indicator there (PMC-OD-03).
+~~While the patient's family has unread messages, the family message icon (a speech bubble with people) shows right of the name, read "2 new messages from family". ✅ **Resolved:** it's intercept.ds's `message-family` icon, the one Update family uses in the patient page's Create menu, so family messages read apart from the care team's chat. With a handler it's a button that opens them. ⚠️ **Gap:** Monitoring passes the unread count but no handler, so the icon is only an indicator there (PMC-OD-03).~~
+
+✅ **Resolved:** the card shows no family message icon. A family's messages and the family update live on the patient's page ([family-update.md](family-update.md), FAM-011, FAM-021), not on the card.
 
 ### PMC-051 — "…" menu
 
-A "…" button right of the name opens the patient's actions. It slides in while the pointer is on the card or keyboard focus is in it, and stays while its menu is open. The items (MON-014, PRD Alert maximized modal §3):
+A "…" button right of the name opens the patient's actions. ~~It slides in while the pointer is on the card or keyboard focus is in it, and stays while its menu is open.~~ It's always shown, pale at rest, and darkens while the pointer is on the card, keyboard focus is in it or its menu is open. ✅ **Resolved:** always shown, so the actions are findable without hovering (and on touch screens), and quiet at rest so it doesn't compete with the alert bar. The Patients card's "…" does the same. The items (MON-014, PRD Alert maximized modal §3):
 
 | Item | Shown | Does |
 |---|---|---|
@@ -186,6 +188,9 @@ A "…" button right of the name opens the patient's actions. It slides in while
 | **View alert** / **View alerts** | While the card shows an alert; "View alerts" when it counts several | Opens the alert modal, as the alert bar does |
 | *Divider* | | |
 | **Escalate**, **Raise concern** | Always | The escalation actions |
+| **Update family** | Where the app sends family updates | Opens the patient's page with its Family update panel out, as the page's Create › Update family does ([family-update.md](family-update.md), FAM-020) |
+
+✅ **Resolved:** **Update family** is the menu's last item, after the escalation actions, with the family message icon; on Virtual Sepsis's cards too.
 
 ✅ **Resolved:** the menu has no **Huddle team**, as the patient page's "…" (PRD Patient details PD-014). A huddle starts from a colleague in the care team panel, which knows who it's with and makes it about the patient ([care-team.md](care-team.md), "CTM-021 — Video consult, huddle and message").
 
@@ -211,7 +216,6 @@ The full monitor is 240px tall at both sizes. How many cards fit a row is the pa
 | **Open alert, seen** | The same, with the ring steady after a click on the card. |
 | **Alert acknowledged** | It leaves the card: the next open alert, or "No active alerts" (PMC-021). |
 | **Resolved** | The green bar for 24 h, or until its toast is closed. |
-| **Unread family messages** | The message icon right of the name. |
 | **Value outside limits** | ▲ / ▼ in its label row (PMC-033). |
 | **Device alarm** | The value in its priority's box, flashing for high and medium. |
 | **Value missing** | "--", its lane flat. |
@@ -224,7 +228,7 @@ The full monitor is 240px tall at both sizes. How many cards fit a row is the pa
 - The card is an `article`; the patient's name is its heading and the link or button that opens the patient.
 - The monitor is a region named "Bedside monitor, {name}"; the waveforms are decorative and the numbers carry the values (PRD Patient monitor §6).
 - The alert bar reads "Open alert: Critical · 3 in the last 24 h, 3 min ago"; the time is read in words, to the minute, so it isn't announced every second.
-- The message icon and the "…" button have names: "2 new messages from family", "More actions for {name}".
+- The "…" button is named "More actions for {name}".
 - Severity, trend and range never depend on color alone: the bar names the severity, the score line names the band, values outside limits carry ▲ / ▼ (PC-160).
 - Every target is reachable by keyboard; the "…" button appears on focus.
 
@@ -274,7 +278,7 @@ Under reduced motion the ring is steady, the traces stand still and the rest is 
 |---|---|
 | PMC-OD-01 | 🙋 How the card shows stale data (MON-050, SV-08): dimmed numbers with their age, frozen waveforms, a Stale tag, as the Oct 27, 2026 exploration proposes. |
 | PMC-OD-02 | 🙋 How a device alarm acknowledged at the bedside shows its who, when and how long active (DU-10), and whether the card shows the alarm's message ("SpO₂ LOW"). |
-| PMC-OD-03 | 🙋 Whether the family message icon opens the patient's messages on Monitoring, or is removed from the card (PMC-050). |
+| ~~PMC-OD-03~~ | ~~🙋 Whether the family message icon opens the patient's messages on Monitoring, or is removed from the card (PMC-050).~~ ✅ **Resolved:** removed from the card (PMC-050). |
 | PMC-OD-04 | 🙋 Whether the card shows respiratory support by type (DU-16) or leaves it to Patient details. |
 | PMC-OD-05 | 🙋 Whether the record system badge shows on Monitoring's cards (PMC-011). |
 | PMC-OD-06 | 🙋 The condensed monitor: a mini waveform, or numbers and trends only (MON-OD-12); and the parameter palette (MON-OD-10). |

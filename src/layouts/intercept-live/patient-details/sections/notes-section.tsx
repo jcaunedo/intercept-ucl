@@ -1,12 +1,24 @@
 import * as React from "react";
-import { CheckIcon, FilePenLineIcon, PlusIcon, RotateCwIcon, SparklesIcon, TriangleAlertIcon } from "lucide-react";
+import {
+	CheckIcon,
+	ClockIcon,
+	FilePenLineIcon,
+	FilePlusIcon,
+	PlusIcon,
+	RotateCwIcon,
+	SignatureIcon,
+	SparklesIcon,
+	TriangleAlertIcon,
+} from "lucide-react";
 
 import { Button } from "@/components/buttons/button";
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
 import { SourceLabel } from "@/components/data-display/source-label";
 import { NoData } from "@/components/feedback/no-data";
+import { Label } from "@/components/forms/label";
 import { SearchInput } from "@/components/forms/search-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/forms/select";
+import { Textarea } from "@/components/forms/textarea";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -19,7 +31,7 @@ import { cn } from "@/lib/utils";
 
 import { formatDateTime, formatTime } from "../section-parts";
 import type { NoteContext } from "./note-chart";
-import { draftFromNote, NoteEditor, newNoteDraft, noteFromDraft, type NoteDraft } from "./note-editor";
+import { attestationDraft, draftFromNote, NoteEditor, newNoteDraft, noteFromDraft, type NoteDraft } from "./note-editor";
 import { noteTemplates } from "./note-templates";
 
 // The Notes section (PRD Patient details §10, PD-070–PD-072): notes imported from the hospital's record and Intercept's
@@ -57,8 +69,20 @@ type PatientNote = {
 	 * counter, Scenario 5, step 6).
 	 */
 	scribe?: { sessionAt: string; minutesSaved?: number };
-	/** Signed with sections an AI drafted and the clinician reviewed: "AI-drafted, clinician-signed" (PRD Notes NTE-007). */
+	/** Signed with sections an AI drafted and the clinician reviewed: "AI-drafted, clinician-signed" (PRD Patient details — Notes NTE-007). */
 	aiDrafted?: boolean;
+	/**
+	 * An APP's signed note and its attending attestation (PRD Patient details — Notes NTE-013): the attending it was assigned to, and once
+	 * they've attested, when and which note did. Without `attestedAt` it's **Awaiting attestation**.
+	 */
+	attestation?: { attending: string; attestedAt?: string; noteId?: string };
+	/** An attending attestation: the APP's note it attests, linked both ways. */
+	attests?: { noteId: string; type: string; author: string };
+	/**
+	 * Addenda to a signed Intercept note, oldest first (PRD Patient details — Notes NTE-012): each its own dated, signed
+	 * entry; the note itself never changes. With any, the note reads **Addendum**.
+	 */
+	addenda?: NoteAddendum[];
 	sections: { heading?: string; text: string }[];
 	/**
 	 * Coded fields the note records alongside its text, e.g. a social need ("Social need": "Cost-related insulin
@@ -66,6 +90,17 @@ type PatientNote = {
 	 * step 5).
 	 */
 	fields?: { label: string; value: string; code?: string }[];
+};
+
+/** An addendum: who wrote it, when they signed it, its text, and when it reached the hospital's record. */
+type NoteAddendum = {
+	id: string;
+	author: { name: string; role: string };
+	/** When it was signed, ISO 8601. */
+	at: string;
+	text: string;
+	/** Written into the hospital's record with the note (where the hospital takes Intercept's notes back). */
+	writtenBackAt?: string;
 };
 
 type PatientNotes = {
@@ -183,6 +218,31 @@ function NoteStatusBadge({ note, emr }: { note: PatientNote; emr: string }) {
 	);
 }
 
+/** An APP's signed note still waiting for its attending's attestation (PRD Patient details — Notes NTE-013, §6). */
+const awaitingAttestation = (note: PatientNote) => Boolean(note.attestation && !note.attestation.attestedAt);
+
+function AwaitingAttestationBadge() {
+	return (
+		<Badge variant='amber' size='xs'>
+			<ClockIcon aria-hidden='true' />
+			Awaiting attestation
+		</Badge>
+	);
+}
+
+/** A signed note with one or more addenda (PRD Patient details — Notes NTE-012, §6). */
+function AddendumBadge() {
+	return (
+		<Badge variant='blue' size='xs'>
+			<FilePlusIcon aria-hidden='true' />
+			Addendum
+		</Badge>
+	);
+}
+
+/** Only a signed note Intercept wrote takes an addendum; a hospital note is amended in the hospital's record. */
+const takesAddendum = (note: PatientNote) => note.origin === "intercept" && note.status !== "draft";
+
 /** "AI Scribe" chip: an AI draft is never mistaken for a clinician's note (PRD PD-AC-10). */
 function ScribeBadge() {
 	return (
@@ -228,6 +288,8 @@ function NoteListItem({
 				<span className='flex flex-wrap gap-1'>
 					{note.scribe ? <ScribeBadge /> : null}
 					<NoteStatusBadge note={note} emr={emr} />
+					{note.addenda?.length ? <AddendumBadge /> : null}
+					{awaitingAttestation(note) ? <AwaitingAttestationBadge /> : null}
 				</span>
 			</button>
 		</li>
@@ -241,17 +303,42 @@ function NoteDetail({
 	now,
 	onEdit,
 	onRetry,
+	onAttest,
+	attestLabel = "Write attestation",
+	onOpenNote,
+	addendum,
+	onAddendumChange,
+	onSignAddendum,
 }: {
 	note: PatientNote;
 	emr: string;
 	now: number | null;
 	onEdit?: () => void;
 	onRetry?: () => void;
+	/** The signed-in attending can attest this APP's note: starts (or reopens) their attestation, linked to it. */
+	onAttest?: () => void;
+	attestLabel?: string;
+	/** Opens a linked note: the APP's note from its attestation, or the attestation from the APP's note. */
+	onOpenNote?: (noteId: string) => void;
+	/** The addendum being written to this note; `undefined` while the form is closed (PRD Patient details — Notes NTE-012). */
+	addendum?: string;
+	/** Opens the form (`""`), keeps what's written, or closes it (`undefined`). Without it, no Add addendum. */
+	onAddendumChange?: (text: string | undefined) => void;
+	/** Signs the addendum written. */
+	onSignAddendum?: () => void;
 }) {
 	const headingId = React.useId();
 	const byline = [`${note.author.name}, ${note.author.role}`, note.author.organization, formatNoteTime(note.at, now)]
 		.filter(Boolean)
 		.join(" · ");
+	const { attestation, attests } = note;
+	const addendumId = React.useId();
+	const addendumRef = React.useRef<HTMLTextAreaElement>(null);
+	const writingAddendum = addendum !== undefined;
+	// The form takes focus as it opens, so the clinician writes straight away.
+	React.useEffect(() => {
+		if (writingAddendum) addendumRef.current?.focus();
+	}, [writingAddendum]);
 
 	return (
 		// Centered in the pane, at most 1000px wide, as the note editor: the side padding grows past 24px once the pane is
@@ -270,6 +357,8 @@ function NoteDetail({
 						<span className='flex flex-wrap gap-1'>
 							{note.scribe ? <ScribeBadge /> : null}
 							<NoteStatusBadge note={note} emr={emr} />
+							{note.addenda?.length ? <AddendumBadge /> : null}
+							{awaitingAttestation(note) ? <AwaitingAttestationBadge /> : null}
 						</span>
 					</div>
 					<p className='text-xs text-muted-foreground'>
@@ -278,6 +367,43 @@ function NoteDetail({
 				</div>
 				<p className='text-sm text-muted-foreground'>{byline}</p>
 			</div>
+
+			{/* The APP's note and the attending's attestation, linked both ways (PRD Patient details — Notes NTE-013). */}
+			{attestation && !attestation.attestedAt ? (
+				<div className='flex flex-wrap items-center justify-between gap-2 rounded-md bg-background-subtle px-3 py-2'>
+					<p className='flex items-center gap-2 text-sm text-foreground'>
+						<ClockIcon aria-hidden='true' className='size-4 shrink-0 text-icon' />
+						Waiting for {attestation.attending}'s attestation.
+					</p>
+					{onAttest ? (
+						<Button variant='outline' size='sm' onClick={onAttest}>
+							<SignatureIcon aria-hidden='true' />
+							{attestLabel}
+						</Button>
+					) : null}
+				</div>
+			) : null}
+			{attestation?.attestedAt ? (
+				<p className='flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-foreground'>
+					<CheckIcon aria-hidden='true' className='size-4 shrink-0 text-success' />
+					Attested by {attestation.attending} · {formatNoteTime(attestation.attestedAt, now)}
+					{attestation.noteId && onOpenNote ? (
+						<Button variant='link' size='xs' className='h-auto px-0' onClick={() => onOpenNote(attestation.noteId!)}>
+							View attestation
+						</Button>
+					) : null}
+				</p>
+			) : null}
+			{attests ? (
+				<p className='flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-foreground'>
+					Attests {attests.author}'s {attests.type.replace(/^Tele-ICU /, "")}
+					{onOpenNote ? (
+						<Button variant='link' size='xs' className='h-auto px-0' onClick={() => onOpenNote(attests.noteId)}>
+							View note
+						</Button>
+					) : null}
+				</p>
+			) : null}
 
 			{note.scribe ? (
 				<p className='rounded-md bg-tone-accent-subtle px-3 py-2 text-sm text-foreground'>
@@ -334,6 +460,36 @@ function NoteDetail({
 				</div>
 			) : null}
 
+			{/* Addenda: each its own dated, signed entry under the note, which never changes (PRD Patient details — Notes
+			    NTE-012). */}
+			{note.addenda?.length ? (
+				<div className='flex flex-col gap-2'>
+					<h3 className='text-base font-semibold text-foreground'>Addenda</h3>
+					<ol className='flex flex-col gap-2'>
+						{note.addenda.map((item) => (
+							<li key={item.id} className='flex flex-col gap-1 rounded-lg border border-border p-3 text-sm'>
+								<p className='flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground'>
+									<span>
+										Addendum by {item.author.name}, {item.author.role} · {formatNoteTime(item.at, now)}
+									</span>
+									{item.writtenBackAt ? (
+										<Badge variant='green' size='xs'>
+											<CheckIcon aria-hidden='true' />
+											Written to {emr} · {formatTime(item.writtenBackAt)}
+										</Badge>
+									) : (
+										<Badge variant='outline' size='xs'>
+											Signed
+										</Badge>
+									)}
+								</p>
+								<p className='leading-6 whitespace-pre-line text-foreground'>{item.text}</p>
+							</li>
+						))}
+					</ol>
+				</div>
+			) : null}
+
 			{note.status === "draft" && onEdit ? (
 				<div className='flex gap-2 border-t border-border-muted pt-3'>
 					<Button variant='outline' onClick={onEdit}>
@@ -341,6 +497,52 @@ function NoteDetail({
 						{note.scribe ? "Review and sign" : "Continue writing"}
 					</Button>
 				</div>
+			) : null}
+
+			{/* A signed note can't be edited: an addendum is the only way to add to it (NTE-012, NTE-AC-05). */}
+			{takesAddendum(note) && onAddendumChange ? (
+				writingAddendum ? (
+					<form
+						className='flex flex-col gap-2 border-t border-border-muted pt-3'
+						onSubmit={(event) => {
+							event.preventDefault();
+							if (addendum.trim()) onSignAddendum?.();
+						}}
+					>
+						<Label htmlFor={addendumId} className='text-base font-semibold text-foreground'>
+							Addendum
+						</Label>
+						<p id={`${addendumId}-help`} className='text-sm text-muted-foreground'>
+							Dated and signed as its own entry under the note. The note itself doesn't change.
+						</p>
+						<Textarea
+							ref={addendumRef}
+							id={addendumId}
+							value={addendum}
+							rows={4}
+							placeholder='What to add or correct, and why'
+							aria-describedby={`${addendumId}-help`}
+							aria-required='true'
+							onChange={(event) => onAddendumChange(event.target.value)}
+						/>
+						<div className='flex flex-wrap gap-2'>
+							<Button type='submit' size='sm' disabled={!addendum.trim()}>
+								<SignatureIcon aria-hidden='true' />
+								Sign addendum
+							</Button>
+							<Button type='button' variant='outline' size='sm' onClick={() => onAddendumChange(undefined)}>
+								Cancel
+							</Button>
+						</div>
+					</form>
+				) : (
+					<div className='flex gap-2 border-t border-border-muted pt-3'>
+						<Button variant='outline' onClick={() => onAddendumChange("")}>
+							<FilePlusIcon aria-hidden='true' />
+							Add addendum
+						</Button>
+					</div>
+				)
 			) : null}
 		</section>
 	);
@@ -365,6 +567,8 @@ type NotesSectionProps = {
 	onSignNote?: (note: PatientNote) => void;
 	/** Retries a failed write-back. The prototype marks it written at once. */
 	onRetryWriteBack?: (noteId: string) => void;
+	/** An addendum signed to a note, as the note now shows it. The prototype keeps it in the tab. */
+	onAddAddendum?: (noteId: string, addendum: NoteAddendum) => void;
 	/**
 	 * A note to open, e.g. from the Chart's "View functional assessment": the filters clear and it's selected. A new `id`
 	 * opens it again.
@@ -386,6 +590,7 @@ function NotesSection({
 	onEditNote,
 	onSignNote,
 	onRetryWriteBack,
+	onAddAddendum,
 	request,
 }: NotesSectionProps) {
 	const now = useCurrentMinute();
@@ -400,6 +605,8 @@ function NotesSection({
 	useFitPaneToView(listPaneRef);
 	// A retried write-back in the prototype: written at the moment of the retry.
 	const [retried, setRetried] = React.useState<Record<string, string>>({});
+	// Addenda being written, by note: the form is open while its note has an entry, and keeps its text across notes.
+	const [addendumDrafts, setAddendumDrafts] = React.useState<Record<string, string>>({});
 	// Notes written or changed in the editor, over the record's (the app would save them; the prototype keeps them here),
 	// the drafts being written, and the one open in the editor.
 	const [written, setWritten] = React.useState<Record<string, PatientNote>>({});
@@ -441,11 +648,8 @@ function NotesSection({
 		});
 	};
 
-	// A new note of a type: it joins the list as a Draft, selected, with the editor open. Filters that would hide it clear.
-	const startNote = (templateId: string) => {
-		const template = noteTemplates.find((item) => item.id === templateId);
-		if (!template || !context) return;
-		const draft = newNoteDraft(`new-${Date.now()}`, template, context);
+	// A new note: it joins the list as a Draft, selected, with the editor open. Filters that would hide it clear.
+	const openNewDraft = (draft: NoteDraft) => {
 		const note: PatientNote = {
 			id: draft.id,
 			at: draft.startedAt,
@@ -460,7 +664,38 @@ function NotesSection({
 		setQuery("");
 		setSelectedId(draft.id);
 		setEditingId(draft.id);
-		onNewNote?.(template.name);
+		onNewNote?.(draft.template.name);
+	};
+
+	const startNote = (templateId: string) => {
+		const template = noteTemplates.find((item) => item.id === templateId);
+		if (!template || !context) return;
+		openNewDraft(newNoteDraft(`new-${Date.now()}`, template, context));
+	};
+
+	// The attending attests an APP's note (PRD Patient details — Notes NTE-013): their attestation starts linked to it, or the one they
+	// already started reopens.
+	const attestationUnderWay = (note: PatientNote) => all.find((item) => item.status === "draft" && item.attests?.noteId === note.id);
+	const startAttestation = (note: PatientNote) => {
+		if (!context) return;
+		const underWay = attestationUnderWay(note);
+		if (underWay) {
+			setType(ALL);
+			setAuthor(ALL);
+			setQuery("");
+			setSelectedId(underWay.id);
+			return editNote(underWay);
+		}
+		openNewDraft(attestationDraft(`new-${Date.now()}`, note, context));
+	};
+
+	// Selects a linked note, clearing what could hide it.
+	const openNote = (noteId: string) => {
+		setType(ALL);
+		setAuthor(ALL);
+		setQuery("");
+		setSelectedId(noteId);
+		if (noteId !== editingId) setEditingId(null);
 	};
 
 	const editNote = (note: PatientNote) => {
@@ -468,6 +703,24 @@ function NotesSection({
 		if (!drafts[note.id]) keepDraft(draftFromNote(note, context), note);
 		setEditingId(note.id);
 		onEditNote?.(note.id);
+	};
+
+	// An addendum signed by the signed-in clinician: added under the note, written to the hospital's record with it where
+	// the note went there (PRD Patient details — Notes NTE-012).
+	const signAddendum = (note: PatientNote) => {
+		const text = addendumDrafts[note.id]?.trim();
+		if (!text || !context) return;
+		const at = new Date().toISOString();
+		const addendum: NoteAddendum = {
+			id: `${note.id}-a${(note.addenda?.length ?? 0) + 1}`,
+			author: context.author,
+			at,
+			text,
+			writtenBackAt: writeBack && note.status === "written-back" ? at : undefined,
+		};
+		setWritten((current) => ({ ...current, [note.id]: { ...note, addenda: [...(note.addenda ?? []), addendum] } }));
+		setAddendumDrafts(({ [note.id]: _signed, ...rest }) => rest);
+		onAddAddendum?.(note.id, addendum);
 	};
 
 	const signNote = (draft: NoteDraft) => {
@@ -479,9 +732,24 @@ function NotesSection({
 			...noteFromDraft(draft),
 			at,
 			scribe: undefined,
+			// An APP's note now waits for the attending it was assigned to (PRD Patient details — Notes NTE-013).
+			attestation: draft.assignTo ? { attending: draft.assignTo } : base.attestation,
 			...(writeBack ? { status: "written-back", writtenBackAt: at } : { status: "signed" }),
 		};
-		setWritten((current) => ({ ...current, [draft.id]: signed }));
+		// An attestation marks the APP's note attested, linked to it.
+		const attested = draft.attests && (written[draft.attests.noteId] ?? notes.find((item) => item.id === draft.attests?.noteId));
+		setWritten((current) => ({
+			...current,
+			[draft.id]: signed,
+			...(attested
+				? {
+						[attested.id]: {
+							...attested,
+							attestation: { attending: attested.attestation?.attending ?? draft.author.name, attestedAt: at, noteId: draft.id },
+						},
+					}
+				: {}),
+		}));
 		setDrafts(({ [draft.id]: _signed, ...rest }) => rest);
 		setEditingId(null);
 		onSignNote?.(signed);
@@ -628,6 +896,24 @@ function NotesSection({
 						emr={emr}
 						now={now}
 						onEdit={context || onEditNote ? () => editNote(selected) : undefined}
+						// Only the attending it was assigned to attests an APP's note (PRD Patient details — Notes NTE-013).
+						onAttest={
+							context && awaitingAttestation(selected) && selected.attestation?.attending === context.author.name
+								? () => startAttestation(selected)
+								: undefined
+						}
+						attestLabel={attestationUnderWay(selected) ? "Continue attestation" : "Write attestation"}
+						onOpenNote={openNote}
+						addendum={addendumDrafts[selected.id]}
+						onAddendumChange={
+							context
+								? (text) =>
+										setAddendumDrafts(({ [selected.id]: _current, ...rest }) =>
+											text === undefined ? rest : { ...rest, [selected.id]: text },
+										)
+								: undefined
+						}
+						onSignAddendum={() => signAddendum(selected)}
 						onRetry={() => {
 							onRetryWriteBack?.(selected.id);
 							setRetried((current) => ({ ...current, [selected.id]: new Date().toISOString() }));
@@ -639,4 +925,12 @@ function NotesSection({
 	);
 }
 
-export { NotesSection, type NotesRequest, type NotesSectionProps, type PatientNote, type PatientNotes, type PatientNoteStatus };
+export {
+	NotesSection,
+	type NoteAddendum,
+	type NotesRequest,
+	type NotesSectionProps,
+	type PatientNote,
+	type PatientNotes,
+	type PatientNoteStatus,
+};

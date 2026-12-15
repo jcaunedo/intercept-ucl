@@ -403,6 +403,8 @@ export { InboxSolidIcon } from "@/components/icons/inbox-solid-icon";
 export { LayoutGridSolidIcon } from "@/components/icons/layout-grid-solid-icon";
 export { MessageCircleMoreSolidIcon } from "@/components/icons/message-circle-more-solid-icon";
 export { MessageCircleSolidIcon } from "@/components/icons/message-circle-solid-icon";
+// A message with a patient's family: a speech bubble with a person (intercept.ds, custom).
+export { MessageFamilyIcon } from "@/components/icons/message-family-icon";
 // Monitor view: condensed and full monitor (PatientMonitoringCard), custom in archielabs.ds.
 export { MonitorViewExpandedIcon } from "@/components/icons/monitor-view-expanded-icon";
 export { MonitorViewMinimalIcon } from "@/components/icons/monitor-view-minimal-icon";

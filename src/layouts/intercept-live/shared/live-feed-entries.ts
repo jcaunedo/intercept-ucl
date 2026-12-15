@@ -1,13 +1,14 @@
 import type { LiveFeedEntry, LiveFeedKind, LiveFeedPatient } from "@/components/data-display/live-feed";
 
+import { familyUpdateDeclineReasons, type FamilyUpdateHistoryEntry } from "../family-update/family-update-store";
 import { isOpenAlert, type TriageAlert, type TriageAlertSeverity } from "../monitoring/triage-queue";
 import { withActivityEvents, type PatientActivity } from "../patient-details/activity";
 import type { PatientTimeline, TimelineEvent } from "../patient-details/sections/timeline-section";
 
 // The Live feed's lines for one patient (Nov 11, 2026, user's calls: "like a log, not just alerts", "keep historical
 // data"; the same lines on the patient's page and in everyone's feed, "applied globally"): the record's timeline events
-// and activity (care, drips, ventilator, labs, notes) and the patient's alerts, live, each as it fired and each change of
-// status as its own line.
+// and activity (care, drips, ventilator, labs, notes), the patient's alerts, live, each as it fired and each change of
+// status as its own line, and each family update sent or not sent (PRD Family update FAM-004).
 
 const severityWords: Record<TriageAlertSeverity, string> = { critical: "Critical", high: "High", medium: "Medium", low: "Low" };
 
@@ -23,6 +24,11 @@ type PatientFeedSource = {
 	activity?: PatientActivity[];
 	/** The patient's alerts: the live ones, the ones the feed resolved and the record's history. One alert counts once. */
 	alerts: TriageAlert[];
+	/**
+	 * The patient's family updates (the family update store's History): each one sent or not sent is a line, with who and
+	 * when (FAM-004). The family's own messages aren't lines; they're in the Inbox.
+	 */
+	familyUpdates?: FamilyUpdateHistoryEntry[];
 	/** Who the lines are about, in everyone's feed. Leave it out on the patient's own page. */
 	patient?: LiveFeedPatient;
 	/** Opens an open alert (its lines). A resolved alert's lines don't open it (Nov 11, 2026, user's call). */
@@ -37,6 +43,7 @@ function patientFeedEntries({
 	timeline,
 	activity,
 	alerts,
+	familyUpdates = [],
 	patient,
 	onOpenAlert,
 	onOpenPatient,
@@ -91,8 +98,40 @@ function patientFeedEntries({
 				},
 			];
 		}),
+		// "Family update sent to Karen Hayes", "Joanna Smith · Sent edited"; "Family update not sent: Family already
+		// updated", "Joanna Smith · {note}". The outcome as BR-07 records it (FAM-004).
+		...familyUpdates.flatMap((update): LiveFeedEntry[] => {
+			if (update.kind === "question") return [];
+			const line = {
+				id: `${prefix}${update.id}`,
+				at: new Date(update.at).toISOString(),
+				kind: "family" as const,
+				patient,
+				onSelect: onOpenPatient,
+				href: onOpenPatient ? patientHref : undefined,
+			};
+			return update.kind === "sent"
+				? [
+						{
+							...line,
+							title: `Family update sent to ${joinNames(update.to.map((contact) => contact.name))}`,
+							detail: `${update.sentBy} · ${update.edited ? "Sent edited" : "Sent as drafted"}`,
+						},
+					]
+				: [
+						{
+							...line,
+							title: `Family update not sent: ${familyUpdateDeclineReasons[update.reason]}`,
+							detail: [update.by, update.note].filter(Boolean).join(" · "),
+						},
+					];
+		}),
 	];
 }
+
+/** "Karen Hayes", "Karen Hayes and Michael Hayes", "A, B and C". */
+const joinNames = (names: string[]) =>
+	names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 
 /**
  * The timeline with the patient's alerts on its events lane (Nov 24, 2026): each alert as it fired, in its severity, and

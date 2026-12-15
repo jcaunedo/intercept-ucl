@@ -14,7 +14,6 @@ import {
 	VideoIcon,
 	VideoOffIcon,
 	WebcamIcon,
-	type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
 
@@ -35,6 +34,7 @@ import {
 	type AvatarFallbackProps,
 } from "@/components/data-display/avatar";
 import { Counter } from "@/components/data-display/counter";
+import { MessageFamilyIcon } from "@/components/icons/message-family-icon";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -82,7 +82,12 @@ type AppHeaderUser = AppHeaderPerson & {
 };
 
 /** An item in the patient variant's "…" menu. */
-type AppHeaderMenuAction = { label: string; icon?: LucideIcon; onSelect?: () => void };
+type AppHeaderMenuAction = {
+	label: string;
+	/** An icon before the label: a lucide icon or one of UCL's own (e.g. `MessageFamilyIcon`). */
+	icon?: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+	onSelect?: () => void;
+};
 
 /** What both variants share: Theme on the right, and the compact padding. */
 type AppHeaderCommonProps = React.ComponentProps<"header"> & {
@@ -181,6 +186,14 @@ type AppHeaderPatientProps = AppHeaderCommonProps & {
 	messagesOpen?: boolean;
 	/** Unread messages, shown as a Counter on Care team chat from 1. Only with `onOpenMessages`, and not while `messagesOpen`. */
 	unreadMessages?: number;
+	/**
+	 * Opens the patient's family updates (Dec 14, 2026; intercept.ds `app-header` `1169:318`): what was sent to the
+	 * patient's family, what wasn't and their messages. Without it, there's no Family updates button. With
+	 * `familyUpdatesOpen`, it closes it.
+	 */
+	onOpenFamilyUpdates?: () => void;
+	/** Whether the family updates panel is open: Family updates is pressed ("Close family updates", `aria-expanded`). */
+	familyUpdatesOpen?: boolean;
 	/**
 	 * Opens the patient's care pathway (Nov 6, 2026): what an alert suggested, its orders and what it runs. Without it,
 	 * there's no Pathway button. With `pathwayOpen`, it closes it.
@@ -572,8 +585,8 @@ function DefaultActions({
 }
 
 /**
- * Patient: the care team, then 16px to Video consult, Care team chat (the patient's messages; `onOpenMessages`) and Pathway (each with its handler), "+" and the "…"
- * menu, 8px apart (no Theme since Nov 5, 2026). The menu opens with
+ * Patient: the care team, then 16px to Video consult, Care team chat (the patient's messages; `onOpenMessages`), Family
+ * updates (`onOpenFamilyUpdates`) and Pathway (each with its handler), "+" and the "…" menu, 8px apart (no Theme since Nov 5, 2026). The menu opens with
  * the patient's actions (Raise concern, Huddle team, Escalate, each with its handler), then a rule, then `moreActions`
  * (Nov 5, 2026: the actions left the bar, and Video consult and Messages came up from the Patient Header). While its
  * panel is open, Video consult or Care team chat is an icon button, pressed (the `accent` fill), that closes it.
@@ -584,6 +597,8 @@ function PatientActions({
 	onOpenMessages,
 	messagesOpen,
 	unreadMessages = 0,
+	onOpenFamilyUpdates,
+	familyUpdatesOpen,
 	onOpenPathway,
 	pathwayOpen,
 	onRaiseConcern,
@@ -665,6 +680,20 @@ function PatientActions({
 								<Counter count={unreadMessages} max={99} className={onBrandCounterClassName} />
 							</motion.span>
 						) : null}
+					</Button>
+				) : null}
+				{onOpenFamilyUpdates ? (
+					// After Care team chat (intercept.ds `app-header` `1169:318`, Dec 14, 2026): Flat, the family message icon, as
+					// Care team chat; pressed while its panel is open.
+					<Button
+						variant={familyUpdatesOpen ? "outline" : "secondary"}
+						aria-expanded={familyUpdatesOpen}
+						aria-label={familyUpdatesOpen ? "Close family updates" : undefined}
+						onClick={onOpenFamilyUpdates}
+						className={cn(collapsibleClassName, familyUpdatesOpen && pressedClassName)}
+					>
+						<MessageFamilyIcon aria-hidden='true' />
+						<span className={collapsibleLabelClassName}>Family updates</span>
 					</Button>
 				) : null}
 				{onOpenPathway ? (
@@ -765,6 +794,8 @@ function AppHeader(props: AppHeaderProps) {
 		onVideoConsult: _onVideoConsult,
 		videoConsultOpen: _videoConsultOpen,
 		messagesOpen: _messagesOpen,
+		onOpenFamilyUpdates: _onOpenFamilyUpdates,
+		familyUpdatesOpen: _familyUpdatesOpen,
 		onOpenPathway: _onOpenPathway,
 		pathwayOpen: _pathwayOpen,
 		onRaiseConcern: _onRaiseConcern,

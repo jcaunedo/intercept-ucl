@@ -135,9 +135,9 @@ export const OpensAlert: Story = {
 };
 
 /**
- * The "…" menu right of the name (`moreActions`), as on PatientMonitoringCard: it shows on hover, on keyboard focus in
- * the card, while its menu is open, and always where the device can't hover. It slides in as its slot opens, so the
- * alert badge glides aside.
+ * The "…" menu right of the name (`moreActions`), as on PatientMonitoringCard: always shown, its ellipsis
+ * `icon-subtle` at rest and `foreground` while the card is hovered, keyboard focus is in it or the menu is open (always
+ * where the device can't hover).
  */
 export const MoreActions: Story = {
 	args: {
@@ -152,7 +152,7 @@ export const MoreActions: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		// Tab reaches it while it's hidden, and focus shows it (it slides in).
+		// It's shown at rest, quiet (`icon-subtle`); focus in the card makes it `foreground`.
 		const button = canvas.getByRole("button", { name: "More actions for Miller, Sarah" });
 		button.focus();
 		await waitFor(() => expect(button).toBeVisible());

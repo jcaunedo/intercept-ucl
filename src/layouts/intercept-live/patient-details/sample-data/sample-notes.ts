@@ -97,6 +97,8 @@ const sarahNotes: PatientNote[] = [
 		origin: "intercept",
 		status: "written-back",
 		writtenBackAt: minutesAgo(5 * 60 - 4),
+		// The APP's note waits for the attending's attestation (PRD Patient details — Notes NTE-013): Joanna Smith covers her this shift.
+		attestation: { attending: "Joanna Smith" },
 		sections: [
 			{
 				heading: "Events",
@@ -145,6 +147,17 @@ const sarahNotes: PatientNote[] = [
 		sections: [
 			{
 				text: "Tele-ICU admission. Septic shock from right lower lobe pneumonia, intubated in the ED. Reviewed with Dr. Mitchell and the bedside team on camera. Lung-protective ventilation, norepinephrine for MAP under 65, aztreonam and azithromycin after cultures.",
+			},
+		],
+		// Results that came back after she signed (her chart's MRSA nares PCR and sputum Gram stain): the note stays as signed,
+		// the addendum says what changed. Vancomycin started 30 min ago, when she worsened, as the addendum planned.
+		addenda: [
+			{
+				id: "p1-n8-a1",
+				author: { name: "Joanna Smith", role: "Intercept intensivist" },
+				at: hoursAgo(48),
+				writtenBackAt: hoursAgo(48),
+				text: "Reviewed after signing: MRSA nares PCR positive, and the sputum Gram stain shows gram-positive cocci in clusters. Discussed with Dr. Mitchell: hold vancomycin for now; start it if the sputum culture grows Staphylococcus aureus or she worsens.",
 			},
 		],
 	},
@@ -257,6 +270,7 @@ function buildNotes(record: PatientRecord, spec: NotesSpec): PatientNote[] {
 			at: minutesAgo(apMinutes),
 			origin: "intercept",
 			...signed(apMinutes),
+			attestation: { attending: "Joanna Smith" },
 			sections: [
 				{ heading: "Events", text: spec.events },
 				{ heading: "Plan", text: spec.apPlan },
@@ -1252,7 +1266,7 @@ const sampleScenario4Notes = (stage: "admission" | "noted" = "admission"): Patie
 /* -------------------------------------------------------------------------- */
 
 // The AI drafts for Scenario 5's two encounters (step 6, "Documentation returned"): a Tele-ICU event note each, written
-// by the AI from the data and the call, a draft until the clinician reviews, edits and signs it (PRD Notes NTE-007). Its
+// by the AI from the data and the call, a draft until the clinician reviews, edits and signs it (PRD Patient details — Notes NTE-007). Its
 // sections are the event note's template's, so the draft opens in them. Each says how many minutes of writing it saved
 // the clinician (`scribe.minutesSaved`), for the shift's documentation counter: the time a clinician takes to write an
 // event note like it by hand, illustrative until it's measured.

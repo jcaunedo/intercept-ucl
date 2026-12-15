@@ -4,7 +4,7 @@ import type { PatientRecord } from "../patient-details";
 import type { NoteAiField, NoteChartBlockId } from "./note-templates";
 import type { VitalParameter, VitalSeries } from "./vitals-section";
 
-// What a note fills in from the patient's data (PRD Notes NTE-004, NTE-007, NTE-009), read from the record the page
+// What a note fills in from the patient's data (PRD Patient details — Notes NTE-004, NTE-007, NTE-009), read from the record the page
 // already has. Read once when a section is inserted, and again on its Refresh: a signed note keeps what it read.
 
 /** A table of readings, columns oldest first: the Vitals block. */
@@ -39,6 +39,11 @@ type NoteContext = {
 	loggedMinutes?: number;
 	/** Who was involved besides the patient, for the attestation: "Kelly Ortiz, RN". */
 	participants?: string[];
+	/**
+	 * The attendings who can attest an APP's note, the one covering the patient first: an APP's note is assigned to one of
+	 * them when it's signed (PRD Patient details — Notes NTE-013).
+	 */
+	attendings?: string[];
 };
 
 /* -------------------------------------------------------------------------- */
@@ -287,6 +292,8 @@ function noteContextFrom(record: PatientRecord, monitor?: MonitorVitals): NoteCo
 		},
 		loggedMinutes: loggedConsultMinutes(record),
 		participants: nurse ? [`${nurse.name}, RN`] : [],
+		// The Intercept intensivists on the patient's care team: the attending covering the patient this shift.
+		attendings: record.careTeam?.filter((member) => member.role === "Intercept intensivist").map((member) => member.name) ?? [],
 	};
 }
 

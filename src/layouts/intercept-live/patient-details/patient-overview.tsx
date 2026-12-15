@@ -32,13 +32,23 @@ import { usePatientNavigation } from "../patient-navigation";
 import { labTileNote, recordLabTiles, TileGrid } from "./lab-tile-grid";
 import type { PatientBrief, PatientDetailsProps, PatientFinding, PatientLab, PatientRecord } from "./patient-details";
 import { dueChip, formatElapsed, formatTime, freshness, latest, RowTime } from "./section-parts";
+import {
+	AddEntryDialog,
+	AddedBadge,
+	addFamilyContactFrom,
+	ChartAddButton,
+	FamilyContactAvatar,
+	familyRelationship,
+	useFamilyContacts,
+	type FamilyContactSource,
+} from "./sections/chart-section";
 import { CarePlanCard, pathwaySummary, pathwayUpNext, type OverviewPathway, type UpNextItem } from "./sections/care-plan-section";
 import { trendableTests } from "./sections/lab-trends";
 
 // The Overview (PRD Patient details §5; Intercept-Live `149:4464`, rebuilt Nov 9, 2026): what matters about the patient
 // now, and what's being done about it. The AI clinical summary across the top, the clinical findings (key labs and what
 // matters for this patient) under it, then a grid of cards: live monitoring, the care plan, Up next; medications, oxygen
-// and infusions, recent orders; the encounter and referrals. The Care plan card is the Care Plan tab's
+// and infusions, recent orders; the encounter, referrals and the family contact. The Care plan card is the Care Plan tab's
 // (`sections/care-plan-section.tsx`), capped here; the cards' parts are in `section-parts.tsx`. The alerts aren't here:
 // they're in the page's Alerts panel (`sections/alerts-section.tsx`), which the patient header opens. Data that's missing
 // says it's missing, and only an empty list says there's none.
@@ -774,6 +784,74 @@ function SpecialistConsultsCard({ consults, onOpen }: { consults: SpecialistCons
 }
 
 /* -------------------------------------------------------------------------- */
+/* Family contact                                                             */
+/* -------------------------------------------------------------------------- */
+
+/** The Overview's family contact (PRD Family update FAM-011): who updates go to, from the hospital's record. */
+type OverviewFamily = FamilyContactSource;
+
+/**
+ * The patient's family contacts (PRD Family update FAM-011), the Chart's Family contact card in the Overview's look: the
+ * designated contact from the hospital's record (read only), then any added in Intercept this session (marked), each
+ * with how they're related, their mobile number and preferred language; then where the latest update stands. **Update
+ * family** opens the page's Family update panel, as Create › Update family does; "+" adds a contact with the Chart's
+ * dialog, shared with the Chart's card. Without a contact the card says so.
+ */
+function FamilyContactCard({ patientId, family }: { patientId: string; family: OverviewFamily }) {
+	const { contacts, lastUpdate, onUpdate, noContact } = useFamilyContacts(patientId, family);
+	const [adding, setAdding] = React.useState(false);
+	return (
+		<OverviewCard
+			title='Family contact'
+			actions={
+				<div className='flex items-center gap-2'>
+					{onUpdate ? (
+						<OverviewCardLink aria-controls='patient-family-update' onClick={onUpdate}>
+							Update family
+						</OverviewCardLink>
+					) : null}
+					<ChartAddButton label='Add family contact' onClick={() => setAdding(true)} />
+				</div>
+			}
+			footer={<OverviewCardSource>{family.hospital} record</OverviewCardSource>}
+		>
+			{contacts.length ? (
+				<OverviewCardList>
+					{contacts.map((contact, index) => (
+						<OverviewCardRow
+							key={`${contact.name}-${index}`}
+							leading={<FamilyContactAvatar contact={contact} />}
+							title={
+								<span className='flex flex-wrap items-center gap-2'>
+									{contact.name}
+									{contact.added ? <AddedBadge /> : null}
+								</span>
+							}
+							detail={familyRelationship(contact)}
+							extra={[contact.phone, contact.language].filter(Boolean).join(" · ")}
+						/>
+					))}
+				</OverviewCardList>
+			) : (
+				<NoData>{noContact}</NoData>
+			)}
+			{lastUpdate ? (
+				<p className='text-sm text-foreground'>
+					<span className='text-muted-foreground'>Last update: </span>
+					{lastUpdate}
+				</p>
+			) : null}
+			<AddEntryDialog
+				cardKey='familyContact'
+				open={adding}
+				onOpenChange={setAdding}
+				onAdd={(values) => addFamilyContactFrom(patientId, values)}
+			/>
+		</OverviewCard>
+	);
+}
+
+/* -------------------------------------------------------------------------- */
 /* PatientOverview                                                            */
 /* -------------------------------------------------------------------------- */
 
@@ -781,7 +859,8 @@ function SpecialistConsultsCard({ consults, onOpen }: { consults: SpecialistCons
  * The Overview (Intercept-Live `149:4464`, Nov 9, 2026): the AI clinical summary (PD-024) across the top, then the
  * clinical findings (key labs, PD-025, and what matters for this patient), then a grid of cards: live monitoring
  * (PD-021), the care plan, Up next; medications, oxygen and infusions (PD-022, DU-18), recent orders; the encounter
- * (PD-026) and referrals. Three to a row from 80rem of room, two from 50rem, one under that.
+ * (PD-026) and referrals, then the family contact when the app passes `family` (PRD Family update FAM-011). Three to a
+ * row from 80rem of room, two from 50rem, one under that.
  *
  * A specialist consult, while the patient has one, leads the grid (PRD Specialty Care Access SCA-060).
  *
@@ -797,6 +876,7 @@ function PatientOverview({
 	onOpenLabTrend,
 	consults = [],
 	onOpenConsult,
+	family,
 }: Pick<PatientDetailsProps, "patient" | "record" | "monitor"> & {
 	/** Opens another tab: Medications or Orders. */
 	onShowSection?: (section: OverviewLinkedSection) => void;
@@ -808,6 +888,8 @@ function PatientOverview({
 	consults?: SpecialistConsult[];
 	/** Opens a consult in the page's Specialist consult panel. */
 	onOpenConsult?: (id: string) => void;
+	/** The patient's family contact; without it, no Family contact card (the app doesn't send family updates). */
+	family?: OverviewFamily;
 }) {
 	const now = useCurrentMinute();
 	const { suggestion, running } = pathway ? pathwaySummary(pathway, now) : { suggestion: undefined, running: [] };
@@ -839,10 +921,11 @@ function PatientOverview({
 					<RecentOrdersCard record={record} now={now} onShowAll={onShowSection && (() => onShowSection("orders"))} />
 					<EncounterCard record={record} now={now} />
 					<ReferralsCard record={record} />
+					{family ? <FamilyContactCard patientId={patient.id} family={family} /> : null}
 				</div>
 			</div>
 		</div>
 	);
 }
 
-export { KeyLabTile, PatientBriefBanner, PatientOverview, type OverviewLinkedSection };
+export { KeyLabTile, PatientBriefBanner, PatientOverview, type OverviewFamily, type OverviewLinkedSection };

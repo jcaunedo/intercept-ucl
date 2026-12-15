@@ -304,8 +304,8 @@ function useHideToasts(hidden: boolean) {
 
 /**
  * What a patient's page runs itself in the app header (Nov 5, 2026: the video consult and messages panels; Nov 6, 2026:
- * the pathway's): each button's handler and whether its panel is open, and the thread's unread count. Over
- * `PatientDetailsView.headerActions`.
+ * the pathway's; Dec 14, 2026: the family update panel's): each button's handler and whether its panel is open, and the
+ * thread's unread count. Over `PatientDetailsView.headerActions`.
  */
 type PatientHeaderActions = Pick<
 	AppHeaderPatientProps,
@@ -314,6 +314,8 @@ type PatientHeaderActions = Pick<
 	| "onOpenMessages"
 	| "messagesOpen"
 	| "unreadMessages"
+	| "onOpenFamilyUpdates"
+	| "familyUpdatesOpen"
 	| "onOpenPathway"
 	| "pathwayOpen"
 > & {
@@ -324,50 +326,64 @@ type PatientHeaderActions = Pick<
 	onVideoConsultWith?: (person: AlertDetailBedside) => void;
 };
 
-const PatientHeaderActionsContext = React.createContext<((actions: PatientHeaderActions | null) => void) | null>(null);
+const PatientHeaderActionsContext = React.createContext<React.Dispatch<
+	React.SetStateAction<PatientHeaderActions | null>
+> | null>(null);
 
-/** Lets a patient's page set the app header's actions: provide it with the shell's setter. */
+/** Lets a patient's page set the app header's actions: provide it with the shell's state setter. */
 const PatientHeaderActionsProvider = PatientHeaderActionsContext.Provider;
+
+/** The handlers a page can put in the header, each wrapped so the header gets a stable one. */
+const headerHandlers = ["onVideoConsult", "onOpenMessages", "onOpenFamilyUpdates", "onOpenPathway", "onVideoConsultWith"] as const;
+/** The rest: open states and the count, which update the header when they change. */
+const headerValues = ["videoConsultOpen", "messagesOpen", "unreadMessages", "familyUpdatesOpen", "pathwayOpen"] as const;
 
 /**
  * Puts the page's own header actions in the shell's app header while the caller is mounted, and takes them out after.
- * The header gets stable handlers that call the latest ones, so it updates only when an open state or the count
- * changes, never on each render (the page re-renders with the shell, each live-vitals tick).
+ * Several parts of the page can each add theirs (the consult panels, the family update panel): each merges its own keys
+ * and takes only those out. The header gets stable handlers that call the latest ones, so it updates only when an open
+ * state or the count changes, never on each render (the page re-renders with the shell, each live-vitals tick).
  */
 function usePatientHeaderActions(actions: PatientHeaderActions) {
 	const setActions = React.useContext(PatientHeaderActionsContext);
 	const latest = React.useRef(actions);
 	latest.current = actions;
-	const { videoConsultOpen, messagesOpen, unreadMessages, pathwayOpen } = actions;
-	const hasVideoConsult = Boolean(actions.onVideoConsult);
-	const hasMessages = Boolean(actions.onOpenMessages);
-	const hasPathway = Boolean(actions.onOpenPathway);
-	const hasVideoConsultWith = Boolean(actions.onVideoConsultWith);
+	const handlers = headerHandlers.filter((key) => actions[key] !== undefined);
+	const values = headerValues.filter((key) => key in actions);
+	// What changes the header: which handlers there are, and each value.
+	const handlersKey = handlers.join(",");
+	const valuesKey = JSON.stringify(values.map((key) => [key, actions[key]]));
+	const owned = React.useRef<(keyof PatientHeaderActions)[]>([]);
 	React.useEffect(() => {
-		setActions?.({
-			videoConsultOpen,
-			messagesOpen,
-			unreadMessages,
-			pathwayOpen,
-			...(hasVideoConsult ? { onVideoConsult: () => latest.current.onVideoConsult?.() } : {}),
-			...(hasMessages ? { onOpenMessages: () => latest.current.onOpenMessages?.() } : {}),
-			...(hasPathway ? { onOpenPathway: () => latest.current.onOpenPathway?.() } : {}),
-			...(hasVideoConsultWith
-				? { onVideoConsultWith: (person: AlertDetailBedside) => latest.current.onVideoConsultWith?.(person) }
-				: {}),
+		if (!setActions) return;
+		const mine: PatientHeaderActions = {};
+		for (const key of values) Object.assign(mine, { [key]: latest.current[key] });
+		for (const key of handlers)
+			Object.assign(mine, {
+				[key]: (...args: unknown[]) => (latest.current[key] as ((...a: unknown[]) => void) | undefined)?.(...args),
+			});
+		const gone = owned.current.filter((key) => !(key in mine));
+		owned.current = Object.keys(mine) as (keyof PatientHeaderActions)[];
+		setActions((current) => {
+			const next = { ...current, ...mine };
+			for (const key of gone) delete next[key];
+			return next;
 		});
-	}, [
-		setActions,
-		videoConsultOpen,
-		messagesOpen,
-		unreadMessages,
-		pathwayOpen,
-		hasVideoConsult,
-		hasMessages,
-		hasPathway,
-		hasVideoConsultWith,
-	]);
-	React.useEffect(() => (setActions ? () => setActions(null) : undefined), [setActions]);
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- the keys stand for the handlers and values.
+	}, [setActions, handlersKey, valuesKey]);
+	React.useEffect(
+		() =>
+			setActions
+				? () =>
+						setActions((current) => {
+							if (!current) return current;
+							const next = { ...current };
+							for (const key of owned.current) delete next[key];
+							return Object.keys(next).length ? next : null;
+						})
+				: undefined,
+		[setActions],
+	);
 }
 
 export {

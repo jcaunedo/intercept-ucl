@@ -50,7 +50,7 @@ Each PRD has its own prefix. The same prefix with a suffix numbers the PRD's oth
 | `VID-` | Video consult (`prds/video-consult.md`) | Nov 6, 2026 |
 | `MSG-` | Messages (`prds/messages.md`) | Nov 6, 2026 |
 | `PMN-` | Patient monitor (`prds/patient-monitor.md`) | Nov 11, 2026 |
-| `NTE-` | Notes (`prds/notes.md`) | Nov 13, 2026 |
+| `NTE-` | Notes (`prds/patient-details-notes.md`) | Nov 13, 2026 |
 | `VSP-` | Virtual Sepsis (`prds/virtual-sepsis.md`; `VS-` is Cowork's) | Nov 13, 2026 |
 | `NAV-` | Sidebar (`prds/sidebar.md`) | Nov 16, 2026 |
 | `ACM-` | Account menu (`prds/account-menu.md`) | Nov 16, 2026 |

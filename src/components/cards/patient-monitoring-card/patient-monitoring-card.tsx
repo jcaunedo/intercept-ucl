@@ -5,7 +5,6 @@ import { BellRingIcon, Maximize2Icon, MapPinIcon } from "lucide-react";
 import { AnimatePresence, motion, type Variants } from "motion/react";
 import { cva, type VariantProps } from "class-variance-authority";
 
-import { Button } from "@/components/buttons/button";
 import {
 	PatientCardMoreActions,
 	PatientCardScore,
@@ -167,13 +166,9 @@ type PatientMonitoringCardProps = Omit<
 		defaultExpanded?: boolean;
 		/** @deprecated Never called: the card has no expand button since Oct 30, 2026. */
 		onExpandedChange?: (expanded: boolean) => void;
-		/**
-		 * Unread messages from the patient's family. A message icon then shows right of the name, a button when
-		 * `onOpenMessages` is passed.
-		 * @default 0
-		 */
+		/** @deprecated Ignored: the card shows no family message icon since Dec 14, 2026. */
 		unreadMessages?: number;
-		/** Opens the patient's family messages, from the message icon. */
+		/** @deprecated Ignored, with `unreadMessages`. */
 		onOpenMessages?: () => void;
 		/**
 		 * Opens the patient's alert. The alert bar then becomes a button, with a maximize icon at its end, for any alert
@@ -184,17 +179,17 @@ type PatientMonitoringCardProps = Omit<
 		moreActions?: PatientMonitoringCardAction[];
 	};
 
-// The alert bar, by state: a severity's fill with white text (PatientCardAlert's colors), green when the last alert
+// The alert bar, by state: a severity's fill with its white label (PatientCardAlert's colors), green when the last alert
 // resolved, and a quiet grey without one. Stacked in one grid cell, so a change cross-fades without moving anything.
 // As an alert panel's header (`header`), it's square, and a resolved one is green-100, a step darker than the panel's
 // green-50, so it reads as the panel's header wherever a resolved alert is shown (Nov 10, 2026, user's call).
 const alertBarVariants = cva("col-start-1 row-start-1 flex min-w-0 items-center gap-[7px] rounded-card [&_svg]:shrink-0", {
 	variants: {
 		variant: {
-			critical: "bg-severity-critical text-severity-foreground",
-			high: "bg-severity-high text-severity-foreground",
-			medium: "bg-severity-medium text-severity-foreground",
-			low: "bg-severity-low text-severity-foreground",
+			critical: "bg-severity-critical text-severity-critical-foreground",
+			high: "bg-severity-high text-severity-high-foreground",
+			medium: "bg-severity-medium text-severity-medium-foreground",
+			low: "bg-severity-low text-severity-low-foreground",
 			resolved: "bg-badge-green text-badge-green-foreground",
 			message: "bg-severity-message text-severity-on-message",
 			none: "bg-background-subtle text-muted-foreground",
@@ -331,7 +326,7 @@ function AlertBar({
  *
  * The patient's identity and location, with their acuity score and its change as a line under it when passed, their
  * alert as a bar (or "No active alerts"), over the live monitor, with their tags below it when passed. Right of the
- * name: a family message icon (`unreadMessages`) and a "…" menu (`moreActions`) that shows on hover; left of it, an
+ * name: a "…" menu (`moreActions`), quiet until the card is hovered or focused; left of it, an
  * avatar with `photo` or `initials`. Condensed by default (an ECG strip and HR, SpO₂, BP and RR, or 1-hour sparklines
  * with `plot="trends"`); with `expanded`, the full monitor, one lane per parameter (its waveform, or its last hour with
  * `plot="trends"`) with its numbers and alarm limits. `size="sm"` is the compact card. An alert behaves as on
@@ -372,8 +367,8 @@ function PatientMonitoringCard({
 	expanded: expandedProp,
 	defaultExpanded = false,
 	onExpandedChange: _onExpandedChange,
-	unreadMessages = 0,
-	onOpenMessages,
+	unreadMessages: _unreadMessages,
+	onOpenMessages: _onOpenMessages,
 	onOpenAlert,
 	moreActions = [],
 	onOpen,
@@ -405,7 +400,6 @@ function PatientMonitoringCard({
 	const placeInHospital = [unit, roomAndBed].filter(Boolean).join(" · ");
 	// The "…" menu shows while the pointer is on the card, keyboard focus is in it or its menu is open.
 	const actionsReveal = usePatientCardActionsReveal({ onPointerEnter, onPointerLeave, onFocus, onBlur });
-	const messagesLabel = unreadMessages === 1 ? "1 new message from family" : `${unreadMessages} new messages from family`;
 
 	const openRef = React.useRef<HTMLAnchorElement & HTMLButtonElement>(null);
 	const nameContent = href ? (
@@ -483,30 +477,12 @@ function PatientMonitoringCard({
 							</p>
 						) : null}
 					</div>
-					{/* A new message from the family stays in sight; the "…" menu shows only while it can be used. Both are raised
-					    above the card's open target. */}
-					{unreadMessages > 0 ? (
-						onOpenMessages ? (
-							<Button
-								variant='ghost'
-								size='icon-md'
-								aria-label={messagesLabel}
-								onClick={onOpenMessages}
-								className='relative z-10 ml-2'
-							>
-								<MessageCircleSolidIcon className='size-[18px]' />
-							</Button>
-						) : (
-							<span role='img' aria-label={messagesLabel} className='ml-2 flex size-9 shrink-0 items-center justify-center'>
-								<MessageCircleSolidIcon className='size-[18px]' />
-							</span>
-						)
-					) : null}
+					{/* The "…" menu, raised above the card's open target. */}
 					{moreActions.length ? (
 						<PatientCardMoreActions
 							actions={moreActions}
 							name={name}
-							shown={actionsReveal.shown}
+							active={actionsReveal.active}
 							onMenuOpenChange={actionsReveal.onMenuOpenChange}
 						/>
 					) : null}

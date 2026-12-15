@@ -24,6 +24,7 @@ const patientEntries: LiveFeedEntry[] = [
 	{ id: "v1", at: minutesAgo(95), kind: "ventilator", title: "PEEP 10 → 12 cmH₂O" },
 	{ id: "c1", at: minutesAgo(130), kind: "care", title: "Blood cultures drawn · Lucy Hart, RN" },
 	{ id: "n1", at: minutesAgo(300), kind: "note", title: "Progress note signed · Dr. James Carter" },
+	{ id: "f1", at: minutesAgo(320), kind: "family", title: "Family update sent to Karen Hayes", detail: "Joanna Smith · Sent edited" },
 	{
 		id: "a2-resolved",
 		at: minutesAgo(60 * 20),

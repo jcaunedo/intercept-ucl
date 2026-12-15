@@ -22,7 +22,17 @@ import { sampleInboxItems } from "../inbox/sample-data/sample-inbox";
 import { sampleOutcomes } from "../analytics/sample-data/sample-analytics";
 import { sampleAskIntercept, useLiveAskIntercept } from "../sample-data/sample-ask-intercept";
 import { interceptLivePages } from "../intercept-live";
-import { clearPrototypeLocation, prototypeShortcuts, resetPrototype, usePrototypeLocation } from "../sample-data/prototype-links";
+import {
+	clearPrototypeLocation,
+	familyPhoneShortcut,
+	familyTextsFailShortcut,
+	prototypeShortcuts,
+	resetPrototype,
+	usePrototypeLocation,
+} from "../sample-data/prototype-links";
+import { FamilyPhoneMock } from "../family-update/family-update";
+import { resetFamilyUpdates, setFamilyPhoneOpen, setFamilyTextsFail, useFamilyPhoneOpen, useFamilyTextsFail } from "../family-update/family-update-store";
+import { sampleFamilyUpdates } from "../family-update/sample-data/sample-family-updates";
 import { useSampleLiveFeed, withFeedAlerts } from "../sample-data/use-sample-live-feed";
 import { sampleSpecialistRequests } from "../specialist-request/sample-data/sample-specialist-network";
 import { Monitoring, type MonitoringProps } from "./monitoring";
@@ -99,7 +109,7 @@ async function openLiveFeed(
  * The screen with a simulated live feed (PRD SV-081): at 8 s, then every 15 to 30 s, a patient's vitals and
  * alerts change; an alert's severity goes up or down (a Medium becomes High, a Critical eases to Medium), a new one
  * fires, another resolves. The cards' alert bars follow. Sorted by Latest alert or Alert severity, they move to their new place (Reorder motion) at the panel's next re-sort, 2 s after the page
- * opens, then every 15 to 30 s; sorted by Patient name (the default), they keep their order. The triage queue reorders right away; the hospital bar says what changed ("Live
+ * opens, then every 15 to 30 s; sorted by Last name (the default), they keep their order. The triage queue reorders right away; the hospital bar says what changed ("Live
  * feed: …", the page's `liveFeed`). Then it loops. The hospital tabs, the chips and Filters narrow the panel; the queue
  * always shows every alert on it.
  * Margaret Hayes holds at NEWS2 5 until the Prototype menu's "Scenario 1: Heart failure" plays her early warning: her
@@ -110,6 +120,58 @@ async function openLiveFeed(
  */
 export const Default: Story = {
 	render: (args) => <LiveMonitoring {...args} />,
+};
+
+/**
+ * Update family, last in a card's "…" menu (PRD Family update FAM-020): the patient's page opens with its Family update
+ * panel out. Thomas Walker has no family contact on record, so the panel says so.
+ */
+export const UpdateFamilyFromCard: Story = {
+	render: (args) => <LiveMonitoring {...args} />,
+	beforeEach: () => resetFamilyUpdates(),
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(await canvas.findByRole("button", { name: "More actions for Walker, Thomas" }, { timeout: 10000 }));
+		const items = await screen.findAllByRole("menuitem");
+		await expect(items[items.length - 1]).toHaveTextContent("Update family");
+		await userEvent.click(items[items.length - 1]);
+		const panel = within(await waitFor(() => document.querySelector<HTMLElement>("#patient-family-update")!, { timeout: 5000 }));
+		await expect(await panel.findByText("No family contact on record.")).toBeInTheDocument();
+	},
+};
+
+/**
+ * Family updates stay in the panel (PRD Family update FAM-070): Update family on Margaret Hayes's card, then Send update
+ * on her page answers her daughter's message; New update drafts the next; Don't send it, "Family already updated", and
+ * New update again. The panel's History lists it all, newest first: "Not sent · Family already updated", "Sent to Karen
+ * Hayes" and "Karen Hayes asked", each with who and when. Nothing about the family is on the Messages page.
+ */
+export const FamilyUpdateHistory: Story = {
+	render: (args) => <LiveMonitoring {...args} />,
+	beforeEach: () => resetFamilyUpdates(),
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(await canvas.findByRole("button", { name: "More actions for Hayes, Margaret" }, { timeout: 10000 }));
+		const items = await screen.findAllByRole("menuitem");
+		await userEvent.click(items[items.length - 1]);
+		const panel = within(await waitFor(() => document.querySelector<HTMLElement>("#patient-family-update")!, { timeout: 5000 }));
+		await panel.findByRole("textbox", { name: /^Reply to/ }, { timeout: 5000 });
+		await userEvent.click(panel.getByRole("button", { name: "Send update" }));
+		await userEvent.click(await panel.findByRole("button", { name: "New update" }, { timeout: 5000 }));
+		await panel.findByRole("textbox", { name: /^Update to/ }, { timeout: 5000 });
+		// The update just sent is in History while the next is drafted.
+		const history = within(panel.getByRole("region", { name: "History" }));
+		await expect(history.getByText("Sent to Karen Hayes")).toBeInTheDocument();
+		await expect(history.getByText(/^Joanna Smith · .* · Not opened yet$/)).toBeInTheDocument();
+		await userEvent.click(panel.getByRole("button", { name: "Don't send" }));
+		await userEvent.click(panel.getByRole("radio", { name: "Family already updated" }));
+		await userEvent.click(panel.getAllByRole("button", { name: "Don't send" }).at(-1)!);
+		await userEvent.click(await panel.findByRole("button", { name: "New update" }));
+		await panel.findByRole("textbox", { name: /^Update to/ }, { timeout: 5000 });
+		const lines = within(panel.getByRole("region", { name: "History" })).getAllByRole("listitem");
+		await expect(lines).toHaveLength(3);
+		await expect(within(lines[0]).getByText("Not sent · Family already updated")).toBeInTheDocument();
+		await expect(within(lines[1]).getByText("Sent to Karen Hayes")).toBeInTheDocument();
+		await expect(within(lines[2]).getByText("Karen Hayes asked")).toBeInTheDocument();
+	},
 };
 
 /**
@@ -585,7 +647,7 @@ export const Static: Story = {
 };
 
 /**
- * Sort by offers Patient name (the default), Recently viewed, Alert severity, Latest alert, NEWS2 score, NEWS2 change and
+ * Sort by offers Last name (the default), Recently viewed, Alert severity, Latest alert, NEWS2 score, NEWS2 change and
  * Admission date (Dec 7, 2026, user's call). NEWS2 score puts Miller (17) first. The Active alerts chip orders the
  * patients by who to see first, Alert severity's order: Miller (Critical), Erickson (High), Lambert (Medium), then the
  * Lows; the menu shows Alert severity, disabled, until the chip is off. The Sepsis chip shows Sepsis urgency the same way.
@@ -593,11 +655,11 @@ export const Static: Story = {
 export const SortOrders: Story = {
 	play: async ({ canvas, userEvent }) => {
 		const sort = canvas.getByRole("combobox", { name: "Sort by" });
-		await expect(sort).toHaveTextContent("Patient name");
+		await expect(sort).toHaveTextContent("Last name");
 		await userEvent.click(sort);
 		const options = await within(document.body).findAllByRole("option");
 		await expect(options.map((option) => option.textContent)).toEqual([
-			"Patient name",
+			"Last name",
 			"Recently viewed",
 			"Alert severity",
 			"Latest alert",
@@ -610,7 +672,7 @@ export const SortOrders: Story = {
 		await userEvent.click(options[4]);
 		await waitFor(() => expect(names()[0]).toBe("Miller"));
 		await userEvent.click(canvas.getByRole("combobox", { name: "Sort by" }));
-		await userEvent.click(await within(document.body).findByRole("option", { name: "Patient name" }));
+		await userEvent.click(await within(document.body).findByRole("option", { name: "Last name" }));
 		// Active alerts orders by who to see first instead: Miller (Critical), Erickson (High), Lambert (Medium), then the
 		// Lows by acuity band, Johnson (NEWS2 15, High) first, then the three Low bands by the longest wait: Carlson
 		// (22 min), Hughes (12 min), Anderson (1 min).
@@ -625,7 +687,7 @@ export const SortOrders: Story = {
 		await expect(locked).toBeDisabled();
 		await expect(locked).toHaveAccessibleDescription("Active alerts sorts by alert severity");
 		await userEvent.click(canvas.getByRole("button", { name: /Active alerts/ }));
-		await waitFor(() => expect(canvas.getByRole("combobox", { name: "Sort by" })).toHaveTextContent("Patient name"));
+		await waitFor(() => expect(canvas.getByRole("combobox", { name: "Sort by" })).toHaveTextContent("Last name"));
 		await expect(canvas.getByRole("combobox", { name: "Sort by" })).toBeEnabled();
 		// Sepsis sets its own order, Sepsis urgency, which the menu doesn't offer: shown the same way.
 		await userEvent.click(canvas.getByRole("button", { name: /^Sepsis \d/, pressed: false }));
@@ -634,7 +696,7 @@ export const SortOrders: Story = {
 		await expect(sepsisLocked).toBeDisabled();
 		await expect(sepsisLocked).toHaveAccessibleDescription("Sepsis sorts by sepsis urgency");
 		await userEvent.click(canvas.getByRole("button", { name: /^Sepsis \d/, pressed: true }));
-		await waitFor(() => expect(canvas.getByRole("combobox", { name: "Sort by" })).toHaveTextContent("Patient name"));
+		await waitFor(() => expect(canvas.getByRole("combobox", { name: "Sort by" })).toHaveTextContent("Last name"));
 	},
 };
 
@@ -848,7 +910,7 @@ export const List: Story = {
 /**
  * The List's column headers sort, as the Patients table's (DESIGN.md "Tables sort by their column headers"): a click sorts
  * by the column (a vital highest first), the next reverses it. The Sort menu names a column sort while it's on, and
- * picking Patient name there returns to it.
+ * picking Last name there returns to it.
  */
 export const ListSortByColumn: Story = {
 	play: async ({ canvas, userEvent }) => {
@@ -870,7 +932,7 @@ export const ListSortByColumn: Story = {
 		await waitFor(() => expect(header(/^Alert/)).toHaveAttribute("aria-sort", "descending"));
 
 		await userEvent.click(sort);
-		await userEvent.click(await screen.findByRole("option", { name: "Patient name" }));
+		await userEvent.click(await screen.findByRole("option", { name: "Last name" }));
 		await waitFor(() => expect(header(/^Patient/)).toHaveAttribute("aria-sort", "ascending"));
 	},
 };
@@ -956,41 +1018,53 @@ function LiveMonitoring(props: MonitoringProps) {
 		},
 		{ censusPatients, patientRecords },
 	);
+	// Prototype › Family's phone: the family's screen beside the prototype (PRD Family update FAM-060).
+	const familyPhoneOpen = useFamilyPhoneOpen();
+	const familyTextsFail = useFamilyTextsFail();
 	// What the feed just changed shows at the right of the hospital bar. The Census page (Sidebar) follows the same feed.
 	return (
-		<Monitoring
-			{...props}
-			patients={patients}
-			alerts={alerts}
-			askIntercept={live.askIntercept}
-			askInterceptNotice={live.notice}
-			onAlertAction={live.onAlertAction}
-			liveFeed={caption}
-			censusPatients={censusPatients && withFeedAlerts(censusPatients, alerts)}
-			patientRecords={patientRecords}
-			alertDetails={alertDetails}
-			patientConsults={samplePatientConsults({ censusPatients, monitoringPatients: patients, records: patientRecords })}
-			// Create › Request specialist on a patient's page (PRD Specialty Care Access).
-			specialistRequests={sampleSpecialistRequests}
-			onPathwayDecision={onPathwayDecision}
-			onTransferDecision={onTransferDecision}
-			onDischargeDecision={onDischargeDecision}
-			onTransitionDecision={onTransitionDecision}
-			// Scenario 6 adds a follow-up to the Inbox (the hub tele-RN's phone check), then marks it done.
-			inbox={props.inbox && { ...props.inbox, items: withScenarioInbox(props.inbox.items) }}
-			onBundleDecision={onBundleDecision}
-			onConsultChange={onConsultChange}
-			onConsultNote={onConsultNote}
-			notices={notices}
-			prototype={prototypeShortcuts({ startScenario })}
-			onResetPrototype={resetPrototype}
-			defaultPage={location.defaultPage}
-			defaultPatient={location.defaultPatient}
-			defaultAlert={location.defaultAlert}
-			defaultLocationState={location.defaultLocationState}
-			onLocationChange={location.onLocationChange}
-			locationHref={location.locationHref}
-		/>
+		<>
+			<Monitoring
+				{...props}
+				patients={patients}
+				alerts={alerts}
+				askIntercept={live.askIntercept}
+				askInterceptNotice={live.notice}
+				onAlertAction={live.onAlertAction}
+				liveFeed={caption}
+				censusPatients={censusPatients && withFeedAlerts(censusPatients, alerts)}
+				patientRecords={patientRecords}
+				alertDetails={alertDetails}
+				patientConsults={samplePatientConsults({ censusPatients, monitoringPatients: patients, records: patientRecords })}
+				// Create › Request specialist on a patient's page (PRD Specialty Care Access).
+				specialistRequests={sampleSpecialistRequests}
+				// Create › Update family on a patient's page (PRD Family update).
+				familyUpdates={sampleFamilyUpdates}
+				onPathwayDecision={onPathwayDecision}
+				onTransferDecision={onTransferDecision}
+				onDischargeDecision={onDischargeDecision}
+				onTransitionDecision={onTransitionDecision}
+				// Scenario 6 adds a follow-up to the Inbox (the hub tele-RN's phone check), then marks it done.
+				inbox={props.inbox && { ...props.inbox, items: withScenarioInbox(props.inbox.items) }}
+				onBundleDecision={onBundleDecision}
+				onConsultChange={onConsultChange}
+				onConsultNote={onConsultNote}
+				notices={notices}
+				prototype={[
+					...prototypeShortcuts({ startScenario }),
+					familyPhoneShortcut(familyPhoneOpen, setFamilyPhoneOpen),
+					familyTextsFailShortcut(familyTextsFail, setFamilyTextsFail),
+				]}
+				onResetPrototype={resetPrototype}
+				defaultPage={location.defaultPage}
+				defaultPatient={location.defaultPatient}
+				defaultAlert={location.defaultAlert}
+				defaultLocationState={location.defaultLocationState}
+				onLocationChange={location.onLocationChange}
+				locationHref={location.locationHref}
+			/>
+			<FamilyPhoneMock open={familyPhoneOpen} />
+		</>
 	);
 }
 

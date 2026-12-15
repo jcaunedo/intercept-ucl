@@ -20,11 +20,11 @@ const counterVariants = cva(
 				// Outlined · Default
 				outline: "border-border text-foreground",
 				// Solid · Critical / High / Medium / Low / Resolved
-				critical: "bg-severity-critical text-severity-foreground",
-				high: "bg-severity-high text-severity-foreground",
-				medium: "bg-severity-medium text-severity-foreground",
-				low: "bg-severity-low text-severity-foreground",
-				resolved: "bg-severity-resolved text-severity-foreground",
+				critical: "bg-severity-critical text-severity-critical-foreground",
+				high: "bg-severity-high text-severity-high-foreground",
+				medium: "bg-severity-medium text-severity-medium-foreground",
+				low: "bg-severity-low text-severity-low-foreground",
+				resolved: "bg-severity-resolved text-severity-resolved-foreground",
 				// Flat · Critical / High / Medium / Low: the severity at rest, e.g. an inactive tab's alert count. A
 				// pale fill with a dark number in the severity's hue, at least 4.5:1, which white on High, Medium and Low
 				// isn't.

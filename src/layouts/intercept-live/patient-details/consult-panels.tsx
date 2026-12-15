@@ -85,6 +85,22 @@ import { toast } from "@/components/feedback/sonner";
 import { toastAlert } from "@/components/feedback/alert-toast";
 
 import { useCurrentUser } from "../current-user";
+import { FamilyUpdate, type FamilyRecipient } from "../family-update/family-update";
+import {
+	declineFamilyUpdate,
+	editFamilyUpdate,
+	sendFamilyUpdate,
+	startFamilyUpdate,
+	stopDraftingFamilyUpdate,
+	takeFamilyUpdateAsk,
+	useAddedFamilyContacts,
+	useFamilyUpdate,
+	useFamilyUpdateAsk,
+	useFamilyUpdateHistory,
+	useOpenFamilyQuestions,
+	type FamilyUpdateDraft,
+} from "../family-update/family-update-store";
+import type { FamilyContact } from "../shared/family-contact";
 
 // The patient page's Video consult and Messages (Nov 5, 2026, Intercept-Live "Video and Messages Interations",
 // `219:16129`): the app header's two buttons open them as panels right of the page, full height, Video consult first.
@@ -729,6 +745,117 @@ function PatientLiveFeedPanel({ entries }: { entries: LiveFeedEntry[] }) {
 	);
 }
 
+/** What the page's Family update panel needs (PRD Family update): the patient, their contact and Intercept Live's draft. */
+type PatientFamilyUpdateSource = {
+	patientName: string;
+	patientFirstName: string;
+	hospital: string;
+	/** The designated contact from the hospital's record (FAM-010); none shows No contact. */
+	contact?: FamilyContact;
+	/** What Intercept Live drafts from the record as it stands now; none opens on Couldn't draft. */
+	draft?: FamilyUpdateDraft;
+	/**
+	 * The signed-in clinician (the care team's `you`), named on each update they send or decide not to send, in the panel's
+	 * History (FAM-070), and as the family's sender when there's no draft to say who's writing.
+	 */
+	sender?: string;
+};
+
+/**
+ * The page's Family update panel (PRD Family update FAM-020), right of the page like the Live feed, so the chart stays
+ * in view while the clinician reads the draft. Create › Update family opens it (`askForFamilyUpdate`) and starts the
+ * draft the first time; the header's Family updates opens and closes it (`usePatientHeaderActions`). The update lives in the store, so closing the panel keeps it as it was, unsent (FAM-040). Once
+ * it's sent or not sent, New update starts the next; the patient's History, every update sent and not sent, is under it
+ * (FAM-070). × or Escape closes it; the shell's toasts hide while it's open, so they never cover Send update.
+ */
+function PatientFamilyUpdatePanel({ patientId, source }: { patientId: string; source: PatientFamilyUpdateSource }) {
+	const [open, setOpen] = React.useState(false);
+	const ask = useFamilyUpdateAsk();
+	const history = useFamilyUpdateHistory(patientId);
+	// The family's messages waiting for an answer (FAM-021): above the update, which reads as the reply.
+	const questions = useOpenFamilyQuestions(patientId);
+	const draftText = source.draft?.text;
+	const added = useAddedFamilyContacts(patientId);
+	// The record's contact first, then those added in Intercept (FAM-011): the update can go to any of them.
+	const contacts = React.useMemo<FamilyRecipient[]>(
+		() => [...(source.contact ? [source.contact] : []), ...added.map((contact) => ({ ...contact, added: true }))],
+		[source.contact, added],
+	);
+	const hasContact = contacts.length > 0;
+	React.useEffect(() => {
+		// An ask for this patient, made here or before the page opened (a card's "…" › Update family), taken once.
+		if (!ask || ask.patientId !== patientId || !takeFamilyUpdateAsk(ask.count)) return;
+		setOpen(true);
+		// Nothing to draft without a contact: the panel says so (FAM-010).
+		if (hasContact) startFamilyUpdate(patientId, draftText);
+	}, [ask, patientId, hasContact, draftText]);
+	useHideToasts(open);
+	const state = useFamilyUpdate(patientId);
+	const { draft } = source;
+	// The header's Family updates (intercept.ds `app-header`, Dec 14, 2026) opens the panel to look: the update in hand and
+	// its History. A draft starts only when there's no update yet; after one was sent, New update starts the next. Pressed
+	// while the panel is open, it closes it.
+	usePatientHeaderActions({
+		familyUpdatesOpen: open,
+		onOpenFamilyUpdates: () => {
+			if (open) {
+				setOpen(false);
+				return;
+			}
+			setOpen(true);
+			if (hasContact && !state) startFamilyUpdate(patientId, draftText);
+		},
+	});
+
+	return (
+		<PagePanel>
+			<PatientPanel
+				id='patient-family-update'
+				title='Family update'
+				open={open}
+				action={
+					<Button variant='ghost' size='icon-md' aria-label='Close family update' onClick={() => setOpen(false)}>
+						<XIcon aria-hidden='true' />
+					</Button>
+				}
+				onOpened={(heading) => heading?.focus({ preventScroll: true })}
+				onKeyDown={(event) => {
+					if (event.key === "Escape" && event.currentTarget.contains(event.target as Node)) setOpen(false);
+				}}
+				className={cn(panelShadow, "order-2")}
+			>
+				<FamilyUpdate
+					patientFirstName={source.patientFirstName}
+					hospital={source.hospital}
+					contacts={contacts}
+					draft={draft}
+					state={state}
+					onEdit={(text) => editFamilyUpdate(patientId, text)}
+					onStop={() => stopDraftingFamilyUpdate(patientId)}
+					history={history}
+					questions={questions}
+					onNewUpdate={() => startFamilyUpdate(patientId, draftText)}
+					onDecline={(reason, note) =>
+						declineFamilyUpdate(patientId, { reason, note, by: source.sender ?? draft?.from ?? "Your care team" })
+					}
+					onSend={(to) =>
+						sendFamilyUpdate(patientId, {
+							patientName: source.patientName,
+							to,
+							sentBy: source.sender ?? draft?.from ?? "Your care team",
+							draft: {
+								from: draft?.from ?? source.sender ?? "Your care team",
+								hospital: draft?.hospital ?? source.hospital,
+								callNumber: draft?.callNumber ?? "",
+							},
+						})
+					}
+				/>
+			</PatientPanel>
+		</PagePanel>
+	);
+}
+
 /** What the page's Request specialist panel needs: the patient, the network, Intercept's draft and the consult service. */
 type PatientSpecialistRequestSource = {
 	patient: SpecialistRequestPatient;
@@ -1046,6 +1173,8 @@ function PatientSpecialistConsultPanel({
 
 export {
 	PatientAlertsPanel,
+	PatientFamilyUpdatePanel,
+	type PatientFamilyUpdateSource,
 	PatientSpecialistConsultPanel,
 	usePatientSpecialistConsults,
 	type PatientSpecialistRequestSource,

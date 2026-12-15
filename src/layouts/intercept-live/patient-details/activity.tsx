@@ -32,7 +32,7 @@ type PatientActivity = {
 	detail?: string;
 	/** Who: "You", "Dr. Tom Weller", "Kayla Brandt, RN", or what ("Deterioration score"). */
 	by?: string;
-	/** How long it lasted, on a video consult's "ended" entry: a note's attestation adds up the day's (PRD Notes NTE-009). */
+	/** How long it lasted, on a video consult's "ended" entry: a note's attestation adds up the day's (PRD Patient details — Notes NTE-009). */
 	durationMs?: number;
 };
 

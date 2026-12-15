@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 
 import type { PatientCensusCardProps } from "@/components/cards/patient-census-card";
+import { MessageFamilyIcon } from "@/components/icons/message-family-icon";
 import type {
 	MonitorLimits,
 	MonitorTrends,
@@ -81,6 +82,8 @@ import { withActivityEvents, type PatientActivity, type PatientCarePlan, type Pa
 import {
 	PatientAlertsPanel,
 	PatientConsultPanels,
+	PatientFamilyUpdatePanel,
+	type PatientFamilyUpdateSource,
 	PatientLiveFeedPanel,
 	PatientSpecialistConsultPanel,
 	usePatientSpecialistConsults,
@@ -91,6 +94,8 @@ import {
 } from "./consult-panels";
 import type { RespondToSpecialistRequest, SentSpecialistRequest, SpecialistRequestDraft } from "../specialist-request/specialist-request";
 import type { SpecialistNetwork } from "../specialist-request/specialist-ranking";
+import { askForFamilyUpdate, useFamilyUpdateHistory, type FamilyUpdateDraft } from "../family-update/family-update-store";
+import type { FamilyContact } from "../shared/family-contact";
 import type { SpecialistConsult } from "../alert-panel/specialist-consult";
 import {
 	askForSpecialistRequest,
@@ -110,7 +115,7 @@ import { MessagesPanel, hasUrgentUnread, type MessagesPanelProps } from "../mess
 import { AlertsSection } from "./sections/alerts-section";
 import { CameraSection, type PatientCamera } from "./sections/camera-section";
 import { CarePlanSection, type OverviewPathway } from "./sections/care-plan-section";
-import { ChartSection, chartWithRecord, type PatientChart } from "./sections/chart-section";
+import { ChartSection, chartWithRecord, type FamilyContactSource, type PatientChart } from "./sections/chart-section";
 import { DischargeSection } from "./sections/discharge-section";
 import { EpicSection, type PatientEmr } from "./sections/epic-section";
 import { LabsSection } from "./sections/labs-section";
@@ -500,6 +505,11 @@ type PatientDetailsProps = {
 	 * MSG-026), with the same list, thread and New message. Without it, the tab shows its empty state.
 	 */
 	messages?: PatientMessagesSource;
+	/**
+	 * The patient's designated family contact and Intercept Live's draft (PRD Family update): with it, Create › Update
+	 * family opens the family update panel right of the page. Without it, the menu only reports the click (`onAction`).
+	 */
+	familyUpdate?: PatientFamilyUpdateSource;
 };
 
 /** Unread messages about the patient: `urgent` when an unread conversation is urgent, else `unread`; none when all is read. */
@@ -579,6 +589,8 @@ type PatientAction =
 	| "start-pathway"
 	| "log-time"
 	| "handoff"
+	/** Create › Update family: the family update panel, with Intercept Live's draft (PRD Family update FAM-020). */
+	| "family-update"
 	| "copy-link"
 	| "admission-note"
 	| "care-team"
@@ -763,7 +775,7 @@ function alertCountsBySeverity(alerts: TriageAlert[]): NonNullable<PatientHeader
 }
 
 /** The Create menu, the header's "+" (PRD PD-014; Nov 9, 2026, user's call: out of "…"). */
-const createActions: { label: string; icon: LucideIcon; action: PatientAction }[] = [
+const createActions: { label: string; icon: React.ComponentType<React.SVGProps<SVGSVGElement>>; action: PatientAction }[] = [
 	{ label: "New note", icon: FilePenLineIcon, action: "new-note" },
 	// Opens Order Entry in context (Nov 13, 2026, user's call).
 	{ label: "New order", icon: ClipboardPlusIcon, action: "new-order" },
@@ -778,6 +790,9 @@ const createActions: { label: string; icon: LucideIcon; action: PatientAction }[
 	{ label: "New referral", icon: SendIcon, action: "new-referral" },
 	{ label: "Start pathway", icon: GitForkIcon, action: "start-pathway" },
 	{ label: "Log critical care time", icon: ClockPlusIcon, action: "log-time" },
+	// A plain-language update to the patient's designated family contact, drafted by Intercept Live (PRD Family update
+	// FAM-020), with the family message icon (intercept.ds `message-family`).
+	{ label: "Update family", icon: MessageFamilyIcon, action: "family-update" },
 	{ label: "Prepare handoff", icon: ArrowRightLeftIcon, action: "handoff" },
 ];
 
@@ -809,10 +824,13 @@ function sectionContent(
 		onShowNote,
 		onOrderAction,
 		messages,
+		familyContact,
 	}: Pick<
 		PatientDetailsProps,
 		"patient" | "record" | "monitor" | "onAction" | "onDischargeDecision" | "onTransitionDecision" | "messages"
 	> & {
+		/** The patient's family contact, for the Chart's Family contact card (PRD Family update FAM-011). */
+		familyContact?: FamilyContactSource;
 		/** Accept, Modify or Decline on an Orders recommendation: a specialist's goes back to its consult (SCA-052). */
 		onOrderAction?: (recommendationId: string, action: OrderRecommendationAction) => void;
 		onShowSection: (id: SectionId) => void;
@@ -866,6 +884,7 @@ function sectionContent(
 					onOpenNote={onShowNote ?? (() => onShowSection("notes"))}
 					onShowOrders={() => onShowSection("orders")}
 					onShowRecord={() => onShowSection("emr")}
+					familyContact={familyContact}
 				/>
 			) : null;
 		case "care-plan":
@@ -912,7 +931,7 @@ function sectionContent(
 		case "emr":
 			return record?.emr ? <EpicSection emr={record.emr} /> : null;
 		case "notes":
-			// New note opens the note editor here, filled from the record and the live monitor (PRD Notes NTE-004).
+			// New note opens the note editor here, filled from the record and the live monitor (PRD Patient details — Notes NTE-004).
 			return record?.notes ? (
 				<NotesSection
 					notes={record.notes}
@@ -1157,6 +1176,7 @@ function PatientDetailsContent({
 	specialistRequest,
 	specialistConsults,
 	messages,
+	familyUpdate,
 }: PatientDetailsProps) {
 	// The conversations read: the app's when it keeps them (Monitoring, shared with the Messages page and the Sidebar),
 	// else the page's, so the Messages tab's dot leaves once its conversations are opened either way.
@@ -1237,6 +1257,11 @@ function PatientDetailsContent({
 	const navigation = usePatientNavigation();
 	// The patient's specialist consults: the app's (Scenario 5's, from its alert) and those sent from this page.
 	const patientConsults = usePatientSpecialistConsults(patient.id, specialistRequest, specialistConsults);
+	// The Family contact card on the Overview and the Chart (PRD Family update FAM-011), only where the app sends family
+	// updates; its Update family opens the panel, as Create › Update family does.
+	const familyContact: FamilyContactSource | undefined = familyUpdate
+		? { contact: familyUpdate.contact, hospital: familyUpdate.hospital, onUpdate: () => askForFamilyUpdate(patient.id) }
+		: undefined;
 	// The consults sent from this page or ordered in the EHR; Scenario 5's come with their own lines in the record and are
 	// decided by its script, on its card.
 	const pageConsults = React.useMemo(
@@ -1289,6 +1314,8 @@ function PatientDetailsContent({
 		},
 		[patient.id],
 	);
+	// Each family update sent or not sent is a line of the patient's feed (PRD Family update FAM-004).
+	const familyUpdates = useFamilyUpdateHistory(patient.id);
 	// The patient's Live feed (UCL LiveFeed), history included: an open alert's lines open it. A consult sent from this
 	// page adds its steps as they happen (PRD Specialty Care Access SCA-064), each opening the consult; the app's consults
 	// come with their own lines in the record.
@@ -1298,13 +1325,14 @@ function PatientDetailsContent({
 				timeline: record?.timeline,
 				activity: record?.activity,
 				alerts: [...alerts, ...leftAlerts, ...(record?.alertHistory ?? [])],
+				familyUpdates,
 				onOpenAlert: navigation ? (alertId) => navigation.openAlert(patient.id, alertId) : undefined,
 			}),
 			...consultLines.map(
 				(line): LiveFeedEntry => ({ id: line.id, at: line.at, kind: "care", title: line.title, detail: line.detail, onSelect: line.open }),
 			),
 		],
-		[record, alerts, leftAlerts, navigation, patient.id, consultLines],
+		[record, alerts, leftAlerts, familyUpdates, navigation, patient.id, consultLines],
 	);
 	const openPathwayPanel = useOpenPathwayPanel();
 	const alertPathway = useAlertPathwayPanel();
@@ -1450,6 +1478,8 @@ function PatientDetailsContent({
 			<PatientLiveFeedPanel entries={feedEntries} />
 			{/* The Create menu's Request specialist and the Overview's consults (PRD Specialty Care Access §3, SCA-060). Keyed
 			    by patient, as the call's panels. */}
+			{/* Create › Update family (PRD Family update FAM-020). Keyed by patient, as the other panels. */}
+			{familyUpdate ? <PatientFamilyUpdatePanel key={patient.id} patientId={patient.id} source={familyUpdate} /> : null}
 			{specialistRequest || patientConsults.length ? (
 				<PatientSpecialistConsultPanel
 					key={patient.id}
@@ -1551,6 +1581,7 @@ function PatientDetailsContent({
 						onOpenLabTrend={openLabTrend}
 						consults={patientConsults}
 						onOpenConsult={(id) => openSpecialistConsult(patient.id, id)}
+						family={familyContact}
 					/>
 				</TabsContent>
 				{sections.map((item) => {
@@ -1570,6 +1601,7 @@ function PatientDetailsContent({
 						noteRequest: noteRequest?.patientId === patient.id ? noteRequest.request : undefined,
 						onShowNote: openNote,
 						messages: patientMessages,
+						familyContact,
 					});
 					// Keyed by patient, so a section's local state (an open form, an accepted recommendation) never
 					// carries over to the next patient. Block, not flex: the sections are size containers, which a flex
@@ -1660,6 +1692,13 @@ type PatientDetailsSources = {
 	ehrConsultOrder?: EhrConsultOrderSource;
 	/** The clinician's conversations, as the Messages page has them: each patient's Messages tab shows theirs. */
 	messages?: PatientMessagesSource;
+	/**
+	 * Each patient's designated family contact, by patient id (PRD Family update FAM-010): with it, a patient page's
+	 * Create › Update family opens the family update panel. A patient without one shows No contact.
+	 */
+	familyContacts?: Record<string, FamilyContact>;
+	/** What Intercept Live drafts for a patient's family from their record as it stands (FAM-031); none: Couldn't draft. */
+	draftFamilyUpdate?: (patientId: string, record?: PatientRecord) => FamilyUpdateDraft | undefined;
 };
 
 /**
@@ -1779,6 +1818,8 @@ function patientDetailsView(
 		draftSpecialistRecommendation,
 		ehrConsultOrder,
 		messages,
+		familyContacts,
+		draftFamilyUpdate,
 	}: PatientDetailsSources,
 ): PatientDetailsView | null {
 	const find = (id?: string) => patients.find((item) => item.id === id) ?? monitoringPatients.find((item) => item.id === id);
@@ -1797,6 +1838,8 @@ function patientDetailsView(
 	const act = (action: PatientAction) => () => {
 		// Request specialist opens the request form on the page, when the network is known (PRD Specialty Care Access §3).
 		if (action === "consult-request" && specialistNetwork) askForSpecialistRequest(patientId);
+		// Update family opens the family update panel on the page, when the contacts are known (PRD Family update FAM-020).
+		if (action === "family-update" && familyContacts) askForFamilyUpdate(patientId);
 		onAction?.(patientId, action);
 	};
 	const pathwayDetails = patientPathwayDetails(patientId, alertDetails, alerts);
@@ -1890,6 +1933,21 @@ function patientDetailsView(
 				defaultConsult={stepper.consult === "answered" ? "live" : undefined}
 				defaultPathway={stepper.pathway}
 				messages={messages}
+				familyUpdate={
+					familyContacts
+						? {
+								patientName: [patient.firstName, patient.lastName].filter(Boolean).join(" "),
+								patientFirstName: patient.firstName ?? patient.lastName,
+								hospital: patient.hospital ?? "",
+								contact: familyContacts[patientId],
+								draft: draftFamilyUpdate?.(
+									patientId,
+									records.find((item) => item.id === patientId),
+								),
+								sender: records.find((item) => item.id === patientId)?.careTeam?.find((member) => member.you)?.name,
+							}
+						: undefined
+				}
 				specialistConsults={alertDetails
 					.filter((detail) => detail.alert.patientId === patientId)
 					.flatMap((detail) => (detail.specialistConsult ? [detail.specialistConsult] : []))}

@@ -2,6 +2,7 @@ import * as React from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent } from "storybook/test";
 
+import { Avatar, AvatarFallback } from "@/components/data-display/avatar";
 import { Badge } from "@/components/data-display/badge";
 import { NoData } from "@/components/feedback/no-data";
 
@@ -98,6 +99,37 @@ export const WithLink: Story = {
 	render: () => <MedicationsCard onShowAll={fn()} />,
 	play: async ({ canvas }) => {
 		await expect(canvas.getByRole("button", { name: "View all · 7" })).not.toHaveAttribute("aria-expanded");
+	},
+};
+
+/** `leading` puts an avatar or icon before a row's title, e.g. a person's initials (Intercept Live's Family contact). */
+export const WithAvatars: Story = {
+	args: {
+		title: "Family contact",
+		children: (
+			<OverviewCardList>
+				<OverviewCardRow
+					leading={
+						<Avatar size='sm'>
+							<AvatarFallback tone={3}>KH</AvatarFallback>
+						</Avatar>
+					}
+					title='Karen Hayes'
+					detail='Daughter'
+					extra='(402) 555-0137 · English'
+				/>
+				<OverviewCardRow
+					leading={
+						<Avatar size='sm'>
+							<AvatarFallback tone={7}>MH</AvatarFallback>
+						</Avatar>
+					}
+					title='Michael Hayes'
+					detail='Son'
+					extra='(402) 555-0182 · English'
+				/>
+			</OverviewCardList>
+		),
 	},
 };
 

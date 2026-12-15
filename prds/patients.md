@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 1, 2026
 Created by: Julio Caunedo
-Last updated: Dec 07, 2026
-Latest update: Clinical context (CEN-003) gains **Sepsis**, first: the Filters option finds any sepsis status, and the table's Clinical context shows the patient's sepsis flag (Sepsis risk, Sepsis suspected or Sepsis confirmed; PRD Patient card PC-086). Why: the user's calls: sepsis is high priority wherever patients are listed.
-Recent updates: The table's column headers sort (CEN-013): Patient, Status, Location, Attending, Last encounter and Clinical context (the most flags first), a click sorting by the column and another reversing it, as shadcn's data table, with the Sort menu following; Status and Attending join the Sort menu (the Status sort was CEN-044's last piece). Why: the user's call, so the table can be ordered where it's read.
+Last updated: Dec 14, 2026
+Latest update: Sort by's **Patient name** is now **Last name** (CEN-013), as on Monitoring. Why: the user's call; the label says what the order is by (last name, then first name).
+Recent updates: On Dec 7, 2026, clinical context (CEN-003) gains **Sepsis**, first: the Filters option finds any sepsis status, and the table's Clinical context shows the patient's sepsis flag (Sepsis risk, Sepsis suspected or Sepsis confirmed; PRD Patient card PC-086). Why: the user's calls: sepsis is high priority wherever patients are listed.
 Scope: The Patients page of Intercept Live (Provider Desktop, Spec §5.1), the Census page until Nov 16, 2026: its purpose, how it differs from Monitoring, the patients it shows, its search, filters, sorts, views and states, and the data it depends on.
 Purpose: Makes Patients the patient directory and record-retrieval surface, with one written purpose next to Monitoring's, so the two pages stop overlapping, and lists the decisions and data dependencies still open.
 Renamed: prds/census.md (PRD Census) → prds/patients.md (PRD Patients) on Nov 16, 2026. Requirement IDs keep the CEN- prefix, already cited in commits, the CHANGELOG and the trace.
@@ -23,7 +23,7 @@ Redesigned: Nov 17, 2026, from a Monitoring-like roster of cards to a patient di
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.3  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 3, 2026
+**Last updated:** December 14, 2026
 
 ---
 

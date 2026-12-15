@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 17, 2026
 Created by: Julio Caunedo
-Last updated: Dec 11, 2026
-Latest update: INB-050's Gap links to the new PRD Shift handoff, which now owns sending and acknowledging a handoff (HND-031). Why: the handoff moved out of PRD Care coordination into its own PRD.
-Recent updates: Earlier on Dec 11, 2026, INB-050's Gap linked to the new PRD Care coordination, and a specialist's recommendation began reaching the requesting clinician's Inbox as its own kind, Specialist consult.
+Last updated: Dec 14, 2026
+Latest update: a message from a patient's family comes in as its own kind, **Family message** (a pink Badge, the family message icon, a "Family messages" chip shown once one is there); its **Reply** opens the patient's page with the family update panel, and an update sent answers it, moving it to Done (PRD Family update FAM-021). Why: messages with the family aren't clinical, so they stay out of Messages, and the Inbox is where each clinician finds what's waiting on them.
+Recent updates: On Dec 11, 2026, INB-050's Gap linked to the new PRD Shift handoff, which owns sending and acknowledging a handoff (HND-031), and before that to PRD Care coordination; a specialist's recommendation began reaching the requesting clinician's Inbox as its own kind, Specialist consult.
 Scope: Intercept Live's Inbox page in the Clinical workspace (src/layouts/intercept-live/inbox/: InboxPanel and its sample items): what's in the queue, To do and Done, the order, each kind's actions, filters, sorting, several at once, and how its alerts relate to Monitoring's. Sources: documents/Intercept Live — Left Nav Spec.md (Inbox), the System Specification §6.21 Work Management and Inbox and §5.6, PRD Sidebar NAV-020 and NAV-042, intercept.ds Inbox table (`1531:7584`).
 Purpose: Records what the first Inbox layout does, so the team can confirm or change it, and lists what's still open.
 -->
@@ -74,7 +74,7 @@ The Inbox is a queue, not a feed: each item stays until it's done, and what's le
 |---|---|
 | **Tab bar** | **To do** (with a count, red while anything critical waits) and **Done**, under the app header as the Patients page's hospital bar; at its right, "What's left goes to the next shift at handoff" (INB-010). |
 | **Summary** | "13 items to act on · 1 critical" (the critical part in the Critical color); on Done, "2 done". |
-| **Filter bar** | A search, **Unread** (To do only), then a chip per kind with its count (**Alerts**, **To sign**, **Suggested orders**, **Specialist consults** (only while one is there), **Write-backs**, **Handoff**, **Follow-ups**), and the sort at the right on To do (INB-030, INB-031). |
+| **Filter bar** | A search, **Unread** (To do only), then a chip per kind with its count (**Alerts**, **To sign**, **Suggested orders**, **Specialist consults** (only while one is there), **Write-backs**, **Handoff**, **Follow-ups**, **Family messages** (only while one is there)), and the sort at the right on To do (INB-030, INB-031). |
 | **Selection bar** | With rows picked: "2 selected", **Mark done**, **Clear** (INB-040). |
 | **Table** | intercept.ds's Inbox table (Table `lg`, flat heading row): **Patient** (checkbox, the unread dot, avatar, name, hospital · unit · bed), **Item** (title, then source · detail), **Type** (a Badge), **Received** (how long ago; under it the due time or Overdue), then the row's action and "…" (INB-020). |
 
@@ -93,8 +93,11 @@ Every work item waiting on the signed-in clinician, whatever produced it:
 | **Write-back failed** | A signed note or order that didn't reach the hospital's EHR (OE-06) | "Progress note didn't reach the EHR" |
 | **Handoff** | Items the last clinician handed over and this one acknowledged (HO-02) | "Follow up the 4 PM blood gas · James Turner, night shift" |
 | **Follow-up** | A follow-up after discharge that the readmission risk scheduled, e.g. a nurse phone check on the hub tele-RN's list (PRD Transitions of care TOC-021) | "72-hour nurse phone check · Readmission risk · For Ava Brooks, RN (hub tele-RN)" |
+| **Family message** | A message from a patient's family, sent from the link in their family update ([family-update.md](family-update.md), FAM-021) | "Message from Karen Hayes, daughter · Family update · How is Mom doing? …" |
 
 ✅ **Resolved:** a follow-up after discharge is its own kind, **Follow-up** (a chip, "Follow-ups", and a sky Badge). When it's for someone else, its row says who ("For Ava Brooks, RN (hub tele-RN)"); its button, **Open**, opens the patient's Discharge section, where it's recorded; once done it moves to Done "by" whoever did it.
+
+✅ **Resolved:** a message from a patient's family is its own kind, **Family message** (a "Family messages" chip with the family message icon, shown only while one is in the tab, and a pink Badge), never a conversation in Messages: messages with the family aren't clinical, so they're kept apart from the care team's ([family-update.md](family-update.md), FAM-070). Its title names who wrote and how they're related, its detail is the message. It's Routine, unread until an update answers it, then in Done "by" whoever sent the update. Its button, **Reply**, opens the patient's page with the family update panel, the message above the drafted reply.
 
 ✅ **Resolved:** a specialist's recommendation is its own kind, **Specialist consult** (a "Specialist consults" chip with a stethoscope, shown only while one is in the tab, and a teal Badge), one item per recommendation, not a Suggested order per recommended order: a recommendation holds several suggestions, and they're decided in the patient's Orders (SCA-052). Its title is "{Specialty} recommendation N", its detail how many suggestions wait and the disposition, its source the specialist who signed it. It's High unless the consult was Routine, unread while a suggestion waits, and moves to Done once every suggestion is accepted, modified or declined.
 
@@ -147,6 +150,7 @@ The item's title opens it: an alert opens the alert (the alert modal), anything 
 | Specialist consult | **Review** (opens the patient's Orders) | Open patient |
 | Write-back failed | **Retry** | Open patient, Mark done |
 | Handoff | **Accept** | Open patient, Mark done |
+| Family message | **Reply** (opens the patient's page with the family update panel) | Open patient, Mark done |
 | Done | — | Open, Move back to To do (only what was done here) |
 
 Each moves the item to Done at once and tells the app (`onAlertAction`, `onItemAction`).
@@ -207,6 +211,7 @@ The Clinical Sidebar's **Inbox** (NAV-020). A shared link opens it with `?page=i
 | INB-AC-04 | The To sign chip leaves only the drafts (INB-030). |
 | INB-AC-05 | Decline order in a suggested order's menu reports the decline and moves it to Done (INB-023). |
 | INB-AC-06 | With no alerts and no items: "You're all caught up". |
+| INB-AC-07 | A message from Margaret Hayes's daughter is an unread Family message row; Reply opens Margaret's page with the family update panel, the message above a reply labeled "Reply to Karen Hayes" (INB-023; PRD Family update FAM-021). |
 
 ## 8. Open decisions
 

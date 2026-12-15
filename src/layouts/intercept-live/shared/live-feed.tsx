@@ -14,6 +14,7 @@ import {
 import { LiveFeed, LiveFeedFilter, type LiveFeedFilterId } from "@/components/data-display/live-feed";
 import { cn } from "@/lib/utils";
 
+import { useDeclinedFamilyUpdates, useSentFamilyUpdates, type FamilyUpdateHistoryEntry } from "../family-update/family-update-store";
 import type { TriageAlert, TriageAlertAction } from "../monitoring/triage-queue";
 import type { PatientRecord } from "../patient-details";
 import { usePatientNavigation } from "../patient-navigation";
@@ -192,13 +193,21 @@ function LiveFeedPanel({ open, onOpenChange, alerts, patients, records = [], onO
 	useHideToasts(open);
 	// The app's colors (`patient-tones.tsx`), as on the cards.
 	const tones = usePatientTones(patients);
+	// Every family update sent or not sent, each a line of its patient's (PRD Family update FAM-004).
+	const sentFamilyUpdates = useSentFamilyUpdates();
+	const declinedFamilyUpdates = useDeclinedFamilyUpdates();
 	const entries = React.useMemo(() => {
+		const familyUpdates: FamilyUpdateHistoryEntry[] = [
+			...sentFamilyUpdates.map((update) => ({ kind: "sent" as const, ...update })),
+			...declinedFamilyUpdates.map((update) => ({ kind: "not-sent" as const, ...update })),
+		];
 		return patients.flatMap((patient) => {
 			const record = records.find((item) => item.id === patient.id);
 			return patientFeedEntries({
 				timeline: record?.timeline,
 				activity: record?.activity,
 				alerts: [...alerts.filter((alert) => alert.patientId === patient.id), ...(record?.alertHistory ?? [])],
+				familyUpdates: familyUpdates.filter((update) => update.patientId === patient.id),
 				patient: {
 					name: `${patient.lastName}, ${patient.firstName}`,
 					// "Sidney Regional · MICU Bed 11", as the chat's patient rows.
@@ -212,7 +221,7 @@ function LiveFeedPanel({ open, onOpenChange, alerts, patients, records = [], onO
 				patientHref: navigation?.patientHref?.(patient.id),
 			});
 		});
-	}, [alerts, patients, records, navigation, onOpenPatient, tones]);
+	}, [alerts, patients, records, navigation, onOpenPatient, tones, sentFamilyUpdates, declinedFamilyUpdates]);
 
 	return (
 		<PagePanel>

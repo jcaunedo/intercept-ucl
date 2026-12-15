@@ -16,6 +16,7 @@ import { NoData } from "@/components/feedback/no-data";
 import { Input } from "@/components/forms/input";
 import { Label } from "@/components/forms/label";
 import { RadioGroup, RadioGroupItem } from "@/components/forms/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/forms/select";
 import { Textarea } from "@/components/forms/textarea";
 import {
 	DropdownMenu,
@@ -32,9 +33,12 @@ import { formatTime } from "../section-parts";
 import type { PatientNote } from "./notes-section";
 import type { NoteAuthor, NoteChart, NoteChartBlock, NoteContext } from "./note-chart";
 import {
+	attendingAgreement,
+	attendingAttestationTemplate,
 	attestationLines,
 	attestationVersions,
 	bestPracticeItems,
+	isAppRole,
 	noteTemplateFor,
 	type AttestationVersion,
 	type BestPracticeId,
@@ -42,7 +46,7 @@ import {
 	type NoteTemplateSection,
 } from "./note-templates";
 
-// The note editor (PRD Notes NTE-004–NTE-011, NTE-016): a note of one type, written from its template in the Notes
+// The note editor (PRD Patient details — Notes NTE-004–NTE-011, NTE-016): a note of one type, written from its template in the Notes
 // tab's right pane. The template's sections in order, an index of them beside it, the chart's sections filled in with
 // when they were read, the clinician's sections to write (typed, dictated, or drafted by AI and then reviewed), the ICU
 // best practices and the attestation. Required blanks and unreviewed AI drafts keep the note from being signed.
@@ -77,6 +81,13 @@ type NoteDraft = {
 	chart: NoteChart;
 	practices: Partial<Record<BestPracticeId, string>>;
 	attestation: NoteAttestation;
+	/** An attending attestation: the APP's note it attests (PRD NTE-013). Its agreement and time name the APP. */
+	attests?: NonNullable<PatientNote["attests"]>;
+	/**
+	 * An APP's note: the attending it's assigned to for attestation, required to sign (PRD NTE-013, NTE-016). Absent when
+	 * the author isn't an APP.
+	 */
+	assignTo?: string;
 };
 
 const hasSection = (template: EditorTemplate, kind: NoteTemplateSection["kind"]) =>
@@ -89,6 +100,10 @@ const prefilledAttestation = (context: NoteContext): NoteAttestation => ({
 	site: "",
 	persons: context.participants?.join(", ") ?? "",
 });
+
+/** An APP's note is assigned to the attending covering the patient unless the APP picks another (PRD NTE-013). */
+const defaultAssignee = (author: NoteAuthor, context: NoteContext) =>
+	isAppRole(author.role) ? (context.attendings?.[0] ?? "") : undefined;
 
 /** A new note of `template`'s type, its chart sections read now. */
 function newNoteDraft(id: string, template: NoteTemplate, context: NoteContext): NoteDraft {
@@ -103,12 +118,38 @@ function newNoteDraft(id: string, template: NoteTemplate, context: NoteContext):
 		chart: context.readChart(),
 		practices: {},
 		attestation: prefilledAttestation(context),
+		assignTo: template.id === "attending-attestation" ? undefined : defaultAssignee(context.author, context),
 	};
 }
 
 /**
- * An existing draft opened in the editor: its sections land in the template's by heading (Assessment and Plan both in
- * Assessment and plan); a type with no template keeps its own headings. An AI Scribe draft's sections start unverified.
+ * A note's sections placed in a template's text sections by heading (Assessment and Plan both in Assessment and plan);
+ * with no template (`known` false), each keeps its own. A heading that isn't the section's own stays inside it as a label,
+ * unless `keepLabels` is false.
+ */
+function textsFromSections(sections: PatientNote["sections"], template: EditorTemplate, known: boolean, keepLabels = true) {
+	const texts: Record<string, string> = {};
+	const textSections = template.sections.filter((section) => section.kind === "text");
+	sections.forEach((section, index) => {
+		const heading = section.heading?.toLowerCase() ?? "";
+		const target = known
+			? (textSections.find((item) => item.kind === "text" && item.aliases?.includes(heading)) ??
+				textSections.find((item) => item.id === "ap") ??
+				textSections[textSections.length - 1])
+			: textSections[index];
+		if (!target) return;
+		const text =
+			keepLabels && known && section.heading && section.heading.toLowerCase() !== target.heading.toLowerCase()
+				? `${section.heading}: ${section.text}`
+				: section.text;
+		texts[target.id] = texts[target.id] ? `${texts[target.id]}\n\n${text}` : text;
+	});
+	return texts;
+}
+
+/**
+ * An existing draft opened in the editor: its sections land in the template's by heading; a type with no template keeps
+ * its own headings. An AI Scribe draft's sections start unverified.
  */
 function draftFromNote(note: PatientNote, context: NoteContext): NoteDraft {
 	const known = noteTemplateFor(note.type);
@@ -120,23 +161,7 @@ function draftFromNote(note: PatientNote, context: NoteContext): NoteDraft {
 			heading: section.heading ?? "Note",
 		})),
 	};
-	const texts: Record<string, string> = {};
-	const textSections = template.sections.filter((section) => section.kind === "text");
-	note.sections.forEach((section, index) => {
-		const heading = section.heading?.toLowerCase() ?? "";
-		const target = known
-			? (textSections.find((item) => item.kind === "text" && item.aliases?.includes(heading)) ??
-				textSections.find((item) => item.id === "ap") ??
-				textSections[textSections.length - 1])
-			: textSections[index];
-		if (!target) return;
-		// A heading that isn't the section's own stays as a label inside it ("Assessment: …").
-		const text =
-			known && section.heading && section.heading.toLowerCase() !== target.heading.toLowerCase()
-				? `${section.heading}: ${section.text}`
-				: section.text;
-		texts[target.id] = texts[target.id] ? `${texts[target.id]}\n\n${text}` : text;
-	});
+	const texts = textsFromSections(note.sections, template, Boolean(known));
 	return {
 		id: note.id,
 		template,
@@ -148,6 +173,22 @@ function draftFromNote(note: PatientNote, context: NoteContext): NoteDraft {
 		chart: hasSection(template, "chart") ? context.readChart() : {},
 		practices: {},
 		attestation: prefilledAttestation(context),
+		attests: note.attests,
+		assignTo: note.attests ? undefined : (note.attestation?.attending ?? defaultAssignee(note.author, context)),
+	};
+}
+
+/**
+ * The attending's attestation of an APP's signed note (PRD NTE-013): linked to it, the APP's HPI and assessment and plan
+ * carried over for the attending to confirm or change, everything else theirs to write.
+ */
+function attestationDraft(id: string, note: PatientNote, context: NoteContext): NoteDraft {
+	const draft = newNoteDraft(id, attendingAttestationTemplate, context);
+	const sections = note.sections.filter((section) => /^(hpi|events|summary|assessment|plan|assessment and plan|a\/p)$/i.test(section.heading ?? ""));
+	return {
+		...draft,
+		texts: textsFromSections(sections, attendingAttestationTemplate, true, false),
+		attests: { noteId: note.id, type: note.type, author: note.author.name },
 	};
 }
 
@@ -184,6 +225,13 @@ function signBlockers(draft: NoteDraft): SignBlocker[] {
 						fieldId: fieldId(draft, `practice-${item.id}`),
 						reason: "required",
 					});
+		} else if (section.kind === "agreement") {
+			if (!draft.texts[section.id]?.trim())
+				blockers.push({
+					label: "Modifications or additions",
+					fieldId: fieldId(draft, section.id),
+					reason: "required",
+				});
 		} else if (section.kind === "attestation") {
 			const { minutes, site, persons } = draft.attestation;
 			if (!(Number(minutes) > 0))
@@ -206,6 +254,8 @@ function signBlockers(draft: NoteDraft): SignBlocker[] {
 				});
 		}
 	}
+	if (draft.assignTo !== undefined && !draft.assignTo)
+		blockers.push({ label: "Attending", fieldId: fieldId(draft, "assign"), reason: "required" });
 	return blockers;
 }
 
@@ -224,7 +274,7 @@ function chartText(block: NoteChartBlock) {
 }
 
 /** The note as the list and the reader show it, from the draft. */
-function noteFromDraft(draft: NoteDraft): Pick<PatientNote, "type" | "author" | "sections" | "aiDrafted"> {
+function noteFromDraft(draft: NoteDraft): Pick<PatientNote, "type" | "author" | "sections" | "aiDrafted" | "attests"> {
 	const sections = draft.template.sections.flatMap((section): PatientNote["sections"] => {
 		switch (section.kind) {
 			case "text": {
@@ -241,13 +291,17 @@ function noteFromDraft(draft: NoteDraft): Pick<PatientNote, "type" | "author" | 
 					.map((item) => `${item.label}: ${draft.practices[item.id]?.trim()}`);
 				return lines.length ? [{ heading: section.heading, text: lines.join("\n") }] : [];
 			}
+			case "agreement": {
+				const text = draft.texts[section.id]?.trim();
+				return [{ heading: section.heading, text: [attendingAgreement(draft.attests?.author ?? "___"), text].filter(Boolean).join("\n") }];
+			}
 			case "attestation": {
 				const { version, minutes, site, persons } = draft.attestation;
 				return [
 					{
 						heading: section.heading,
 						text: [
-							attestationVersions[version].text(minutes || "___"),
+							attestationVersions[version].text(minutes || "___", draft.attests?.author),
 							attestationLines.consent,
 							`Provider distant site: ${site.trim().toUpperCase() || "___"}`,
 							`Persons involved: Patient${persons.trim() ? `, ${persons.trim()}` : ""}`,
@@ -263,6 +317,7 @@ function noteFromDraft(draft: NoteDraft): Pick<PatientNote, "type" | "author" | 
 		author: draft.author,
 		sections,
 		aiDrafted: draft.aiUsed || undefined,
+		attests: draft.attests,
 	};
 }
 
@@ -365,7 +420,7 @@ type NoteEditorProps = {
 };
 
 /**
- * A note being written, from its type's template (PRD Notes NTE-016): its sections in order with an index beside them,
+ * A note being written, from its type's template (PRD Patient details — Notes NTE-016): its sections in order with an index beside them,
  * Save draft and Sign. Signing with blanks or unreviewed AI drafts lists them and takes focus to the first.
  */
 function NoteEditor({ draft, context, onChange, onSaveDraft, onSign }: NoteEditorProps) {
@@ -463,6 +518,8 @@ function NoteEditor({ draft, context, onChange, onSaveDraft, onSign }: NoteEdito
 				return section.required ? "blank" : undefined;
 			case "best-practices":
 				return bestPracticeItems.every((item) => draft.practices[item.id]?.trim()) ? "done" : "blank";
+			case "agreement":
+				return draft.texts[section.id]?.trim() ? "done" : "blank";
 			case "attestation":
 				return blockers.some(
 					(blocker) =>
@@ -503,6 +560,11 @@ function NoteEditor({ draft, context, onChange, onSaveDraft, onSign }: NoteEdito
 					<p className='text-sm text-muted-foreground'>
 						{draft.author.name}, {draft.author.role} · Started {formatTime(draft.startedAt)}
 					</p>
+					{draft.attests ? (
+						<p className='text-sm text-foreground'>
+							Attests {draft.attests.author}'s {draft.attests.type.replace(/^Tele-ICU /, "")}
+						</p>
+					) : null}
 				</div>
 				<div className='flex gap-2'>
 					{/* The note's sections, to jump to; each marked done, blank (red once signing was tried) or an AI draft to
@@ -646,6 +708,32 @@ function NoteEditor({ draft, context, onChange, onSaveDraft, onSign }: NoteEdito
 								</div>
 							);
 
+						if (section.kind === "agreement") {
+							// The fixed agreement line, naming the APP, then the attending's changes (Required; "None" when there are none).
+							const id = fieldId(draft, section.id);
+							const lineId = fieldId(draft, `${section.id}-line`);
+							const text = draft.texts[section.id] ?? "";
+							return (
+								<div key={section.id} id={sectionId} className='flex scroll-mt-[calc(var(--patient-sticky-height,0px)+9rem)] flex-col gap-2'>
+									{headingRow(undefined, true, missing(section.id) && !text.trim())}
+									<p id={lineId} className='rounded-md bg-background-subtle px-3 py-2 text-sm text-foreground'>
+										{attendingAgreement(draft.attests?.author ?? "___")}
+									</p>
+									<Textarea
+										id={id}
+										value={text}
+										rows={3}
+										placeholder='Your changes to the assessment and plan, or "None"'
+										aria-label='Modifications or additions'
+										aria-describedby={lineId}
+										aria-required='true'
+										aria-invalid={(missing(section.id) && !text.trim()) || undefined}
+										onChange={(event) => setText(section.id, event.target.value)}
+									/>
+								</div>
+							);
+						}
+
 						if (section.kind === "attestation") {
 							const { version, site, persons } = draft.attestation;
 							const setAttestation = (change: Partial<NoteAttestation>) =>
@@ -710,7 +798,7 @@ function NoteEditor({ draft, context, onChange, onSaveDraft, onSign }: NoteEdito
 									</div>
 
 									<p className='rounded-md bg-background-subtle px-3 py-2 text-sm text-foreground'>
-										{attestationVersions[version].text(draft.attestation.minutes || "___")}
+										{attestationVersions[version].text(draft.attestation.minutes || "___", draft.attests?.author)}
 									</p>
 
 									<div className='grid gap-x-4 gap-y-2 text-sm @min-[36rem]/note:grid-cols-[14rem_minmax(0,1fr)] @min-[36rem]/note:items-center'>
@@ -838,10 +926,65 @@ function NoteEditor({ draft, context, onChange, onSaveDraft, onSign }: NoteEdito
 							</div>
 						);
 					})}
+
+					{/* An APP's note goes to an attending for attestation once signed (PRD NTE-013, NTE-016): the attending covering
+					    the patient picked first, required to sign. */}
+					{draft.assignTo !== undefined ? (
+						<div id={fieldId(draft, "section-assign")} className='flex scroll-mt-[calc(var(--patient-sticky-height,0px)+9rem)] flex-col gap-2 border-t border-border-muted pt-6'>
+							<div className='flex items-baseline gap-2'>
+								<h3 className='text-base font-semibold text-foreground'>Attending attestation</h3>
+								<RequiredMark missing={missing("assign")} />
+							</div>
+							<p id={fieldId(draft, "assign-help")} className='text-sm text-muted-foreground'>
+								Once you sign, the note waits for this attending's attestation.
+							</p>
+							{context.attendings?.length ? (
+								<Select value={draft.assignTo || undefined} onValueChange={(value) => update({ assignTo: value })}>
+									<SelectTrigger
+										id={fieldId(draft, "assign")}
+										aria-label='Assign to attending'
+										aria-describedby={fieldId(draft, "assign-help")}
+										aria-invalid={missing("assign") || undefined}
+										className='w-full max-w-80'
+									>
+										<SelectValue placeholder='Pick an attending' />
+									</SelectTrigger>
+									<SelectContent>
+										{context.attendings.map((name) => (
+											<SelectItem key={name} value={name}>
+												{name}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+							) : (
+								<Input
+									id={fieldId(draft, "assign")}
+									value={draft.assignTo}
+									placeholder='Attending'
+									aria-label='Assign to attending'
+									aria-describedby={fieldId(draft, "assign-help")}
+									aria-invalid={missing("assign") || undefined}
+									aria-required='true'
+									className='max-w-80'
+									onChange={(event) => update({ assignTo: event.target.value })}
+								/>
+							)}
+						</div>
+					) : null}
 				</div>
 			</div>
 		</section>
 	);
 }
 
-export { draftFromNote, newNoteDraft, NoteEditor, noteFromDraft, signBlockers, type NoteDraft, type NoteEditorProps };
+export {
+	attestationDraft,
+	draftFromNote,
+	newNoteDraft,
+	NoteEditor,
+	noteFromDraft,
+	signBlockers,
+	type NoteDraft,
+	type NoteEditorProps,
+};

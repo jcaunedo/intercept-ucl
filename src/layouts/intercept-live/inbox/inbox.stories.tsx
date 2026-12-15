@@ -8,6 +8,8 @@ import { sampleMonitoringAlerts, sampleMonitoringPatients } from "../monitoring/
 import { Inbox } from "./inbox";
 import { clearPrototypeLocation } from "../sample-data/prototype-links";
 import { sampleInboxItems } from "./sample-data/sample-inbox";
+import { resetFamilyUpdates } from "../family-update/family-update-store";
+import { sampleFamilyUpdates } from "../family-update/sample-data/sample-family-updates";
 
 // The Inbox layout (`inbox.tsx`): Intercept Live's shell opened on Inbox. Its alerts are Monitoring's, so an alert
 // acknowledged here is acknowledged on Monitoring too. Its content is `InboxPanel`.
@@ -17,7 +19,11 @@ const meta = {
 	parameters: {
 		layout: "fullscreen",
 	},
-	beforeEach: () => clearPrototypeLocation({ onlyInTests: true }),
+	// The family update store lives across stories: start each without another story's family messages.
+	beforeEach: () => {
+		clearPrototypeLocation({ onlyInTests: true });
+		resetFamilyUpdates();
+	},
 	args: {
 		hospitals: sampleHospitals,
 		patients: sampleMonitoringPatients,
@@ -115,6 +121,28 @@ export const DeclineAnOrder: Story = {
 		await userEvent.click(table.getByRole("button", { name: "More for Furosemide 40 mg IV once" }));
 		await userEvent.click(await screen.findByRole("menuitem", { name: "Decline order" }));
 		await expect(args.inbox?.onItemAction).toHaveBeenCalledWith("order-furosemide", "decline");
+	},
+};
+
+/**
+ * A message from a patient's family arrives in the Inbox, never in Messages (PRD Family update FAM-021, FAM-070): Karen
+ * Hayes's "How is Mom doing?" is a Family message row, unread until answered. Reply opens Margaret Hayes's page with the
+ * family update panel, her message above the drafted reply.
+ */
+export const FamilyMessage: Story = {
+	args: { familyUpdates: sampleFamilyUpdates },
+	play: async ({ canvas, userEvent }) => {
+		const table = within(await toDo(canvas));
+		const title = await table.findByText("Message from Karen Hayes, daughter");
+		const row = title.closest("tr") as HTMLElement;
+		await expect(within(row).getByText("Family message")).toBeVisible();
+		await expect(within(row).getByRole("img", { name: "New" })).toBeInTheDocument();
+		await userEvent.click(within(row).getByRole("button", { name: "Reply" }));
+		await canvas.findByRole("heading", { level: 1, name: "Hayes, Margaret" }, { timeout: 5000 });
+		await canvas.findByRole("heading", { name: "Family update" });
+		const panel = within(document.querySelector<HTMLElement>("#patient-family-update")!);
+		await expect(panel.getByText(/^How is Mom doing\?/)).toBeVisible();
+		await expect(await panel.findByRole("textbox", { name: "Reply to Karen Hayes" }, { timeout: 5000 })).toBeVisible();
 	},
 };
 

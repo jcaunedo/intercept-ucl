@@ -6,10 +6,10 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Dec 04, 2026
-Latest update: A problem's care plan status links to its problem on the Care Plan tab: the care plan keeps its own list of problems, and one that is also a diagnosis here names it (PDC-OD-07). Why: settled with the care plan's model (PRD Care plan §3.3).
-Recent updates: On Dec 1, Imaging & diagnostic reports took the new ImagingRow, with each report's reads behind a history icon; earlier that day the side-column cards and the history tables took one format each, and the tab first followed its Figma layout (`368:20876`), with the problem list's history and the Reason for admission card.
-Scope: The Chart tab of Patient details in Intercept Live (`ChartSection`): the rest of the hospital's record beside the labs, namely the reason for admission, problem list, medical, surgical, family and social history, condition-specific information, imaging and diagnostic reports, allergies, code status, precautions, home medications, functional baseline, immunizations and implanted devices (PD-042). Moved out of PRD Patient details §7.
+Last updated: Dec 14, 2026
+Latest update: the Family contact card shows an initials avatar for each contact, and a contact added with its "+" can receive family updates (PRD Family update FAM-011). Why: the user's calls.
+Recent updates: Earlier on Dec 14, a **Family contact** card came to the side column, after Code status: the record's designated contact, any added with its "+", where the latest family update stands, and Update family, the same card as the Overview's. On Dec 4, a problem's care plan status came to link to its problem on the Care Plan tab (PDC-OD-07). On Dec 1, Imaging & diagnostic reports took the new ImagingRow, with each report's reads behind a history icon, and the side-column cards and history tables took one format each.
+Scope: The Chart tab of Patient details in Intercept Live (`ChartSection`): the rest of the hospital's record beside the labs, namely the reason for admission, problem list, medical, surgical, family and social history, condition-specific information, imaging and diagnostic reports, allergies, code status, family contact, precautions, home medications, functional baseline, immunizations and implanted devices (PD-042). Moved out of PRD Patient details §7.
 Purpose: One place for what the Chart tab shows and does, and what's still undecided about it, so the page PRD keeps only the page.
 -->
 
@@ -21,7 +21,7 @@ Purpose: One place for what the Chart tab shows and does, and what's still undec
 **Source:** `src/layouts/intercept-live/patient-details/sections/chart-section.tsx` (`ChartSection`, `chartWithRecord`; also the record's data shapes, `PatientChart`, which the Labs tab reads too); rendered by `patient-details.tsx` (`sectionContent`, case `chart`); samples in `patient-details/sample-data/sample-chart.ts` and `sample-chart-background.ts`
 **Figma:** [Intercept-Live › Chart](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=368-20876) (`368:20876`); its new cards hold placeholder text, so their content is proposed here.
 **Status:** Draft — built in the prototype from its first layout; the parts' content is proposed (PDC-OD-01).
-**Last updated:** December 4, 2026
+**Last updated:** December 14, 2026
 
 ---
 
@@ -58,6 +58,7 @@ Labs and Chart are separate tabs: Labs holds results and microbiology; Chart hol
 | --- | --- | --- |
 | **Allergies** | How many ("1 allergy"), then each substance with its reaction under it, and its severity beside it (Mild, Moderate, Severe; Severe marked; "Severity not recorded" when missing) | "No known allergies." when the record says so; "Allergies unknown. None recorded yet." when it has no list |
 | **Code status** | When it was ordered ("Ordered Nov 30", or "No code status order on file"), then the status with "Current" under it and who it was discussed with beside it ("Discussed with patient and wife"), and the status before it with "Until Nov 28". **View orders ↗** opens the Orders tab | "Code status unknown. Not documented yet." |
+| **Family contact** | The record's designated contact, then any added in Intercept (marked; they receive updates too), each with an initials avatar and how they're related and, beside them, the mobile number and preferred language; then "Last update: …" and **Update family**, which opens the family update panel ([family-update.md](family-update.md), "FAM-011 — On the patient's Overview and Chart"). Only where the app sends family updates | "No family contact on record. Add one to send updates." |
 | **Precautions** | How many, then each precaution or isolation in place with its detail beside it: fall precautions with the fall risk score under the name and the measures beside it, then the active orders that name a precaution or isolation (contact, droplet, seizure, aspiration, latex, hip precautions). **View orders ↗** opens the Orders tab | "No precautions ordered." |
 | **Home medications** | How many ("2 medications"), then each medication with its dose and its route and frequency ("0.4 mg · Oral at bedtime"), and the hospital team's reconciliation decision, named as theirs: "In hospital: **Continued**", "**Held**" (paused for now), "**Changed**" (another dose or drug) or "**Stopped**" (for good); "**Not reconciled**" while there's no decision. **View all medications ↗** opens the Medications tab | "No home medications recorded." |
 | **Functional baseline** | When and by whom it was assessed ("Assessed on admission, Nov 28 · Lucy Hart, RN"; "Assessed in the emergency department, 9:52 AM" for a patient not admitted), then how the patient managed before this illness: **Mobility**, **Daily activities**, **Medication management** and **Cognition**. **View functional assessment** opens the Notes tab on the nursing assessment it comes from | "No functional baseline recorded." |
@@ -67,7 +68,7 @@ Labs and Chart are separate tabs: Labs holds results and microbiology; Chart hol
 - Two columns on a wide screen, the side column a third of the width (the side column after the main one on a narrow screen). One line at the bottom of the tab names the record and how fresh it is ("From the EMR (Meditech) · updated 3 hr ago").
 - One source line for the whole tab, in place of one per card: every card is from the same record, and the layout has none. A part added in Intercept says so on the entry itself ("Acting on what's here").
 - "No known allergies" shows only when the record says so, never inferred from an empty list ([patient-details.md](patient-details.md), "PD-011 — Safety badges"); a record without an allergy list reads "Allergies unknown", as the Patient Header's flag does.
-- The tab shows family history (PDC-OD-02), which the Initial note's template needs ([notes.md](notes.md), "4.2 Sections").
+- The tab shows family history (PDC-OD-02), which the Initial note's template needs ([patient-details-notes.md](patient-details-notes.md), "4.2 Sections").
 - The new parts hold the record's data for every patient, proposed until reviewed: what each shows is the table above.
 - The family and social history, imaging reports and condition-specific information take the same table, so the main column reads as one grid; social history's lines are grouped by topic.
 - The surgical history takes the medical history's table, and both line up with the problem list's columns, so the three tables read as one grid.
@@ -131,7 +132,7 @@ Report text with study, time and status. ℹ️ Viewing images is out of scope h
 
 | ID | Criterion |
 |---|---|
-| PDC-AC-01 | The Chart tab follows Labs and shows the reason for admission, problem list, medical, surgical, family and social history, imaging and diagnostic reports and condition-specific information, beside allergies, code status, precautions, home medications, functional baseline, immunizations and implanted devices; no results or cultures. |
+| PDC-AC-01 | The Chart tab follows Labs and shows the reason for admission, problem list, medical, surgical, family and social history, imaging and diagnostic reports and condition-specific information, beside allergies, code status, family contact (where the app sends family updates), precautions, home medications, functional baseline, immunizations and implanted devices; no results or cultures. |
 | PDC-AC-02 | Each imaging report shows its study, time and status; Show full report opens its findings in place, and no image viewer is offered. |
 | PDC-AC-03 | Each part with nothing in it says so in words; an unknown allergy status never reads "No known allergies". |
 | PDC-AC-04 | A time older than 12 hours carries its date. |

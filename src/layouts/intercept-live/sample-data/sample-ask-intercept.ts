@@ -1558,7 +1558,7 @@ const ruleSections = {
 				"**3. Score rise** over the last 4 h, the biggest first",
 				"**4. Time waiting**: the alert that has waited longest first",
 				"**5. NEWS2 score**, the highest first",
-				"**6. Patient name**, so ties never jump around",
+				"**6. Last name**, so ties never jump around",
 			]),
 			"It's the live feed's work-list order, so the first card and the first item in the queue agree.",
 		].join("\n"),
@@ -1579,7 +1579,7 @@ const ruleSections = {
 		// PRD Monitoring MON-014, DESIGN.md (PatientMonitoringCard).
 	},
 	recent: {
-		text: "Monitoring sorts by **Patient name** (the default) or **Recently viewed** (the patients you opened most recently first). To see who needs you first, turn on **Active alerts**: it ranks patients with an open alert by severity, acuity band and score rise, whatever the sort.",
+		text: "Monitoring sorts by **Last name** (the default), **Recently viewed** (the patients you opened most recently first), **Alert severity**, **Latest alert**, **NEWS2 score**, **NEWS2 change** or **Admission date**. To see who needs you first, turn on **Active alerts**: it ranks patients with an open alert by severity, acuity band and score rise, whatever the sort.",
 		// PRD Monitoring (Sort by), DESIGN.md.
 	},
 	arrows: {

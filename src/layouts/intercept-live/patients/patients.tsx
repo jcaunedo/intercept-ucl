@@ -19,6 +19,7 @@ import { InboxPanel, type InboxPanelProps } from "../inbox/inbox-panel";
 import { PatientTonesProvider, usePatientToneStore } from "../shared/patient-tones";
 import { withSepsis } from "../shared/sepsis-status";
 import type { TransitionDecision } from "../patient-details/sections/transition-section";
+import { seedFamilyQuestions, type FamilyQuestion } from "../family-update/family-update-store";
 import { MessagesPanel, type MessagesPanelProps } from "../messages/messages-panel";
 import { SchedulePanel, type SchedulePanelProps } from "../schedule/schedule-panel";
 import {
@@ -77,6 +78,14 @@ type PatientsProps = Omit<InterceptLiveProps, "pages" | "defaultPage"> &
 			PatientDetailsSources,
 			"specialistNetwork" | "specialistRequestDrafts" | "onSpecialistRequest" | "respondToSpecialistRequest" | "draftSpecialistRecommendation" | "ehrConsultOrder"
 		>;
+		/**
+		 * Each patient's designated family contact and Intercept Live's drafts: with them, a patient page's Create › Update
+		 * family opens the family update panel (PRD Family update).
+		 */
+		familyUpdates?: Pick<PatientDetailsSources, "familyContacts" | "draftFamilyUpdate"> & {
+			/** Messages the family sent before the app opened (PRD Family update FAM-021): the Inbox's Family messages. */
+			questions?: FamilyQuestion[];
+		};
 		/** A pathway accepted, declined or written in the alert modal, by alert, with the alert's detail as opened. */
 		onPathwayDecision?: (alertId: string, decision: CarePathwayDecision, detail: AlertDetailData) => void;
 		/** Keep or transfer decided in the alert modal, by alert (Scenario 1, step 5). */
@@ -133,6 +142,7 @@ function Patients({
 	alertDetails,
 	patientConsults,
 	specialistRequests,
+	familyUpdates,
 	loading,
 	loadError,
 	onRetry,
@@ -151,6 +161,11 @@ function Patients({
 	analytics,
 	...shell
 }: PatientsProps) {
+	// The family's messages from before the app opened join the store, so the Inbox lists them (FAM-021).
+	const familyQuestions = familyUpdates?.questions;
+	React.useEffect(() => {
+		if (familyQuestions) seedFamilyQuestions(familyQuestions);
+	}, [familyQuestions]);
 	// Alert actions apply here, above the pages, so one taken on a patient's details shows on the Census and Monitoring.
 	const { alerts, handleAlertAction } = useAddressedAlerts(alertsProp, onAlertAction);
 	// Closing a Resolved toast resets that patient's Monitoring card to no alert.
@@ -222,6 +237,7 @@ function Patients({
 						onTransitionDecision,
 						consults: patientConsults,
 						...specialistRequests,
+						...familyUpdates,
 						// The alerts' pathways, on the patient's page too (its Pathway panel and Care plan).
 						alertDetails,
 						onPathwayDecision,

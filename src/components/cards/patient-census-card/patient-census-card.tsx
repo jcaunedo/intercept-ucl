@@ -47,11 +47,11 @@ const patientCardAlertVariants = cva(
 	{
 		variants: {
 			variant: {
-				critical: "bg-severity-critical text-severity-foreground",
-				high: "bg-severity-high text-severity-foreground",
-				medium: "bg-severity-medium text-severity-foreground",
-				low: "bg-severity-low text-severity-foreground",
-				resolved: "bg-severity-resolved text-severity-foreground",
+				critical: "bg-severity-critical text-severity-critical-foreground",
+				high: "bg-severity-high text-severity-high-foreground",
+				medium: "bg-severity-medium text-severity-medium-foreground",
+				low: "bg-severity-low text-severity-low-foreground",
+				resolved: "bg-severity-resolved text-severity-resolved-foreground",
 				// Unread messages, not an alert: a quiet fill so it never reads as a severity. Its icon is 16px, the bell 14px.
 				message: "bg-severity-message text-severity-on-message [&>svg]:size-4",
 			},
@@ -972,7 +972,7 @@ function PatientCensusCard({
 						<PatientCardMoreActions
 							actions={moreActions}
 							name={name}
-							shown={actionsReveal.shown}
+							active={actionsReveal.active}
 							onMenuOpenChange={actionsReveal.onMenuOpenChange}
 						/>
 					) : null}

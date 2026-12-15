@@ -410,6 +410,112 @@ export const Notes: Story = {
 };
 
 /**
+ * Notes, the attending's attestation (PRD Patient details — Notes NTE-013, NTE-AC-06): James Turner's (APP) progress note reads Awaiting
+ * attestation, assigned to Joanna Smith, the signed-in intensivist. Write attestation opens the Tele-ICU attending
+ * attestation linked to it, his HPI and plan carried over, the agreement and the time naming him. Test: she fills in her
+ * exam, the pertinent labs, her changes, the minutes and the site, signs, and his note reads "Attested by Joanna Smith",
+ * linked to her attestation.
+ */
+export const NotesAttendingAttestation: Story = {
+	args: { section: "notes" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const list = within(await canvas.findByRole("list", { name: "Notes, newest first" }));
+		await userEvent.click(list.getByRole("button", { name: /Tele-ICU progress note.*James Turner.*Awaiting attestation/ }));
+		await expect(await canvas.findByText("Waiting for Joanna Smith's attestation.")).toBeVisible();
+		await userEvent.click(canvas.getByRole("button", { name: "Write attestation" }));
+
+		await expect(await canvas.findByRole("heading", { level: 2, name: "Tele-ICU attending attestation" })).toBeVisible();
+		await expect(canvas.getByText("Attests James Turner's progress note")).toBeVisible();
+		await expect(canvas.getByText(/agree with APC James Turner's note and the assessment\/plan/)).toBeVisible();
+		await expect(canvas.getByText(/separate from\/in addition to the time spent by APC James Turner/)).toBeVisible();
+		// His HPI and plan come over for her to confirm or change.
+		await expect((canvas.getByRole("textbox", { name: "HPI" }) as HTMLTextAreaElement).value).toMatch(/^MAP drifting/);
+		await expect((canvas.getByRole("textbox", { name: "Assessment and plan" }) as HTMLTextAreaElement).value).toMatch(/^Potassium replacement/);
+
+		await userEvent.type(canvas.getByRole("textbox", { name: "Camera / physical exam" }), "Sedated, synchronous on the ventilator.");
+		await userEvent.type(canvas.getByRole("textbox", { name: "Pertinent labs" }), "Creatinine 1.9, potassium 3.3.");
+		await userEvent.type(canvas.getByRole("textbox", { name: "Modifications or additions" }), "None");
+		const minutes = canvas.getByRole("spinbutton", { name: "Minutes" });
+		await userEvent.clear(minutes);
+		await userEvent.type(minutes, "35");
+		await userEvent.type(canvas.getByRole("textbox", { name: "Provider distant site (state abbreviation)" }), "NE");
+		const persons = canvas.getByRole("textbox", { name: "Persons involved" });
+		if (!(persons as HTMLInputElement).value) await userEvent.type(persons, "Kelly Ortiz, RN");
+		await userEvent.click(canvas.getByRole("button", { name: "Sign" }));
+
+		// Her attestation is signed, linked to his note; his note reads attested, linked back.
+		await expect(await canvas.findByText("Attests James Turner's progress note")).toBeVisible();
+		await userEvent.click(canvas.getByRole("button", { name: "View note" }));
+		await expect(await canvas.findByText(/^Attested by Joanna Smith/)).toBeVisible();
+		await expect(canvas.queryByText("Waiting for Joanna Smith's attestation.")).not.toBeInTheDocument();
+		await expect(canvas.getByRole("button", { name: "View attestation" })).toBeVisible();
+	},
+};
+
+/**
+ * Notes, an addendum (PRD Patient details — Notes NTE-012, NTE-AC-05): her Tele-ICU initial note, signed and written to
+ * the record, already has one, under the note, and reads Addendum. A signed note offers no editing, only Add addendum.
+ * Test: Joanna Smith writes a second addendum and signs it; it joins the first, dated, written to the record with the
+ * note, and the note's own text doesn't change.
+ */
+export const NotesAddendum: Story = {
+	args: { section: "notes" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const list = within(await canvas.findByRole("list", { name: "Notes, newest first" }));
+		await userEvent.click(list.getByRole("button", { name: /Tele-ICU initial note.*Addendum/ }));
+		const note = within(await canvas.findByRole("region", { name: "Tele-ICU initial note" }));
+		await expect(note.getByRole("heading", { level: 3, name: "Addenda" })).toBeVisible();
+		await expect(note.getAllByRole("listitem")).toHaveLength(1);
+		await expect(note.queryByRole("button", { name: /Continue writing/ })).not.toBeInTheDocument();
+
+		await userEvent.click(note.getByRole("button", { name: "Add addendum" }));
+		const field = note.getByRole("textbox", { name: "Addendum" });
+		await expect(field).toHaveFocus();
+		await expect(note.getByRole("button", { name: "Sign addendum" })).toBeDisabled();
+		await userEvent.type(field, "Sputum culture: MRSA. Vancomycin continued.");
+		await userEvent.click(note.getByRole("button", { name: "Sign addendum" }));
+
+		const addenda = note.getAllByRole("listitem");
+		await expect(addenda).toHaveLength(2);
+		await expect(addenda[1]).toHaveTextContent(/Addendum by Joanna Smith, Intercept intensivist/);
+		await expect(addenda[1]).toHaveTextContent(/Written to/);
+		await expect(addenda[1]).toHaveTextContent("Sputum culture: MRSA. Vancomycin continued.");
+		await expect(note.getByText(/^Tele-ICU admission\. Septic shock/)).toBeVisible();
+		await expect(note.getByRole("button", { name: "Add addendum" })).toBeVisible();
+	},
+};
+
+/**
+ * Notes, written by an APP (PRD Patient details — Notes NTE-013, NTE-016): with James Turner signed in, a new progress note ends with
+ * Attending attestation, Joanna Smith (the intensivist covering her) picked; once signed it waits for her attestation.
+ */
+export const NotesByApp: Story = {
+	args: (() => {
+		const sarah = patientTab("p1");
+		return {
+			...sarah,
+			section: "notes" as const,
+			record: sarah.record && {
+				...sarah.record,
+				careTeam: sarah.record.careTeam?.map((member) => ({ ...member, you: member.name === "James Turner" })),
+			},
+		};
+	})(),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const body = within(canvasElement.ownerDocument.body);
+		await userEvent.click(await canvas.findByRole("button", { name: "New note" }));
+		await userEvent.click(await body.findByRole("menuitem", { name: /Tele-ICU progress note/ }));
+		await expect(await canvas.findByRole("heading", { level: 3, name: "Attending attestation" })).toBeVisible();
+		await expect(canvas.getByRole("combobox", { name: "Assign to attending" })).toHaveTextContent("Joanna Smith");
+		// Only the attending it's assigned to can write the attestation: James sees his own notes waiting, with no button.
+		await expect(canvas.queryByRole("button", { name: "Write attestation" })).not.toBeInTheDocument();
+	},
+};
+
+/**
  * Messages: the Messages page narrowed to her (PRD Messages MSG-026), every conversation about Sarah Miller and none
  * other, the newest open. No All / Unread / Urgent, no hospital filter, no patient line on the rows, no patient bar or details column: the page is
  * hers. New message is about her, and About can't change. Test: two conversations (Kelly Ortiz, Mark Ellison), both about

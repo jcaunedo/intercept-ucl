@@ -1063,7 +1063,7 @@ function useSampleLiveFeed() {
 					.filter((note) => note.patientId === record.id)
 					.map((note) => ({
 						id: note.id,
-						// A video consult is documented as an event note (PRD Notes §4.1): the draft opens in its template.
+						// A video consult is documented as an event note (PRD Patient details — Notes §4.1): the draft opens in its template.
 						type: "Tele-ICU event note",
 						author: { name: sampleUser.name, role: "Intercept intensivist" },
 						at: note.at,

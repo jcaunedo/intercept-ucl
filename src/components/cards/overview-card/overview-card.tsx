@@ -203,33 +203,48 @@ type OverviewCardRowProps = Omit<React.ComponentProps<"li">, "title"> & {
 	 * @default " · "
 	 */
 	join?: string;
+	/** Before the title, centered on the row, 12px from it: an avatar or an icon. */
+	leading?: React.ReactNode;
 	/** At the right: a status Badge or a time. */
 	aside?: React.ReactNode;
 	/** Lines under the title and particulars. */
 	children?: React.ReactNode;
 };
 
-/** One row of an OverviewCardList, an `li`: what it is, a line with its particulars, and a status or a time at the right. */
-function OverviewCardRow({ title, detail, extra, join = " · ", aside, className, children, ...props }: OverviewCardRowProps) {
+/**
+ * One row of an OverviewCardList, an `li`: what it is, a line with its particulars, and a status or a time at the right;
+ * `leading` puts an avatar or icon before them.
+ */
+function OverviewCardRow({ title, detail, extra, join = " · ", leading, aside, className, children, ...props }: OverviewCardRowProps) {
+	const content = (
+		<div className='flex min-w-0 flex-col gap-1'>
+			<div className='flex flex-col'>
+				<span className='text-base font-semibold text-foreground'>{title}</span>
+				{detail || extra ? (
+					<span className='text-sm text-muted-foreground'>
+						{detail ? <span className='text-foreground'>{detail}</span> : null}
+						{detail && extra ? join : null}
+						{extra}
+					</span>
+				) : null}
+			</div>
+			{children}
+		</div>
+	);
 	return (
 		<li
 			data-slot='overview-card-row'
 			className={cn("flex items-center justify-between gap-3 border-b border-border px-2 py-3 first:border-t", className)}
 			{...props}
 		>
-			<div className='flex min-w-0 flex-col gap-1'>
-				<div className='flex flex-col'>
-					<span className='text-base font-semibold text-foreground'>{title}</span>
-					{detail || extra ? (
-						<span className='text-sm text-muted-foreground'>
-							{detail ? <span className='text-foreground'>{detail}</span> : null}
-							{detail && extra ? join : null}
-							{extra}
-						</span>
-					) : null}
+			{leading ? (
+				<div className='flex min-w-0 items-center gap-3'>
+					<div className='shrink-0'>{leading}</div>
+					{content}
 				</div>
-				{children}
-			</div>
+			) : (
+				content
+			)}
 			{aside ? <div className='shrink-0'>{aside}</div> : null}
 		</li>
 	);

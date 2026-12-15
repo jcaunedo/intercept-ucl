@@ -180,6 +180,7 @@ const patientArgs = {
 	onVideoConsult: fn(),
 	onOpenMessages: fn(),
 	unreadMessages: 3,
+	onOpenFamilyUpdates: fn(),
 	onOpenPathway: fn(),
 	onRaiseConcern: fn(),
 	onHuddleTeam: fn(),
@@ -208,8 +209,8 @@ const patientArgs = {
 
 /**
  * On a patient's page: Back, the patient list and Ask Intercept (shown when the app handles them), then a breadcrumb
- * back to where the user came from; the patient's care team (its first three), then 16px to Video consult, Messages
- * (with its unread count) and Pathway, dark until their panel opens, then "+" and "…", all dark. "…" holds Raise concern, Huddle team and Escalate, then a rule, then
+ * back to where the user came from; the patient's care team (its first three), then 16px to Video consult, Care team
+ * chat (with its unread count), Family updates and Pathway, Flat until their panel opens, then "+" and "…", all dark. "…" holds Raise concern, Huddle team and Escalate, then a rule, then
  * Copy link; "+" (Create) holds New note, New order, New task, Request specialist, New referral, Start pathway, Log critical care time and Prepare handoff.
  */
 export const PatientContext: Story = {
@@ -224,11 +225,12 @@ export const PatientContext: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await expect(canvas.queryByRole("button", { name: "Escalate" })).toBeNull();
-		// Video consult, then Messages, then Pathway, then Create, then "…" (no Theme on a patient's page).
+		// Video consult, Care team chat, Family updates, Pathway, Create, then "…" (no Theme on a patient's page).
 		const buttons = within(canvas.getByRole("group", { name: "Patient actions" })).getAllByRole("button");
 		await expect(buttons.map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([
 			"Video consult",
 			"Care team chat, 3 unread",
+			"Family updates",
 			"Pathway",
 			"Create",
 			"More actions",
@@ -267,8 +269,9 @@ export const PatientContext: Story = {
 };
 
 /**
- * The page's Video consult and Messages panels open (Intercept-Live `219:16129`): each button is an icon, pressed (the
- * `accent` fill), "Close video consult" and "Close care team chat", that closes its panel. Pathway shares the Messages
+ * The page's Video consult, Care team chat and Family updates panels open (Intercept-Live `219:16129`): each button is
+ * pressed (the `accent` fill), "Close video consult", "Close care team chat" and "Close family updates", and closes its
+ * panel. Pathway shares the Messages
  * panel's place on the page, so it's open in the next story instead.
  */
 export const PatientPanelsOpen: Story = {
@@ -277,6 +280,7 @@ export const PatientPanelsOpen: Story = {
 			{...patientArgs}
 			videoConsultOpen
 			messagesOpen
+			familyUpdatesOpen
 			unreadMessages={0}
 			onToggleTheme={args.onToggleTheme}
 			theme={args.theme}
@@ -284,7 +288,7 @@ export const PatientPanelsOpen: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const actions = within(within(canvasElement).getByRole("group", { name: "Patient actions" }));
-		for (const name of ["Close video consult", "Close care team chat"]) {
+		for (const name of ["Close video consult", "Close care team chat", "Close family updates"]) {
 			await expect(actions.getByRole("button", { name })).toHaveAttribute("aria-expanded", "true");
 		}
 	},
