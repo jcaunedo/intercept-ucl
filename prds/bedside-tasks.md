@@ -6,8 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 11, 2026
 Created by: Julio Caunedo
-Last updated: Dec 11, 2026
-Latest update: Created. The shared bedside tasks and the bedside nurse's phone view moved out of PRD Care coordination (its CCO-020 to CCO-025, CCO-030, CCO-UC-04 and CCO-UC-05, CCO-AC-05 to CCO-AC-09 and CCO-OD-06 to CCO-OD-09 are BTK- IDs here) and are defined in full: what's built in three scenarios, a task and its statuses, where tasks come from and when they end, one status for both sides, overdue and nudges, where the hub sees them, creating one, the phone view, and the states, roles and accessibility.
+Last updated: Dec 14, 2026
+Latest update: BTK-OD-08 asks Intercept whether the shared list and the phone view are in this phase: the brief doesn't name them, CC-06 and CC-07 depend on the scenarios (D-12), and the System Specification puts a bedside nurse UI on the long-term roadmap. Why: they came in through the requirements and the scenarios, not the agreed scope, so their place is Intercept's call.
+Recent updates: On Dec 11, 2026, the PRD was created: the shared bedside tasks and the bedside nurse's phone view moved out of PRD Care coordination and were defined in full, from the three scenario lists built as explorations.
 Scope: The shared bedside tasks in Intercept Live's Clinical workspace: the checks an order, a protocol or a clinician asks of the hospital's bedside team, one list the bedside and the hub both see, with overdue checks nudging both; and the bedside nurse's phone view, a mock of what reaches them. Built as explorations in three scenarios' alert panels (Scenarios 3, 4 and 5).
 Purpose: Gives the bedside tasks one home and defines them before the shared list is built (DU-25), so the three scenario lists become one list with one set of words and the open decisions are settled first.
 -->
@@ -21,8 +22,8 @@ Purpose: Gives the bedside tasks one home and defines them before the shared lis
 **Description:** The checks the bedside team does for a patient, in one list the bedside and the hub share, so nothing the hub ordered goes undone without someone noticing.  
 **Source:** built today, each an exploration: `src/layouts/intercept-live/alert-panel/bedside-tasks.tsx` (`BedsideTaskList`, Scenario 3), `alert-panel/dka-protocol.tsx` (the DKA protocol's hourly checks, Scenario 4; `checkLook`, `CheckNudge`), `alert-panel/stroke-checks.tsx` (the post-thrombolysis checks, Scenario 5). Not built: the shared list on the patient's page, New task, the phone view  
 **Figma:** none yet  
-**Status:** Partly built (BTK-001); not designed in Figma. Every ⚠️ **Decision needed:** below is listed in §11  
-**Last updated:** December 11, 2026
+**Status:** Partly built (BTK-001); not designed in Figma. In this phase only as the scenarios need it, to confirm with Intercept (BTK-OD-08). Every ⚠️ **Decision needed:** below is listed in §11  
+**Last updated:** December 14, 2026
 
 ---
 
@@ -220,3 +221,4 @@ The statuses' words follow BTK-OD-01.
 | BTK-OD-05 | ⚠️ **Assumption:** a task follows its order: changed with it, cancelled when it stops (BTK-021) | Clinical, Product | Confirm |
 | BTK-OD-06 | ⚠️ **Assumption:** the Critical Care RN can create a task (§8) | Clinical | Confirm |
 | BTK-OD-07 | 🙋 The `BTK-` prefix for this PRD's IDs | Team | Keep `BTK-` |
+| BTK-OD-08 | 🙋 Whether the shared list and the phone view are in this phase. The Design Phase Team Brief doesn't name them; CC-06 and CC-07 are Should only as the scenarios need them (S\*, D-12); and the System Specification puts a bedside nurse UI on the long-term roadmap (the nurse takes part through the hospital's messaging and the bedside camera) | Intercept | The shared list as Scenarios 3 to 5 need it; the phone view a mock only (BTK-040), to confirm with Intercept |
