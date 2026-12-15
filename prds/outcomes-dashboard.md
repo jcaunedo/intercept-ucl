@@ -95,7 +95,7 @@ Payer and rurality are for reporting only, never a score, and the page says so b
 
 ### OUT-020 — Synthetic data says so
 
-~~While the month is synthetic, the title carries a **Synthetic data** badge and the export says "Built from synthetic data: not real outcomes".~~ No Synthetic data badge on the page; while the month is synthetic, the export says "Built from synthetic data: not real outcomes", in the dialog and in both files.
+No Synthetic data badge on the page; while the month is synthetic, the export says "Built from synthetic data: not real outcomes", in the dialog and in both files.
 
 ⚠️ **Risk:** the Demo Use Cases ask to label the dashboard "synthetic data" on screen during the demo; the presenter says it instead.
 

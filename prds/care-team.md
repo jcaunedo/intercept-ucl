@@ -94,12 +94,11 @@ Each person shows their avatar (photo, else initials in their color), name and r
 
 - **Away and offline say so once,** on the badge; the role line keeps the role alone ("Family physician on call"), so the word isn't read twice.
 - **No call unless online:** a call to someone who's away or offline would only ring out. A message still goes: it waits for them, routed through the hospital's messaging (CC-02). ℹ️ What the message box says meanwhile, and what presence means when a hospital doesn't report it: [clinical-communication.md](clinical-communication.md) (COM-034, COM-040).
-- ~~**Away keeps both buttons:** away people can still pick up; the word warns the caller not to expect it.~~ ~~Away looks like offline, with an "Away" badge and Message only, and no dot: an away person shouldn't be called.~~ Away has an amber dot and an amber "Away" badge (intercept.ds "care-team-member" Away), and Message only: an away person shouldn't be called, but a message waits for them.
-- ~~⚠️ **Figma update:** intercept.ds's Away has no Message button; add it back, as Offline has it (CTM-OD-02).~~ Intercept.ds's Away has the Message button, as Offline.
+- Away has an amber dot and an amber "Away" badge (intercept.ds "care-team-member" Away), and Message only: an away person shouldn't be called, but a message waits for them.
+- Intercept.ds's Away has the Message button, as Offline.
 
 ### CTM-021 — Video consult, huddle and message
 
-- ~~**Video call** (webcam icon) starts a video call with that person; its name reads "Video call Kayla Brandt". For everyone but the bedside nurse it starts a **huddle** with them instead, read "Start huddle with James Turner": the same huddle as the app header's "…" › Huddle team, with that person.~~
 - The call button depends on the team, because the two calls are different things:
   - **The hospital's team: Video consult** (lucide `video`), read "Video consult with Kayla Brandt". A call to the bedside, about the patient: the page's Video consult panel opens and rings that person. The bedside nurse's is the page's own Video consult; anyone else's (the attending, the respiratory therapist) rings them in the same panel, and the thread stays the bedside nurse's. A call with someone else gives way to it; one with them that's already on stays as it is.
   - **Intercept's team: Huddle** (lucide `webcam`), read "Start huddle with James Turner". An internal call between Intercept colleagues, not a call to the bedside: it opens the huddle call (CTM-041), on a patient's page as off one.
@@ -107,10 +106,10 @@ Each person shows their avatar (photo, else initials in their color), name and r
 - Each button has a tooltip saying what it does: "Video consult", "Start huddle" or "Message" (its name for screen readers adds who: "Start huddle with James Turner").
 - Each button shows only when the app gives it something to do. With neither, the panel is read only, and an offline person still shows the "Offline" badge.
 - A call or Message closes the panel: each opens something else on the page.
-- ~~On Intercept Live's patient page, only the bedside nurse has Video call and Message: Video call opens the page's Video consult, which calls the bedside, and Message opens the page's Messages, the patient's thread with the bedside. One that's already open stays open. The other people have no call or thread in Intercept Live yet, so their rows have no buttons (no dead controls, UX-11).~~ ~~On Intercept Live's patient page, the bedside nurse's Video call opens the page's Video consult, which calls the bedside, and Message opens the page's Messages, the patient's thread with the bedside; one that's already open stays open. Everyone else (online) has Start huddle and Message, and Message while away or offline: the page tells the app which action and for whom (`care-team-huddle`, `care-team-message`).~~ On Intercept Live's patient page, the bedside nurse's Video consult and Message open the page's Video consult and Messages (the patient's thread with the bedside); one that's already open stays open. Everyone else online has their team's call and Message, and Message alone while away or offline. The page tells the app which action and for whom (`care-team-video-consult`, `care-team-huddle`, `care-team-message`), then the call or Messages opens.
+- On Intercept Live's patient page, the bedside nurse's Video consult and Message open the page's Video consult and Messages (the patient's thread with the bedside); one that's already open stays open. Everyone else online has their team's call and Message, and Message alone while away or offline. The page tells the app which action and for whom (`care-team-video-consult`, `care-team-huddle`, `care-team-message`), then the call or Messages opens.
 - Hovering or focusing a person highlights their row and darkens their buttons; the row itself isn't clickable.
 - Message on anyone but the bedside nurse opens the Messages page with a new message to them about this patient, ready to write, or their conversation about this patient if there is one (PRD Messages MSG-025); the app still hears of it (`care-team-message`).
-- ~~⚠️ **Gap:** in the prototype nothing opens for a huddle with anyone but the bedside nurse; the app receives it.~~ ~~⚠️ **Gap:** on a patient's page, Start huddle with anyone but the bedside nurse still only tells the app (`care-team-huddle`); the huddle call opens from the team on shift's panel only (CTM-041, CTM-OD-08).~~ Every call opens something: a video consult for the hospital's team, the huddle call for Intercept's.
+- Every call opens something: a video consult for the hospital's team, the huddle call for Intercept's.
 
 ### CTM-022 — Request specialist
 
@@ -122,7 +121,7 @@ Each person shows their avatar (photo, else initials in their color), name and r
 
 ### CTM-030 — The next shift
 
-- ~~Under the hospital's team, the shift line says when the current shift ends: "Current shift ending at 7 PM".~~ Under the hospital's team, only "View upcoming shift team" shows. Opened, the shift line comes right under the link, "Current shift ending at 7 PM", then the next shift's people as the same rows (with their presence, usually Offline until they start). The shift end matters once the clinician looks at who takes over.
+- Under the hospital's team, only "View upcoming shift team" shows. Opened, the shift line comes right under the link, "Current shift ending at 7 PM", then the next shift's people as the same rows (with their presence, usually Offline until they start). The shift end matters once the clinician looks at who takes over.
 - The link reads "Hide upcoming shift team" while open. It's a toggle with an expanded state for screen readers.
 - Without a next shift, neither the link nor the shift line shows.
 - ℹ️ Intercept's team has no shift line in intercept.ds. Its shifts are the clinicians' own (PRD Account menu, ACM-030).
@@ -132,13 +131,13 @@ Each person shows their avatar (photo, else initials in their color), name and r
 - On every page but a patient's, the team on shift in the app header (the user's Intercept colleagues) opens the same panel with the **Intercept team alone**: no patient, so no hospital team and no shift line.
 - Its title is "Team on shift" and its description "Connect with the Intercept clinicians on shift."; the group is "Intercept team" after Intercept's mark. ⚠️ **Assumption:** the title and description; intercept.ds draws only the patient's panel (CTM-OD-07).
 - The people are the team on shift as the header shows them, with their role and presence; the signed-in clinician isn't listed.
-- Online people have Start huddle and Message; away and offline people Message only (CTM-020). Message opens a new message to them about no patient (PRD Messages MSG-025); ~~Start huddle is reported to the app with who it's for~~ Start huddle opens the huddle call with them (CTM-041); the app still hears of it, with who it's for.
+- Online people have Start huddle and Message; away and offline people Message only (CTM-020). Message opens a new message to them about no patient (PRD Messages MSG-025); Start huddle opens the huddle call with them (CTM-041); the app still hears of it, with who it's for.
 - It opens, sits and closes as on a patient's page (CTM-001).
 - ⚠️ **Figma update:** draw the team on shift variant of "care-team-panel".
 
 ### CTM-041 — Huddle call
 
-A huddle is a video call between Intercept clinicians, as in Slack, Teams or Zoom: internal communication between team members, not a call with the care team at the bedside (that's the video consult, CTM-021). It starts from Start huddle (the webcam) on an Intercept colleague, in the team on shift's panel (CTM-040) or in a patient's care team panel, and lives over whatever page the clinician is on. ~~It starts from Start huddle in the team on shift's panel (CTM-040).~~
+A huddle is a video call between Intercept clinicians, as in Slack, Teams or Zoom: internal communication between team members, not a call with the care team at the bedside (that's the video consult, CTM-021). It starts from Start huddle (the webcam) on an Intercept colleague, in the team on shift's panel (CTM-040) or in a patient's care team panel, and lives over whatever page the clinician is on.
 
 | Step | What happens |
 |---|---|
@@ -216,12 +215,12 @@ A huddle is a video call between Intercept clinicians, as in Slack, Teams or Zoo
 
 | ID | Question | Owner | Notes |
 |---|---|---|---|
-| CTM-OD-01 | ~~⚠️ **Gap:** opening the panel from the patient page's app header, and where Video call and Message lead~~ the care team avatars open it (AppHeader `careTeamPanel`); the bedside nurse's Video call and Message open the page's Video consult and Messages (CTM-021) | Product, Design | The rest is CTM-OD-06 |
-| CTM-OD-02 | ~~⚠️ **Figma update:** an Away state in "care-team-member"~~ intercept.ds draws Away (amber dot, amber badge, Message) | Design | Matches code (CTM-020) |
+| CTM-OD-01 | Opening the panel from the patient page's app header, and where Video call and Message lead: the care team avatars open it (AppHeader `careTeamPanel`); the bedside nurse's Video call and Message open the page's Video consult and Messages (CTM-021) | Product, Design | The rest is CTM-OD-06 |
+| CTM-OD-02 | An Away state in "care-team-member": intercept.ds draws Away (amber dot, amber badge, Message) | Design | Matches code (CTM-020) |
 | CTM-OD-03 | 🙋 How a person's presence (Online, Away, Offline) relates to the Status a clinician sets for themselves (Available, Busy, Away, In camera, On a call; ACM-020): does Busy read Away? In camera Online? | Product | The prototype's records carry presence directly |
 | CTM-OD-04 | 🙋 Whether a team with no one on shift shows as an empty group ("No one on shift") or is left out | Product | Left out (CTM-010) |
 | CTM-OD-05 | 🙋 Whether Intercept's team shows its own shift line and next shift | Product | intercept.ds draws none |
-| CTM-OD-06 | ~~⚠️ **Gap:** where Start huddle and Message lead for everyone but the bedside nurse~~ Message opens New message (MSG-025). ~~⚠️ **Gap:** Start huddle~~ the hospital's team's call is a video consult with them, Intercept's a huddle call (CTM-021, CTM-041) | Product | |
+| CTM-OD-06 | Where Start huddle and Message lead for everyone but the bedside nurse: Message opens New message (MSG-025). Start huddle: the hospital's team's call is a video consult with them, Intercept's a huddle call (CTM-021, CTM-041) | Product | |
 | CTM-OD-07 | 🙋 The team on shift panel's title and description ("Team on shift", "Connect with the Intercept clinicians on shift.") | Product, Design | Assumed (CTM-040) |
-| CTM-OD-08 | ~~🙋 Whether Start huddle on a patient's care team (hospital clinicians and Intercept colleagues) opens the same huddle call, about the patient~~ Intercept colleagues get the huddle call there too; the hospital's team gets a video consult instead (CTM-021) | Product | ~~🙋 Whether a huddle started on a patient's page should carry the patient (a "About Miller, Sarah" line in the call)~~ it does (CTM-041, About the patient) |
+| CTM-OD-08 | Whether Start huddle on a patient's care team (hospital clinicians and Intercept colleagues) opens the same huddle call, about the patient: Intercept colleagues get the huddle call there too; the hospital's team gets a video consult instead (CTM-021) | Product | Whether a huddle started on a patient's page carries the patient: it does (CTM-041, About the patient) |
 | CTM-OD-09 | 🙋 The huddle call's copy and look; intercept.ds has none | Product, Design | Assumed (CTM-041) |

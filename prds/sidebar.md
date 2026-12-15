@@ -77,7 +77,7 @@ It answers one question on every shift: where do I go next? Every item has to be
 | Part | What it is |
 |---|---|
 | **Logo row** | The Intercept Live wordmark and the Collapse sidebar button. Collapsed: the mark alone, which turns into the expand icon on hover. |
-| **Workspace switcher** | ~~Below the logo row, for people with more than one workspace. Not designed yet (NAV-011).~~ Not in the Sidebar: it's in the account menu the user's name opens in the app header (NAV-011). |
+| **Workspace switcher** | Not in the Sidebar: it's in the account menu the user's name opens in the app header (NAV-011). |
 | **Ask Intercept Live** | The first row, alone in its group, a divider under it: a panel to open, not a page (NAV-030). |
 | **Groups** | The workspace's items in two groups, a divider between them: what's used on every shift first, reference second. |
 | **Footer** | Pinned to the bottom: Documentation, Support and, in the prototype only, Prototype (NAV-060). |
@@ -103,9 +103,9 @@ The prototype switches between all three from the account menu (PRD Account menu
 
 ### NAV-011 — Workspace switcher
 
-~~At the top of the Sidebar, under the logo row.~~ In the account menu the user's name opens in the app header, not in the Sidebar (PRD Account menu ACM-010), so the Sidebar starts at Ask Intercept Live for everyone. Its menu lists each workspace the user has, with a one-line description; Marketplace carries a **Preview** tag while its Phase 2 scope is confirmed. It shows no organization name, so it doesn't read as switching organization. People with one workspace never see it, and their Sidebar starts at Ask Intercept Live.
+In the account menu the user's name opens in the app header, not in the Sidebar (PRD Account menu ACM-010), so the Sidebar starts at Ask Intercept Live for everyone. Its menu lists each workspace the user has, with a one-line description; Marketplace carries a **Preview** tag while its Phase 2 scope is confirmed. It shows no organization name, so it doesn't read as switching organization. People with one workspace never see it, and their Sidebar starts at Ask Intercept Live.
 
-~~⚠️ **Gap:** intercept.ds doesn't draw the switcher yet, and UCL doesn't build it. Action: design it (expanded and collapsed, with its menu), then add it to the Sidebar. The Requirements Specification allows a role switcher in the prototype for demos.~~ UCL builds it as the account menu's Workspace group (`AccountMenu`); the prototype gives the user all three workspaces, as the Requirements Specification allows for demos. intercept.ds doesn't draw the menu yet (ACM-OD-01).
+UCL builds it as the account menu's Workspace group (`AccountMenu`); the prototype gives the user all three workspaces, as the Requirements Specification allows for demos. intercept.ds doesn't draw the menu yet (ACM-OD-01).
 
 ### NAV-020 — Clinical items
 
@@ -127,7 +127,7 @@ Seven items in two groups, Monitoring the landing page (intercept.ds Role=Clinic
 
 ⚠️ **Decision needed:** in UCL, clicking the expanded wordmark collapses the Sidebar (DESIGN.md "Sidebar", decided because the first item is an action). The spec wants it to return to the role's default Monitoring view. One of the two has to give.
 
-~~⚠️ **Gap:** Intercept Live's shell still shows the earlier nav (Monitoring, Census, Alert Queue, Messages, Virtual Sepsis / Compliance, Analytics, Marketplace, Administration). It moves to these items once Monitoring absorbs the Census and Inbox is designed; until then only the Sidebar's stories show them.~~ Intercept Live's shell shows these items. Today's **Census page becomes Patients**: the Census is about active patients, which Monitoring covers; Patients is the full historical list, in hospital or not. Alert Queue becomes Inbox. ~~Inbox, Protocols and Schedule show their empty states until they're designed.~~ ~~Schedule opens the clinician's calendar (My shifts and Open shifts; PRD Schedule); Inbox and Protocols show their empty states until they're designed.~~ Schedule opens the clinician's calendar (PRD Schedule) and Inbox the one work queue (PRD Inbox); Protocols shows its empty state until it's designed. Old links to `census` and `alert queue` open Patients and Inbox.
+Intercept Live's shell shows these items. Today's **Census page becomes Patients**: the Census is about active patients, which Monitoring covers; Patients is the full historical list, in hospital or not. Alert Queue becomes Inbox. Schedule opens the clinician's calendar (PRD Schedule) and Inbox the one work queue (PRD Inbox); Protocols shows its empty state until it's designed. Old links to `census` and `alert queue` open Patients and Inbox.
 
 ⚠️ **Gap:** the Patients page still lists only the patients in hospital now (the Census's roster); discharged and transferred-out patients aren't in it yet (PRD Patients CEN-001).
 
@@ -190,7 +190,7 @@ Two sides, clinicians who supply coverage and hospitals who need it, each with i
 
 Ask Intercept Live opens a column next to the Sidebar rather than a page, so it's available from every screen in every workspace.
 
-- **Placement:** the first row, ~~under the switcher~~ under the logo row (the switcher is in the account menu, NAV-011), separated from the page items by a divider, so it reads as a panel to open rather than a place to go.
+- **Placement:** the first row, under the logo row (the switcher is in the account menu, NAV-011), separated from the page items by a divider, so it reads as a panel to open rather than a place to go.
 - **Never the current page:** it opens over the page in view, which stays the current page.
 - **Knows what you're looking at:** the column shows a "Looking at" line (e.g. "Monitoring · All hospitals · 26 patients", or one patient on a chart), and its suggested questions change with the workspace and page.
 - **About the patient on screen:** opened on a patient's page, the chat is about that patient (their chip over the message box), without asking anything. On Messages, it's about the open conversation's patient, so the conversation's details have no Ask Intercept Live button of their own (PRD Messages MSG-018); a conversation about no one opens it general, as every other page does.
@@ -200,7 +200,7 @@ Ask Intercept Live opens a column next to the Sidebar rather than a page, so it'
 
 ℹ️ intercept.ds labels the row "Ask Intercept"; the app says "Ask Intercept Live" (DESIGN.md "Brand names").
 
-⚠️ **Gap:** the spec gives the row an **open** state (blue fill and border, `aria-pressed="true"`) that must never look like the current page. intercept.ds doesn't draw it~~, and UCL doesn't show it~~. While the column is open, the row shows the solid sparkles (archielabs.ds `sparkles-solid`) in the icon color and is `aria-pressed="true"`, with no fill and no semibold label, so the page in view stays the only current item. The spec's blue fill and border wait for design.
+⚠️ **Gap:** the spec gives the row an **open** state (blue fill and border, `aria-pressed="true"`) that must never look like the current page. intercept.ds doesn't draw it. While the column is open, the row shows the solid sparkles (archielabs.ds `sparkles-solid`) in the icon color and is `aria-pressed="true"`, with no fill and no semibold label, so the page in view stays the only current item. The spec's blue fill and border wait for design.
 
 ⚠️ **Decision needed:** the column's width, whether opening it collapses the Sidebar, and its keyboard shortcut.
 
@@ -210,11 +210,11 @@ One item at a time is the current page: a semibold `foreground` label and the it
 
 - While a patient's page is open, no item is current; the page underneath comes back current on Back (DESIGN.md "Sidebar").
 - Each page's item is a link to that page's address: a click opens the page here, and Cmd/Ctrl+click opens it in a new tab and moves to that tab (a middle-click or the browser's "Open in new tab" open it too, behind). The page here doesn't change. Ask Intercept Live and the Prototype menu stay buttons.
-- Items with no solid icon keep their outline icon when current: ~~Ask Intercept Live, Inbox,~~ Messages, Protocols, ~~Schedule,~~ every Marketplace and Administration item, and the footer. Inbox and Schedule show their solid icons when current (archielabs.ds `inbox-solid`, `calendar-solid`), and Ask Intercept Live has one too (`sparkles-solid`), shown while its column is open, as Ask is never the current page (NAV-030). Messages' icon is a speech bubble with lines of text (intercept.ds `message-circle-text`), which has no solid version, so it stays outlined when current; ~~it showed a solid `message-circle-more` (three dots)~~.
+- Items with no solid icon keep their outline icon when current: Messages, Protocols, every Marketplace and Administration item, and the footer. Inbox and Schedule show their solid icons when current (archielabs.ds `inbox-solid`, `calendar-solid`), and Ask Intercept Live has one too (`sparkles-solid`), shown while its column is open, as Ask is never the current page (NAV-030). Messages' icon is a speech bubble with lines of text (intercept.ds `message-circle-text`), which has no solid version, so it stays outlined when current.
 
 ⚠️ **Decision needed:** the spec's current page is a white fill, a grey ring, a blue icon and a semibold label. intercept.ds keeps no fill and a solid icon; UCL follows intercept.ds until design takes the spec's look.
 
-⚠️ **Gap:** archielabs.ds has no solid icons for the new items (~~inbox,~~ list-check, ~~calendar,~~ user-search, calendar-clock, users, file-text, radar, calendar-check, contact, building, shield-check, settings).
+⚠️ **Gap:** archielabs.ds has no solid icons for the new items (list-check, user-search, calendar-clock, users, file-text, radar, calendar-check, contact, building, shield-check, settings).
 
 ### NAV-041 — Alert and unread dots
 
@@ -252,8 +252,6 @@ The account menu's switcher shows Marketplace's Preview tag (ACM-010).
 
 Virtual Sepsis is nested under Protocols: indented under its parent, smaller type, with its own current-page state.
 
-~~⚠️ **Decision needed:** intercept.ds draws Protocols and Virtual Sepsis as two rows at the same level, and UCL follows it. Decide whether Protocols is a page of its own (all protocols, one row per protocol) with Virtual Sepsis as its child, or a group heading.~~
-
 Protocols is a page of its own and Virtual Sepsis is its child, not a Sidebar row (intercept.ds's Clinical sidebar drops the Virtual Sepsis row). Protocols lists every protocol tracking the clinician's patients, a row each with what it watches for, its patients and their active alerts, and **Open** to its page; Virtual Sepsis is the only one in v1, listed even with no one on it. On a protocol's page the Sidebar keeps **Protocols** current, and a **Protocols › Virtual Sepsis** breadcrumb over the page leads back. No nested row, so the spec's indented, smaller child row isn't built.
 
 ### NAV-050 — Expand and collapse
@@ -274,7 +272,7 @@ Documentation and Support, pinned to the bottom in every workspace. In the proto
 
 | Item | Where it lives instead | Why |
 |---|---|---|
-| **Census** as a page | ~~Merged into Monitoring; the census is the header's patient column~~ the Census page becomes **Patients**, the full historical list; the patients in hospital now are Monitoring's, and the header's patient column | Census and Monitoring showed the same patients |
+| **Census** as a page | The Census page becomes **Patients**, the full historical list; the patients in hospital now are Monitoring's, and the header's patient column | Census and Monitoring showed the same patients |
 | **Alert Queue** | Inbox | Three alert surfaces disagreed on the count; §6.21 calls for one queue |
 | **Documentation, Orders** | Tabs in the patient chart | Clinicians document and order about a patient (§9.1 #11) |
 | **Home** | None; Monitoring is the landing page | A dashboard would repeat Monitoring, Inbox and Schedule one click earlier |
@@ -297,7 +295,7 @@ Documentation and Support, pinned to the bottom in every workspace. In the proto
 | **Menu open** (Prototype) | The row keeps its hover look while its menu is open (NAV-060). |
 | **On a patient's page** | No item current (NAV-040). |
 | **Single-workspace user** | No switcher; the Sidebar starts at Ask Intercept Live (NAV-011). |
-| **Ask Intercept Live open** | ~~Not built~~ The solid sparkles and `aria-pressed="true"`, no fill; the spec's blue fill and border aren't built (NAV-030). |
+| **Ask Intercept Live open** | The solid sparkles and `aria-pressed="true"`, no fill; the spec's blue fill and border aren't built (NAV-030). |
 
 ## 6. Accessibility
 
@@ -353,4 +351,4 @@ The width animates between 280 and 64px and the rail's fill follows it; hovering
 | NAV-OD-09 | ⚠️ **Gap:** counts, tags and the nested item, once designed (NAV-042–NAV-044). |
 | NAV-OD-10 | 🙋 280 vs 240px expanded, 32 vs 44px collapsed hit areas (NAV-050). |
 | NAV-OD-11 | 🙋 Which Marketplace side intercept.ds draws, and Contracts & billing / Earnings against SC-09 (NAV-022). |
-| NAV-OD-12 | ~~When Intercept Live's shell moves to the new Clinical items (NAV-020).~~ It shows them now, the Census page as Patients (NAV-020). |
+| NAV-OD-12 | It shows them now, the Census page as Patients (NAV-020). |

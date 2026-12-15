@@ -173,13 +173,11 @@ The patient's flags (Ventilated, Pressors, DNR, Fall risk…) in one row under t
 
 ### PMC-050 — Family messages
 
-~~While the patient's family has unread messages, the family message icon (a speech bubble with people) shows right of the name, read "2 new messages from family". It's intercept.ds's `message-family` icon, the one Update family uses in the patient page's Create menu, so family messages read apart from the care team's chat. With a handler it's a button that opens them. ⚠️ **Gap:** Monitoring passes the unread count but no handler, so the icon is only an indicator there (PMC-OD-03).~~
-
 The card shows no family message icon. A family's messages and the family update live on the patient's page ([family-update.md](family-update.md), FAM-011, FAM-021), not on the card.
 
 ### PMC-051 — "…" menu
 
-A "…" button right of the name opens the patient's actions. ~~It slides in while the pointer is on the card or keyboard focus is in it, and stays while its menu is open.~~ It's always shown, pale at rest, and darkens while the pointer is on the card, keyboard focus is in it or its menu is open. Always shown, so the actions are findable without hovering (and on touch screens), and quiet at rest so it doesn't compete with the alert bar. The Patients card's "…" does the same. The items (MON-014, PRD Alert maximized modal §3):
+A "…" button right of the name opens the patient's actions. It's always shown, pale at rest, and darkens while the pointer is on the card, keyboard focus is in it or its menu is open. Always shown, so the actions are findable without hovering (and on touch screens), and quiet at rest so it doesn't compete with the alert bar. The Patients card's "…" does the same. The items (MON-014, PRD Alert maximized modal §3):
 
 | Item | Shown | Does |
 |---|---|---|
@@ -278,7 +276,6 @@ Under reduced motion the ring is steady, the traces stand still and the rest is 
 |---|---|
 | PMC-OD-01 | 🙋 How the card shows stale data (MON-050, SV-08): dimmed numbers with their age, frozen waveforms, a Stale tag, as the Oct 27, 2026 exploration proposes. |
 | PMC-OD-02 | 🙋 How a device alarm acknowledged at the bedside shows its who, when and how long active (DU-10), and whether the card shows the alarm's message ("SpO₂ LOW"). |
-| ~~PMC-OD-03~~ | ~~🙋 Whether the family message icon opens the patient's messages on Monitoring, or is removed from the card (PMC-050).~~ Removed from the card (PMC-050). |
 | PMC-OD-04 | 🙋 Whether the card shows respiratory support by type (DU-16) or leaves it to Patient details. |
 | PMC-OD-05 | 🙋 Whether the record system badge shows on Monitoring's cards (PMC-011). |
 | PMC-OD-06 | 🙋 The condensed monitor: a mini waveform, or numbers and trends only (MON-OD-12); and the parameter palette (MON-OD-10). |

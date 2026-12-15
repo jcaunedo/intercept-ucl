@@ -39,7 +39,7 @@ The Left Nav Spec calls it the "Census column": "a list of the clinician's patie
 |---|---|
 | **Stay in the chart** | Move to the next patient without leaving the patient's page (Spec §5.1 "sub-second patient pivots", PD-05). |
 | **Only the census** | Only patients in hospital now: no one discharged or transferred out, whatever page the clinician came from. |
-| **Keep the clinician's order** | ~~The order and filters of the page they came from~~ The patients of the page they came from first, in its order, so the list starts with what they were working down; then the rest of the census. |
+| **Keep the clinician's order** | The patients of the page they came from first, in its order, so the list starts with what they were working down; then the rest of the census. |
 | **Accessible** | Every row is a button, the patient on screen is announced, the whole list works by keyboard (UX-09). |
 
 ### 1.2 Source documents
@@ -80,7 +80,7 @@ The panel around it (sliding in, resizing, ×, the title bar) is the shell's sid
 
 ### CNL-001 — Only the census
 
-The list shows ~~the patients in hospital now~~ **every patient in hospital now**, whatever page the patient was opened from (a filtered Monitoring, Patients, an alert, a toast, the live feed, the chat, a link), never anyone discharged or transferred out. The source page's filters don't apply to it.
+The list shows **every patient in hospital now**, whatever page the patient was opened from (a filtered Monitoring, Patients, an alert, a toast, the live feed, the chat, a link), never anyone discharged or transferred out. The source page's filters don't apply to it.
 
 - The list only shows the census, from any page.
 - The list always shows the whole census, with the patient on screen selected, not only the source page's patients (opened from a filtered page or a link, it showed one).
@@ -92,20 +92,16 @@ The list shows ~~the patients in hospital now~~ **every patient in hospital now*
 
 **Census**, from any page.
 
-- Titled Census whichever page it comes from (~~Patients~~ before; ~~"Census" only from Monitoring, undecided from Patients~~).
+- Titled Census whichever page it comes from.
 
 ### CNL-011 — No line under the title
 
 The list starts right under the title bar: no line saying which page it comes from or where the patient sits.
 
-- No source line (~~"From Monitoring, in its order": the source page by its Sidebar name, without "the"~~).
-- No position (~~"· 4 of 26", the patient's place and the count over the census only~~). UCL's `censusListPosition` still works it out, for a page that wants it.
-
-- ~~"From Monitoring", no longer "From the Monitoring".~~
+- No source line.
+- No position. UCL's `censusListPosition` still works it out, for a page that wants it.
 
 ### CNL-012 — Order
-
-~~The order and filters of the source page, as it showed them when the patient opened (taken once, so the list doesn't reorder under the clinician). A patient that list leaves out comes first (PD-015's "Always there").~~
 
 The source page's patients first, in its order as it showed them when the patient opened (taken once, so the list doesn't reorder under the clinician), then the patient on screen if that list left them out, then the rest of the census in the census's order.
 
@@ -114,12 +110,12 @@ The source page's patients first, in its order as it showed them when the patien
 Each row shows the patient as Ask Intercept Live's answers do, and the score as the patient cards do (PatientCardScore), so a patient reads the same everywhere.
 
 - The avatar before the name and location, as in the chat's patient lists; every name semibold.
-- No alert pill for now (~~the alert's severity pill at the right of the name~~); the component still shows one when given the patient's alert.
-- The score is the cards' score line, with its trend arrow and the 24 h change (~~"NEWS2 17 · High", the whole line in the band's color~~).
+- No alert pill for now; the component still shows one when given the patient's alert.
+- The score is the cards' score line, with its trend arrow and the 24 h change.
 
 ### CNL-020 — The patient on screen
 
-Marked (`accent` fill, `aria-current="page"`; ~~semibold name~~, every name is semibold now) and scrolled into view when the list opens and each time the patient changes.
+Marked (`accent` fill, `aria-current="page"`; every name is semibold now) and scrolled into view when the list opens and each time the patient changes.
 
 ### CNL-021 — Picking a patient
 

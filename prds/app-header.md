@@ -63,13 +63,11 @@ The app header is the bar at the top of every page. It has two forms: one for th
 | Form | Left | Right |
 | --- | --- | --- |
 | **App pages** (`default`) | The Online badge and the clock | The team on shift, Theme, the signed-in user (PRD Account menu) |
-| **A patient's page** (`patient`) | Back, the census list and Ask Intercept Live buttons, then the breadcrumb (source page › patient's name) | The patient's care team (PRD Care team), Video consult, ~~Messages~~ Care team chat, Family updates (PRD Family update), Create (+) and more (…) (PRD Patient details) |
+| **A patient's page** (`patient`) | Back, the census list and Ask Intercept Live buttons, then the breadcrumb (source page › patient's name) | The patient's care team (PRD Care team), Video consult, Care team chat, Family updates (PRD Family update), Create (+) and more (…) (PRD Patient details) |
 
 The header is 60px tall and compacts to 52px while the page scrolls. It holds no state: the shell passes the data and handles each button.
 
 ### HDR-010 — Synthetic data on screen
-
-~~Every page shows a **Synthetic data** label in the app header: an outline badge with a flask, after the clock on app pages and after the breadcrumb on a patient's page.~~
 
 No Synthetic data label on screen, so the screens aren't cluttered with labels. The header carries none, on any page; the prototype's data is still all synthetic (BR), and the presenter says so. The Analytics export keeps its line, "Built from synthetic data: not real outcomes" (PRD Outcomes dashboard OUT-020).
 

@@ -49,7 +49,7 @@ The agent retrieves and summarizes. It never diagnoses, recommends therapy or ac
 | System Specification (Draft v0.1, May 2026) | §5.1 Provider Desktop ("chat with the chart"), §6.14 Conversational AI (guardrails, citations, conversation audit), §8.7 Conversational Clinical Data Agent (scope, limits, example questions), §9.1 Principles 7, 9 and 12 (AI marked, explainable, honest about thin data), §9.5 (microphone and voice policies are downstream) |
 | PRD — Patient details | PD-100 Ask about this patient (scope, citations, limits, drafts), PD-110 Prepare handoff (I-PASS), PD-OD-04 (where Ask lives) |
 | Design Phase Team Brief | Synthetic data only; show the sanctioned integration story |
-| intercept.ds `Chat` (`1200:1431`) | The panel and the composer's empty state: field, +, microphone; ~~voice~~ (removed Nov 23, 2026). The composer itself is `ChatComposer` (`1683:261`), every state |
+| intercept.ds `Chat` (`1200:1431`) | The panel and the composer's empty state: field, +, microphone; (removed Nov 23, 2026). The composer itself is `ChatComposer` (`1683:261`), every state |
 | DESIGN.md "ChatComposer", "Ask Intercept conversation"; MOTION.md "AI answers" | How the prototype builds it |
 
 ### 1.3 Relationship to other surfaces
@@ -59,7 +59,7 @@ The agent retrieves and summarizes. It never diagnoses, recommends therapy or ac
 | **Sidebar · Ask Intercept Live** | Opens and closes the chat panel on any page. |
 | **App header (patient context) · sparkle** | Opens the same panel from a patient's page, about the patient on screen. The Patient Header has no button of its own (removed from Figma, Oct 28, 2026). |
 | **Patient list** | Shares the left side with the chat: one is open at a time. |
-| **Messages** | Not this conversation. Messages go to people; Ask Intercept Live asks the agent. ~~⚠️ **Decision needed:** whether the care team thread's composer reuses `ChatComposer` (CC-OD-06).~~ Every Messages thread's message box is this composer, with its own quick requests (PRD Messages MSG-005). ℹ️ What Ask Intercept Live may do with clinicians' conversations (summarize, draft into a conversation, never send) is in [clinical-communication.md](clinical-communication.md) (§8). |
+| **Messages** | Not this conversation. Messages go to people; Ask Intercept Live asks the agent. Every Messages thread's message box is this composer, with its own quick requests (PRD Messages MSG-005). ℹ️ What Ask Intercept Live may do with clinicians' conversations (summarize, draft into a conversation, never send) is in [clinical-communication.md](clinical-communication.md) (§8). |
 
 ---
 
@@ -98,7 +98,7 @@ The composer is one box: a field on top, a toolbar under it. The commands menu o
 | **+ (Add attachment)** | Left of the toolbar. | `onAttach`; shown only with it |
 | **/ (Commands)** | Next to +. Opens the commands menu. | `commands`; shown only with them |
 | **Microphone (Dictate)** | Right of the toolbar. | `dictation` (built in: listens, writes into the field; pressed while listening, "Stop dictating"), or `onDictate`; shown only with one of them |
-| **Send / Stop** | The last button. ~~Voice while the field is empty;~~ nothing while the field is empty (no voice button, CC-032); Send once there's text; Stop while an answer is being written. | `onSubmit`, `generating` + `onStop` (`onVoice` is deprecated and ignored) |
+| **Send / Stop** | The last button. Nothing while the field is empty (no voice button, CC-032); Send once there's text; Stop while an answer is being written. | `onSubmit`, `generating` + `onStop` (`onVoice` is deprecated and ignored) |
 | **Commands menu** | A list above the box: each command and what it does. | Built into `ChatComposer` |
 
 ℹ️ The panel around the composer (heading, close, conversation) is the shell's (`AskInterceptPanel`), not part of UCL.
@@ -118,9 +118,8 @@ The composer is one box: a field on top, a toolbar under it. The commands menu o
 
 | State | Button | Does |
 |---|---|---|
-| Empty field | ~~Voice (sound waves)~~ none; Send arrives with the first character | ~~Starts a voice conversation~~ (CC-032) |
+| Empty field | None; Send arrives with the first character | (CC-032) |
 | Text in the field | Send (arrow up) | Sends the message |
-| ~~No voice available, empty field~~ | ~~Send, disabled~~ | ~~—~~ |
 | An answer is being written | Stop (square) | Stops the answer (CC-012) |
 
 ### CC-012 — Stop
@@ -191,7 +190,7 @@ Built (`dictation`). Dictation fills the field with the spoken question, as it's
 | Rule | Behavior |
 |---|---|
 | **Start** | The microphone button starts listening. The field reads "Listening…" while empty, in the text color (not the hint gray). |
-| **"Hey Intercept"** | **Removed.** The microphone starts only when the clinician presses its button; nothing listens for a phrase. Listening for it opened the microphone as the chat opened, and the browser asked for it with no click. This also closes the always-listening risks below. ~~While Ask Intercept Live is open and nothing is being dictated, the composer listens for "Hey Intercept", or just "Hey" (added the same day, user's call), and the placeholder says so ('Ask, search, or say "Hey Intercept"'). Hearing either starts dictation, as the button does; when dictation stops, it listens for the phrase again. Not while the panel is closed. Nothing else it hears is shown or kept. ⚠️ **Risk:** "Hey" alone is common in conversation at the hub, so it will start dictation by accident now and then (the microphone turns red; the microphone or "stop listening" ends it). ⚠️ **Risk:** browser recognition sends the room's audio to the browser's speech service the whole time the panel is open; production needs on-device wake-word detection or a hospital-approved service (CC-OD-05). ⚠️ **Decision needed:** whether hospitals allow an always-listening microphone at the hub, and an off switch.~~ |
+| **"Hey Intercept"** | **Removed.** The microphone starts only when the clinician presses its button; nothing listens for a phrase. Listening for it opened the microphone as the chat opened, and the browser asked for it with no click. This also closes the always-listening risks below. |
 | **Words as they're said** | Recognition's guess shows at once and is replaced as it settles. Dictation goes after any text already in the field, with a space between; the first word is capitalized when the field was empty or ended a sentence. |
 | **Spoken punctuation** | Saying "comma" writes ", ", "period" writes ". " and "question mark" writes "? " (the mark against the word before it, a space after), and the word after a period or question mark starts with a capital. Any word "period" is taken as the mark, as dictation software does. A sentence that starts with a question word (what, why, how, when, where, who, which) or a verb that opens a yes/no question (is, are, do, does, did, can, could, should, would, will, has, have…) is a question: its "period" becomes "?", and an unfinished question gets "?" as soon as recognition settles with nothing more being said (it goes again if the sentence carries on), and when it's sent or dictation ends. A request ("Show me her labs") doesn't. Lead-in words are skipped to find where the question starts ("Okay so…", "Intercept, can you tell me how is Emily doing" → "Can you tell me how is Emily doing?"), and a statement with a question tag at its end is a question too ("…her lactate is down, right?", "…isn't it?"). After "Hey" wakes it, a leading "Intercept" is the wake phrase's and is left out. Typing ends dictation without adding one. ℹ️ Other marks ("exclamation point", "new line") aren't recognized yet. |
 | **Listening state** | The button turns Flat · Destructive (pale red fill, red icon) with the `mic-off` icon (archielabs.ds `6346:10225`), pressed, named "Stop dictating"; a darker red breathes in and out over its fill once a second, so it plainly reads as listening (still under reduced motion). |
@@ -206,7 +205,7 @@ Built (`dictation`). Dictation fills the field with the spoken question, as it's
 
 ### CC-032 — Voice conversation
 
-~~Not in Ask Intercept Live; its voice button is removed, and dictation (CC-031) is the spoken way in. The component keeps `onVoice` for other apps.~~ A chat takes speech only as text: voice-to-text dictation (CC-031), never a voice recording or a voice conversation, in Ask Intercept Live and anywhere else the composer is used. Voice memos (recorded audio) are reserved for person-to-person messaging (PRD Messages). The composer has no voice button; `onVoice` is deprecated and ignored. Had it been built: a spoken conversation with the agent, answers read aloud, with CC-031's policy questions plus how a spoken answer cites its sources.
+A chat takes speech only as text: voice-to-text dictation (CC-031), never a voice recording or a voice conversation, in Ask Intercept Live and anywhere else the composer is used. Voice memos (recorded audio) are reserved for person-to-person messaging (PRD Messages). The composer has no voice button; `onVoice` is deprecated and ignored. Had it been built: a spoken conversation with the agent, answers read aloud, with CC-031's policy questions plus how a spoken answer cites its sources.
 
 ### CC-040 — Suggested questions
 
@@ -241,7 +240,7 @@ Suggestions adapt to the time of shift (starting it, or on it a while). ℹ️ T
 | **Cites its sources** | Every answer names where its facts come from ("Sources: Monitor · Lab · MAR"); times are relative ("35 min ago"). ⚠️ **Gap:** sources are named, not linked; a citation should open its source and its place on the Timeline (PD-100, CC-OD-08). |
 | **Retrieves, never advises** | A request for a diagnosis, a treatment or a dose gets: "I can't recommend a treatment or make a diagnosis. I can bring up the data behind the decision, like a trend, the latest results or the sepsis criteria." (Spec §8.7) |
 | **Honest about thin data** | A question the chart can't answer gets "I don't have enough information…" with what it can answer (Spec §9.1, Principle 12). Missing values say they're missing, never zero. |
-| **Patient names stand out** | A patient's name is always bold, full ("**Miller, Sarah**") or first ("**Sarah**"). A list whose lines start with a patient (Breathing support, infusions, safety…) shows each patient's avatar before their line, as on their card, in place of the bullet, formatted as the rows of a count's patient list: the name (semibold) and, in grey under it, where they are (hospital, unit and bed), with the avatar centered beside both; then what the answer says about them below, lined up with the name. ~~once the answer is written~~ as soon as it shows (the answer may still be streaming), each of those names is a link that opens the patient's details; the chat then closes and starts over (the conversation is cleared, as with /clear), so the page has the room. A row of a count's patient list still opens the patient with the chat left as it is. Clicked while the answer streams, it stops the answer. |
+| **Patient names stand out** | A patient's name is always bold, full ("**Miller, Sarah**") or first ("**Sarah**"). A list whose lines start with a patient (Breathing support, infusions, safety…) shows each patient's avatar before their line, as on their card, in place of the bullet, formatted as the rows of a count's patient list: the name (semibold) and, in grey under it, where they are (hospital, unit and bed), with the avatar centered beside both; then what the answer says about them below, lined up with the name. As soon as it shows (the answer may still be streaming), each of those names is a link that opens the patient's details; the chat then closes and starts over (the conversation is cleared, as with /clear), so the page has the room. A row of a count's patient list still opens the patient with the chat left as it is. Clicked while the answer streams, it stops the answer. |
 | **Readable** | Short paragraphs and lists; long lists stop at 8 with "…and 3 more". That line ends with **Show all**, which expands the same list in place with only the patients it hadn't shown (no new question); the line goes once they're shown. Every cut list in an answer has **Show all**, whatever the question ("What's overdue?", data gaps, the shift summary), never a bare "…and 10 more." |
 | **Follow-ups on recent activity** | An answer about what happened (the last hour, the last 12 hours, overnight) offers what a physician reviewing it asks next: "Who needs attention first?", "Which alerts are still open?", "What's overdue?", "Any results still pending?", then the other window ("What changed in the last hour?" after the 12 hours, "What happened overnight?" after the hour), each in the same scope (a hospital, a unit, my patients). |
 | **Counts open their patients** | A count of patients in an answer ("5 ventilated", "1 on NIV", "5 on pressors", "2 with open alerts", "8 assigned to you") is a link once the answer is written: a click lists those patients under its line (their avatar as on their card, then the name, then hospital, unit and bed; avatars Nov 10, 2026, user's call), another hides them, and a patient opens their details. A count of none stays plain text. Today the census overview's counts link; ℹ️ other answers' counts can link the same way. |
@@ -271,7 +270,7 @@ Each message goes to the agent with the page the clinician is on and the patient
 ## 6. Accessibility
 
 - The field is labeled "Ask Intercept Live"; with commands it's a combobox controlling the commands listbox, and the highlighted command is announced (`aria-activedescendant`).
-- Every button has a name: "Add attachment", "Commands", "Dictate" ("Stop dictating" while listening, pressed), "Send", "Stop generating" (~~"Start voice conversation"~~, CC-032). The commands button says whether the menu is open.
+- Every button has a name: "Add attachment", "Commands", "Dictate" ("Stop dictating" while listening, pressed), "Send", "Stop generating" (, CC-032). The commands button says whether the menu is open.
 - The conversation is a log: new messages are announced; an answer being written is busy, so it's read once, when done. Questions are prefixed "You:", answers "Intercept Live:" for screen readers.
 - The whole box shows the focus ring while the field is focused.
 - Everything works from the keyboard: Enter, Shift+Enter, ↑ ↓, Tab, Escape.
@@ -288,7 +287,7 @@ Per MOTION.md "AI answers": thinking is a soft opacity pulse; streaming arrives 
 
 | Part | In the prototype |
 |---|---|
-| **Composer** | Built in UCL (`ChatComposer`): field, commands, dictation, Stop; + reports clicks only; ~~voice~~ removed (CC-032) |
+| **Composer** | Built in UCL (`ChatComposer`): field, commands, dictation, Stop; + reports clicks only; no voice button (CC-032) |
 | **Answers** | A built-in engine over every sample file (census, monitoring values and alerts, each patient's record and sections, hospitals, user and team), matching questions by topic and patient. No AI model, no API key. It doesn't truly understand a question; the real agent replaces it. |
 | **Data** | Synthetic only (Brief, PRD PD-150) |
 
@@ -315,7 +314,7 @@ Per MOTION.md "AI answers": thinking is a soft opacity pulse; streaming arrives 
 | CC-AC-15 | With the microphone blocked, dictation stops and "Allow the microphone to dictate." shows under the field. |
 | CC-AC-16 | As the chat opens, the greeting writes itself with no Stop button; a question sent meanwhile is asked, not dropped. |
 | CC-AC-17 | With an empty field there's no Send; it grows in with the first character and shrinks away when the field empties, never covering the microphone. |
-| CC-AC-18 | ~~With Ask Intercept Live open, saying "Hey Intercept", or just "Hey", starts dictation (the microphone pressed, "Listening…") without a click; anything else said before it shows nothing; with the panel closed, it isn't listened for.~~ Since Nov 10, 2026: opening Ask Intercept Live never asks for or opens the microphone; only pressing the microphone button does. |
+| CC-AC-18 | Since Nov 10, 2026: opening Ask Intercept Live never asks for or opens the microphone; only pressing the microphone button does. |
 | CC-AC-19 | Dictating "what is pending" then "send" sends "What is pending?" (no "send", a question's "?"), clears the field and keeps listening; "send" while recognition is still guessing sends nothing yet. |
 | CC-AC-20 | Dictating "labs for Sarah Miller" then "delete delete" leaves "Labs for"; with "Labs for Sarah" typed and "Miller delete delete" said, the field reads "Labs for". |
 | CC-AC-21 | Saying "does she have a fever stop listening" leaves "Does she have a fever?" and ends dictation. |
@@ -346,7 +345,7 @@ Per MOTION.md "AI answers": thinking is a soft opacity pulse; streaming arrives 
 | CC-OD-02 | 🙋 The v1 command set, and whether it varies by role | Product / Clinical | /trend with an overlay is a candidate (Spec §8.7) |
 | CC-OD-03 | 🙋 Where a /handoff draft goes: copied only, or into the handoff surface | Product | Depends on PD-OD-10 (handoff format) and on where the handoff lives ([shift-handoff.md](shift-handoff.md), HND-OD-01) |
 | CC-OD-04 | 🙋 What can be attached, where it's stored, and whether the agent reads it | Product / Security | + is shown but does nothing |
-| CC-OD-05 | 🙋 Microphone ~~and voice~~ (dictation only since Nov 23, 2026, CC-032): which hospitals allow it, push-to-talk or not | Clinical / Security | Spec §9.5 |
-| CC-OD-06 | ~~Does the care team thread's composer reuse ChatComposer?~~ Yes, every Messages thread uses it (PRD Messages MSG-005) | Design | Messages go to people, not the agent; voice memos belong to messaging, and ChatComposer has none (CC-032) |
+| CC-OD-05 | 🙋 Microphone (dictation only since Nov 23, 2026, CC-032): which hospitals allow it, push-to-talk or not | Clinical / Security | Spec §9.5 |
+| CC-OD-06 | Does the care team thread's composer reuse ChatComposer? Yes, every Messages thread uses it (PRD Messages MSG-005) | Design | Messages go to people, not the agent; voice memos belong to messaging, and ChatComposer has none (CC-032) |
 | CC-OD-07 | 🙋 Conversation persistence across sessions and devices, and retention | Product / Compliance | Spec §6.14 |
 | CC-OD-08 | 🙋 Citations: names only, or links that open the source and its moment on the Timeline | Product / Engineering | PD-100 asks for links |

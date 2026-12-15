@@ -88,7 +88,7 @@ Every work item waiting on the signed-in clinician, whatever produced it:
 |---|---|---|
 | **Alert** | Clinical Alerting: rules, devices, AI agents, and clinicians' concerns (Clinician Intuition Alerts, AL-05) | "Sepsis candidate · Sepsis Sniffer" |
 | **To sign** | AI Scribe drafts (CD-02) | "Video consult note · Draft from your 10:12 AM consult" |
-| **Suggested order** | AI order suggestions and pathways (OE-03)~~, and a specialist's recommendation for the clinician who requested the consult~~ | "Vasopressin 0.03 units/min · Sepsis bundle"~~, "Repeat head CT at 24 h · Allison Nolan, MD, Neurology"~~ |
+| **Suggested order** | AI order suggestions and pathways (OE-03)| "Vasopressin 0.03 units/min · Sepsis bundle"|
 | **Specialist consult** | A specialist's recommendation, for the clinician who requested the consult ([specialty-care-access.md](specialty-care-access.md), SCA-051) | "Cardiology recommendation 1 · Thomas Garrison, MD · 4 suggestions to decide · Keep at Sidney Regional" |
 | **Write-back failed** | A signed note or order that didn't reach the hospital's EHR (OE-06) | "Progress note didn't reach the EHR" |
 | **Handoff** | Items the last clinician handed over and this one acknowledged (HO-02) | "Follow up the 4 PM blood gas · James Turner, night shift" |

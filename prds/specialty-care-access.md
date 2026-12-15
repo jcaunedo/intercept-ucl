@@ -267,7 +267,7 @@ Two things happen, kept apart: **ranking** decides how the eligible specialists 
 | SCA-AC-07 | The session is live | Either side opens the CT angiogram | Both see the same study, with its report |
 | SCA-AC-08 | The specialist delivers a recommendation with two orders | The requesting clinician opens it | The two orders are proposed in Orders, marked as recommended by the specialist; nothing is ordered |
 | SCA-AC-09 | An APP accepts a recommended order that needs supervision | — | The order waits for the intensivist's co-sign |
-| SCA-AC-10 | Every order suggestion decided | The clinician ~~marks the recommendation reviewed~~ selects **Close consult** on the card | The consult is Closed, and its note is in Notes as a Specialist consult note |
+| SCA-AC-10 | Every order suggestion decided | The clinician selects **Close consult** on the card | The consult is Closed, and its note is in Notes as a Specialist consult note |
 | SCA-AC-11 | A consult that's Accepted | The requesting clinician cancels it with a reason | It's Cancelled, the specialist sees who cancelled and why, and the Timeline records it |
 | SCA-AC-12 | A consult ordered in the hospital's EHR | The order is cancelled there | The consult is Cancelled |
 | SCA-AC-13 | A specialist's consult closed | They look for the patient | They can read their recommendation and note, and can't open the patient's record or any other patient |
@@ -370,7 +370,7 @@ The consult isn't a page of its own: it shows up inside the flows Intercept Live
 | Ask Intercept Live | "Get neurology on Linda" fills in the request form for the clinician to review and send | §3 | No |
 | A consult order in the hospital's EHR | The consult is created on its own, already Requested | SCA-015 | Yes: Prototype › EHR consult order for this patient, then Change or Cancel the order |
 | Toasts | "Cardiology recommendation 1 delivered" when one comes back, **Review** opening Orders | SCA-051 | Yes, for a request sent from the page |
-| Inbox ([inbox.md](inbox.md)) | An item for each recommendation, ~~as a Suggested order~~ a **Specialist consult** item, **Review** opening Orders | SCA-051 | Yes, for a request sent from the page |
+| Inbox ([inbox.md](inbox.md)) | An item for each recommendation, a **Specialist consult** item, **Review** opening Orders | SCA-051 | Yes, for a request sent from the page |
 | Patient page › Orders ([patient-details-orders.md](patient-details-orders.md)) | Each recommended order and monitoring step as a suggestion: Accept, Modify or Decline | SCA-052 | Yes, for a request sent from the page; in Scenario 5 the decisions are scripted and show on the card |
 | Patient page › Notes ([patient-details-notes.md](patient-details-notes.md)) | The signed Specialist consult note | SCA-053 | Yes, for a request sent from the page |
 | Patient page › Specialist consult panel | **Decide in Orders** while suggestions wait, **Close consult** once all are decided | SCA-052, SCA-054 | Yes, for a request sent from the page |

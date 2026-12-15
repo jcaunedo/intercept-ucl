@@ -77,7 +77,7 @@ From top to bottom, a rule between each group:
 
 | Part | What it shows |
 |---|---|
-| **Who's signed in** | Avatar with the status dot on its corner, name, then role and status ("Intensivist · Available"; ~~"Intensivist · ● Available"~~). No organization name: switching workspace isn't switching organization (Left Nav Spec). Not clickable. |
+| **Who's signed in** | Avatar with the status dot on its corner, name, then role and status ("Intensivist · Available"). No organization name: switching workspace isn't switching organization (Left Nav Spec). Not clickable. |
 | **Workspace** | A heading, then each workspace: its name, its one line, a tag ("Preview"), a check on the current one (ACM-010). |
 | **Status**, **My shift**, **Start handoff** | Status (its dot, "Status", the current status, ›), My shift (stethoscope, "My shift", "4 hospitals", ›), Start handoff (ACM-020, ACM-030, ACM-031). |
 | **Preferences**, **Profile & credentials**, **Keyboard shortcuts** | Preferences ›, Profile & credentials, Keyboard shortcuts with its key, "?" (ACM-040, ACM-050, ACM-051). |
@@ -92,7 +92,7 @@ The menu is 320px wide, right-aligned under the name. Submenus open to the left 
 The user's name, with their avatar and "Shift ends in 7h 45m", at the right of the app header (AppHeader `default`), opens the menu on click, Enter or Space. It isn't on a patient's page (AppHeader `patient` has no user); the user goes back to the page first.
 
 - The trigger's avatar shows the user's status as a dot on its bottom-right corner (intercept.ds avatar "Show Dot"), in the status's color (ACM-020), so it's visible without opening the menu; the status is read with the name ("Daniel Reyes, Available").
-- The trigger shows the status as a dot on the avatar, and so does the avatar inside the menu (~~whether the trigger should show the status too (ACM-OD-02)~~).
+- The trigger shows the status as a dot on the avatar, and so does the avatar inside the menu.
 
 ### ACM-010 — Workspace switcher
 
@@ -223,7 +223,7 @@ The menu and its submenus open as every DropdownMenu does (MOTION.md "Menus/drop
 | ID | Decision | Owner | Notes |
 |---|---|---|---|
 | ACM-OD-01 | ⚠️ **Gap:** the menu's design in intercept.ds | Design | Follows UCL's DropdownMenu until then |
-| ~~ACM-OD-02~~ | ~~Show the status on the header's trigger (a dot on the avatar)?~~ Yes, the avatar's dot, in the status's color (ACM-001) | Product, Design | The Left Nav Spec's header shows "online status" |
+| ACM-OD-02 | Show the status on the header's trigger (a dot on the avatar)? Yes, the avatar's dot, in the status's color (ACM-001) | Product, Design | The Left Nav Spec's header shows "online status" |
 | ACM-OD-03 | 🙋 Theme in Preferences and on the header button, or only one | Design | Both in the prototype |
 | ACM-OD-04 | 🙋 Default Monitoring view per role (Waveforms → Full view, Cards → Minimal view?) | Product, clinicians | Left Nav Spec; PD-10; same question as PRD Sidebar NAV-OD-04 |
 | ACM-OD-05 | 🙋 The workspace switch's keyboard shortcut | Product | Left Nav Spec asks for one |

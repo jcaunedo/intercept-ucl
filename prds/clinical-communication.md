@@ -82,7 +82,7 @@ Each rule has one home. This PRD owns the model and the rules that hold on every
 | **The specialist** | Takes part in one consult | 🙋 Whether a specialist messages the requesting clinician outside the consult session is open (COM-OD-10) |
 | **Ask Intercept Live** | Never a participant. It reads, summarizes and drafts for the clinician (§8) | — |
 
-The family isn't a participant here: what reaches them is the family update ([family-update.md](family-update.md)). ~~The updates sent, and the family's questions, show on the Messages page as the patient's family thread, owned by the patient's team, with no message box: an update is written on the patient's page ([messages.md](messages.md) MSG-027, [family-update.md](family-update.md) FAM-070).~~ Nothing about the family is on the Messages page: the updates sent and not sent, and the family's messages, stay in the patient page's family update panel, owned by the patient's team, and a message from the family comes in to the Inbox ([family-update.md](family-update.md) FAM-070, FAM-021; [messages.md](messages.md) MSG-027). Messages with the family aren't clinical, so they're kept apart from this system's conversations.
+The family isn't a participant here: what reaches them is the family update ([family-update.md](family-update.md)). Nothing about the family is on the Messages page: the updates sent and not sent, and the family's messages, stay in the patient page's family update panel, owned by the patient's team, and a message from the family comes in to the Inbox ([family-update.md](family-update.md) FAM-070, FAM-021; [messages.md](messages.md) MSG-027). Messages with the family aren't clinical, so they're kept apart from this system's conversations.
 
 ---
 
@@ -146,7 +146,7 @@ A conversation is unread while it has a message the clinician hasn't seen, where
 - The header button's count and the alert panel's: the patient's unread messages, across the patient's conversations (MSG-011).
 - The Messages page's Unread tab: the conversations unread (MSG-018).
 
-⚠️ **Discrepancy:** today the header panel and the alert panel count a separate sample thread, ~~and `unreadMessages` also means family messages on the Monitoring card~~ ([messages.md](messages.md) §8, "One unread count"). ℹ️ The Monitoring card no longer shows family messages (PRD Monitoring card PMC-050).
+⚠️ **Discrepancy:** today the header panel and the alert panel count a separate sample thread, ([messages.md](messages.md) §8, "One unread count"). ℹ️ The Monitoring card no longer shows family messages (PRD Monitoring card PMC-050).
 
 ### COM-006 — Group conversations
 
@@ -174,7 +174,7 @@ Whichever way the clinician opens a conversation, it's the same one, at the same
 
 ### COM-011 — Care team chat: the bedside nurse's conversation beside the page
 
-~~⚠️ **Decision needed:** what the header panel and the alert panel's column show. Recommended: the patient's conversations, one open at a time, with a switcher and New message.~~ Care team chat shows one conversation: the clinician's conversation with the patient's bedside nurse (the record's care team names them, MSG-002), taken from the same conversations as the patient's Messages tab and the Messages page, not a thread of its own. So it has the same messages, draft, read state and urgency as the tab's conversation with that nurse, which closes PD-OD-11's one source of truth.
+Care team chat shows one conversation: the clinician's conversation with the patient's bedside nurse (the record's care team names them, MSG-002), taken from the same conversations as the patient's Messages tab and the Messages page, not a thread of its own. So it has the same messages, draft, read state and urgency as the tab's conversation with that nurse, which closes PD-OD-11's one source of truth.
 
 - With no conversation with the bedside nurse yet, the panel shows an empty thread (MSG-004) and the first message sent starts the conversation, about the patient.
 - Everyone else on the care team, the hospital's and Intercept's, is reached from the care team panel's **Message** (the Messages page's conversation with them, or New message) and read on the Messages tab.
@@ -476,11 +476,11 @@ The surfaces share pieces, not one interaction model: Care team chat stays compa
 
 | ID | Question | Owner | Recommendation |
 |---|---|---|---|
-| COM-OD-01 | ~~Rename the header's and the alert panel's **Messages** to **Care team chat** (COM-016)~~ yes | Product | |
-| COM-OD-02 | ~~What Care team chat shows (COM-011)~~ the conversation with the patient's bedside nurse, from the shared conversations (closes PD-OD-11). 🙋 Still open: whether it moves to the new bedside nurse's conversation at shift change | Product, Design | Moves to the new nurse's |
-| COM-OD-03 | ~~Who reads a conversation after the clinician's shift (COM-035, §11)~~ the next clinician covering the patient, for a conversation about a patient | Product, Clinical | |
+| COM-OD-01 | Rename the header's and the alert panel's **Messages** to **Care team chat** (COM-016): yes | Product | |
+| COM-OD-02 | What Care team chat shows (COM-011): the conversation with the patient's bedside nurse, from the shared conversations (closes PD-OD-11). 🙋 Still open: whether it moves to the new bedside nurse's conversation at shift change | Product, Design | Moves to the new nurse's |
+| COM-OD-03 | Who reads a conversation after the clinician's shift (COM-035, §11): the next clinician covering the patient, for a conversation about a patient | Product, Clinical | |
 | COM-OD-04 | ⚠️ **Gap:** what each hospital's messaging supports (identity, patient per conversation, history, presence, typing, delivered, read, acknowledgment, priority, attachments, groups), in Integrated and Overlay mode (COM-040, COM-006) | Engineering, Intercept | Survey Epic Secure Chat, Cerner Secure Messaging, TigerConnect first |
-| COM-OD-05 | ~~Who marks a message urgent, and whether every urgent message asks for an acknowledgment (COM-030, COM-031)~~ both the clinician and the hospital's flag; every urgent message asks for one | Clinical | |
+| COM-OD-05 | Who marks a message urgent, and whether every urgent message asks for an acknowledgment (COM-030, COM-031): both the clinician and the hospital's flag; every urgent message asks for one | Clinical | |
 | COM-OD-06 | 🙋 How a hospital's missing states are explained, so "Sent" alone isn't read as "not delivered" (COM-021) | Product, Design | Name it once on the channel line |
 | COM-OD-07 | 🙋 How long an urgent message waits for an acknowledgment, and who it escalates to, per hospital (COM-032; MON-OD-08) | Clinical, Intercept | Each hospital's policy; no default until validated |
 | COM-OD-08 | 🙋 Whether messages carry a category (lab request, medication update, status update) for operational logging, and who sets it (COM-004; Spec §5.3) | Product, Operations | From the quick request when one is used; none otherwise |
