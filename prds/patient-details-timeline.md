@@ -33,11 +33,11 @@ When a patient changes, the clinician needs to see why: did MAP fall after the p
 
 ## Vitals and Timeline are one tab
 
-**Vitals and Timeline are one tab, Timeline**, right after Overview. ~~At the top, the latest value of each vital sign (live from the monitor when there is one, its source, its age, dimmed when stale, a mark when outside its limits, its last 6 h); under it the time axis below.~~ The latest values are the timeline's last two columns, **Previous** and **Now** (see "Previous and Now" below). The chart opens on **12 h**, and its ~~**Show as table**~~ table view (the filter bar's Chart / Table toggle) is the hourly flowsheet, for every lane, not only vitals. EtCO₂ has its own lane when the patient has it.
+**Vitals and Timeline are one tab, Timeline**, right after Overview. The latest values are the timeline's last two columns, **Previous** and **Now** (see "Previous and Now" below). The chart opens on **12 h**, and its table view (the filter bar's Chart / Table toggle) is the hourly flowsheet, for every lane, not only vitals. EtCO₂ has its own lane when the patient has it.
 
 Why the merge: the Vitals tab's trends and flowsheet repeated the Timeline's monitor lanes and table; what only Vitals had was the latest-value row. One tab serves both "what is it now" and "what changed, and why". An older link to the Vitals tab opens the Timeline.
 
-**Blood glucose** is there too (the clinical advisor's request): ~~a tile with the latest value, where it came from~~ its Previous and Now values (the result's time under each), where it came from (a fingerstick by the bedside nurse, or the lab) and how old it is, outside 70–180 mg/dL marked, and ~~a Glucose lane among the labs~~ a **Fingerstick glucose** lane after the lab lanes, with each value printed (the lab's Glucose is its own lane, from the Labs tab's results). Checks follow the patient's care: hourly on an insulin infusion, every 6 h in the ICU or for a diabetic, every 12 h on the floor. 🙋 **Open question:** the target range per patient (the prototype uses 70–180 mg/dL for everyone; insulin protocols often target 140–180).
+**Blood glucose** is there too (the clinical advisor's request): its Previous and Now values (the result's time under each), where it came from (a fingerstick by the bedside nurse, or the lab) and how old it is, outside 70–180 mg/dL marked, and a **Fingerstick glucose** lane after the lab lanes, with each value printed (the lab's Glucose is its own lane, from the Labs tab's results). Checks follow the patient's care: hourly on an insulin infusion, every 6 h in the ICU or for a diabetic, every 12 h on the floor. 🙋 **Open question:** the target range per patient (the prototype uses 70–180 mg/dL for everyone; insulin protocols often target 140–180).
 
 ## PD-030 — One time axis
 
@@ -48,7 +48,7 @@ Lanes share one time axis so cause and effect line up:
 | **Monitor** | HR, SpO₂, BP (systolic–diastolic band with MAP), RR, temperature |
 | **Pump** | Each continuous infusion's rate |
 | **Ventilator** | FiO₂, PEEP, mode changes |
-| **Labs** | ~~Lactate, creatinine and others, as dots with their values~~ Every test with a numeric result on the Labs tab, in the Results table's order, as dots with their values; then Fingerstick glucose |
+| **Labs** | Every test with a numeric result on the Labs tab, in the Results table's order, as dots with their values; then Fingerstick glucose |
 | **Events** | Alerts, interventions, notes signed, ADT events, camera sessions |
 
 - The chart reads as a table ([Intercept-Live › Timeline](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=311-8791)): a head row with "Last 12 h" and one column per tick interval, named by its start ("10 PM", the date over a new day's first), then the **Events** lane, then each group's lanes under its heading (Monitoring, Pump, Ventilator, Oxygen, Other support, Labs), each lane's name and unit on its left and its Previous and Now values on its right.
@@ -59,7 +59,7 @@ Lanes share one time axis so cause and effect line up:
 - Limits show as a band from configuration; out-of-limit stretches get a neutral wash, not a severity color (MON-073).
 - A medication can be overlaid on any trend (Spec §8.7: "the lactate trend with the antibiotic timeline overlaid").
 - The clinician can add, hide and reorder lanes; the defaults are restored with one action.
-- **A high limit and a low limit look different.** Each is a dashed line across the lane, a high limit in the high color (orange) and a low limit in the low color (blue), and a value outside them is flagged H in orange or L in blue in Previous and Now, as the Labs tab colors its flags. The letter says the side without color; the color says it at a glance. ~~Both limits as red dashed lines; H and L in the text color.~~
+- **A high limit and a low limit look different.** Each is a dashed line across the lane, a high limit in the high color (orange) and a low limit in the low color (blue), and a value outside them is flagged H in orange or L in blue in Previous and Now, as the Labs tab colors its flags. The letter says the side without color; the color says it at a glance.
 - ⚠️ **Discrepancy:** limits are drawn as dashed lines, with no out-of-limit wash; a value outside its limits is marked H or L in Previous and Now. No medication overlay is built, and lanes can only be narrowed with the filter bar (chips and search), not added, reordered or restored.
 
 ## Previous and Now
@@ -70,7 +70,7 @@ Each lane ends in an earlier value beside its value now, to compare them:
 - **Now** is always now, its head showing the current time under the word, updated each minute: live from the monitor for HR, SpO₂, MAP and RR; dimmed with its time when stale; H or L when outside its limits. Hovering never changes it, so the hovered value compares with now.
 - The Previous and Now heads are semibold, their times under them regular, so the two columns read as headings over the values.
 
-~~🙋 **Open question:** where the latest values sit (PDT-OD-01).~~ B, the right column, as two columns: **Previous** (on a subtle fill: the value at the window's start, ~~or nothing at the crosshair~~ or at the crosshair while it's on, its header then the crosshair's time) and **Now** (always the value now; ~~the crosshair's value while it's on~~ hovering never changes it, so the hovered value compares with now) ([Intercept-Live › Timeline](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=311-8791)). The Latest values tiles are gone from the tab; they stay only for a record with vitals and no timeline. The two mockups that were compared, on Intercept-Live › Timeline, beside the screen as built then ([as built](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=307-7009)):
+The latest values sit in the timeline's right column, as two columns: **Previous** (on a subtle fill: the value at the window's start, or at the crosshair while it's on, its header then the crosshair's time) and **Now** (always the value now; hovering never changes it, so the hovered value compares with now) ([Intercept-Live › Timeline](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=311-8791)). The Latest values tiles are gone from the tab; they stay only for a record with vitals and no timeline. The two mockups that were compared, on Intercept-Live › Timeline, beside the screen as built then ([as built](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=307-7009)):
 
 | Option | Layout | For | Against |
 |---|---|---|---|
@@ -79,7 +79,7 @@ Each lane ends in an earlier value beside its value now, to compare them:
 
 ℹ️ Previous no longer has a fill of its own, so a lane's hover shows across the whole row; that's DESIGN.md's.
 
-~~🙋 **Open question:** Previous and Now right of the plot (built, the default) or left of it, between each lane's name and its plot ([Timeline option 2](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=316-16920), built as a prototype View: Prototype menu › Views › Timeline option 2) (PDT-OD-03).~~ Both, the clinician's pick ([Intercept-Live › Timeline](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=376-9069)). A toggle in the filter bar, between the time window and Chart / Table, puts Previous and Now **left** of the plot (between each lane's name and its plot) or **right** of it (after the plot, the default): two icon buttons, "Previous and Now on the left" and "on the right", the left one first. Left puts a lane's values next to its name, read before its history; right keeps them beside the latest data.
+Previous and Now sit right or left of the plot, the clinician's pick ([Intercept-Live › Timeline](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=376-9069)). A toggle in the filter bar, between the time window and Chart / Table, puts Previous and Now **left** of the plot (between each lane's name and its plot) or **right** of it (after the plot, the default): two icon buttons, "Previous and Now on the left" and "on the right", the left one first. Left puts a lane's values next to its name, read before its history; right keeps them beside the latest data.
 - Switching slides the plot, Previous and Now to their new places rather than jumping (instant under reduced motion).
 - The pick is the clinician's preference, as Lab trends' range is: it stays when they open another patient and after a reload; right until they pick one.
 - In the table view, which has no Previous and Now columns, the toggle stays in place, disabled.
@@ -87,13 +87,13 @@ Each lane ends in an earlier value beside its value now, to compare them:
 
 ## The crosshair
 
-A crosshair reads every lane at one moment, from the pointer over the chart or the arrow keys once the chart has focus; ~~values at the crosshair show at each lane's end~~ its values show in each lane's Previous column, beside Now.
+A crosshair reads every lane at one moment, from the pointer over the chart or the arrow keys once the chart has focus; its values show in each lane's Previous column, beside Now.
 
 While the crosshair is on, Previous's head shows its time with how long ago it is under it ("2:59 AM", then "~1.5 h ago"): minutes under an hour ("~25 min ago"), then hours to the nearest half hour, then days ("~2 d ago"). Now still shows the clock's time under its word.
 
 ## Time windows
 
-- ~~Windows: 1 h, 6 h, 24 h, 72 h, whole stay. ⚠️ **Decision needed:** windows and default (PRD OD-07); the exploration defaults to 24 h.~~ ~~Windows **6 h · 12 h · 24 h**, opening on 12 h (built).~~ Windows **15 m · 30 m · 1 h · 6 h · 12 h · 24 h**, opening on 12 h (built).
+- Windows **15 m · 30 m · 1 h · 6 h · 12 h · 24 h**, opening on 12 h (built).
 - Finer windows for the ICU, **15 min · 30 min · 1 h**, before the others: **15 min · 30 min · 1 h · 6 h · 12 h · 24 h**, to follow a fast change minute by minute (a pressor titration, a desaturation, a rhythm change). They show when the lanes have minute-level monitor data, as an ICU patient's do; without it the row starts at 6 h. Hour ticks become 5 min ticks (15 and 30 min) and 10 min ticks (1 h); the table alternative lists every minute, 2 min and 5 min; the crosshair's arrow keys step a minute. 12 h stays the default. Built, with 5 min columns for 15 and 30 min and 10 min columns for 1 h; the table lists every minute (15 min) or every 5 min (30 min, 1 h).
 - ⚠️ **Not built:** the windows show for every patient; hiding them without minute-level data waits on PDT-OD-02.
 - ⚠️ **Gap:** the prototype's monitor lanes have a reading about every 10 minutes, too coarse for 15 min; the fine windows need the monitor's minute (or finer) data. 🙋 **Open question:** PDT-OD-02.
@@ -106,14 +106,14 @@ The timeline scrolls through time, chart and table alike: a sideways swipe on a 
 
 ## Filters and the table view
 
-- A **filter bar** over the chart: search (lanes by name or group, events by what happened), a chip per lane group the patient has (Monitor, Pump, Ventilator, Oxygen, Other support, Labs; picking one or more shows only theirs), ~~**All events** (one kind of event at a time),~~ the window, and Chart / Table. No events menu; every kind of event shows, and the search narrows them.
+- A **filter bar** over the chart: search (lanes by name or group, events by what happened), a chip per lane group the patient has (Monitor, Pump, Ventilator, Oxygen, Other support, Labs; picking one or more shows only theirs), the window, and Chart / Table. No events menu; every kind of event shows, and the search narrows them.
 - The table view is the chart's table alternative: every lane's values per interval, newest first ("Values every 1 hour, newest first. Lab results show in the interval they resulted in."), then the window's events with their kind or severity. It follows the window, the filters and the scrolling as the chart does.
 
 ## Events
 
-**Events are markers you can tell apart without color**: a letter on its kind's color, **C** care event, **D** drip change, **V** ventilator change, **L** lab result, **N** note; an **alert** is Monitoring's alert badge, the bell in its severity's color (Critical, High, Medium, Low; green at its resolution, when it was resolved). ~~The All events menu is their key.~~ The legend under the chart is their key, listing the kinds the patient's timeline has, then ~~Limit~~ High limit and Low limit, Since you last looked (when shown) and "Gaps in a line mean no data."
+**Events are markers you can tell apart without color**: a letter on its kind's color, **C** care event, **D** drip change, **V** ventilator change, **L** lab result, **N** note; an **alert** is Monitoring's alert badge, the bell in its severity's color (Critical, High, Medium, Low; green at its resolution, when it was resolved). The legend under the chart is their key, listing the kinds the patient's timeline has, then High limit and Low limit, Since you last looked (when shown) and "Gaps in a line mean no data."
 
-- Each marker names itself in a tooltip ("4:02 AM · Lab result: Lactate 4.1"); markers that would overlap sit side by side, and ~~past two events in a run the rest fold into a count ("3") listing them~~ when more than two would overlap, they become one **cluster**, a neutral marker showing how many events it holds ("4"), its tooltip listing them. Alerts never fold.
+- Each marker names itself in a tooltip ("4:02 AM · Lab result: Lactate 4.1"); markers that would overlap sit side by side, and when more than two would overlap, they become one **cluster**, a neutral marker showing how many events it holds ("4"), its tooltip listing them. Alerts never fold.
 - **An open alert's bell opens the alert** in the alert modal; a resolved alert's doesn't, as in the Live feed.
 - The patient's alerts come from their alert list (live, resolved and history), so each shows once, with its severity.
 - The events lane shows the page's activity (the Overview's former log): alerts as alerts, notes as notes, the rest as care events ([patient-details-overview.md](patient-details-overview.md), "Care plan and activity"). A specialist consult's steps join them as care events, "Cardiology consult: Recommendation 1 delivered", for a consult sent from the page or ordered in the EHR, each opening the consult's card ([specialty-care-access.md](specialty-care-access.md), SCA-064). The axis ends at the newest data when it's newer than the clock's last minute.
@@ -137,7 +137,7 @@ The page-wide rules (act where you read, every action reaches the app, by role: 
 **PD-164 — Timeline.** ⚠️ Partly built.
 
 - **Today:** table view, the window, the crosshair, filters; an open alert's bell opens the alert.
-- **Made actionable (proposed):** an event marker opens what it is (~~the alert,~~ the note, order or pathway; an open alert's bell opens the alert, built). A lane's value opens its provenance (PD-032). An out-of-limit stretch can be **annotated** ("Artifact", "Repositioned", free text), marked on the lane and in the table. ~~Finer ICU windows (PD-030). Where the latest values sit (PDT-OD-01)~~ finer windows and the Previous / Now columns, built.
+- **Made actionable (proposed):** an event marker opens what it is (the note, order or pathway; an open alert's bell opens the alert, built). A lane's value opens its provenance (PD-032). An out-of-limit stretch can be **annotated** ("Artifact", "Repositioned", free text), marked on the lane and in the table. Finer windows and the Previous / Now columns: built.
 
 ## States
 
@@ -187,9 +187,9 @@ The page's rules are in [patient-details.md](patient-details.md), "18. Accessibi
 
 | ID | Question |
 |---|---|
-| PDT-OD-01 | ~~🙋 Where the Timeline's latest values sit: A, a card on top (built), or B, the timeline's right column.~~ B, as Previous and Now columns (built). Mockups on Intercept-Live › Timeline ([A](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=310-7329), [B](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=310-7992)). Owner: Design / Clinical. (was PD-OD-15) |
+| PDT-OD-01 | Where the Timeline's latest values sit: B, as Previous and Now columns (built). Mockups on Intercept-Live › Timeline ([A](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=310-7329), [B](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=310-7992)). Owner: Design / Clinical. (was PD-OD-15) |
 | PDT-OD-02 | 🙋 The finer windows (15 min, 30 min, 1 h): for ICU patients only, or any patient with minute-level monitor data; and the data resolution the monitor feed gives. Owner: Clinical / Integration. (was PD-OD-16) |
-| PDT-OD-03 | ~~🙋 The Timeline's Previous and Now: right of the plot (built, the default) or left of it, beside each lane's name (Timeline option 2, a prototype View).~~ Both, with a toggle in the filter bar; right by default, the pick kept as the clinician's preference ([Figma](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=376-9069)). Owner: Design / Clinical. [Option 2](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=316-16920). (was PD-OD-19) |
+| PDT-OD-03 | Where the Timeline's Previous and Now sit, right or left of the plot: both, with a toggle in the filter bar; right by default, the pick kept as the clinician's preference ([Figma](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=376-9069)). Owner: Design / Clinical. [Option 2](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=316-16920). (was PD-OD-19) |
 
 - 🙋 The blood glucose target range per patient (70–180 mg/dL for everyone in the prototype; insulin protocols often target 140–180).
 - 🙋 Who may annotate a value (PD-OD-18, page-wide, in [patient-details.md](patient-details.md), "22. Open decisions").
