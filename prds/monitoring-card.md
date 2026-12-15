@@ -276,6 +276,7 @@ Under reduced motion the ring is steady, the traces stand still and the rest is 
 |---|---|
 | PMC-OD-01 | 🙋 How the card shows stale data (MON-050, SV-08): dimmed numbers with their age, frozen waveforms, a Stale tag, as the Oct 27, 2026 exploration proposes. |
 | PMC-OD-02 | 🙋 How a device alarm acknowledged at the bedside shows its who, when and how long active (DU-10), and whether the card shows the alarm's message ("SpO₂ LOW"). |
+| PMC-OD-03 | ✅ **Resolved:** the family message icon is removed from the card (PMC-050). |
 | PMC-OD-04 | 🙋 Whether the card shows respiratory support by type (DU-16) or leaves it to Patient details. |
 | PMC-OD-05 | 🙋 Whether the record system badge shows on Monitoring's cards (PMC-011). |
 | PMC-OD-06 | 🙋 The condensed monitor: a mini waveform, or numbers and trends only (MON-OD-12); and the parameter palette (MON-OD-10). |
