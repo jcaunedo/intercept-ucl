@@ -89,13 +89,13 @@ Each metric shows the baseline, the pilot's value and the change. The change is 
 
 One toggle (Overall, By payer, By rurality) breaks every metric down. Payer groups: Medicare, Dual-eligible, Medicaid, Commercial, Uninsured. Rurality groups: the counties' rurality codes (RUCC). Each group's patient count shows above the tables. A metric that isn't a patient's (coverage hours, by payer) shows "—" and says why.
 
-✅ **Resolved:** payer and rurality are for reporting only, never a score, and the page says so beside the toggle.
+Payer and rurality are for reporting only, never a score, and the page says so beside the toggle.
 
 ⚠️ **Gap:** the RUCC codes in the sample are illustrative; confirm each county's code and how they're grouped.
 
 ### OUT-020 — Synthetic data says so
 
-~~While the month is synthetic, the title carries a **Synthetic data** badge and the export says "Built from synthetic data: not real outcomes".~~ ✅ **Resolved:** no Synthetic data badge on the page; while the month is synthetic, the export says "Built from synthetic data: not real outcomes", in the dialog and in both files.
+~~While the month is synthetic, the title carries a **Synthetic data** badge and the export says "Built from synthetic data: not real outcomes".~~ No Synthetic data badge on the page; while the month is synthetic, the export says "Built from synthetic data: not real outcomes", in the dialog and in both files.
 
 ⚠️ **Risk:** the Demo Use Cases ask to label the dashboard "synthetic data" on screen during the demo; the presenter says it instead.
 

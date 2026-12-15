@@ -95,13 +95,13 @@ Every work item waiting on the signed-in clinician, whatever produced it:
 | **Follow-up** | A follow-up after discharge that the readmission risk scheduled, e.g. a nurse phone check on the hub tele-RN's list (PRD Transitions of care TOC-021) | "72-hour nurse phone check · Readmission risk · For Ava Brooks, RN (hub tele-RN)" |
 | **Family message** | A message from a patient's family, sent from the link in their family update ([family-update.md](family-update.md), FAM-021) | "Message from Karen Hayes, daughter · Family update · How is Mom doing? …" |
 
-✅ **Resolved:** a follow-up after discharge is its own kind, **Follow-up** (a chip, "Follow-ups", and a sky Badge). When it's for someone else, its row says who ("For Ava Brooks, RN (hub tele-RN)"); its button, **Open**, opens the patient's Discharge section, where it's recorded; once done it moves to Done "by" whoever did it.
+A follow-up after discharge is its own kind, **Follow-up** (a chip, "Follow-ups", and a sky Badge). When it's for someone else, its row says who ("For Ava Brooks, RN (hub tele-RN)"); its button, **Open**, opens the patient's Discharge section, where it's recorded; once done it moves to Done "by" whoever did it.
 
-✅ **Resolved:** a message from a patient's family is its own kind, **Family message** (a "Family messages" chip with the family message icon, shown only while one is in the tab, and a pink Badge), never a conversation in Messages: messages with the family aren't clinical, so they're kept apart from the care team's ([family-update.md](family-update.md), FAM-070). Its title names who wrote and how they're related, its detail is the message. It's Routine, unread until an update answers it, then in Done "by" whoever sent the update. Its button, **Reply**, opens the patient's page with the family update panel, the message above the drafted reply.
+A message from a patient's family is its own kind, **Family message** (a "Family messages" chip with the family message icon, shown only while one is in the tab, and a pink Badge), never a conversation in Messages: messages with the family aren't clinical, so they're kept apart from the care team's ([family-update.md](family-update.md), FAM-070). Its title names who wrote and how they're related, its detail is the message. It's Routine, unread until an update answers it, then in Done "by" whoever sent the update. Its button, **Reply**, opens the patient's page with the family update panel, the message above the drafted reply.
 
-✅ **Resolved:** a specialist's recommendation is its own kind, **Specialist consult** (a "Specialist consults" chip with a stethoscope, shown only while one is in the tab, and a teal Badge), one item per recommendation, not a Suggested order per recommended order: a recommendation holds several suggestions, and they're decided in the patient's Orders (SCA-052). Its title is "{Specialty} recommendation N", its detail how many suggestions wait and the disposition, its source the specialist who signed it. It's High unless the consult was Routine, unread while a suggestion waits, and moves to Done once every suggestion is accepted, modified or declined.
+A specialist's recommendation is its own kind, **Specialist consult** (a "Specialist consults" chip with a stethoscope, shown only while one is in the tab, and a teal Badge), one item per recommendation, not a Suggested order per recommended order: a recommendation holds several suggestions, and they're decided in the patient's Orders (SCA-052). Its title is "{Specialty} recommendation N", its detail how many suggestions wait and the disposition, its source the specialist who signed it. It's High unless the consult was Routine, unread while a suggestion waits, and moves to Done once every suggestion is accepted, modified or declined.
 
-✅ **Resolved:** a care plan action assigned to the signed-in clinician is in their **To do** ([care-plan.md](care-plan.md), "CPL-025 — Actions"). It's the same action as on the patient's Care Plan tab, not a copy: a change of status, a reassignment or completing it shows in both. Opening it opens the patient on the problem it serves. An urgent action still follows the escalation paths; it never relies on the Inbox alone. ⚠️ **Not built.** 🙋 Which kind and chip it shows under (INB-OD-08).
+A care plan action assigned to the signed-in clinician is in their **To do** ([care-plan.md](care-plan.md), "CPL-025 — Actions"). It's the same action as on the patient's Care Plan tab, not a copy: a change of status, a reassignment or completing it shows in both. Opening it opens the patient on the problem it serves. An urgent action still follows the escalation paths; it never relies on the Inbox alone. ⚠️ **Not built.** 🙋 Which kind and chip it shows under (INB-OD-08).
 
 - ⚠️ **Decision needed:** the spec's other work types (eligibility exceptions, credentialing, schedule approvals, integration approvals, audit prompts) belong to other roles; which reach a clinician's Inbox, if any (INB-OD-05).
 
@@ -109,7 +109,7 @@ Every work item waiting on the signed-in clinician, whatever produced it:
 
 The Inbox shows the layout's own alerts, the same records as Monitoring, the toasts and the patient's page. An active alert is in To do; acknowledged, escalated, resolved or declined, it's in Done. Acknowledging from the Inbox is the alert's own Acknowledge (AL-03): Monitoring's card, the toast and the patient show it at once, and an alert acknowledged elsewhere leaves To do.
 
-- ✅ **Resolved:** one source for alerts, so the counts can't disagree.
+- One source for alerts, so the counts can't disagree.
 - ⚠️ **Decision needed:** AL-07 and AL-09 say low and operational items aren't counted as open. Today Low alerts are in To do and in its count. Keep them listed but out of the count, list them apart, or leave them out (INB-OD-02)?
 
 ### INB-010 — To do and Done
@@ -160,7 +160,7 @@ Each moves the item to Done at once and tells the app (`onAlertAction`, `onItemA
 
 ### INB-030 — Filters and search
 
-✅ **Resolved:** on To do, an **Unread** chip comes first, right after the search: the new items only (INB-011), marked by the same blue dot as their rows, with its count; it combines with the kind chips (Unread and To sign: the unread drafts). Done has nothing unread, so it has no Unread chip. Then a chip per kind, each with how many of that kind are in the tab; several can be on (any of them). The search matches the item's title, detail, source, type, and the patient's name and hospital. With nothing left: "Nothing matches · Try another search or filter."
+On To do, an **Unread** chip comes first, right after the search: the new items only (INB-011), marked by the same blue dot as their rows, with its count; it combines with the kind chips (Unread and To sign: the unread drafts). Done has nothing unread, so it has no Unread chip. Then a chip per kind, each with how many of that kind are in the tab; several can be on (any of them). The search matches the item's title, detail, source, type, and the patient's name and hospital. With nothing left: "Nothing matches · Try another search or filter."
 
 ### INB-031 — Sort
 

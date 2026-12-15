@@ -79,7 +79,7 @@ The Discharge section of the patient's page shows **Transition of care** above t
 
 At discharge the platform drafts a one-page primary-care handoff from the record: what happened, each medication's change (New, Dose changed, Stopped, No change) with the reason, the discharge weight and daily-weight instructions, the follow-up booked, and who to call. It names who drafted it.
 
-✅ **Resolved:** it shows as a document in the Discharge section, the same page the clinic receives.
+It shows as a document in the Discharge section, the same page the clinic receives.
 
 ### TOC-002 — Sent by a clinician
 

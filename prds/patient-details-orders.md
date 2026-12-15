@@ -55,7 +55,7 @@ Suggestions from the Order-Entry Suggestion Agent and the Vent-Order Mismatch Ag
 
 A specialist's recommended orders join them as recommendations too, for the clinician who requested the consult: the chip reads who recommended it ("Recommended by Allison Nolan, MD, Neurology") instead of an agent, with the same Accept, Modify and Decline ([specialty-care-access.md](specialty-care-access.md), "4.5 The recommendation"). An agent's limits (classes, insulin) don't apply to them; the hospital's sign-off rules do.
 
-✅ **Resolved:** each order and each monitoring step of a delivered recommendation is its own recommendation card (a monitoring step as a nursing order would be); a follow-up and the disposition stay on the consult's card and need no decision, and a suggestion the care already covers isn't shown here. On the card, a teal chip with a stethoscope, "Recommended by Thomas Garrison, MD, Cardiology", replaces the agent chip; the specialist's impression is the reason; there's no evidence list (the impression holds it); and "Cardiology consult · Recommendation 1 · Order" replaces the class and protocol. Accept, Modify and Decline work as on any recommendation, and the decision shows on the consult's card and among its steps (SCA-052). Once decided it moves to the addressed list, "Recommended by …" kept.
+Each order and each monitoring step of a delivered recommendation is its own recommendation card (a monitoring step as a nursing order would be); a follow-up and the disposition stay on the consult's card and need no decision, and a suggestion the care already covers isn't shown here. On the card, a teal chip with a stethoscope, "Recommended by Thomas Garrison, MD, Cardiology", replaces the agent chip; the specialist's impression is the reason; there's no evidence list (the impression holds it); and "Cardiology consult · Recommendation 1 · Order" replaces the class and protocol. Accept, Modify and Decline work as on any recommendation, and the decision shows on the consult's card and among its steps (SCA-052). Once decided it moves to the addressed list, "Recommended by …" kept.
 
 | Element | Requirement |
 |---|---|
@@ -106,7 +106,7 @@ A pathway accepted in an alert ([alert-maximized-modal.md](alert-maximized-modal
 
 ### Order recommendations on the care plan
 
-✅ **Resolved:** an intervention the care plan recommends as an order is this tab's order recommendation: one record, shown on its problem in the Care Plan tab and here, decided once in either place ([care-plan.md](care-plan.md), "CPL-028 — Recommendations"). Its outcome reads the same in both, Elapsed included; care plan recommendations elapse by this tab's rule. ⚠️ **Not built.**
+An intervention the care plan recommends as an order is this tab's order recommendation: one record, shown on its problem in the Care Plan tab and here, decided once in either place ([care-plan.md](care-plan.md), "CPL-028 — Recommendations"). Its outcome reads the same in both, Elapsed included; care plan recommendations elapse by this tab's rule. ⚠️ **Not built.**
 
 ## Active orders
 

@@ -82,9 +82,9 @@ The panel around it (sliding in, resizing, ×, the title bar) is the shell's sid
 
 The list shows ~~the patients in hospital now~~ **every patient in hospital now**, whatever page the patient was opened from (a filtered Monitoring, Patients, an alert, a toast, the live feed, the chat, a link), never anyone discharged or transferred out. The source page's filters don't apply to it.
 
-- ✅ **Resolved:** the list only shows the census, from any page.
-- ✅ **Resolved:** the list always shows the whole census, with the patient on screen selected, not only the source page's patients (opened from a filtered page or a link, it showed one).
-- ✅ **Resolved:** the filter is in the component (`inHospital: false` leaves a patient out), so a page that passes its whole list still shows only the census.
+- The list only shows the census, from any page.
+- The list always shows the whole census, with the patient on screen selected, not only the source page's patients (opened from a filtered page or a link, it showed one).
+- The filter is in the component (`inHospital: false` leaves a patient out), so a page that passes its whole list still shows only the census.
 - ⚠️ **Gap:** the prototype has no patients out of hospital yet (PRD Patients CEN-OD-09), so nothing is left out today.
 - ⚠️ **Decision needed:** a patient opened from Patients who isn't in hospital isn't in the list: does the list button still show on their page (with the census), or is it hidden (CNL-OD-02)?
 
@@ -92,16 +92,16 @@ The list shows ~~the patients in hospital now~~ **every patient in hospital now*
 
 **Census**, from any page.
 
-- ✅ **Resolved:** titled Census whichever page it comes from (~~Patients~~ before; ~~"Census" only from Monitoring, undecided from Patients~~).
+- Titled Census whichever page it comes from (~~Patients~~ before; ~~"Census" only from Monitoring, undecided from Patients~~).
 
 ### CNL-011 — No line under the title
 
 The list starts right under the title bar: no line saying which page it comes from or where the patient sits.
 
-- ✅ **Resolved:** no source line (~~"From Monitoring, in its order": the source page by its Sidebar name, without "the"~~).
-- ✅ **Resolved:** no position (~~"· 4 of 26", the patient's place and the count over the census only~~). UCL's `censusListPosition` still works it out, for a page that wants it.
+- No source line (~~"From Monitoring, in its order": the source page by its Sidebar name, without "the"~~).
+- No position (~~"· 4 of 26", the patient's place and the count over the census only~~). UCL's `censusListPosition` still works it out, for a page that wants it.
 
-- ~~✅ **Resolved:** "From Monitoring", no longer "From the Monitoring".~~
+- ~~"From Monitoring", no longer "From the Monitoring".~~
 
 ### CNL-012 — Order
 
@@ -113,9 +113,9 @@ The source page's patients first, in its order as it showed them when the patien
 
 Each row shows the patient as Ask Intercept Live's answers do, and the score as the patient cards do (PatientCardScore), so a patient reads the same everywhere.
 
-- ✅ **Resolved:** the avatar before the name and location, as in the chat's patient lists; every name semibold.
-- ✅ **Resolved:** no alert pill for now (~~the alert's severity pill at the right of the name~~); the component still shows one when given the patient's alert.
-- ✅ **Resolved:** the score is the cards' score line, with its trend arrow and the 24 h change (~~"NEWS2 17 · High", the whole line in the band's color~~).
+- The avatar before the name and location, as in the chat's patient lists; every name semibold.
+- No alert pill for now (~~the alert's severity pill at the right of the name~~); the component still shows one when given the patient's alert.
+- The score is the cards' score line, with its trend arrow and the 24 h change (~~"NEWS2 17 · High", the whole line in the band's color~~).
 
 ### CNL-020 — The patient on screen
 
@@ -129,7 +129,7 @@ Picking a row switches the page to that patient, on the same tab, and keeps the 
 
 A search button (magnifier, a ghost icon button) sits left of the header's ×. It opens a search field under the header ("Search census"), focused, that narrows the list as the clinician types, by name or location ("son" finds Anderson, Johnson, Carlson; "Sidney" every Sidney Regional patient). With nothing matching: No patients match "…". Escape clears the field, then closes it; it never closes the list. Pressing the button again closes the search and clears it. The patient on screen stays marked when they match.
 
-✅ **Resolved:** the list can be searched by name or location from its header.
+The list can be searched by name or location from its header.
 
 ### CNL-030 — Where it opens
 
@@ -176,4 +176,4 @@ When PD-015's Previous / next buttons (↑/↓, J/K) are built, they step throug
 |---|---|---|---|
 | CNL-OD-01 | ⚠️ **Gap:** the list's design in intercept.ds | Design | Only the header's button is drawn |
 | CNL-OD-02 | 🙋 On the page of a patient not in hospital (from Patients): show the list button (census, nothing marked) or hide it | Product | Depends on PRD Patients CEN-OD-09 |
-| CNL-OD-03 | 🙋 Should the rows show more (flags, unread messages, the alert again)? | Product, clinicians | Today: avatar, name, location, score and its 24 h change. ✅ **Resolved:** the score's 24 h change shows (CNL-013) |
+| CNL-OD-03 | 🙋 Should the rows show more (flags, unread messages, the alert again)? | Product, clinicians | Today: avatar, name, location, score and its 24 h change. The score's 24 h change shows (CNL-013) |

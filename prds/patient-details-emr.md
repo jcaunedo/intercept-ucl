@@ -32,7 +32,7 @@ Intercept Live shows parts of each hospital's record across the page (Timeline, 
 
 ## The tab's name
 
-✅ **Resolved:** the hospital record's tab is labeled **EMR** for every hospital, whatever its system (Meditech, Epic, Cerner, TruBridge…), so the tab row reads the same across sites. Inside the tab, the system is named ("Meditech at Sidney Regional"), and so is its empty state ("Nothing from Meditech yet").
+The hospital record's tab is labeled **EMR** for every hospital, whatever its system (Meditech, Epic, Cerner, TruBridge…), so the tab row reads the same across sites. Inside the tab, the system is named ("Meditech at Sidney Regional"), and so is its empty state ("Nothing from Meditech yet").
 
 The Labs tab's cards name their source "EMR" for the same reason ([patient-details-labs.md](patient-details-labs.md), "Where the results come from").
 
@@ -43,7 +43,7 @@ The Labs tab's cards name their source "EMR" for the same reason ([patient-detai
 1. **The record**, titled with the system and the hospital ("Meditech at Sidney Regional"), with its state in words beside a dot (**Connected**, **Some data is delayed**, **Not available right now**) and when it was last checked ("checked 1 min ago").
    - A line saying what the record is to Intercept: "Meditech is the record of care. Intercept shows part of it in …, and writes signed Intercept notes back to it." (the last part only where the hospital takes notes back), then what's behind right now ("Behind right now: results, charted vitals.").
    - The encounter: its status ("Inpatient · MICU"), when the patient was admitted, the hospital's account number and the ICU stay ID, each shown when the record has it. The account number and ICU stay ID are the Patient header's (ACCT, ICU), so both places show the same numbers.
-   - ✅ **Resolved:** the encounter shows the ICU stay ID ("ICU stay 00042851") after the account number, as the Patient header does ([patient-details.md](patient-details.md), PD-010). Side by side on a wide tab (four columns), two per row on a narrower one.
+   - The encounter shows the ICU stay ID ("ICU stay 00042851") after the account number, as the Patient header does ([patient-details.md](patient-details.md), PD-010). Side by side on a wide tab (four columns), two per row on a narrower one.
    - **Open chart in Meditech**, where the hospital allows it.
 2. **What Intercept receives**, one row per feed: Admissions and transfers, Results, Charted vitals, Medications, Orders, Notes. Each with what it carries ("Labs, microbiology and imaging reports"), its state (**Up to date**, **Delayed**, **Unavailable**), when it last updated, what Intercept may do with it (**Read**, **Read and write back**, **Read-only at this hospital**), and a note in plain words when there's something to know ("Sidney's lab results are arriving late today. A result that's been drawn may not be here yet; check pending labs before acting on a trend.").
 3. **Written back**: what Intercept wrote to the record, newest first: its title ("Tele-ICU progress note"), who and when, and its status (**Written**, **Failed**, **Waiting**); a failure says what failed and what to do. A time within 12 hours reads as a time, older carries its date ([patient-details.md](patient-details.md), "PD-120 — Freshness").

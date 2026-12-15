@@ -92,7 +92,7 @@ The menu is 320px wide, right-aligned under the name. Submenus open to the left 
 The user's name, with their avatar and "Shift ends in 7h 45m", at the right of the app header (AppHeader `default`), opens the menu on click, Enter or Space. It isn't on a patient's page (AppHeader `patient` has no user); the user goes back to the page first.
 
 - The trigger's avatar shows the user's status as a dot on its bottom-right corner (intercept.ds avatar "Show Dot"), in the status's color (ACM-020), so it's visible without opening the menu; the status is read with the name ("Daniel Reyes, Available").
-- ✅ **Resolved:** the trigger shows the status as a dot on the avatar, and so does the avatar inside the menu (~~whether the trigger should show the status too (ACM-OD-02)~~).
+- The trigger shows the status as a dot on the avatar, and so does the avatar inside the menu (~~whether the trigger should show the status too (ACM-OD-02)~~).
 
 ### ACM-010 — Workspace switcher
 
@@ -105,8 +105,8 @@ The workspaces the user has, each with its one line, and a check on the current 
 | Administration | Operations, coverage and providers | — |
 
 - Shown only with two workspaces or more: people with one never see it (Left Nav Spec).
-- ✅ **Resolved:** the switcher is in the account menu, not at the top of the Sidebar as the Left Nav Spec draws it. The Sidebar starts at Ask Intercept Live for everyone (PRD Sidebar NAV-011).
-- ✅ **Resolved:** the prototype gives the user all three workspaces, so the switcher shows in demos (Requirements Specification §4 allows a role switcher in the prototype). An app passes the user's own (`workspaces`).
+- The switcher is in the account menu, not at the top of the Sidebar as the Left Nav Spec draws it. The Sidebar starts at Ask Intercept Live for everyone (PRD Sidebar NAV-011).
+- The prototype gives the user all three workspaces, so the switcher shows in demos (Requirements Specification §4 allows a role switcher in the prototype). An app passes the user's own (`workspaces`).
 - ⚠️ **Gap:** the Marketplace and Administration pages are empty states in the prototype, and the Marketplace shown is Intercept's oversight side (Requests, Open shifts, Clinician network · Contracts & billing), not the hospital's or the independent clinician's (PRD Sidebar NAV-022).
 - ⚠️ **Gap:** switching doesn't change what Ask Intercept Live can see yet (Left Nav Spec: the clinical data agent in Clinical, the operational one elsewhere), and search isn't built.
 - ⚠️ **Decision needed:** the switch's keyboard shortcut; the Left Nav Spec asks for one and doesn't pick the key (ACM-OD-05).
@@ -135,7 +135,7 @@ Shown while the user is on shift. A submenu: when the shift ends ("Shift ends in
 
 Under My shift, while on shift. Opens Ask Intercept Live, about no patient in particular, asking **/handoff**: it lists the clinician's patients, sickest first (the triage order), each with its open alert or score, and says how to draft one's I-PASS handoff ("/handoff Miller"; PRD Chat composer CC-022). Drafts aren't saved or sent.
 
-✅ **Resolved:** the report builds itself from the shift (Demo Use Cases, Scenario 5, step 6: "the 07:00 handoff report builds itself"): after the patients, **Overnight** lists each patient's outcomes in the last 12 h (the events, the transfer, the times written for the outcomes report), and **Documentation** counts the notes the AI drafted this shift and about how many minutes of typing they saved ("2 notes drafted by AI this shift, about 42 min of typing saved. Review and sign them in each patient's Notes."). A notice's **Open handoff** starts it too, once the night's events are in.
+The report builds itself from the shift (Demo Use Cases, Scenario 5, step 6: "the 07:00 handoff report builds itself"): after the patients, **Overnight** lists each patient's outcomes in the last 12 h (the events, the transfer, the times written for the outcomes report), and **Documentation** counts the notes the AI drafted this shift and about how many minutes of typing they saved ("2 notes drafted by AI this shift, about 42 min of typing saved. Review and sign them in each patient's Notes."). A notice's **Open handoff** starts it too, once the night's events are in.
 
 - ⚠️ **Gap:** the handoff surface itself (DU-31, HO-01 to HO-03: a summary by patient that the incoming clinician acknowledges, its items moving to their Inbox) isn't built. Start handoff should open it when it is. What it holds, sending it and acknowledging it are in [shift-handoff.md](shift-handoff.md) ("HND-010 — One handoff per clinician and shift" to "HND-033 — Nobody acknowledges").
 - ⚠️ **Decision needed:** where the shift's documentation counter lives besides the handoff (the scenario's "a shift counter shows minutes of documentation saved"): My shift, the app header or the notes themselves.
@@ -223,7 +223,7 @@ The menu and its submenus open as every DropdownMenu does (MOTION.md "Menus/drop
 | ID | Decision | Owner | Notes |
 |---|---|---|---|
 | ACM-OD-01 | ⚠️ **Gap:** the menu's design in intercept.ds | Design | Follows UCL's DropdownMenu until then |
-| ~~ACM-OD-02~~ | ~~Show the status on the header's trigger (a dot on the avatar)?~~ ✅ **Resolved:** yes, the avatar's dot, in the status's color (ACM-001) | Product, Design | The Left Nav Spec's header shows "online status" |
+| ~~ACM-OD-02~~ | ~~Show the status on the header's trigger (a dot on the avatar)?~~ Yes, the avatar's dot, in the status's color (ACM-001) | Product, Design | The Left Nav Spec's header shows "online status" |
 | ACM-OD-03 | 🙋 Theme in Preferences and on the header button, or only one | Design | Both in the prototype |
 | ACM-OD-04 | 🙋 Default Monitoring view per role (Waveforms → Full view, Cards → Minimal view?) | Product, clinicians | Left Nav Spec; PD-10; same question as PRD Sidebar NAV-OD-04 |
 | ACM-OD-05 | 🙋 The workspace switch's keyboard shortcut | Product | Left Nav Spec asks for one |

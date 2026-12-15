@@ -105,7 +105,7 @@ HR, SpO₂, ABP (systolic/diastolic, MAP in the label row) and RR, the largest t
 
 A value that isn't coming in shows "--", never zero or blank (PC-143, BR-08). ABP shows "--" unless both systolic and diastolic are there.
 
-✅ **Resolved:** its waveform lane goes flat too, whatever paces it: a missing SpO₂ flattens Pleth and a missing ABP flattens its lane even while the heart rate (which sets their speed) is there, as a probe off does at the bedside. ECG is flat without a heart rate, Resp without a breathing rate. ⚠️ **Gap:** the monitor doesn't show a value's source or age, or mark it stale (SV-08); the surface around it does where it's needed.
+Its waveform lane goes flat too, whatever paces it: a missing SpO₂ flattens Pleth and a missing ABP flattens its lane even while the heart rate (which sets their speed) is there, as a probe off does at the bedside. ECG is flat without a heart rate, Resp without a breathing rate. ⚠️ **Gap:** the monitor doesn't show a value's source or age, or mark it stale (SV-08); the surface around it does where it's needed.
 
 ### PMN-030 — Alarm limits
 

@@ -100,7 +100,7 @@ The calendar shows times in the clinician's time zone, named at the right of the
 
 ### SCH-021 — Month
 
-Sunday to Saturday, the weeks of the month; days outside it muted. ~~Today's number is filled in the brand color.~~ ✅ **Resolved:** today's number is filled in `foreground` (white on dark gray; reversed in dark mode), in the Month cell and the Week header alike. A day shows up to three chips (icon, start time and type: "8 AM Day"; time off: "Time off"), then **+n more**; the day's number and +n more open the day in the Day view. A night shift shows on the evening it starts; time off on every day it covers.
+Sunday to Saturday, the weeks of the month; days outside it muted. ~~Today's number is filled in the brand color.~~ Today's number is filled in `foreground` (white on dark gray; reversed in dark mode), in the Month cell and the Week header alike. A day shows up to three chips (icon, start time and type: "8 AM Day"; time off: "Time off"), then **+n more**; the day's number and +n more open the day in the Day view. A night shift shows on the evening it starts; time off on every day it covers.
 
 ### SCH-022 — Week and Day
 

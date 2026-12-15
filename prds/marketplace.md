@@ -107,7 +107,7 @@ No page shows a price, rate, take rate, settlement, payout or invoice (SC-09, DE
 - Earnings: "Not shown in this phase" / "Earnings will appear here once the Marketplace launches."
 - Contracts & billing: "Not shown in this phase" / "Contracts and billing will appear here once the Marketplace launches."
 
-✅ **Resolved:** Contracts & billing's empty state says the page isn't part of this phase, as Earnings does, rather than promising rates and invoices SC-09 keeps out.
+Contracts & billing's empty state says the page isn't part of this phase, as Earnings does, rather than promising rates and invoices SC-09 keeps out.
 
 ⚠️ **Decision needed (MKT-OD-03):** keep both items as "not shown in this phase" pages, or hide them until 2027. Recommended: keep them, so the Sidebar matches intercept.ds and the 2027 scope is visible.
 
@@ -139,7 +139,7 @@ Ask Intercept Live works in Marketplace with the operational data agent (§8.8),
 
 The account menu switches workspace and lands on the workspace's first page; it never changes the hospital in view or the user's organization ([account-menu.md](account-menu.md), "ACM-010 — Workspace switcher"). Marketplace carries a **Preview** tag in the switcher while its Phase 2 scope is confirmed. Someone with one workspace never sees the switcher.
 
-✅ **Resolved:** the prototype's switch shows Intercept oversight's Sidebar (Requests, Open shifts, Clinician network · Contracts & billing) and lands on Requests; every page shows its empty state. The specialist's side opens from Prototype › View as specialist instead (SCA-033).
+The prototype's switch shows Intercept oversight's Sidebar (Requests, Open shifts, Clinician network · Contracts & billing) and lands on Requests; every page shows its empty state. The specialist's side opens from Prototype › View as specialist instead (SCA-033).
 
 ### MKT-011 — Each side's Sidebar
 

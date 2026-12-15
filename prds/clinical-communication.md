@@ -21,7 +21,7 @@ Purpose: The single home for the communication model: what a conversation is eve
 **Description:** How Intercept's clinicians and the people at the client hospitals talk about patients: one set of conversations, used in the moment beside the patient or as a workspace, with Intercept's AI kept apart.  
 **Source:** none of its own: each surface's files are in its PRD ([messages.md](messages.md) §9, [care-team.md](care-team.md), [chat-composer.md](chat-composer.md), [video-consult.md](video-consult.md))  
 **Figma:** none: no surface in this PRD's proposals is drawn  
-**Status:** Pending product, clinical and compliance validation. The principle (§3) comes from the team's brief; the panel's name and content, shift change and urgency are decided (✅ below); every other choice is a ⚠️ **Decision needed:** with a recommendation, listed in §17. Built today: the Messages page and tab, and Care team chat (the header panel and the alert panel's column, named but on their own data) (§15)  
+**Status:** Pending product, clinical and compliance validation. The principle (§3) comes from the team's brief; the panel's name and content, shift change and urgency are decided (below); every other choice is a ⚠️ **Decision needed:** with a recommendation, listed in §17. Built today: the Messages page and tab, and Care team chat (the header panel and the alert panel's column, named but on their own data) (§15)  
 **Applies to:** [messages.md](messages.md), [patient-details.md](patient-details.md) (PD-091, the Messages tab), [care-team.md](care-team.md), [chat-composer.md](chat-composer.md) (Ask Intercept Live), [video-consult.md](video-consult.md), [alert-maximized-modal.md](alert-maximized-modal.md), [shift-handoff.md](shift-handoff.md), [care-coordination.md](care-coordination.md)
 
 ---
@@ -82,7 +82,7 @@ Each rule has one home. This PRD owns the model and the rules that hold on every
 | **The specialist** | Takes part in one consult | 🙋 Whether a specialist messages the requesting clinician outside the consult session is open (COM-OD-10) |
 | **Ask Intercept Live** | Never a participant. It reads, summarizes and drafts for the clinician (§8) | — |
 
-The family isn't a participant here: what reaches them is the family update ([family-update.md](family-update.md)). ~~✅ **Resolved:** the updates sent, and the family's questions, show on the Messages page as the patient's family thread, owned by the patient's team, with no message box: an update is written on the patient's page ([messages.md](messages.md) MSG-027, [family-update.md](family-update.md) FAM-070).~~ ✅ **Resolved:** nothing about the family is on the Messages page: the updates sent and not sent, and the family's messages, stay in the patient page's family update panel, owned by the patient's team, and a message from the family comes in to the Inbox ([family-update.md](family-update.md) FAM-070, FAM-021; [messages.md](messages.md) MSG-027). Messages with the family aren't clinical, so they're kept apart from this system's conversations.
+The family isn't a participant here: what reaches them is the family update ([family-update.md](family-update.md)). ~~The updates sent, and the family's questions, show on the Messages page as the patient's family thread, owned by the patient's team, with no message box: an update is written on the patient's page ([messages.md](messages.md) MSG-027, [family-update.md](family-update.md) FAM-070).~~ Nothing about the family is on the Messages page: the updates sent and not sent, and the family's messages, stay in the patient page's family update panel, owned by the patient's team, and a message from the family comes in to the Inbox ([family-update.md](family-update.md) FAM-070, FAM-021; [messages.md](messages.md) MSG-027). Messages with the family aren't clinical, so they're kept apart from this system's conversations.
 
 ---
 
@@ -174,7 +174,7 @@ Whichever way the clinician opens a conversation, it's the same one, at the same
 
 ### COM-011 — Care team chat: the bedside nurse's conversation beside the page
 
-~~⚠️ **Decision needed:** what the header panel and the alert panel's column show. Recommended: the patient's conversations, one open at a time, with a switcher and New message.~~ ✅ **Resolved:** Care team chat shows one conversation: the clinician's conversation with the patient's bedside nurse (the record's care team names them, MSG-002), taken from the same conversations as the patient's Messages tab and the Messages page, not a thread of its own. So it has the same messages, draft, read state and urgency as the tab's conversation with that nurse, which closes PD-OD-11's one source of truth.
+~~⚠️ **Decision needed:** what the header panel and the alert panel's column show. Recommended: the patient's conversations, one open at a time, with a switcher and New message.~~ Care team chat shows one conversation: the clinician's conversation with the patient's bedside nurse (the record's care team names them, MSG-002), taken from the same conversations as the patient's Messages tab and the Messages page, not a thread of its own. So it has the same messages, draft, read state and urgency as the tab's conversation with that nurse, which closes PD-OD-11's one source of truth.
 
 - With no conversation with the bedside nurse yet, the panel shows an empty thread (MSG-004) and the first message sent starts the conversation, about the patient.
 - Everyone else on the care team, the hospital's and Intercept's, is reached from the care team panel's **Message** (the Messages page's conversation with them, or New message) and read on the Messages tab.
@@ -203,7 +203,7 @@ Both can be open at once: Ask Intercept Live is a column on the left, next to th
 
 ### COM-016 — The header button's name
 
-✅ **Resolved:** the header's **Messages** button and its panel are **Care team chat**, and so is the alert panel's **Messages**. **Messages** stays the name of the Sidebar's workspace and the patient's tab, so two different things don't share one name on the same page. Sentence case, as every label in the app: built on both buttons and both panels, with the `message-circle-heart` icon (intercept.ds `app-header` `1169:318`). ⚠️ **Figma update:** Figma's label reads "Care Team Chat". ⚠️ **Constraint:** the brief calls the AI **Ask Intercept**; the product's name is **Ask Intercept Live** ([glossary.md](glossary.md)), and this PRD keeps it.
+The header's **Messages** button and its panel are **Care team chat**, and so is the alert panel's **Messages**. **Messages** stays the name of the Sidebar's workspace and the patient's tab, so two different things don't share one name on the same page. Sentence case, as every label in the app: built on both buttons and both panels, with the `message-circle-heart` icon (intercept.ds `app-header` `1169:318`). ⚠️ **Figma update:** Figma's label reads "Care Team Chat". ⚠️ **Constraint:** the brief calls the AI **Ask Intercept**; the product's name is **Ask Intercept Live** ([glossary.md](glossary.md)), and this PRD keeps it.
 
 ---
 
@@ -242,11 +242,11 @@ When a message can't be sent (the hospital's messaging is down, the person's acc
 
 Any message can be urgent, from Care team chat or the Messages page. Real time doesn't mean urgent, and a message on the Messages page isn't routine because of where it was written. Urgent messages look different from routine ones everywhere they show (CC-03, Spec §5.3 "message prioritization"). ⚠️ **Gap:** urgency is the conversation's today, not each message's, and only the Messages page shows it (MSG-020).
 
-✅ **Resolved:** both mark it: the clinician sending a message can mark it urgent, and a message the hospital's messaging flags as high priority arrives urgent.
+Both mark it: the clinician sending a message can mark it urgent, and a message the hospital's messaging flags as high priority arrives urgent.
 
 ### COM-031 — Asking for an acknowledgment
 
-✅ **Resolved:** every urgent message asks for an acknowledgment, whoever marked it urgent; a routine message doesn't. The person acknowledges in their own tool when it supports it; when it doesn't, an answer in the conversation counts, and the message says it's awaiting acknowledgment until one comes. ⚠️ **Gap:** whether the hospitals' tools support an acknowledgment at all is unknown (COM-040).
+Every urgent message asks for an acknowledgment, whoever marked it urgent; a routine message doesn't. The person acknowledges in their own tool when it supports it; when it doesn't, an answer in the conversation counts, and the message says it's awaiting acknowledgment until one comes. ⚠️ **Gap:** whether the hospitals' tools support an acknowledgment at all is unknown (COM-040).
 
 ### COM-032 — Unanswered and escalation
 
@@ -262,7 +262,7 @@ When the person is Away or Offline (their presence, CTM-020), the message box sa
 
 ### COM-035 — Shift change
 
-✅ **Resolved:** a conversation about a patient belongs to Intercept's coverage of that patient: when the clinician's shift ends, the next clinician covering the patient sees it, with its history and what's unread, and the person at the hospital keeps writing in the same conversation. A conversation about no patient stays with the clinician who had it. The handoff lists what's unresolved (COM-033). On the hospital's side, when the bedside nurse goes off shift, a new message about the patient goes to the bedside nurse on shift (the care team), not to the old conversation.
+A conversation about a patient belongs to Intercept's coverage of that patient: when the clinician's shift ends, the next clinician covering the patient sees it, with its history and what's unread, and the person at the hospital keeps writing in the same conversation. A conversation about no patient stays with the clinician who had it. The handoff lists what's unresolved (COM-033). On the hospital's side, when the bedside nurse goes off shift, a new message about the patient goes to the bedside nurse on shift (the care team), not to the old conversation.
 
 ### COM-036 — What notifies
 
@@ -380,7 +380,7 @@ A role without a permission doesn't see the control. The bedside nurse and the h
 |---|---|---|
 | A clinician sees only conversations at the hospitals in their scope, about patients they may see | Requirements §4; Spec §5.3 | Confirmed |
 | A conversation belongs to one hospital's tenant; a conversation with an Intercept colleague belongs to Intercept, as the service-deliverer | Spec §5.3 (tenant scope), §6.11 | ⚠️ **Assumption:** to validate with security |
-| A conversation about a patient is read by its participants and by the clinicians covering the patient, the next shift's included (COM-035) | — | ✅ **Resolved:** to validate with security |
+| A conversation about a patient is read by its participants and by the clinicians covering the patient, the next shift's included (COM-035) | — | To validate with security |
 | Every message and state change is kept and auditable per patient | CC-09; Spec §5.3, §6.11 "medical-legal record retention" | Confirmed; not built (MSG-021) |
 | How long conversations are kept, and whether the hospital's or Intercept's retention rule applies | Spec §6.11 | 🙋 COM-OD-15 |
 | Messages carry protected health information, handled as the rest of the patient's record | Spec §6.8, §6.11 | Confirmed |
@@ -476,11 +476,11 @@ The surfaces share pieces, not one interaction model: Care team chat stays compa
 
 | ID | Question | Owner | Recommendation |
 |---|---|---|---|
-| COM-OD-01 | ~~Rename the header's and the alert panel's **Messages** to **Care team chat** (COM-016)~~ ✅ **Resolved:** yes | Product | |
-| COM-OD-02 | ~~What Care team chat shows (COM-011)~~ ✅ **Resolved:** the conversation with the patient's bedside nurse, from the shared conversations (closes PD-OD-11). 🙋 Still open: whether it moves to the new bedside nurse's conversation at shift change | Product, Design | Moves to the new nurse's |
-| COM-OD-03 | ~~Who reads a conversation after the clinician's shift (COM-035, §11)~~ ✅ **Resolved:** the next clinician covering the patient, for a conversation about a patient | Product, Clinical | |
+| COM-OD-01 | ~~Rename the header's and the alert panel's **Messages** to **Care team chat** (COM-016)~~ yes | Product | |
+| COM-OD-02 | ~~What Care team chat shows (COM-011)~~ the conversation with the patient's bedside nurse, from the shared conversations (closes PD-OD-11). 🙋 Still open: whether it moves to the new bedside nurse's conversation at shift change | Product, Design | Moves to the new nurse's |
+| COM-OD-03 | ~~Who reads a conversation after the clinician's shift (COM-035, §11)~~ the next clinician covering the patient, for a conversation about a patient | Product, Clinical | |
 | COM-OD-04 | ⚠️ **Gap:** what each hospital's messaging supports (identity, patient per conversation, history, presence, typing, delivered, read, acknowledgment, priority, attachments, groups), in Integrated and Overlay mode (COM-040, COM-006) | Engineering, Intercept | Survey Epic Secure Chat, Cerner Secure Messaging, TigerConnect first |
-| COM-OD-05 | ~~Who marks a message urgent, and whether every urgent message asks for an acknowledgment (COM-030, COM-031)~~ ✅ **Resolved:** both the clinician and the hospital's flag; every urgent message asks for one | Clinical | |
+| COM-OD-05 | ~~Who marks a message urgent, and whether every urgent message asks for an acknowledgment (COM-030, COM-031)~~ both the clinician and the hospital's flag; every urgent message asks for one | Clinical | |
 | COM-OD-06 | 🙋 How a hospital's missing states are explained, so "Sent" alone isn't read as "not delivered" (COM-021) | Product, Design | Name it once on the channel line |
 | COM-OD-07 | 🙋 How long an urgent message waits for an acknowledgment, and who it escalates to, per hospital (COM-032; MON-OD-08) | Clinical, Intercept | Each hospital's policy; no default until validated |
 | COM-OD-08 | 🙋 Whether messages carry a category (lab request, medication update, status update) for operational logging, and who sets it (COM-004; Spec §5.3) | Product, Operations | From the quick request when one is used; none otherwise |

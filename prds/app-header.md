@@ -34,7 +34,7 @@ The app header is the bar at the top of every page. It has two forms: one for th
 | Objective | What it means here |
 | --- | --- |
 | **Know where you are** | On a patient's page, the header says which page you came from and whose page this is. |
-| **Act on the patient from the top** | On a patient's page, the patient's actions (Video consult, Care team chat, Family updates, Create, more) are in one row on the right. ✅ **Resolved:** **Messages** is named **Care team chat**, with a speech bubble and heart icon ([clinical-communication.md](clinical-communication.md), COM-016; intercept.ds `app-header` `1169:318`). ⚠️ **Figma update:** Figma reads "Care Team Chat"; the app's labels are sentence case. ✅ **Resolved:** **Family updates** follows Care team chat (intercept.ds `app-header` `1169:318`, the `message-family` icon): it opens the patient's family update panel, pressed ("Close family updates") while it's open ([family-update.md](family-update.md), FAM-020). ⚠️ **Figma update:** Figma reads "Family Updates"; the app's labels are sentence case. |
+| **Act on the patient from the top** | On a patient's page, the patient's actions (Video consult, Care team chat, Family updates, Create, more) are in one row on the right. **Messages** is named **Care team chat**, with a speech bubble and heart icon ([clinical-communication.md](clinical-communication.md), COM-016; intercept.ds `app-header` `1169:318`). ⚠️ **Figma update:** Figma reads "Care Team Chat"; the app's labels are sentence case. **Family updates** follows Care team chat (intercept.ds `app-header` `1169:318`, the `message-family` icon): it opens the patient's family update panel, pressed ("Close family updates") while it's open ([family-update.md](family-update.md), FAM-020). ⚠️ **Figma update:** Figma reads "Family Updates"; the app's labels are sentence case. |
 
 ### Sources
 
@@ -71,7 +71,7 @@ The header is 60px tall and compacts to 52px while the page scrolls. It holds no
 
 ~~Every page shows a **Synthetic data** label in the app header: an outline badge with a flask, after the clock on app pages and after the breadcrumb on a patient's page.~~
 
-✅ **Resolved:** no Synthetic data label on screen, so the screens aren't cluttered with labels. The header carries none, on any page; the prototype's data is still all synthetic (BR), and the presenter says so. The Analytics export keeps its line, "Built from synthetic data: not real outcomes" (PRD Outcomes dashboard OUT-020).
+No Synthetic data label on screen, so the screens aren't cluttered with labels. The header carries none, on any page; the prototype's data is still all synthetic (BR), and the presenter says so. The Analytics export keeps its line, "Built from synthetic data: not real outcomes" (PRD Outcomes dashboard OUT-020).
 
 ⚠️ **Risk:** DU-05 and the demo rules ask for the label on every screen; Intercept should confirm that a spoken mention is enough, for screenshots and recordings too.
 

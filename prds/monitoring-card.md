@@ -95,7 +95,7 @@ Top to bottom:
 
 The patient's name ("Last, First"), bold, on one line; a name too long for the card truncates, with the full name on hover. Under it, the MRN with its label, then sex and age ("MRN: 01033876 - F, 59"). Left of them, the patient's avatar (photo or initials in the patient's color), the same as on every other surface (PC-016). No avatar without a photo or initials.
 
-- ✅ **Resolved:** the MRN carries its label, "MRN: 01033876 - F, 59" (intercept.ds), so the number isn't mistaken for another ID. The Patients card writes the line the same way (PC-011), and so does Monitoring's List view under each name.
+- The MRN carries its label, "MRN: 01033876 - F, 59" (intercept.ds), so the number isn't mistaken for another ID. The Patients card writes the line the same way (PC-011), and so does Monitoring's List view under each name.
 
 ### PMC-011 — Location
 
@@ -122,7 +122,7 @@ A full-width bar under the score line says where the patient's alerts stand (MON
 
 The time since an open alert runs like a clock, ticking each second ("3:34 m ago", then "1:05 h ago"); a resolved one reads in whole units ("Just now", "24 m ago", "15 h ago"). A repeat of the same condition updates the bar's count and time instead of adding an alert (AL-11).
 
-✅ **Resolved:** the alert is a bar under the name and location, not a pill beside the name (intercept.ds `patient-monitoring-card-2`).
+The alert is a bar under the name and location, not a pill beside the name (intercept.ds `patient-monitoring-card-2`).
 
 ### PMC-021 — Which alert the bar shows
 
@@ -155,7 +155,7 @@ The Full view shows the patient monitor: four lanes (II, Pleth, ABP, Resp), each
 
 The page sets the view for every card at once (Monitoring's Monitor view: Full, Condensed, Minimal), so cards are never mixed. The card has no expand or collapse button of its own. Switching animates the monitor's height and cross-fades the views.
 
-✅ **Resolved:** the card has no expand / collapse button; the page sets the view (MON-015).
+The card has no expand / collapse button; the page sets the view (MON-015).
 
 ### PMC-033 — Values, limits and alarms
 
@@ -173,13 +173,13 @@ The patient's flags (Ventilated, Pressors, DNR, Fall risk…) in one row under t
 
 ### PMC-050 — Family messages
 
-~~While the patient's family has unread messages, the family message icon (a speech bubble with people) shows right of the name, read "2 new messages from family". ✅ **Resolved:** it's intercept.ds's `message-family` icon, the one Update family uses in the patient page's Create menu, so family messages read apart from the care team's chat. With a handler it's a button that opens them. ⚠️ **Gap:** Monitoring passes the unread count but no handler, so the icon is only an indicator there (PMC-OD-03).~~
+~~While the patient's family has unread messages, the family message icon (a speech bubble with people) shows right of the name, read "2 new messages from family". It's intercept.ds's `message-family` icon, the one Update family uses in the patient page's Create menu, so family messages read apart from the care team's chat. With a handler it's a button that opens them. ⚠️ **Gap:** Monitoring passes the unread count but no handler, so the icon is only an indicator there (PMC-OD-03).~~
 
-✅ **Resolved:** the card shows no family message icon. A family's messages and the family update live on the patient's page ([family-update.md](family-update.md), FAM-011, FAM-021), not on the card.
+The card shows no family message icon. A family's messages and the family update live on the patient's page ([family-update.md](family-update.md), FAM-011, FAM-021), not on the card.
 
 ### PMC-051 — "…" menu
 
-A "…" button right of the name opens the patient's actions. ~~It slides in while the pointer is on the card or keyboard focus is in it, and stays while its menu is open.~~ It's always shown, pale at rest, and darkens while the pointer is on the card, keyboard focus is in it or its menu is open. ✅ **Resolved:** always shown, so the actions are findable without hovering (and on touch screens), and quiet at rest so it doesn't compete with the alert bar. The Patients card's "…" does the same. The items (MON-014, PRD Alert maximized modal §3):
+A "…" button right of the name opens the patient's actions. ~~It slides in while the pointer is on the card or keyboard focus is in it, and stays while its menu is open.~~ It's always shown, pale at rest, and darkens while the pointer is on the card, keyboard focus is in it or its menu is open. Always shown, so the actions are findable without hovering (and on touch screens), and quiet at rest so it doesn't compete with the alert bar. The Patients card's "…" does the same. The items (MON-014, PRD Alert maximized modal §3):
 
 | Item | Shown | Does |
 |---|---|---|
@@ -190,9 +190,9 @@ A "…" button right of the name opens the patient's actions. ~~It slides in whi
 | **Escalate**, **Raise concern** | Always | The escalation actions |
 | **Update family** | Where the app sends family updates | Opens the patient's page with its Family update panel out, as the page's Create › Update family does ([family-update.md](family-update.md), FAM-020) |
 
-✅ **Resolved:** **Update family** is the menu's last item, after the escalation actions, with the family message icon; on Virtual Sepsis's cards too.
+**Update family** is the menu's last item, after the escalation actions, with the family message icon; on Virtual Sepsis's cards too.
 
-✅ **Resolved:** the menu has no **Huddle team**, as the patient page's "…" (PRD Patient details PD-014). A huddle starts from a colleague in the care team panel, which knows who it's with and makes it about the patient ([care-team.md](care-team.md), "CTM-021 — Video consult, huddle and message").
+The menu has no **Huddle team**, as the patient page's "…" (PRD Patient details PD-014). A huddle starts from a colleague in the care team panel, which knows who it's with and makes it about the patient ([care-team.md](care-team.md), "CTM-021 — Video consult, huddle and message").
 
 ### PMC-060 — Open the patient
 
@@ -278,7 +278,7 @@ Under reduced motion the ring is steady, the traces stand still and the rest is 
 |---|---|
 | PMC-OD-01 | 🙋 How the card shows stale data (MON-050, SV-08): dimmed numbers with their age, frozen waveforms, a Stale tag, as the Oct 27, 2026 exploration proposes. |
 | PMC-OD-02 | 🙋 How a device alarm acknowledged at the bedside shows its who, when and how long active (DU-10), and whether the card shows the alarm's message ("SpO₂ LOW"). |
-| ~~PMC-OD-03~~ | ~~🙋 Whether the family message icon opens the patient's messages on Monitoring, or is removed from the card (PMC-050).~~ ✅ **Resolved:** removed from the card (PMC-050). |
+| ~~PMC-OD-03~~ | ~~🙋 Whether the family message icon opens the patient's messages on Monitoring, or is removed from the card (PMC-050).~~ Removed from the card (PMC-050). |
 | PMC-OD-04 | 🙋 Whether the card shows respiratory support by type (DU-16) or leaves it to Patient details. |
 | PMC-OD-05 | 🙋 Whether the record system badge shows on Monitoring's cards (PMC-011). |
 | PMC-OD-06 | 🙋 The condensed monitor: a mini waveform, or numbers and trends only (MON-OD-12); and the parameter palette (MON-OD-10). |
