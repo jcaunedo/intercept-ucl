@@ -7,9 +7,9 @@ status: proposed — confirm with Intercept
 Created: Dec 11, 2026
 Created by: Julio Caunedo
 Last updated: Dec 14, 2026
-Latest update: each update sent or not sent is a line in the patient's **Live feed** and everyone's, with who and the outcome ("Family update sent to Karen Hayes", "Joanna Smith · Sent edited"), under a new **Family updates** filter (FAM-004); **Couldn't send** is built: a text that doesn't go out keeps the draft, says so, and Send update reads **Try again** (FAM-041), shown with Prototype › **Texts fail to send**; the patient page's header has a **Family updates** button that opens the panel to look, as intercept.ds draws it (FAM-020). Why: every outcome is recorded where the team follows the patient, and the panel needs a way in that doesn't start a new update.
-Recent updates: Earlier on Dec 14, 2026, family updates moved out of Messages into the patient page's panel, with a **History** and **New update** (FAM-070), a message from the family came to reach the Inbox as a Family message whose Reply opens the panel (FAM-021), and the family's phone got **Ask a question** (FAM-060); before that, every patient with a family contact came to get a draft from their record (FAM-031).
-Scope: The family update in Intercept Live's Clinical workspace: a plain-language update to a patient's designated family contact, drafted by Intercept Live, that a clinician sends as drafted, edits or doesn't send; the reply to a question from the family; the family's link and the optional video call. Built: the panel, with a draft for every patient who has a family contact and the patient's History, the family's message in the Inbox, the Live feed lines, Couldn't send, and the family's phone; not built: the video call.
+Latest update: the family video call (FAM-050) is out of this phase (FAM-OD-09 resolved): the update has no Invite to a video call, and the family's screen no Join video call. Why: the user's call, as recommended; the update, the family's messages and the history show the flow without it.
+Recent updates: Earlier on Dec 14, 2026, each update sent or not sent became a line in the Live feed (FAM-004), Couldn't send was built with Try again (FAM-041), and the patient page's header got a Family updates button (FAM-020); before that the same day, family updates moved out of Messages into the patient page's panel with a History (FAM-070), and the family's messages came to reach the Inbox (FAM-021).
+Scope: The family update in Intercept Live's Clinical workspace: a plain-language update to a patient's designated family contact, drafted by Intercept Live, that a clinician sends as drafted, edits or doesn't send; the reply to a question from the family; the family's link; the video call is defined, out of this phase. Built: the panel, with a draft for every patient who has a family contact and the patient's History, the family's message in the Inbox, the Live feed lines, Couldn't send, and the family's phone; out of this phase: the video call (FAM-OD-09).
 Purpose: Defines the family update before it's designed, so the draft, the clinician's decision and what reaches the family follow one rule, and the open decisions are settled first.
 -->
 
@@ -22,7 +22,7 @@ Purpose: Defines the family update before it's designed, so the draft, the clini
 **Description:** The team tells a patient's family how they are, what changed and what's next, in plain language, without writing it from scratch and without anything reaching the family that a clinician hasn't read.  
 **Source:** `src/layouts/intercept-live/family-update/` (`family-update.tsx`: `FamilyUpdate`, the panel's body, and `FamilyPhone`, the family's screen; `family-update-store.ts`), `patient-details/consult-panels.tsx` (`PatientFamilyUpdatePanel`), the Family contact cards (`FamilyContactCard` in `patient-details/patient-overview.tsx`, `ChartFamilyContactCard` in `patient-details/sections/chart-section.tsx`), the Create menu in `patient-details/patient-details.tsx`, the Inbox's Family messages (`inbox/family-inbox-items.ts`, `inbox/inbox-panel.tsx`); sample data `family-update/sample-data/sample-family-updates.ts` and `sample-data/sample-family-contacts.ts`. Also `shared/quick-requests.tsx` (/family, a message to the bedside nurse)  
 **Figma:** none for the screens; the family message icon is intercept.ds `message-family` (`1865:18694`), UCL's `MessageFamilyIcon`  
-**Status:** Built, with a draft for every patient with a family contact and the family's message (FAM-021), Margaret Hayes (Scenario 1) the demo's, pending Intercept's validation and FAM-OD-01; the video call (FAM-050) defined, not built  
+**Status:** Built, with a draft for every patient with a family contact and the family's message (FAM-021), Margaret Hayes (Scenario 1) the demo's, pending Intercept's validation and FAM-OD-01; the video call (FAM-050) defined, out of this phase (FAM-OD-09)  
 **Last updated:** December 14, 2026
 
 ---
@@ -56,7 +56,7 @@ The rule that holds it together: **nothing reaches the family that a clinician h
 - A text message that doesn't go out shows **Couldn't send**, the draft kept, with **Try again** (FAM-041); **Prototype › Texts fail to send** makes every send fail, to show it.
 - **Family updates** in the patient page's header opens the panel (FAM-020).
 
-Not built: the video call (FAM-050). The update lives in the prototype's session, not on the patient's record.
+Out of this phase: the video call (FAM-050, FAM-OD-09). The update lives in the prototype's session, not on the patient's record.
 
 ## 2. Users and use cases
 
@@ -72,7 +72,7 @@ Not built: the video call (FAM-050). The update lives in the prototype's session
 |---|---|---|
 | FAM-UC-01 | Update the family after a change | Scenario 1, 06:10: Margaret is breathing more easily and stays at Chadron. Joanna Smith picks **Update family**, changes one sentence, and sends it to Margaret's daughter. |
 | FAM-UC-02 | Answer a family question | Margaret's daughter writes "How did Mom's night go?" Intercept Live drafts a reply under the question; the intensivist sends it as drafted. |
-| FAM-UC-03 | Talk to the family on video | With the update, the intensivist invites the daughter to a video call and asks the bedside nurse to join. |
+| FAM-UC-03 | Talk to the family on video | With the update, the intensivist invites the daughter to a video call and asks the bedside nurse to join. Out of this phase (FAM-050). |
 | FAM-UC-04 | Decide not to send | The daughter just called the nurses' station and heard the news. The intensivist picks **Don't send**, "Family already updated by phone". |
 
 ## 3. Rules
@@ -168,7 +168,7 @@ From top to bottom:
 2. **The question,** when the family asked one (FAM-021).
 3. **The draft,** editable in place.
 4. ~~"Drafted by Intercept Live. Review it before sending." with the AI mark~~ ✅ **Resolved:** "Drafted by Intercept from the chart. Edit it before sending." with the AI mark, then "Drafted by Intercept from the chart, edited by you." once changed: the line every AI draft in the app shows (the specialist request's question). Then **Sources** (what the draft drew from, each with its time when the record has it: "Kept at Chadron: both checkpoints passed", "RR 20, SpO₂ 95% on 2 L, NEWS2 3"). ⚠️ **Gap:** the prototype's sources have no times, since the scenario's clock times (01:40, 06:00) don't match the prototype's own clock.
-5. **Invite to a video call** (FAM-050), off by default. ⚠️ **Gap:** not built (FAM-OD-09).
+5. ~~**Invite to a video call** (FAM-050), off by default. ⚠️ **Gap:** not built (FAM-OD-09).~~ ✅ **Resolved:** no video call invite in this phase (FAM-050).
 6. **Send update**, **Don't send**, at the panel's foot.
 
 ### FAM-031 — How it's written
@@ -226,7 +226,7 @@ The update goes to the contact's mobile number as a text message with a secure l
 
 With **Invite to a video call** on, the update ends with **Join video call** on the family's screen. When the family joins, the clinician gets "Karen Hayes is waiting to join" and starts the call from the patient's page; the video consult opens with the family's tile beside the bedside camera ([video-consult.md](video-consult.md)). **Ask the bedside nurse to join** notifies the bedside nurse's phone (the Family update row of [bedside-camera.md](bedside-camera.md)). The AI Notetaker asks for the family's approval like anyone else on the call, as in a specialist consult (SCA-044). ⚠️ **Gap:** the notetaker doesn't ask the patient or family yet ([video-consult.md](video-consult.md), VID-011).
 
-⚠️ **Decision needed:** whether the video call is in the prototype (FAM-OD-09). Recommended: not in this phase; the update alone shows the flow.
+~~⚠️ **Decision needed:** whether the video call is in the prototype (FAM-OD-09). Recommended: not in this phase; the update alone shows the flow.~~ ✅ **Resolved:** out of this phase (FAM-OD-09): the update, the family's messages and the history show the flow. This section stays as the definition for a later phase; nothing in it is built.
 
 ## 9. The family's screen (phone mock)
 
@@ -236,7 +236,7 @@ A phone screen beside the prototype (DU-26), like the bedside nurse's phone view
 
 - The hospital's name, then "Update about Margaret Hayes", who sent it and when ("Dr. Joanna Smith · 6:12 AM").
 - The update.
-- **Call the nurses' station** (the hospital's number) and, when invited, **Join video call**.
+- **Call the nurses' station** (the hospital's number) ~~and, when invited, **Join video call**~~ (the video call is out of this phase, FAM-050).
 - **Ask a question:** "The team answers during the day. For anything urgent, call the nurses' station.", a field and **Send**, which reaches the team as a family message in the Inbox and the panel (FAM-021); then "Sent at 6:05 AM. The team will answer with an update." ✅ **Resolved:** built on the phone mock, under the update.
 - Earlier updates, newest first.
 
@@ -321,7 +321,7 @@ Every update sent or not sent to a patient's family, and every message from them
 | FAM-OD-06 | 🙋 When an unsent draft counts as Left unsent (BR-07's "elapsed") | Product | At the end of the clinician's shift |
 | FAM-OD-07 | 🙋 The draft's voice: the sending clinician in the first person, or the care team | Clinical | The sending clinician (FAM-031) |
 | FAM-OD-08 | 🙋 How long the family's link works | Privacy, Product | Until the patient leaves the hospital (FAM-041) |
-| FAM-OD-09 | 🙋 Whether the video call is in the prototype | Intercept | Not in this phase (FAM-050) |
+| FAM-OD-09 | ~~🙋 Whether the video call is in the prototype~~ ✅ **Resolved:** not in this phase (FAM-050) | Intercept | Not in this phase (FAM-050) |
 | FAM-OD-10 | ~~How the presenter opens the family's phone~~ ✅ **Resolved:** Prototype › Family's phone, a switch (FAM-060) | Product | A Prototype menu switch (FAM-060) |
 | FAM-OD-11 | 🙋 The client's other family ideas: a notification when a clinician starts an encounter, and scheduling a follow-up | Intercept, via Carlos | Out of this phase; place with the Dec 5 decision on the three new ideas |
 | FAM-OD-12 | 🙋 The `FAM-` prefix for this PRD's IDs | Team | Keep `FAM-` |
@@ -334,3 +334,4 @@ Every update sent or not sent to a patient's family, and every message from them
 - Editing the designated contact in Intercept Live: it's the hospital's record.
 - A family member in a specialist consult ([specialty-care-access.md](specialty-care-access.md), SCA-044).
 - Consent capture: it follows the hospital's process (FAM-002).
+- The video call with the family, in this phase: defined in FAM-050 for later (FAM-OD-09).
