@@ -394,7 +394,7 @@ type CarePlanProblemSectionProps = Omit<React.ComponentProps<"div">, "title"> & 
 	/** Under its items, e.g. an Add goal button. */
 	action?: React.ReactNode;
 	/**
-	 * Its items are `CarePlanItem`s, in a list. `false` for other content, e.g. `CarePlanPathway`s.
+	 * Its items are `CarePlanItem`s, in a list. `false` for other content.
 	 * @default true
 	 */
 	list?: boolean;
@@ -482,19 +482,20 @@ function CarePlanProblemSection({
 /* -------------------------------------------------------------------------- */
 
 type CarePlanItemProps = Omit<React.ComponentProps<"li">, "title"> & {
-	/** The goal, intervention or investigation: "Resting heart rate under 110 bpm". */
+	/** The goal, intervention, investigation or pathway: "Resting heart rate under 110 bpm". */
 	title: React.ReactNode;
 	/** Badges beside the title, in order: its status, then indicators such as Needs review. */
 	badges?: CarePlanStatusInfo[];
 	/** The muted line under it: "Latest HR: 88 bpm", "Treatment · Supports the heart rate goal". */
 	detail?: React.ReactNode;
-	/** Under the lines, e.g. a `CarePlanSuggestion`. */
+	/** Under the lines, e.g. a `CarePlanSuggestion`, or what a pathway runs and its Open pathway button. */
 	children?: React.ReactNode;
 };
 
 /**
- * One goal, intervention or investigation in a problem's section: a bullet, its name with its badges, a muted line, and
- * what goes with it (an Intercept suggestion). Put it in a `CarePlanProblemSection`, which lists them.
+ * One goal, intervention, investigation, pathway or action in a problem's section: a bullet, its name with its badges, a
+ * muted line, and what goes with it (an Intercept suggestion, a pathway's button). Put it in a `CarePlanProblemSection`,
+ * which lists them. A pathway outside a problem's card is a `CarePlanPathway`.
  */
 function CarePlanItem({ title, badges, detail, children, className, ...props }: CarePlanItemProps) {
 	return (
@@ -632,8 +633,9 @@ type CarePlanPathwayProps = Omit<React.ComponentProps<"div">, "title"> & {
 };
 
 /**
- * A pathway: its title with its status on the right, where it is, what it runs now, and the way to it under them. A
- * suggestion is dashed. Inside a problem's Pathways section, or on its own (the Care Plan tab's additional pathways).
+ * A pathway on its own, outside a problem's card (the Care Plan tab's additional pathways): its title with its status on
+ * the right, where it is, what it runs now, and the way to it under them. A suggestion is dashed. In a problem's Pathways
+ * section use `CarePlanItem`, as every section does.
  *
  * Figma: [Intercept-Live › Care Plan › PathwayBlock](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=416-7915)
  */

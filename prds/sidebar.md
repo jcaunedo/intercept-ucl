@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 16, 2026
 Created by: Julio Caunedo
-Last updated: Dec 15, 2026
-Latest update: The Protocols criterion is NAV-AC-09; it had reused NAV-AC-08 since Nov 20. Why: each ID names one item, as the ID sync with Cowork needs.
-Recent updates: On Dec 14, Messages' dot turns red, flashing with the alert dots, while an unread conversation is urgent, read "Messages, Urgent unread" (NAV-041). Why: the same rule as a patient's Messages tab, so an urgent message stands out from any page.
+Last updated: Dec 16, 2026
+Latest update: The start-of-shift briefing over Monitoring is dropped: the shift handoff's own page does that job (NAV-070; PRD Shift handoff HND-012). Why: the incoming clinician would have read the same patients twice.
+Recent updates: On Dec 15, the Protocols criterion became NAV-AC-09, since it had reused NAV-AC-08. On Dec 14, Messages' dot turns red, flashing with the alert dots, while an unread conversation is urgent (NAV-041), so an urgent message stands out from any page.
 Scope: The left navigation (UCL Sidebar): its three workspaces (Clinical, Administration, Marketplace), the items each one shows, the workspace switcher, Ask Intercept Live's place in it, and the rail's states. Source: documents/Intercept Live — Left Nav Spec.md and intercept.ds `sidebar` (1001:544).
 Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, records where the design follows it and where it doesn't yet, and lists what's still open.
 -->
@@ -21,7 +21,7 @@ Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, reco
 **Audience:** Every signed-in user, in each workspace they have (§2): intensivists, APPs and Critical Care RNs in Clinical; administrators and operations roles in Administration; Independent Clinicians in Marketplace  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** December 15, 2026
+**Last updated:** December 16, 2026
 
 ---
 
@@ -66,7 +66,7 @@ It answers one question on every shift: where do I go next? Every item has to be
 
 | Use case | Flow |
 |---|---|
-| **Start a shift** | Signs in and lands on Monitoring; the start-of-shift handoff briefing shows on top of it (NAV-070). |
+| **Start a shift** | Signs in and lands on Monitoring; a notice says the last clinician's handoff is waiting, and **Review handoff** opens its page (NAV-070). |
 | **Work the queue** | Opens Inbox from anywhere; its count says how much is waiting and whether any of it is critical. |
 | **Ask about what's on screen** | Opens Ask Intercept Live from the Sidebar; the chat opens beside it, aware of the page. |
 | **Switch to admin work** | Uses the switcher (in the account menu, NAV-011) to go to Administration; the sidebar, landing page and search scope change, the hospital filter doesn't. |
@@ -276,7 +276,7 @@ Documentation and Support, pinned to the bottom in every workspace. In the proto
 | **Alert Queue** | Inbox | Three alert surfaces disagreed on the count; §6.21 calls for one queue |
 | **Documentation, Orders** | Tabs in the patient chart | Clinicians document and order about a patient (§9.1 #11) |
 | **Home** | None; Monitoring is the landing page | A dashboard would repeat Monitoring, Inbox and Schedule one click earlier |
-| **Start-of-shift handoff** | A one-time briefing on top of Monitoring at sign-in: patients handed over, open concern flags, items waiting in the Inbox | §5.1 shift lifecycle, §3.3 handoff, §5.6 |
+| **Start-of-shift handoff** | ~~A one-time briefing on top of Monitoring at sign-in: patients handed over, open concern flags, items waiting in the Inbox~~ ✅ **Resolved:** the handoff page the incoming clinician reads and acknowledges, opened from a notice or from the top of the Inbox ([shift-handoff.md](shift-handoff.md), HND-012, HND-030); a briefing beside it would repeat the same patients | §5.1 shift lifecycle, §3.3 handoff, §5.6 |
 | **Compliance, Administration** | The Administration workspace | Not clinical work (§9.2) |
 | **Marketplace** as an item | Its own workspace, plus entry points in context: Schedule › Open shifts, the patient chart's **Request specialist**, Coverage › **Post to Marketplace** | Clinicians shouldn't switch workspaces to pick up a shift or get a consult |
 | **Find a specialist** | **Request specialist** in the patient chart, filtered to clinicians eligible for that patient's state and hospital; ⌘K without a patient | A consult starts from the patient (SC-01) |

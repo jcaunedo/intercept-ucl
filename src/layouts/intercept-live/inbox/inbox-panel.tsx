@@ -45,9 +45,12 @@ import { formatRelativeDate } from "@/lib/relative-date";
 import { cn } from "@/lib/utils";
 
 import type { TriageAlert, TriageAlertAction, TriageAlertSeverity } from "../monitoring/triage-queue";
+import { useCurrentUser } from "../current-user";
 import { usePatientNavigation } from "../patient-navigation";
+import { useIncomingHandoffs, type IncomingHandoff } from "../shift-handoff/shift-handoff-store";
 import { useSpecialistConsultInboxItems } from "./consult-inbox-items";
 import { useFamilyMessageInboxItems } from "./family-inbox-items";
+import { useHandoffInboxItems } from "./handoff-inbox-items";
 import { recommendationOf, useOrderInboxItems } from "./order-inbox-items";
 import { decideOrder, useOrderDecider } from "../patient-details/order-decisions";
 import type { PatientRecord } from "../patient-details/patient-details";
@@ -182,7 +185,8 @@ const primaryActions: Record<InboxItemKind, { label: string; opens?: boolean }> 
 	// A recommendation's suggestions are decided one by one in the patient's Orders (SCA-052), so its button opens them.
 	consult: { label: "Review", opens: true },
 	"write-back": { label: "Retry" },
-	handoff: { label: "Accept" },
+	// Nothing to accept (PRD Shift handoff HND-031): the whole handoff was acknowledged at once, so its items are work.
+	handoff: { label: "Open", opens: true },
 	// A follow-up is done where it's recorded (the patient's Discharge section), so its button opens it there.
 	"follow-up": { label: "Open", opens: true },
 	// A family message is answered with an update, written beside the chart (PRD Family update FAM-021): Reply opens the
@@ -302,7 +306,13 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, records = noRecor
 	// Suggested orders as they stand on the patients' Orders tabs, and an APP's orders to co-sign.
 	const decider = useOrderDecider();
 	const orderItems = useOrderInboxItems(itemsProp, records, decider);
-	const items = React.useMemo(() => [...consultItems, ...familyItems, ...orderItems], [consultItems, familyItems, orderItems]);
+	// What a colleague handed over, once acknowledged; until then, the handoff itself asks for it, over the list.
+	const incoming = useIncomingHandoffs(useCurrentUser()?.name);
+	const handoffItems = useHandoffInboxItems(incoming);
+	const items = React.useMemo(
+		() => [...consultItems, ...familyItems, ...orderItems, ...handoffItems],
+		[consultItems, familyItems, orderItems, handoffItems],
+	);
 	const minute = useCurrentMinute();
 	const { prefersReducedMotion } = useMotionPreference();
 	const now = minute ?? Date.now();
@@ -448,6 +458,18 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, records = noRecor
 						</span>
 					)}
 				</Typography>
+
+				{tab === "todo" && navigation?.openHandoff
+					? incoming
+							.filter(({ delivery }) => !delivery.acknowledgedAt)
+							.map((item) => (
+								<HandoffToReview
+									key={item.handoff.from.name}
+									incoming={item}
+									onReview={() => navigation.openHandoff?.(item.handoff.from.name)}
+								/>
+							))
+					: null}
 
 				<FilterBar aria-label='Inbox filters'>
 					<FilterBarFilters>
@@ -735,6 +757,32 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, records = noRecor
 				onDecline={(rationale) => declining && decide(declining, { type: "decline", rationale })}
 			/>
 		</>
+	);
+}
+
+/** A colleague's handoff waiting to be reviewed and acknowledged (PRD Shift handoff HND-030). */
+function HandoffToReview({ incoming: { handoff, delivery }, onReview }: { incoming: IncomingHandoff; onReview: () => void }) {
+	const { from } = handoff;
+	const count = delivery.patientIds.length;
+	return (
+		<section
+			aria-label={`Handoff from ${from.name}`}
+			className='flex flex-wrap items-center gap-3 rounded-card border border-border bg-background-subtle p-4'
+		>
+			<Avatar size='md'>
+				{from.src ? <AvatarImage src={from.src} alt='' /> : null}
+				<AvatarFallback tone={from.tone}>{from.initials}</AvatarFallback>
+			</Avatar>
+			<div className='flex min-w-0 flex-1 flex-col'>
+				<p className='truncate text-base font-semibold'>Handoff from {from.name}</p>
+				<p className='text-sm text-muted-foreground'>
+					{count} {count === 1 ? "patient" : "patients"}. {from.name} is responsible for them until you acknowledge.
+				</p>
+			</div>
+			<Button size='sm' onClick={onReview}>
+				Review handoff
+			</Button>
+		</section>
 	);
 }
 

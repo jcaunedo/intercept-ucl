@@ -38,14 +38,51 @@ const meta: Meta<AppHeaderDefaultProps> = {
 		onToggleTheme: fn(),
 		onOpenTeam: fn(),
 		onOpenUserMenu: fn(),
+		onStartHandoff: fn(),
 	},
 };
 
 export default meta;
 type Story = StoryObj<AppHeaderDefaultProps>;
 
-/** As in Figma: photos for most people, initials for one. */
-export const Default: Story = {};
+/** As in Figma: the team, Theme and Start handoff, then the user. */
+export const Default: Story = {
+	play: async ({ canvasElement, args }) => {
+		const canvas = within(canvasElement);
+		const buttons = canvas.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent);
+		await expect(buttons).toEqual([
+			"Team on shift: Maria Ruiz, James Turner, Ava Brooks",
+			"Switch to dark mode",
+			"Start handoff",
+			expect.stringContaining("Joanna Smith"),
+		]);
+		await userEvent.click(canvas.getByRole("button", { name: "Start handoff" }));
+		await expect(args.onStartHandoff).toHaveBeenCalledOnce();
+	},
+};
+
+/** Off shift (no `onStartHandoff`): no Start handoff. */
+export const OffShift: Story = {
+	args: { onStartHandoff: undefined },
+	play: async ({ canvasElement }) => {
+		await expect(within(canvasElement).queryByRole("button", { name: "Start handoff" })).toBeNull();
+	},
+};
+
+/** Narrower than 60rem, Start handoff shows its icon alone; screen readers keep its name. */
+export const Narrow: Story = {
+	decorators: [
+		(Story) => (
+			<div className='w-[760px]'>
+				<Story />
+			</div>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const button = within(canvasElement).getByRole("button", { name: "Start handoff" });
+		await expect(button.offsetWidth).toBe(36);
+	},
+};
 
 /** The user's name opens the account menu (AccountMenu): status, workspaces, shift, preferences and sign out. */
 export const WithAccountMenu: Story = {

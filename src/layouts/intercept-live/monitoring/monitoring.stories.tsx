@@ -15,7 +15,8 @@ import {
 import { sampleDraftQuickRequest } from "../sample-data/sample-quick-request-drafter";
 import { sampleSavedQuickRequests } from "../sample-data/sample-quick-requests";
 import { samplePatientRecords } from "../patient-details/sample-data/sample-patient-details";
-import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser, sampleAppUser } from "../sample-data/sample-workspace";
+import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser } from "../sample-data/sample-workspace";
+import { sampleClinicianViews, sampleShiftHandoff } from "../shift-handoff/sample-data/sample-shift-handoff";
 import { sampleOpenShifts, sampleScheduleShifts } from "../schedule/sample-data/sample-schedule";
 import { sampleMessageConversations, sampleNewConversationReplies } from "../messages/sample-data/sample-messages";
 import { sampleInboxItems } from "../inbox/sample-data/sample-inbox";
@@ -85,6 +86,7 @@ const meta = {
 		savedQuickRequests: sampleSavedQuickRequests,
 		shiftEndsAt: sampleShiftEndsAt,
 		shift: sampleShift,
+		shiftHandoff: sampleShiftHandoff,
 		team: sampleTeam,
 		onTeamAction: fn(),
 		unreadMessages: 3,
@@ -420,6 +422,31 @@ export const ShareableLink: Story = {
 		await waitFor(() => expect(canvas.queryByRole("heading", { level: 1, name: "Miller, Sarah" })).toBeNull());
 		await openLiveFeed(canvas, userEvent);
 		await waitFor(() => expect(addressParam("feed")).toBe("1"));
+	},
+};
+
+/**
+ * The shift handoff in a shared link (PRD Shift handoff HND-012): `page=handoff` opens the clinician's handoff, `back`
+ * the page under it. Back there puts that page in the address, and Start handoff puts the handoff back.
+ */
+export const ShareableLinkHandoff: Story = {
+	beforeEach: () => {
+		clearPrototypeLocation();
+		const url = new URL(window.location.href);
+		for (const [name, value] of Object.entries({ page: "handoff", back: "patients" })) url.searchParams.set(name, value);
+		window.history.replaceState(window.history.state, "", url);
+		return () => clearPrototypeLocation();
+	},
+	render: (args) => <LiveMonitoring {...args} />,
+	play: async ({ canvas, userEvent }) => {
+		await canvas.findByRole("main", { name: "Shift handoff" }, { timeout: 10000 });
+		await expect(addressParam("page")).toBe("handoff");
+		await expect(addressParam("back")).toBe("patients");
+		await userEvent.click(canvas.getByRole("button", { name: "Patients" }));
+		await waitFor(() => expect(addressParam("page")).toBe("patients"));
+		await expect(addressParam("back")).toBeNull();
+		await userEvent.click(await canvas.findByRole("button", { name: "Start handoff" }));
+		await waitFor(() => expect(addressParam("page")).toBe("handoff"));
 	},
 };
 
@@ -1056,11 +1083,13 @@ function LiveMonitoring(props: MonitoringProps) {
 					familyTextsFailShortcut(familyTextsFail, setFamilyTextsFail),
 				]}
 				onResetPrototype={resetPrototype}
-				// Prototype › View as the hub's APP, whose supervised orders wait for a co-signature.
-				viewAsClinician={sampleAppUser}
+				// Prototype › View as the hub's APP, whose supervised orders wait for a co-signature, or the night intensivist,
+				// who gets the handoff.
+				clinicianViews={sampleClinicianViews}
 				defaultPage={location.defaultPage}
 				defaultPatient={location.defaultPatient}
 				defaultAlert={location.defaultAlert}
+				defaultHandoff={location.defaultHandoff}
 				defaultLocationState={location.defaultLocationState}
 				onLocationChange={location.onLocationChange}
 				locationHref={location.locationHref}

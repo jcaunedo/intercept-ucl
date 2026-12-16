@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 1, 2026
 Created by: Julio Caunedo
-Last updated: Dec 15, 2026
-Latest update: Six IDs the Dec 14 cleanup deleted with their struck-through rows are back as Retired rows, each with why it was dropped (CEN-011, CEN-021, CEN-022, CEN-033, CEN-UC-01, CEN-UC-03). Why: an ID Cowork may hold keeps its meaning, so a dropped item is retired, never deleted (CONVENTIONS.md → "IDs").
-Recent updates: On Dec 14, sort by's **Patient name** is now **Last name** (CEN-013), as on Monitoring. Why: the user's call; the label says what the order is by (last name, then first name).
+Last updated: Dec 16, 2026
+Latest update: the handoff starts from the app header as well as the account menu (CEN-UC-06, CEN-033, CEN-OD-10), following PRD App header HDR-002.
+Recent updates: On Dec 15, 2026, six IDs deleted in a cleanup came back as Retired rows, each with why it was dropped (CEN-011, CEN-021, CEN-022, CEN-033, CEN-UC-01, CEN-UC-03), since a dropped item is retired, never deleted. On Dec 14, sort by's **Patient name** became **Last name** (CEN-013), as on Monitoring.
 Scope: The Patients page of Intercept Live (Provider Desktop, Spec §5.1), the Census page until Nov 16, 2026: its purpose, how it differs from Monitoring, the patients it shows, its search, filters, sorts, views and states, and the data it depends on.
 Purpose: Makes Patients the patient directory and record-retrieval surface, with one written purpose next to Monitoring's, so the two pages stop overlapping, and lists the decisions and data dependencies still open.
 Renamed: prds/census.md (PRD Census) → prds/patients.md (PRD Patients) on Nov 16, 2026. Requirement IDs keep the CEN- prefix, already cited in commits, the CHANGELOG and the trace.
@@ -23,7 +23,7 @@ Redesigned: Nov 17, 2026, from a Monitoring-like roster of cards to a patient di
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.3  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 15, 2026
+**Last updated:** December 16, 2026
 
 ---
 
@@ -148,7 +148,7 @@ So it has no live feed, no alert counts or alert columns, no NEWS2 column or NEW
 | CEN-UC-03 | **Review a group** | **Retired:** Monitoring's. Patients can still narrow by clinical context, as a secondary filter (CEN-003). |
 | CEN-UC-04 | **My patients** | The clinician narrows the directory to the patients assigned to them, current or past. |
 | CEN-UC-05 | **Roster change** | A patient is admitted, transferred or discharged; Their status on Patients follows (CEN-040); seeing roster changes as they happen is Monitoring's (CEN-030). |
-| CEN-UC-06 | **Handoff** | Handoff starts from the account menu (PRD Account menu ACM-031), not here. |
+| CEN-UC-06 | **Handoff** | Handoff starts from the app header and the account menu (PRD App header HDR-002, PRD Account menu ACM-031), not here. |
 | CEN-UC-07 | **Return to a patient** | The clinician reopens a patient they looked at earlier today or this week (Recently viewed). |
 | CEN-UC-08 | **Look back at a past stay** | The clinician finds a discharged or transferred patient, sees when they left and where to, and opens the record. |
 
@@ -228,7 +228,7 @@ Patients shows no alert information. Alerts reach the clinician everywhere throu
 | **CEN-030 Roster changes** | An admission, transfer or discharge from ADT changes the patient's status on Patients (CEN-040). Seeing roster changes as they happen is Monitoring's (the census); Patients shows where each patient now stands. A transfer is never read as a discharge (SV-11). | ✅ Built (status). ⚠️ **Gap:** on Monitoring, the "New" mark and transfer notes aren't built (PRD Monitoring) |
 | **CEN-031 Reconciliation** | Where ADT isn't automated, a patient whose census state is uncertain shows **Pending reconciliation** (Spec §5.2), and the clinician can confirm it. | ✅ Built (the status). ⚠️ **Not built:** confirming it |
 | **CEN-032 Watchlist** | The clinician flags a patient to watch; the flag persists across views and feeds the handoff (PD-09). | ⚠️ Not built. ⚠️ **Decision needed:** whether it's Monitoring's (CEN-OD-02) |
-| **CEN-033 Handoff** | **Retired:** handoff starts from the account menu (PRD Account menu ACM-031). | — |
+| **CEN-033 Handoff** | **Retired:** handoff starts from the app header and the account menu (PRD App header HDR-002, PRD Account menu ACM-031). | — |
 
 ### 4.5 Patient status and attending
 
@@ -339,7 +339,7 @@ What the design needs, and where it comes from today. Nothing is invented for th
 | CEN-OD-07 | Filters on vitals the card doesn't show (Out of range, Data gap, Vitals out of range) | — | Monitoring's (MON-051). |
 | CEN-OD-08 | How a data gap shows on Patients | A note; a mark on the score; nothing | Nothing: Patients shows no score, so a gap in it has nothing to qualify. Monitoring shows data gaps. |
 | CEN-OD-09 | How patients no longer in hospital show on Patients (CEN-001) | (a) In the same list, with their status and last stay; (b) In hospital by default, with a filter for everyone; (c) Two tabs, In hospital and All | (a), with a **Current** chip that narrows to the patients in hospital. |
-| CEN-OD-10 | Which use cases stay on Patients now that Monitoring is the census | Stay here; move to Monitoring; both | The shift scan, reviewing a clinical group and roster changes as they happen are Monitoring's; finding, returning to and looking back at patients stay here; handoff starts from the account menu. |
+| CEN-OD-10 | Which use cases stay on Patients now that Monitoring is the census | Stay here; move to Monitoring; both | The shift scan, reviewing a clinical group and roster changes as they happen are Monitoring's; finding, returning to and looking back at patients stay here; handoff starts from the app header and the account menu. |
 | CEN-OD-11 | 🙋 Search by date of birth | Add DOB to the patient data; leave it out | ⚠️ **Decision needed:** needs the data first (§4.6) |
 | CEN-OD-12 | Recently viewed's window | 24 h; 7 days; 30 days | No window needed: the chip is gone, and the sort orders every viewed patient, the latest first |
 | CEN-OD-13 | Whether NEWS2 stays as a sort | Keep, last; remove | Removed. |

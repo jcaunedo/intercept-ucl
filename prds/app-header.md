@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 9, 2026
 Created by: Julio Caunedo
-Last updated: Dec 14, 2026
-Latest update: a patient's page has a **Family updates** button after Care team chat, with the family message icon, as intercept.ds draws it: it opens the family update panel, the update in hand and its History, and is pressed while it's open (PRD Family update FAM-020); built. Why: the family's updates now live only in that panel, so the page needs a way to open it to look, not only to start a new update from Create.
-Recent updates: Earlier on Dec 14, 2026, the patient page's **Messages** button was named **Care team chat**, with a speech bubble and heart icon (PRD Clinical communication COM-016). On Dec 9, 2026 the PRD was created, recording the header's two forms and that no **Synthetic data** label shows on screen (HDR-010), after a label in the header was built and taken out the same day.
+Last updated: Dec 16, 2026
+Latest update: the app pages' header has a **Start handoff** button between Theme and the user, as intercept.ds draws it (HDR-002): it opens the handoff page, as the account menu's does; built. It puts the end of the shift one click away, instead of inside the account menu.
+Recent updates: On Dec 14, 2026, a patient's page got a **Family updates** button after Care team chat, which opens the family update panel (PRD Family update FAM-020), and its **Messages** button was named **Care team chat**, with a speech bubble and heart icon (PRD Clinical communication COM-016). On Dec 9, 2026 the PRD was created, recording the header's two forms and that no **Synthetic data** label shows on screen (HDR-010), after a label in the header was built and taken out the same day.
 Scope: Intercept Live's app header (UCL AppHeader, rendered by the shell in src/layouts/intercept-live/intercept-live.tsx): what it holds on every page and on a patient's page, and whether it labels the data as synthetic (DU-05). The menus and panels it opens have their own PRDs: Account menu, Care team, Census list, Messages, Video consult, Patient details. Sources: documents/specs/design-update-spec.md (DU-05, the demo rules), the Demo Use Cases' demo rules, the Requirements' synthetic-only rule (BR).
 Purpose: Gives the app header one place for its own rules, starting with the answer to DU-05.
 -->
@@ -21,7 +21,7 @@ Purpose: Gives the app header one place for its own rules, starting with the ans
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** December 14, 2026
+**Last updated:** December 16, 2026
 
 ---
 
@@ -62,10 +62,20 @@ The app header is the bar at the top of every page. It has two forms: one for th
 
 | Form | Left | Right |
 | --- | --- | --- |
-| **App pages** (`default`) | The Online badge and the clock | The team on shift, Theme, the signed-in user (PRD Account menu) |
+| **App pages** (`default`) | The Online badge and the clock | The team on shift, Theme, Start handoff (HDR-002), the signed-in user (PRD Account menu) |
 | **A patient's page** (`patient`) | Back, the census list and Ask Intercept Live buttons, then the breadcrumb (source page › patient's name) | The patient's care team (PRD Care team), Video consult, Care team chat, Family updates (PRD Family update), Create (+) and more (…) (PRD Patient details) |
 
 The header is 60px tall and compacts to 52px while the page scrolls. It holds no state: the shell passes the data and handles each button.
+
+### HDR-002 — Start handoff
+
+On the app's pages, **Start handoff** sits right of Theme, before the user: an outlined button with the handshake icon, shown while the clinician is on shift. It opens the **handoff page** ([shift-handoff.md](shift-handoff.md), HND-012), never Ask Intercept Live.
+
+- ✅ **Resolved:** the button does what the account menu's Start handoff does ([account-menu.md](account-menu.md), "ACM-031 — Start handoff"), and the menu keeps its item. Off shift, neither shows.
+- A patient's page doesn't have it: its header holds the patient's actions, and **Prepare handoff**, in Create, is about that patient alone.
+- When the header is narrower than 960px, the button shows its icon alone and keeps its name for screen readers.
+- ⚠️ **Figma update:** Figma reads "Start Handoff"; the app's labels are sentence case.
+- ⚠️ **Decision needed:** what the button says once the handoff is sent. Today it still reads Start handoff, and opens on who has it and whether they acknowledged it.
 
 ### HDR-010 — Synthetic data on screen
 

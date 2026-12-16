@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 11, 2026
 Created by: Julio Caunedo
-Last updated: Dec 14, 2026
-Latest update: the overview links to the new PRD Clinical communication for the messaging model, and CCO-001 lists a message Intercept drafts among the things only a clinician sends (COM-052). Why: the communication model has its own PRD, and it follows this PRD's draft rule.
-Recent updates: On Dec 11, 2026, the shared bedside tasks and the bedside nurse's phone view moved to bedside-tasks.md, the family update to family-update.md and the shift handoff to shift-handoff.md; this PRD kept the rules the three parts share.
+Last updated: Dec 16, 2026
+Latest update: the shift handoff is built in the prototype, with each one sent and acknowledged in the patient's Live feed (CCO-003, CCO-AC-12); what's left of it is the alert when nobody acknowledges it (PRD Shift handoff HND-033).
+Recent updates: On Dec 14, 2026, the overview came to link to the new PRD Clinical communication for the messaging model, and CCO-001 to list a message Intercept drafts among the things only a clinician sends (COM-052). On Dec 11, the three parts moved to PRDs of their own; this one kept the rules they share.
 Scope: The rules Care Coordination's three parts share in Intercept Live's Clinical workspace (Intercept drafts, a clinician decides; urgent work never waits in a list; each step is on the patient's record), with a link to each part's PRD: the shift handoff (shift-handoff.md, DU-31), the shared bedside tasks with the bedside nurse's phone view (bedside-tasks.md, DU-25) and the family update (family-update.md, DU-26).
 Purpose: Defines these parts before they're built, so the handoff, the tasks and the family update follow one rule (Intercept drafts, a clinician decides) and the open decisions are settled before design.
 -->
@@ -23,7 +23,7 @@ Purpose: Defines these parts before they're built, so the handoff, the tasks and
 **Source:** none of its own: each part's sources are in its PRD  
 **Figma:** none yet  
 **Status:** The shared rules for three parts, each with its own PRD; not designed in Figma  
-**Last updated:** December 14, 2026
+**Last updated:** December 16, 2026
 
 ---
 
@@ -50,7 +50,7 @@ They share one rule (CCO-001): Intercept drafts, a clinician decides, and nothin
 
 | Part | Requirements | Today |
 |---|---|---|
-| **Shift handoff** | HO-01, HO-02, HO-03; DU-31 | ⚠️ Partly built; its own PRD, [shift-handoff.md](shift-handoff.md) |
+| **Shift handoff** | HO-01, HO-02, HO-03; DU-31 | ✅ Built in the prototype, except the alert when nobody acknowledges it (HND-033); its own PRD, [shift-handoff.md](shift-handoff.md) |
 | **Shared bedside tasks** and the **bedside nurse phone view** | CC-06, CC-07; DU-25 | ⚠️ Partly built; its own PRD, [bedside-tasks.md](bedside-tasks.md) |
 | **Family update** | CC-08, CC-09; DU-26 | ⚠️ Not built; its own PRD, [family-update.md](family-update.md) |
 
@@ -126,7 +126,7 @@ Each part's states are in its PRD.
 
 | ID | Criterion | Today |
 |---|---|---|
-| CCO-AC-12 | Each handoff sent and acknowledged, task done and family update sent shows in the patient's Live feed with who and when (CCO-003) | ⚠️ Not built |
+| CCO-AC-12 | Each handoff sent and acknowledged, task done and family update sent shows in the patient's Live feed with who and when (CCO-003) | ⚠️ Partly: a handoff (sent, acknowledged) and a family update do |
 
 ℹ️ CCO-AC-05 to CCO-AC-09 (the bedside tasks) moved to [bedside-tasks.md](bedside-tasks.md) as BTK-AC-01 to BTK-AC-05. CCO-AC-01 to CCO-AC-04 (the handoff) moved to [shift-handoff.md](shift-handoff.md) as HND-AC-01 to HND-AC-04. CCO-AC-10 and CCO-AC-11 (the family update) moved to [family-update.md](family-update.md) as FAM-AC-01 and FAM-AC-04.
 
@@ -150,6 +150,6 @@ Each part's states are in its PRD.
 
 ℹ️ A suggested order, smallest step first; nothing here is decided.
 
-1. **Handoff:** sending and acknowledging ([shift-handoff.md](shift-handoff.md)), which turns the existing drafts and the Inbox's Handoff kind into a real hand-over.
+1. **Handoff:** built ([shift-handoff.md](shift-handoff.md)); left: the alert when nobody acknowledges it (HND-033), once Clinical decides when and whom.
 2. **Bedside tasks:** the list on the patient's page in one set of words, then the phone mock and the overdue nudge ([bedside-tasks.md](bedside-tasks.md)).
 3. **Family update:** only if FAM-OD-01 says yes ([family-update.md](family-update.md)).

@@ -371,7 +371,7 @@ export const CarePlanUpdateProgress: Story = {
 		await userEvent.click(modal.getByRole("radio", { name: "Met" }));
 		await userEvent.click(modal.getByRole("button", { name: "Save" }));
 		// A changed progress needs its reason.
-		await expect(modal.getByText("Add a note: why the progress changed.")).toBeVisible();
+		await waitFor(() => expect(modal.getByText("Add a note: why the progress changed.")).toBeVisible());
 		await userEvent.type(modal.getByRole("textbox", { name: "Note" }), "Full code, confirmed with her and her son");
 		await userEvent.click(modal.getByRole("button", { name: "Save" }));
 		await waitFor(() => expect(body.queryByRole("dialog", { name: "Update progress" })).toBeNull());

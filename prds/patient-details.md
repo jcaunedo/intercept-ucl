@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Oct 28, 2026
 Created by: Julio Caunedo
-Last updated: Dec 15, 2026
-Latest update: The page's IDs use `PDP-` (were `PD-`, Cowork's Provider Desktop prefix), same numbers, and the features defined in a tab's PRD took that tab's prefix ("ID notes"); the rows that point to a tab name its new ID (`→ PDL-165`). Why: done before the first ID sync with Cowork, while a rename is still safe (CONVENTIONS.md → "IDs").
-Recent updates: On Dec 14, §1.4's family engagement idea: the "Family contact" row is now the Overview's Family contact card (PRD Family update FAM-011); notifying the family when the clinician enters the room stays open (PDP-OD-14). Why: the user's call, with the family update built.
+Last updated: Dec 16, 2026
+Latest update: Prepare handoff's note says what's left now that the shift handoff page is built: it still drafts in Ask Intercept Live, apart from that page (PDP-110; PRD Shift handoff HND-021).
+Recent updates: On Dec 15, the page's IDs came to use `PDP-` (were `PD-`, Cowork's Provider Desktop prefix), same numbers, and the features defined in a tab's PRD took that tab's prefix ("ID notes"). On Dec 14, §1.4's "Family contact" row became the Overview's Family contact card (PRD Family update FAM-011).
 Scope: The Patient details page of Intercept Live (the patient chart, Spec §5.1 "patient detail view") inside the Provider Desktop: header, alerts, physiology, timeline, labs, medications, orders, notes, sepsis, camera, communication, Ask, handoff.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Patient details page, pending clinical and product validation and the Spec §5-DD.1 deep dive.
 -->
@@ -22,7 +22,7 @@ Purpose: Defines proposed page structure, behavior, states and acceptance criter
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 15, 2026
+**Last updated:** December 16, 2026
 
 ---
 
@@ -469,7 +469,7 @@ The Conversational Clinical Data Agent answers questions about this patient (Spe
 "Prepare handoff" drafts this patient's handoff from the chart and the shift's events, with open alerts, concerns and tasks. The clinician edits it and accepts it into the handoff; the incoming clinician sees it on this page and in their shift start (PC-132, Spec §5.1 shift lifecycle).
 
 - Illness severity and the action list are the clinician's to set; the draft leaves them for review.
-- ℹ️ Sending the handoff and the incoming clinician acknowledging it are in [shift-handoff.md](shift-handoff.md) ("HND-022 — Sending, and to whom", "HND-031 — Acknowledging"); Prepare handoff edits this patient's part of it ("HND-021 — Reviewing").
+- ℹ️ Sending the handoff and the incoming clinician acknowledging it are in [shift-handoff.md](shift-handoff.md) ("HND-022 — Sending, and to whom", "HND-031 — Acknowledging"); Prepare handoff should edit this patient's part of it ("HND-021 — Reviewing"). ⚠️ **Gap:** the handoff page is built, but Prepare handoff still drafts in Ask Intercept Live, apart from it.
 - ⚠️ **Decision needed:** the handoff format (PDP-OD-10). The exploration uses I-PASS (Illness severity, Patient summary, Action list, Situation awareness, Synthesis by receiver); today Intercept uses a Teams verbal sign-out plus a SharePoint document (Spec §3.3).
 
 ---

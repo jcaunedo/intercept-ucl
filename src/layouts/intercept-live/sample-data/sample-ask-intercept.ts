@@ -1470,8 +1470,8 @@ function handoffFor(patient: Patient): AskInterceptAnswer {
 
 // Each command as the question it stands for.
 /**
- * The shift handoff (the account menu's Start handoff, PRD Account menu ACM-031): "/handoff" with no patient named or
- * open. The clinician's patients, sickest first (`comparePriority`), each with the reason it's high on the list, and how
+ * The shift handoff at a glance: "/handoff" with no patient named or open. It's reviewed and sent on its own page (the
+ * account menu's Start handoff, PRD Shift handoff), which Open handoff opens. The clinician's patients, sickest first (`comparePriority`), each with the reason it's high on the list, and how
  * to draft one's I-PASS handoff.
  */
 function shiftHandoff(): AskInterceptAnswer {
@@ -1506,11 +1506,12 @@ function shiftHandoff(): AskInterceptAnswer {
 				: undefined,
 			`**Your handoff:** ${ranked.length} ${ranked.length === 1 ? "patient" : "patients"}${mine.length ? " assigned to you" : ""}, sickest first.`,
 			text,
-			"Draft one's I-PASS handoff with **/handoff** and their name, like **/handoff Miller**. Drafts aren't saved or sent.",
+			"Open handoff has a draft for each one, to review and send. For one patient's draft here, add their name, like **/handoff Miller**.",
 		]
 			.filter(Boolean)
 			.join("\n"),
 		more,
+		actions: [{ type: "open-handoff", label: "Open handoff" }],
 		sources: unique(["Census", "Alerts", ...(overnight.length ? ["Activity"] : []), ...(drafts.length ? ["Notes"] : [])]),
 	};
 }

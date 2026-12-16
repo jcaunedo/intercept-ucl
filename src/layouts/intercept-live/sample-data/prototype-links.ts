@@ -4,6 +4,7 @@ import { PlayIcon } from "lucide-react";
 import type { InterceptLivePage, OpenPatient, PrototypeShortcut } from "../intercept-live";
 import { locationStateKeys, parseLocationList, type LocationState } from "../location-state";
 import { resetOrderDecisions } from "../patient-details/order-decisions";
+import { resetShiftHandoffs } from "../shift-handoff/shift-handoff-store";
 import type { ScenarioId } from "./use-sample-live-feed";
 
 // Story-only: the Sidebar's Prototype menu for the Intercept Live stories (as bethere-ucl's prototype links). Not part
@@ -67,6 +68,7 @@ const resetStoryId = "layouts-intercept-live-monitoring--default";
 function resetPrototype() {
 	// Order decisions outlive a reload (PDR-AC-09), so starting over clears them.
 	resetOrderDecisions();
+	resetShiftHandoffs();
 	const go = (target: Window, param: "path" | "id", value: string) => {
 		const url = new URL(target.location.href);
 		url.searchParams.set(param, value);
@@ -97,8 +99,10 @@ function resetPrototype() {
 // button does (Nov 5, 2026, user's call): `?page=monitoring&alert=p1&consult=1`. Since Nov 11, 2026 (user's call), the
 // patient's tab, the open panels and modals too (`location-state.tsx`): `?page=monitoring&patient=p1&tab=labs&panels=
 // video,messages`, `&alert=p1&alertPanels=video,pathway`, `&side=chat`, `&feed=1`, `&filters=1`. `consult=1` is still
-// read (older links) but no longer written: `alertPanels=video` says it.
-const locationParams = ["page", "patient", "alert", "consult", ...locationStateKeys] as const;
+// read (older links) but no longer written: `alertPanels=video` says it. The shift handoff's page is `page=handoff`
+// (Dec 16, 2026, user's call), with the page under it, where its Back goes, in `back` when it isn't the story's own:
+// `?page=handoff&back=patients`.
+const locationParams = ["page", "back", "patient", "alert", "consult", ...locationStateKeys] as const;
 
 /**
  * Clears the prototype's place from the story frame's address (not Storybook UI's): the page, patient, alert, tab,
@@ -108,7 +112,10 @@ const locationParams = ["page", "patient", "alert", "consult", ...locationStateK
 function clearPrototypeLocation({ onlyInTests = false } = {}) {
 	if (onlyInTests && import.meta.env.MODE !== "test") return;
 	// Every story of a file shares the page's order decisions too.
-	if (onlyInTests) resetOrderDecisions();
+	if (onlyInTests) {
+		resetOrderDecisions();
+		resetShiftHandoffs();
+	}
 	const url = new URL(window.location.href);
 	for (const name of locationParams) url.searchParams.delete(name);
 	if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
@@ -140,16 +147,21 @@ function readParam(name: (typeof locationParams)[number]) {
 // Old page names in saved links (the Sidebar's Clinical items, Nov 16, 2026).
 const renamedPages: Record<string, string> = { census: "patients", "alert queue": "inbox" };
 
+// The shift handoff's name in the address. It isn't a Sidebar page: it opens over one.
+const handoffPage = "handoff";
+
 /**
  * The prototype's address: where it opens (`page`, `patient` from the URL, else the story's own; `alert`, a patient whose
  * alert modal opens over it, and `consult=1`, with its video consult calling) and `onLocationChange` for InterceptLive,
  * which writes each move back to the URL without adding history entries. Pages go by their Sidebar name, lowercased
  * ("monitoring", "patients"); a patient by id. Unknown values are ignored. Pages renamed on Nov 16, 2026 still open
- * from old links: "census" opens Patients and "alert queue" opens Inbox.
+ * from old links: "census" opens Patients and "alert queue" opens Inbox. "handoff" opens the clinician's own shift
+ * handoff (one they received isn't kept through a reload, like everything the prototype's store holds).
  */
 function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { page?: InterceptLivePage; patient?: OpenPatient } = {}) {
 	const [initial] = React.useState(() => {
-		const requested = readParam("page")?.toLowerCase();
+		const handoff = readParam("page")?.toLowerCase() === handoffPage;
+		const requested = readParam(handoff ? "back" : "page")?.toLowerCase();
 		const pageName = requested ? (renamedPages[requested] ?? requested) : undefined;
 		const page = pages.find((name) => name.toLowerCase() === pageName);
 		const patient = readParam("patient");
@@ -165,19 +177,23 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 			page: page ?? fallback.page,
 			patient: patient ? { id: patient } : fallback.patient,
 			alert: alert ? { patientId: alert, consult: call || undefined } : undefined,
+			handoff,
 			state,
 		};
 	});
+	const fallbackPage = fallback.page;
 	const onLocationChange = React.useCallback(
 		({
 			page,
 			patientId,
 			alert,
+			handoff,
 			state,
 		}: {
 			page: InterceptLivePage;
 			patientId?: string;
 			alert?: { patientId: string; consult?: boolean };
+			handoff?: boolean;
 			state: LocationState;
 		}) => {
 			// A patient's tab and panels only with their page open, the modal's panels only with the modal: a part still
@@ -190,7 +206,9 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 			};
 			for (const target of storyWindows()) {
 				const url = new URL(target.location.href);
-				url.searchParams.set("page", page.toLowerCase());
+				url.searchParams.set("page", handoff ? handoffPage : page.toLowerCase());
+				if (handoff && page !== fallbackPage) url.searchParams.set("back", page.toLowerCase());
+				else url.searchParams.delete("back");
 				if (patientId) url.searchParams.set("patient", patientId);
 				else url.searchParams.delete("patient");
 				if (alert) url.searchParams.set("alert", alert.patientId);
@@ -206,7 +224,7 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 				if (href !== target.location.href) target.history.replaceState(target.history.state, "", href);
 			}
 		},
-		[],
+		[fallbackPage],
 	);
 	// A place's address for InterceptLive's links (Cmd/Ctrl+click opens it in a new tab): the address people see (Storybook
 	// UI's, else the story frame's), with only the page and the patient, so the new tab opens there with nothing else open.
@@ -222,6 +240,7 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 		defaultPage: initial.page,
 		defaultPatient: initial.patient,
 		defaultAlert: initial.alert,
+		defaultHandoff: initial.handoff,
 		defaultLocationState: initial.state,
 		onLocationChange,
 		locationHref,

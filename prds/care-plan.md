@@ -7,7 +7,7 @@ status: proposed — confirm with Intercept
 Created: Nov 20, 2026
 Created by: Julio Caunedo
 Last updated: Dec 16, 2026
-Latest update: Add update and Update progress open in a modal, as a problem's history does, instead of a side panel (CPL-005, CPL-014, CPL-061); in the card's footer they're text links instead of outlined buttons (CPL-012).
+Latest update: A problem's pathways are laid out as its other sections' items, so the whole card reads one way (CPL-021). Add update and Update progress open in a modal, as a problem's history does, instead of a side panel (CPL-005, CPL-014, CPL-061); in the card's footer they're text links instead of outlined buttons (CPL-012).
 Recent updates: On Dec 15, 2026, the footer's actions moved to the left and Last assessed to the right (CPL-012). On Dec 11, CPL-025 linked to the new PRD Shared bedside tasks for what a bedside task adds to an action. On Dec 9, the Summary's indicators became chips in the filter bar, after the search, as Intercept-Live's Care Plan draws them.
 Scope: The care plan in Intercept Live: its model (problems, goals, interventions, pathways, actions, evidence, recommendations, history), the Patient details Care Plan tab (`CarePlanSection`) and the Overview's Care plan card (`CarePlanCard`), in src/layouts/intercept-live/patient-details/sections/care-plan-section.tsx. Moved out of PRD Patient details ("Care plan and activity", "Care Plan tab").
 Purpose: One place for what the care plan is and does, so the tab, the Overview's card, the alert's pathway and the work that follows agree, and the decisions behind them aren't reopened.
@@ -20,7 +20,7 @@ Purpose: One place for what the care plan is and does, so the tab, the Overview'
 **Surface:** the **Care Plan** tab of Patient details, and the **Care plan** card on its Overview  
 **Audience:** Intensivists, APPs and Critical Care RNs; the hospital team where it has access (CPL-070)  
 **Source:** `src/layouts/intercept-live/patient-details/sections/care-plan-section.tsx` (`CarePlanSection`, `CarePlanCard`); a problem's card, its sections, items and suggestion, and its pathway blocks are UCL's `CarePlanProblemCard`, `CarePlanProblemSection`, `CarePlanItem`, `CarePlanSuggestion` and `CarePlanPathway` (`src/components/cards/care-plan-problem-card/`); rendered by `patient-details.tsx` (`sectionContent`) and `patient-overview.tsx`; data types in `patient-details/activity.tsx`; the Pathway panel's status and **Mark completed** in `alert-panel/care-pathway.tsx`  
-**Figma:** the tab is Intercept-Live "Care Plan" (`440:22439`): a problem's card is its `careplan-card` (`428:9890`), a pathway its `PathwayBlock` (`416:7915`); the Overview's card follows Intercept-Live "Care plan" (`242:12310`)  
+**Figma:** the tab is Intercept-Live "Care Plan" (`440:22439`): a problem's card is its `careplan-card` (`428:9890`), an additional pathway its `PathwayBlock` (`416:7915`); the Overview's card follows Intercept-Live "Care plan" (`242:12310`)  
 **Version:** 0.3  
 **Status:** Draft — the prototype builds the tab Figma draws, plus each problem's Up next, Actions, Last assessed, Add update and Update progress: the filter bar (search, the Summary's chips (CPL-010), Add problem), problem cards with Goals, Interventions, Investigations and Pathways, goals one by one with their progress where the sample record has them (Karen Bennett), Intercept's suggested goal progress with Confirm and Dismiss, pathways inside the problems they treat (Recommended, In progress), the additional pathways beside the problems, and keep or transfer. Met problems list with the others under All. The problem-centric model (§3) and every requirement marked ⚠️ **Not built** are specified only. Pending clinical and client validation (§9).  
 **Last updated:** December 16, 2026
@@ -559,7 +559,7 @@ Each pathway names the problem it treats, and shows inside that problem's card. 
 
 ℹ️ For developers: the link is the alert's `problemId` (or the recorded pathway's), a plan-of-care problem's `id`. In the prototype it's sample data: the scenarios' pathways name their problem, and other alerts are matched to the patient's plan by kind (`sampleProblemFor`); the app gets it from Order Entry with the plan of care.
 
-### CPL-021 — A pathway block
+### CPL-021 — What a pathway shows
 
 - Its title and status: **Recommended**, **In progress**, **Completed**, **Discontinued** or **Declined** (§3.4). While its orders wait for co-signature, the pathway's line says so; that's its orders' state, not the pathway's. The prototype shows Recommended and In progress. ⚠️ **Discrepancy:** it still shows Awaiting co-signature as the pathway's badge.
 - Where it is, with when: "Co-signed by Dr. Tom Weller · 1:31 PM. Orders active."; "Declined by You · Nov 18, 8:10 AM: "reason""; "Completed: Acute on chronic heart failure met · 6:02 AM".
@@ -567,9 +567,11 @@ Each pathway names the problem it treats, and shows inside that problem's card. 
 - What it runs now, a line each, red when overdue: the hour-1 sepsis bundle (done so far, time left), the DKA protocol (its next check), the bedside tasks (open, overdue). Nothing once it's Completed.
 - **Review pathway** while it's a suggestion, **Open pathway** after. Either opens the page's Pathway panel on that alert's pathway, or the alert when the page has no panel.
 
-The block follows Intercept-Live `PathwayBlock` (`416:7915`): the title with its status as a badge on the right, then where it is and its orders, what it runs, and **Review pathway** / **Open pathway** under them (Button `outline` `sm`).
+**In a problem's card**, a pathway is laid out as the card's other sections' items: a bullet, its name with its status beside it, one muted line (where it is, then its orders: "Started by Ellen Parker · 7:00 AM · 3 orders"), then what it runs and **Review pathway** / **Open pathway** (Button `outline` `sm`) when it has them. A suggestion reads **Recommended**. ✅ **Resolved:** pathways follow the same layout as Goals, Interventions, Investigations and Actions, not a bordered block inside the section. ~~The block inside the card, its status on the right, dashed while it's a suggestion.~~
 
-A suggestion's block is dashed, as in the alert. Something an alert runs without a pathway (a sepsis bundle before its pathway) shows as its own block, **In progress** or **Overdue**.
+**On its own** (an additional pathway, CPL-023), it keeps Intercept-Live's `PathwayBlock` (`416:7915`): a bordered block with the status on the right, dashed while it's a suggestion, as in the alert.
+
+Something an alert runs without a pathway (a sepsis bundle before its pathway) shows the same two ways, **In progress** or **Overdue**.
 
 ### CPL-022 — Completed
 
@@ -790,7 +792,7 @@ The capabilities the model has to grant one by one: view the care plan; add a cl
 |---|---|---|
 | Plan not received yet (a patient admitted minutes ago) | "Care plan not received from the record system yet.", then any pathways under **Pathways** | Review or open the pathways |
 | No pathway | The problems only | Open a problem's details |
-| A pathway Recommended, waiting for review | Its problem first, the block dashed, counted in **Pending recommendations** | **Review pathway**; press **Pending recommendations** to see only those |
+| A pathway Recommended, waiting for review | Its problem first, the pathway marked Recommended, counted in **Pending recommendations** | **Review pathway**; press **Pending recommendations** to see only those |
 | Every problem's overall progress Met | All of them, as active problems (CPL-011) | Update progress; resolve a problem, with the authority (CPL-018) |
 | A problem or goal not assessed | **Not assessed**, never Not progressing | Update progress |
 | Evidence stale or missing | The evidence marked stale or missing, by the freshness rule (CPL-027) | View evidence |

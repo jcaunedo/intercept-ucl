@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 17, 2026
 Created by: Julio Caunedo
-Last updated: Dec 15, 2026
-Latest update: an APP's order waiting for the intensivist's co-signature comes in as its own kind, **To co-sign** (INB-001); a suggested order is the patient's own order recommendation, so accepting or declining it here or in their Orders tab counts in both, and **Decline order** asks why (INB-023). Why: an order waiting on a second signature shouldn't depend on someone opening that patient, and one suggestion shouldn't have two answers.
-Recent updates: On Dec 14, 2026, a message from a patient's family began coming in as its own kind, **Family message**, answered from the patient's page (PRD Family update FAM-021). On Dec 11, INB-050's Gap linked to the new PRD Shift handoff, and a specialist's recommendation began reaching the requesting clinician's Inbox as its own kind, Specialist consult.
+Last updated: Dec 16, 2026
+Latest update: a handed-over item has **Open** in place of **Accept** (INB-023), and a handoff waiting to be acknowledged shows at the top of To do (INB-050), now that the shift handoff is built. Why: acknowledging the handoff already takes its items over, so accepting each one asked twice.
+Recent updates: On Dec 15, 2026, an APP's order waiting for the intensivist's co-signature came in as its own kind, **To co-sign** (INB-001), and a suggested order became the patient's own order recommendation, with **Decline order** asking why (INB-023). On Dec 14, a message from a patient's family began coming in as its own kind, **Family message** (PRD Family update FAM-021).
 Scope: Intercept Live's Inbox page in the Clinical workspace (src/layouts/intercept-live/inbox/: InboxPanel and its sample items): what's in the queue, To do and Done, the order, each kind's actions, filters, sorting, several at once, and how its alerts relate to Monitoring's. Sources: documents/Intercept Live — Left Nav Spec.md (Inbox), the System Specification §6.21 Work Management and Inbox and §5.6, PRD Sidebar NAV-020 and NAV-042, intercept.ds Inbox table (`1531:7584`).
 Purpose: Records what the first Inbox layout does, so the team can confirm or change it, and lists what's still open.
 -->
@@ -21,7 +21,7 @@ Purpose: Records what the first Inbox layout does, so the team can confirm or ch
 **Audience:** Intensivists and APPs; Critical Care RNs for the work their role gets (INB-OD-05)  
 **Version:** 0.1  
 **Status:** Draft — a first layout in the prototype, pending product validation with Intercept  
-**Last updated:** December 15, 2026
+**Last updated:** December 16, 2026
 
 ---
 
@@ -93,7 +93,7 @@ Every work item waiting on the signed-in clinician, whatever produced it:
 | **Suggested order** | AI order suggestions (OE-03) | "Repeat lactate · Sepsis bundle" |
 | **Specialist consult** | A specialist's recommendation, for the clinician who requested the consult ([specialty-care-access.md](specialty-care-access.md), SCA-051) | "Cardiology recommendation 1 · Thomas Garrison, MD · 4 suggestions to decide · Keep at Sidney Regional" |
 | **Write-back failed** | A signed note or order that didn't reach the hospital's EHR (OE-06) | "Progress note didn't reach the EHR" |
-| **Handoff** | Items the last clinician handed over and this one acknowledged (HO-02) | "Follow up the 4 PM blood gas · James Turner, night shift" |
+| **Handoff** | Items the last clinician handed over and this one acknowledged (HO-02) | "Follow up the 4 PM blood gas · Nathan Cooper, night shift" |
 | **Follow-up** | A follow-up after discharge that the readmission risk scheduled, e.g. a nurse phone check on the hub tele-RN's list (PRD Transitions of care TOC-021) | "72-hour nurse phone check · Readmission risk · For Ava Brooks, RN (hub tele-RN)" |
 | **Family message** | A message from a patient's family, sent from the link in their family update ([family-update.md](family-update.md), FAM-021) | "Message from Karen Hayes, daughter · Family update · How is Mom doing? …" |
 
@@ -156,7 +156,7 @@ The item's title opens it: an alert opens the alert (the alert modal), anything 
 | Suggested order | **Accept** | Open patient, Mark done, **Decline order** (asks why) |
 | Specialist consult | **Review** (opens the patient's Orders) | Open patient |
 | Write-back failed | **Retry** | Open patient, Mark done |
-| Handoff | **Accept** | Open patient, Mark done |
+| Handoff | ~~**Accept**~~ **Open** (opens the patient) | Mark done |
 | Family message | **Reply** (opens the patient's page with the family update panel) | Open patient, Mark done |
 | Done | — | Open, Move back to To do (only what was done here) |
 
@@ -185,7 +185,9 @@ Each To do row has a checkbox, and the heading row selects every row shown. With
 
 What's still in To do at the end of the shift goes to the incoming clinician's Inbox once they acknowledge the handoff (§6.21, HO-02), as a **Handoff** item naming who handed it over. The tab bar says so.
 
-- ⚠️ **Gap:** the hand-over itself isn't built: handoff items are sample data. Sending and acknowledging a handoff are defined in [shift-handoff.md](shift-handoff.md) ("HND-031 — Acknowledging").
+- ✅ **Resolved:** a Handoff item has **Open**, not **Accept**: acknowledging the handoff already took it over, so accepting each item would ask the same question again. It's done with **Mark done**.
+- ✅ **Resolved:** a handoff not acknowledged yet waits at the top of To do, over the filters, with who it's from, how many patients and **Review handoff**; its items come in once it's acknowledged ([shift-handoff.md](shift-handoff.md), "HND-030 — The notice", "HND-031 — Acknowledging").
+- ℹ️ An open alert that was handed over stays an Alert item, not a second one under Handoff.
 
 ### INB-060 — Where it opens
 

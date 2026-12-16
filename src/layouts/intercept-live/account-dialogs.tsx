@@ -13,6 +13,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/overlays/dialog";
+import { cn } from "@/lib/utils";
 import { KeyboardKey } from "./shared/keyboard-key";
 
 // What the account menu opens (PRD Account menu): Keyboard shortcuts, the check before signing out on shift, and the
@@ -104,30 +105,46 @@ function useShortcutsKey(open: () => void) {
 }
 
 /**
- * Sign out while on shift: hand off first, so the next clinician has what they need (Spec §5.1: start, active, handoff,
- * end). Signing out anyway is allowed.
+ * Sign out while on shift (PRD Account menu ACM-060, Shift handoff HND-023): hand off first, so the next clinician has
+ * what they need. Signing out anyway is allowed: the handoff goes as it stands, marked so. Once it's sent, it says who
+ * hasn't acknowledged it yet, since the clinician stays responsible until they do.
  */
 function SignOutDialog({
 	open,
 	onOpenChange,
+	recipient,
+	waitingOn,
 	onStartHandoff,
 	onSignOut,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	onStartHandoff: () => void;
+	/** Who the handoff goes to if they sign out without sending it. None: nobody is on the next shift. */
+	recipient?: string;
+	/** The handoff is sent: who hasn't acknowledged it. */
+	waitingOn?: string;
+	/** Leave it out when the sent handoff is already on screen: staying signed in is then the main choice. */
+	onStartHandoff?: () => void;
 	onSignOut: () => void;
 }) {
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className='w-[440px]' showCloseButton={false}>
+			<DialogContent className='w-[480px]' showCloseButton={false}>
 				<DialogHeader>
-					<DialogTitle>You're still on shift</DialogTitle>
-					<DialogDescription>Hand off your patients before you sign out, so the next clinician has what they need.</DialogDescription>
+					<DialogTitle>{waitingOn ? `${waitingOn} hasn't acknowledged yet` : "You're still on shift"}</DialogTitle>
+					<DialogDescription>
+						{waitingOn
+							? "You're responsible for your patients until your handoff is acknowledged."
+							: recipient
+								? `Hand off your patients before you sign out. If you don't, your handoff goes to ${recipient} as it stands, marked as not sent by you.`
+								: "Hand off your patients before you sign out, so the next clinician has what they need. No one is on the next shift yet."}
+					</DialogDescription>
 				</DialogHeader>
 				<DialogFooter>
 					<DialogClose asChild>
-						<Button variant='ghost'>Cancel</Button>
+						<Button variant={onStartHandoff ? "ghost" : "neutral"} className={cn(!onStartHandoff && "order-last")}>
+							{waitingOn ? "Stay signed in" : "Cancel"}
+						</Button>
 					</DialogClose>
 					<Button
 						variant='outline'
@@ -138,14 +155,16 @@ function SignOutDialog({
 					>
 						Sign out anyway
 					</Button>
-					<Button
-						onClick={() => {
-							onOpenChange(false);
-							onStartHandoff();
-						}}
-					>
-						Start handoff
-					</Button>
+					{onStartHandoff ? (
+						<Button
+							onClick={() => {
+								onOpenChange(false);
+								onStartHandoff();
+							}}
+						>
+							{waitingOn ? "View handoff" : "Start handoff"}
+						</Button>
+					) : null}
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>

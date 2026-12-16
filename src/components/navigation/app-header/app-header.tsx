@@ -6,6 +6,7 @@ import {
 	EllipsisIcon,
 	FlagIcon,
 	GitForkIcon,
+	HandshakeIcon,
 	ListIcon,
 	MessageCircleHeartIcon,
 	MoonIcon,
@@ -103,7 +104,7 @@ type AppHeaderCommonProps = React.ComponentProps<"header"> & {
 };
 
 type AppHeaderDefaultProps = AppHeaderCommonProps & {
-	/** `default`: connection status and clock on the left, the team and the user's menu on the right. */
+	/** `default`: connection status and clock on the left; the team, Theme, Start handoff and the user's menu on the right. */
 	variant?: "default";
 	/** Preformatted date and time, e.g. "Wed Oct 21 · 4:54 PM". */
 	clock: string;
@@ -117,6 +118,11 @@ type AppHeaderDefaultProps = AppHeaderCommonProps & {
 	 */
 	accountMenu?: Omit<AccountMenuProps, "children" | "user">;
 	onOpenUserMenu?: () => void;
+	/**
+	 * Starts the shift handoff: Start handoff, right of Theme. Pass it only while the user is on shift; without it, there's
+	 * no button. The account menu has the same action (`accountMenu.onStartHandoff`): give both the same handler.
+	 */
+	onStartHandoff?: () => void;
 	/** Opens the team. With `careTeamPanel`, called as the panel opens. */
 	onOpenTeam?: () => void;
 	/**
@@ -247,13 +253,13 @@ const pressedClassName = "bg-accent";
 // An unread Counter on a brand-filled button: the on-brand fill with the brand's number, so it reads on the fill.
 const onBrandCounterClassName = "bg-primary-foreground text-primary";
 
-// Video consult and Messages drop their labels when the header is narrower than everything it holds (60rem: the left
+// Video consult, Messages and Start handoff drop their labels when the header is narrower than everything it holds (60rem: the left
 // side with a long name, the buttons with their labels and count, the care team), e.g. with both of the page's panels
 // open (Intercept-Live `219:16129`, Nov 5, 2026, user's call: "if space available, keep label"). Then they're square
 // 36px icon buttons with an 18px icon, as `icon-md`; screen readers keep the label. A container query, so it follows the
 // header's own width, not the screen's.
 const collapsibleClassName =
-	"@max-[60rem]/app-header:px-2 @max-[60rem]/app-header:has-[>svg]:pl-2 @max-[60rem]/app-header:[&_svg]:size-4.5";
+	"@max-[60rem]/app-header:min-w-9 @max-[60rem]/app-header:px-2 @max-[60rem]/app-header:has-[>svg]:pl-2 @max-[60rem]/app-header:[&_svg]:size-4.5";
 const collapsibleLabelClassName = "@max-[60rem]/app-header:sr-only";
 
 const focusClassName = "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -556,8 +562,8 @@ function UserButton({
 }
 
 /**
- * Default: the team, Theme and the user's menu, 16px apart. No Messages button since Nov 6, 2026: unread messages
- * show on the Sidebar's Messages item.
+ * Default: the team, then Theme and Start handoff (with its handler) 8px apart, then the user's menu, 16px between them.
+ * No Messages button since Nov 6, 2026: unread messages show on the Sidebar's Messages item.
  */
 function DefaultActions({
 	team,
@@ -566,10 +572,11 @@ function DefaultActions({
 	user,
 	accountMenu,
 	onOpenUserMenu,
+	onStartHandoff,
 	themeButton,
 }: AppHeaderDefaultProps & { themeButton: React.ReactNode }) {
 	return (
-		// The team, Theme, then the user, 16px apart (Nov 9, 2026 resync: Theme moved between the menus).
+		// 16px between the menus and the buttons, 8px between the buttons.
 		<div className='flex items-center gap-4'>
 			{careTeamPanel ? (
 				<CareTeamPanel variant='intercept' {...teamPanelPlacement} {...careTeamPanel}>
@@ -578,7 +585,15 @@ function DefaultActions({
 			) : (
 				<TeamMenu team={team} onOpenTeam={onOpenTeam} />
 			)}
-			{themeButton}
+			<div className='flex items-center gap-2'>
+				{themeButton}
+				{onStartHandoff ? (
+					<Button variant='outline' onClick={onStartHandoff} className={collapsibleClassName}>
+						<HandshakeIcon aria-hidden='true' />
+						<span className={collapsibleLabelClassName}>Start handoff</span>
+					</Button>
+				) : null}
+			</div>
 			<UserMenu user={user} accountMenu={accountMenu} onOpenUserMenu={onOpenUserMenu} />
 		</div>
 	);
@@ -757,8 +772,8 @@ function PatientActions({
 }
 
 /**
- * Intercept Live's top bar. `default`: connection status and clock on the left; the team on shift, theme and the
- * user's menu on the right. `patient`: Back, the patient list, Ask Intercept and a breadcrumb back from a patient's
+ * Intercept Live's top bar. `default`: connection status and clock on the left; the team on shift, theme, Start handoff
+ * and the user's menu on the right. `patient`: Back, the patient list, Ask Intercept and a breadcrumb back from a patient's
  * page on the left; the care team, Video consult, Care team chat, Pathway, a Create menu ("+") and a "…" menu with the
  * patient's actions on the right. Each button calls its own handler; the header holds no state.
  *
@@ -789,6 +804,7 @@ function AppHeader(props: AppHeaderProps) {
 		user: _user,
 		accountMenu: _accountMenu,
 		onOpenUserMenu: _onOpenUserMenu,
+		onStartHandoff: _onStartHandoff,
 		unreadMessages: _unreadMessages,
 		onOpenMessages: _onOpenMessages,
 		onVideoConsult: _onVideoConsult,

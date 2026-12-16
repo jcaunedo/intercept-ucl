@@ -13,6 +13,7 @@ import { sampleSavedQuickRequests } from "../sample-data/sample-quick-requests";
 import { Monitoring } from "../monitoring/monitoring";
 import { sampleEscalationTargets, sampleMonitoringAlerts, sampleMonitoringPatients } from "../monitoring/sample-data/sample-monitoring";
 import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser, sampleAppUser } from "../sample-data/sample-workspace";
+import { sampleShiftHandoff } from "../shift-handoff/sample-data/sample-shift-handoff";
 import { sampleAskIntercept } from "../sample-data/sample-ask-intercept";
 import { sortOrderById } from "../shared/patient-panel";
 import { sampleSpecialistRequests } from "../specialist-request/sample-data/sample-specialist-network";
@@ -62,6 +63,7 @@ const meta = {
 		savedQuickRequests: sampleSavedQuickRequests,
 		shiftEndsAt: sampleShiftEndsAt,
 		shift: sampleShift,
+		shiftHandoff: sampleShiftHandoff,
 		team: sampleTeam,
 		onTeamAction: fn(),
 		unreadMessages: 3,

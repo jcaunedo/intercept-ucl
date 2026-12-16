@@ -62,7 +62,7 @@ const sampleInboxItems: InboxItem[] = [
 		patientId: "p25",
 		title: "Follow up the 4 PM blood gas",
 		detail: "BiPAP changed at 6 AM, repeat ABG due at 4 PM",
-		source: "James Turner, night shift",
+		source: "Nathan Cooper, night shift",
 		priority: "routine",
 		receivedAt: ago(4 * 60),
 		dueAt: inMinutes(5 * 60),

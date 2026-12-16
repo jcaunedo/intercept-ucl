@@ -1,8 +1,9 @@
 import * as React from "react";
-import { CheckIcon, ChevronDownIcon, ChevronRightIcon, CopyIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon, CopyIcon, RefreshCwIcon, XIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/overlays/tooltip";
 import { Avatar, AvatarFallback, AvatarImage, type AvatarFallbackProps } from "@/components/data-display/avatar";
 import { SourceLabel } from "@/components/data-display/source-label";
 import { ChatComposer, type ChatCommand } from "@/components/forms/chat-composer";
@@ -20,6 +21,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import aiIcon from "./patient-details/images/ai-brief.svg";
+import { usePatientNavigation } from "./patient-navigation";
 import { usePatientTone } from "./shared/patient-tones";
 import { SidePanel } from "./side-panel";
 
@@ -131,6 +133,8 @@ type AskInterceptAction = { label: string } & (
 	| { type: "open-patient"; patientId: string }
 	| { type: "open-alert"; patientId: string; alertId: string }
 	| { type: "ask"; question: string }
+	/** The shift handoff's own page (PRD Shift handoff): Ask drafts and lists, the page is where it's sent. */
+	| { type: "open-handoff" }
 );
 
 /** Answers a question. The prototype's answers are canned (`sample-ask-intercept.ts`). */
@@ -777,6 +781,7 @@ function AskInterceptPanel({
 	/** Opens an alert, for an answer's "open-alert" follow-up. Without it, those aren't offered. */
 	onOpenAlert?: (patientId: string, alertId: string) => void;
 }) {
+	const navigation = usePatientNavigation();
 	const { prefersReducedMotion, resolve } = useMotionPreference();
 	const patientContextClip = useExpandClip();
 	const [messages, setMessages] = React.useState<ChatMessage[]>([]);
@@ -879,6 +884,13 @@ function AskInterceptPanel({
 		setSkipGreeting(false);
 		stickToBottom.current = true;
 	};
+	// The header's Clear chat (intercept.ds `Chat` `1200:1431`): the same as /clear, plus what's typed but not sent. A new
+	// key starts the composer over, which also stops its dictation.
+	const [composerKey, setComposerKey] = React.useState(0);
+	const clearChat = () => {
+		clearConversation();
+		setComposerKey((key) => key + 1);
+	};
 	// A patient's name in an answer opens their details, and the chat closes and starts over (Nov 11, 2026, user's call:
 	// "chat should close and also clear"), so the page has the room. A count's patient list keeps the chat as it is.
 	const openNamedPatient = (patientId: string) => {
@@ -933,6 +945,7 @@ function AskInterceptPanel({
 			? (lastMessage.actions ?? []).filter(
 					(action) =>
 						action.type === "ask" ||
+						(action.type === "open-handoff" && Boolean(navigation?.startHandoff)) ||
 						(action.type === "open-patient"
 							? Boolean(onOpenPatient) && action.patientId !== context.openPatientId
 							: Boolean(onOpenAlert)),
@@ -956,6 +969,7 @@ function AskInterceptPanel({
 					.map((question) => ({ type: "ask" as const, label: question, question }));
 	const runAction = (action: AskInterceptAction) => {
 		if (action.type === "ask") ask(action.question);
+		else if (action.type === "open-handoff") navigation?.startHandoff?.();
 		else if (action.type === "open-patient") onOpenPatient?.(action.patientId);
 		else onOpenAlert?.(action.patientId, action.alertId);
 	};
@@ -1041,6 +1055,18 @@ function AskInterceptPanel({
 			onOpenChange={onOpenChange}
 			width={width}
 			onWidthChange={onWidthChange}
+			action={
+				<TooltipProvider>
+					<Tooltip>
+						<TooltipTrigger asChild>
+							<Button variant='ghost' size='icon-sm' aria-label='Clear chat' onClick={clearChat} className='rounded-button-md'>
+								<RefreshCwIcon />
+							</Button>
+						</TooltipTrigger>
+						<TooltipContent side='bottom'>Clear chat</TooltipContent>
+					</Tooltip>
+				</TooltipProvider>
+			}
 			className={cn(
 				// White for the top half, then a fade to `background-subtle` (Figma's raw #fbfbfb is a touch lighter).
 				"bg-linear-to-b from-background from-50% to-background-subtle",
@@ -1178,6 +1204,7 @@ function AskInterceptPanel({
 					) : null}
 				</AnimatePresence>
 				<ChatComposer
+					key={composerKey}
 					// Ask and search in one place: the Sidebar has no Search since Oct 31, 2026.
 					placeholder='Ask a question or search'
 					label='Ask Intercept Live'

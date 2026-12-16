@@ -153,7 +153,7 @@ function SidePanel({
 	/** The header's look: `chat` (intercept.ds Chat's, the default) or `bar` (the Messages panel's: a 60px row on a rule,
 	 * 16px semibold title, a larger ×; the description moves under the rule). */
 	header?: "chat" | "bar";
-	/** A control in the header, 8px left of × (e.g. the Live feed's filter, as the Messages panel's). */
+	/** A control in the header, left of × (4px in the chat's header, 8px in the bar): the chat's Clear chat, the Live feed's filter. */
 	action?: React.ReactNode;
 	/** Names the panel's parts (`<id>-title`), and the panel itself, for a trigger's `aria-controls`. */
 	id: string;
@@ -238,7 +238,7 @@ function SidePanel({
 								>
 									{title}
 								</Typography>
-								<div className='flex shrink-0 items-center gap-2'>
+								<div className='flex shrink-0 items-center gap-1'>
 									{action}
 									<Button
 										variant='ghost'

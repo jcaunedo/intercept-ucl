@@ -92,7 +92,7 @@ type AlertNotice = {
 	focus?: "discharge";
 	/**
 	 * What the button opens: the alert (default), the patient's page (e.g. an AI-drafted note to sign, Scenario 5; on
-	 * `section`, e.g. the Discharge section's handoff, Scenario 6), the shift handoff in Ask Intercept Live (Scenario 5's
+	 * `section`, e.g. the Discharge section's handoff, Scenario 6), the shift handoff's page (Scenario 5's
 	 * 07:00 handoff report), or a Sidebar page (`page`: the Inbox's follow-up, the Analytics outcomes, Scenario 6).
 	 */
 	opens?: "alert" | "patient" | "handoff" | "page";
@@ -117,7 +117,8 @@ function NoticeToast({
 	onAction,
 	onClose,
 }: {
-	notice: AlertNotice;
+	notice: Pick<AlertNotice, "title" | "description" | "actionLabel">;
+	/** Who it's about: the patient, or the clinician handing off. */
 	patientName: string;
 	location?: string;
 	photo?: string;
@@ -443,4 +444,4 @@ function AlertToasts({ alerts, patients, onCloseResolved, notices = [], noticePa
 	return null;
 }
 
-export { AlertToasts, useClosedResolutions, type AlertNotice, type AlertToastPatient, type AlertToastsProps };
+export { AlertToasts, NoticeToast, useClosedResolutions, type AlertNotice, type AlertToastPatient, type AlertToastsProps };

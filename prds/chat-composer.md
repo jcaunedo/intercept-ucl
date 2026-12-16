@@ -1,9 +1,9 @@
 <!--
 Created: Oct 28, 2026
 Created by: Julio Caunedo
-Last updated: Dec 15, 2026
-Latest update: Its IDs use `CMP-` (were `CC-`, Cowork's Care Coordination prefix), same numbers. Why: done before the first ID sync with Cowork, while a rename is still safe (CONVENTIONS.md → "IDs").
-Recent updates: On Dec 14, CMP-OD-06 is resolved (the Messages threads use this composer, PRD Messages MSG-005), and the Messages row links to the new PRD Clinical communication for what Ask Intercept Live may do with clinicians' conversations. Why: one communication model, with Ask Intercept Live kept apart from human conversations.
+Last updated: Dec 16, 2026
+Latest update: The Ask Intercept Live panel has a **Clear chat** button in its header, which empties the conversation and the message being typed, as /clear does; and "/handoff" opens the handoff page from its answer (CMP-022). Why: clearing shouldn't depend on knowing a command, and the handoff now has a page of its own.
+Recent updates: On Dec 15, its IDs became `CMP-` (were `CC-`, Cowork's Care Coordination prefix), same numbers. On Dec 14, the Messages threads came to use this composer (PRD Messages MSG-005), with Ask Intercept Live kept apart from clinicians' conversations (PRD Clinical communication).
 Scope: The chat composer (UCL ChatComposer) and the Ask Intercept Live conversation it drives in the Provider Desktop: the message field, its buttons, slash commands, suggested questions, and how answers arrive.
 Purpose: Defines the composer's behavior, states, rules for answers and acceptance criteria, pending clinical and product validation, so design, engineering and the Conversational Clinical Data Agent team build the same thing.
 -->
@@ -16,7 +16,7 @@ Purpose: Defines the composer's behavior, states, rules for answers and acceptan
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 15, 2026
+**Last updated:** December 16, 2026
 
 ---
 
@@ -147,7 +147,7 @@ The commands button, or "/" typed at the start of the field, opens the commands 
 | **/meds** | Medications: infusions, scheduled with what's due, as needed | Required |
 | **/sepsis** | Sepsis criteria and bundle, or the values screening looks at if the patient isn't screened | Required |
 | **/handoff** | A draft handoff in I-PASS (CMP-022) | Required |
-| **/clear** | Empties the conversation as soon as it's picked from the menu, without sending (typed in full and sent, the same); the chat greets the user again with its starter questions, and alert updates stop until the next question about alerts (Oct 31, 2026, product) | None |
+| **/clear** | Empties the conversation as soon as it's picked from the menu, without sending (typed in full and sent, the same); the chat greets the user again with its starter questions, and alert updates stop until the next question about alerts (Oct 31, 2026, product). **Clear chat**, the refresh icon in the panel's header left of ×, does the same and also removes what's typed but not sent. Who the chat is about stays. ✅ **Resolved:** the header has a Clear chat button, so clearing doesn't depend on knowing the command | None |
 
 ⚠️ **Decision needed:** the v1 command set, and whether commands vary by role (CMP-OD-02). Spec §8.7's examples ("show me the sedation vacation and spontaneous breathing trials") suggest a /trend command with an overlay.
 
@@ -177,7 +177,8 @@ A draft handoff in I-PASS (PRD PDP-110), built from the chart:
 
 - The draft says it's a draft: "Review and edit it before you use it; it isn't saved or sent."
 - ⚠️ **Decision needed:** the handoff format is PDP-OD-10; this follows the exploration's I-PASS.
-- ⚠️ **Gap:** the draft can be copied, not yet moved into the handoff surface (CMP-OD-03).
+- **/handoff** with no patient lists the clinician's patients, sickest first, and its **Open handoff** opens the handoff page ([shift-handoff.md](shift-handoff.md)).
+- ⚠️ **Gap:** one patient's draft can be copied, not yet moved into the handoff page, which drafts its own from the same record (CMP-OD-03).
 
 ### CMP-030 — Attachments (+)
 
@@ -270,7 +271,7 @@ Each message goes to the agent with the page the clinician is on and the patient
 ## 6. Accessibility
 
 - The field is labeled "Ask Intercept Live"; with commands it's a combobox controlling the commands listbox, and the highlighted command is announced (`aria-activedescendant`).
-- Every button has a name: "Add attachment", "Commands", "Dictate" ("Stop dictating" while listening, pressed), "Send", "Stop generating" (, CMP-032). The commands button says whether the menu is open.
+- Every button has a name: "Clear chat" (in a tooltip too, since its icon alone reads as reload), "Add attachment", "Commands", "Dictate" ("Stop dictating" while listening, pressed), "Send", "Stop generating" (, CMP-032). The commands button says whether the menu is open.
 - The conversation is a log: new messages are announced; an answer being written is busy, so it's read once, when done. Questions are prefixed "You:", answers "Intercept Live:" for screen readers.
 - The whole box shows the focus ring while the field is focused.
 - Everything works from the keyboard: Enter, Shift+Enter, ↑ ↓, Tab, Escape.
@@ -320,6 +321,7 @@ Per MOTION.md "AI answers": thinking is a soft opacity pulse; streaming arrives 
 | CMP-AC-21 | Saying "does she have a fever stop listening" leaves "Does she have a fever?" and ends dictation. |
 | CMP-AC-22 | Woken by "Hey", "Intercept can you tell me how is Emily doing" shows "Can you tell me how is Emily doing?" once recognition settles; "okay so her lactate is down comma right" shows "Okay so her lactate is down, right?". |
 | CMP-AC-23 | In the census overview, clicking "5 on pressors" lists those 5 patients under the line with where they are; clicking one opens their Patient details; clicking the count again hides the list. Copy copies the counts as plain words. |
+| CMP-AC-24 | With a conversation and a message half typed, **Clear chat** in the panel's header leaves neither: the chat greets the user again with its starter questions, still about the same patient if there was one. |
 
 ---
 
@@ -343,7 +345,7 @@ Per MOTION.md "AI answers": thinking is a soft opacity pulse; streaming arrives 
 |---|---|---|---|
 | CMP-OD-01 | 🙋 Do suggested questions adapt to the time of shift, role or the census? | Product | The prototype has fixed sets for the census and a patient's page |
 | CMP-OD-02 | 🙋 The v1 command set, and whether it varies by role | Product / Clinical | /trend with an overlay is a candidate (Spec §8.7) |
-| CMP-OD-03 | 🙋 Where a /handoff draft goes: copied only, or into the handoff surface | Product | Depends on PDP-OD-10 (handoff format) and on where the handoff lives ([shift-handoff.md](shift-handoff.md), HND-OD-01) |
+| CMP-OD-03 | 🙋 Where a /handoff draft goes: copied only, or into the handoff page | Product | Depends on PDP-OD-10 (handoff format); the page is built ([shift-handoff.md](shift-handoff.md), HND-020) and drafts each patient itself |
 | CMP-OD-04 | 🙋 What can be attached, where it's stored, and whether the agent reads it | Product / Security | + is shown but does nothing |
 | CMP-OD-05 | 🙋 Microphone (dictation only since Nov 23, 2026, CMP-032): which hospitals allow it, push-to-talk or not | Clinical / Security | Spec §9.5 |
 | CMP-OD-06 | Does the care team thread's composer reuse ChatComposer? Yes, every Messages thread uses it (PRD Messages MSG-005) | Design | Messages go to people, not the agent; voice memos belong to messaging, and ChatComposer has none (CMP-032) |

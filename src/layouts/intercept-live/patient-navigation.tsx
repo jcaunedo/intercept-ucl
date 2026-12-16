@@ -78,10 +78,12 @@ type PatientNavigation = {
 	/** Messages calls it once it has applied the request. */
 	clearNewMessageRequest?: () => void;
 	/**
-	 * Starts the shift handoff (the account menu's Start handoff): Ask Intercept Live asked "/handoff". A notice's Open
-	 * handoff uses it (Scenario 5, step 6: the 07:00 handoff report).
+	 * Opens the clinician's shift handoff, its own page (the account menu's Start handoff; PRD Shift handoff). A notice's
+	 * Open handoff uses it (Scenario 5, step 6: the 07:00 handoff report), and so does Ask Intercept Live's Open handoff.
 	 */
 	startHandoff?: () => void;
+	/** Opens the handoff a colleague sent them, by the colleague's name, to read and acknowledge. */
+	openHandoff?: (from: string) => void;
 	/**
 	 * Opens Monitoring on a hospital tab (`"all"` for All hospitals) with the Active alerts chip on, from a hospital tab's
 	 * alert count on any page (Nov 5, 2026, user's call). `scope` carries the source page's My patients, so Monitoring

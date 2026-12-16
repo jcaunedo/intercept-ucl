@@ -1,4 +1,4 @@
-import { PlusIcon } from "lucide-react";
+import { GitForkIcon, PlusIcon } from "lucide-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
@@ -85,15 +85,17 @@ const investigations = (
 );
 
 const pathways = (
-	<CarePlanProblemSection title='Pathways' count={1} list={false}>
-		<CarePlanPathway
+	<CarePlanProblemSection title='Pathways' count={1}>
+		<CarePlanItem
 			title='Rate control pathway'
-			status={{ label: "Recommended", variant: "yellow" }}
-			suggested
-			line='2 orders waiting for your review'
-			extra='Reference protocol, atrial fibrillation rate control (configurable per hospital)'
-			action={{ label: "Review pathway", onSelect: fn() }}
-		/>
+			badges={[{ label: "Recommended", variant: "yellow" }]}
+			detail='2 orders waiting for your review · Reference protocol, atrial fibrillation rate control (configurable per hospital)'
+		>
+			<Button variant='outline' size='sm' className='self-start'>
+				<GitForkIcon aria-hidden='true' />
+				Review pathway
+			</Button>
+		</CarePlanItem>
 	</CarePlanProblemSection>
 );
 
@@ -198,7 +200,7 @@ export const Statuses: Story = {
 	),
 };
 
-/** A pathway on its own: suggested (dashed, Review pathway), and sent (solid, Open pathway, what it runs under it). */
+/** A pathway on its own, outside a problem's card: suggested (dashed, Review pathway), and sent (solid, Open pathway, what it runs under it). */
 export const Pathways: Story = {
 	render: () => (
 		<div className='flex max-w-lg flex-col gap-4 rounded-avatar-square border border-border-muted bg-background-soft p-4'>

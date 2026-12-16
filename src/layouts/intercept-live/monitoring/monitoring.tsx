@@ -14,6 +14,8 @@ import type { KeepOrTransferDecision } from "../alert-panel/keep-or-transfer";
 import { PatientsPanel, type CensusPatient } from "../patients/patients-panel";
 import { AnalyticsPanel, type AnalyticsPanelProps } from "../analytics/analytics-panel";
 import { useRecordsWithOrderDecisions } from "../patient-details/order-decisions";
+import { useShiftHandoffData, type ShiftHandoffSource } from "../shift-handoff/shift-handoff-data";
+import { useRecordsWithHandoffs } from "../shift-handoff/shift-handoff-store";
 import { InboxPanel, type InboxPanelProps } from "../inbox/inbox-panel";
 import { PatientTonesProvider, usePatientToneStore } from "../shared/patient-tones";
 import type { TransitionDecision } from "../patient-details/sections/transition-section";
@@ -44,7 +46,7 @@ import {
 import { isOpenAlert, worstOpenSeverity } from "./triage-queue";
 import { ProtocolsPanel } from "../protocols/protocols-panel";
 
-type MonitoringProps = Omit<InterceptLiveProps, "pages" | "defaultPage"> &
+type MonitoringProps = Omit<InterceptLiveProps, "pages" | "defaultPage" | "shiftHandoff"> &
 	MonitoringPanelProps & {
 		/** The census's patients. With them, the Sidebar's Patients opens the Census page's list, with the same live feed. */
 		censusPatients?: CensusPatient[];
@@ -113,6 +115,8 @@ type MonitoringProps = Omit<InterceptLiveProps, "pages" | "defaultPage"> &
 		 * Sidebar's Inbox opens the queue, with this layout's alerts in it.
 		 */
 		inbox?: Pick<InboxPanelProps, "items" | "onItemAction">;
+		/** The shift and who comes on next. With it, Start handoff opens the handoff page with the clinician's patients (PRD Shift handoff). */
+		shiftHandoff?: ShiftHandoffSource;
 		/** The outcomes dashboard (PRD Outcomes dashboard). With it, the Sidebar's Analytics opens it. */
 		analytics?: AnalyticsPanelProps;
 	};
@@ -153,6 +157,7 @@ function Monitoring({
 	messages,
 	inbox,
 	analytics,
+	shiftHandoff,
 	...shell
 }: MonitoringProps) {
 	// The family's messages from before the app opened join the store, so the Inbox lists them (FAM-021).
@@ -161,7 +166,8 @@ function Monitoring({
 		if (familyQuestions) seedFamilyQuestions(familyQuestions);
 	}, [familyQuestions]);
 	// What was decided on order recommendations, for every page alike: Orders, the Overview, the Inbox (PRD Order entry).
-	const patientRecords = useRecordsWithOrderDecisions(patientRecordsProp);
+	// A handoff sent or acknowledged is in each patient's log too (PRD Shift handoff).
+	const patientRecords = useRecordsWithHandoffs(useRecordsWithOrderDecisions(patientRecordsProp));
 	// Alert actions apply here, above the pages, so one taken on a patient's details shows on Monitoring and the Census.
 	const { alerts, handleAlertAction } = useAddressedAlerts(alertsProp, onAlertAction);
 	// Closing a Resolved toast resets that patient's Monitoring card to no alert.
@@ -207,10 +213,20 @@ function Monitoring({
 		[onReadConversation],
 	);
 
+	const handoff = useShiftHandoffData(shiftHandoff, {
+		patients: censusPatients ?? patients,
+		records: patientRecords,
+		alerts,
+		alertDetails,
+		conversations: messages?.conversations,
+		readIds: readConversations,
+	});
+
 	return (
 		<PatientTonesProvider value={toneStore}>
 			<InterceptLive
 				{...shell}
+				shiftHandoff={handoff}
 				// The specialist's side of a consult, from the Prototype menu (PRD Specialty Care Access §4.3).
 				specialistWorkspace={
 					shell.specialistWorkspace ??

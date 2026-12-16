@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, waitFor, within } from "storybook/test";
 
 import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser } from "../sample-data/sample-workspace";
+import { sampleShiftHandoff } from "../shift-handoff/sample-data/sample-shift-handoff";
 import { sampleDraftQuickRequest } from "../sample-data/sample-quick-request-drafter";
 import { sampleSavedQuickRequests } from "../sample-data/sample-quick-requests";
 import { samplePatients } from "../sample-data/sample-census";
@@ -31,6 +32,7 @@ const meta = {
 		user: sampleUser,
 		shiftEndsAt: sampleShiftEndsAt,
 		shift: sampleShift,
+		shiftHandoff: sampleShiftHandoff,
 		team: sampleTeam,
 		onTeamAction: fn(),
 		unreadMessages: 3,

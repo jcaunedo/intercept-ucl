@@ -8,7 +8,8 @@ import { useLivePatients } from "@/components/data-display/patient-monitor/use-l
 import { sampleAlertDetails, samplePatientConsults } from "../alert-panel/sample-data/sample-alert-panel";
 import { sampleEscalationTargets, sampleMonitoringAlerts, sampleMonitoringPatients } from "../monitoring/sample-data/sample-monitoring";
 import { samplePatientRecords } from "../patient-details/sample-data/sample-patient-details";
-import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser, sampleAppUser } from "../sample-data/sample-workspace";
+import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser } from "../sample-data/sample-workspace";
+import { sampleClinicianViews, sampleShiftHandoff } from "../shift-handoff/sample-data/sample-shift-handoff";
 import { sampleDraftQuickRequest } from "../sample-data/sample-quick-request-drafter";
 import { sampleSavedQuickRequests } from "../sample-data/sample-quick-requests";
 import { sampleOpenShifts, sampleScheduleShifts } from "../schedule/sample-data/sample-schedule";
@@ -92,6 +93,7 @@ const meta = {
 		savedQuickRequests: sampleSavedQuickRequests,
 		shiftEndsAt: sampleShiftEndsAt,
 		shift: sampleShift,
+		shiftHandoff: sampleShiftHandoff,
 		team: sampleTeam,
 		onTeamAction: fn(),
 		unreadMessages: 3,
@@ -146,6 +148,24 @@ export const AskIntercept: Story = {
 		await userEvent.click(canvas.getByRole("button", { name: "Close Ask Intercept Live" }));
 		await waitFor(() => expect(canvas.queryByRole("complementary", { name: "Ask Intercept Live" })).not.toBeInTheDocument());
 		await userEvent.click(canvas.getByRole("button", { name: "Ask Intercept Live" }));
+	},
+};
+
+/**
+ * Clear chat, left of the chat's close button, empties the conversation and what's typed, whatever was asked before, and
+ * the chat greets the user again with its starter questions, as /clear does.
+ */
+export const AskInterceptClearChat: Story = {
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(canvas.getByRole("button", { name: "Ask Intercept Live" }));
+		const chat = await openedChat(canvas);
+		await userEvent.type(chat.getByRole("combobox", { name: "Ask Intercept Live" }), "What changed?{Enter}");
+		await chat.findByText("What changed?");
+		await userEvent.type(chat.getByRole("combobox", { name: "Ask Intercept Live" }), "Not sent yet");
+		await userEvent.click(chat.getByRole("button", { name: "Clear chat" }));
+		await waitFor(() => expect(chat.queryByText("What changed?")).not.toBeInTheDocument());
+		await expect(chat.getByRole("combobox", { name: "Ask Intercept Live" })).toHaveValue("");
+		await chat.findByRole("list", { name: "Suggested questions" }, { timeout: 15_000 });
 	},
 };
 
@@ -856,11 +876,13 @@ function LiveDirectory(props: React.ComponentProps<typeof Patients>) {
 					familyTextsFailShortcut(familyTextsFail, setFamilyTextsFail),
 				]}
 				onResetPrototype={resetPrototype}
-				// Prototype › View as the hub's APP, whose supervised orders wait for a co-signature.
-				viewAsClinician={sampleAppUser}
+				// Prototype › View as the hub's APP, whose supervised orders wait for a co-signature, or the night intensivist,
+				// who gets the handoff.
+				clinicianViews={sampleClinicianViews}
 				defaultPage={location.defaultPage}
 				defaultPatient={location.defaultPatient}
 				defaultAlert={location.defaultAlert}
+				defaultHandoff={location.defaultHandoff}
 				defaultLocationState={location.defaultLocationState}
 				onLocationChange={location.onLocationChange}
 				locationHref={location.locationHref}

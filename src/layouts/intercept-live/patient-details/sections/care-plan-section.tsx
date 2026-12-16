@@ -5,6 +5,7 @@ import {
 	CircleAlertIcon,
 	CircleCheckIcon,
 	ClockIcon,
+	GitForkIcon,
 	InfoIcon,
 	LightbulbIcon,
 	MessageSquarePlusIcon,
@@ -684,10 +685,43 @@ function pathwayBlocks(
 	return blocks;
 }
 
+/** The way to a pathway: **Review pathway** while it's a suggestion, **Open pathway** after. */
+const pathwayActionLabel = (block: PathwayBlockData) => (block.suggested ? "Review pathway" : "Open pathway");
+
 /**
- * A pathway inside its problem's card: its title and status, where it is (with when), its orders, what it runs now, and
- * the way to it, **Review pathway** while it's a suggestion, **Open pathway** after (the page's Pathway panel, or the
- * alert without one). A suggestion is dashed, as in the alert.
+ * A pathway in its problem's Pathways section, laid out as every other section's items (`CarePlanItem`): its name with
+ * its status beside it, one muted line (where it is, with when, then its orders), what it runs now, and the way to it
+ * (the page's Pathway panel, or the alert without one).
+ */
+function PathwayItem({ block }: { block: PathwayBlockData }) {
+	// The line can be a sentence ("Orders active."), so its period goes when its orders follow it.
+	const detail = [block.extra ? block.line?.replace(/\.$/, "") : block.line, block.extra].filter(Boolean).join(" · ");
+	return (
+		<CarePlanItem title={block.title} badges={[block.badge]} detail={detail || undefined}>
+			{block.running.length || block.onOpen ? (
+				<div className='flex flex-col items-start gap-2'>
+					{block.running.length ? (
+						<div className='flex flex-col gap-1'>
+							{block.running.map((item) => (
+								<RunningLine key={item.label} item={item} />
+							))}
+						</div>
+					) : null}
+					{block.onOpen ? (
+						<Button variant='outline' size='sm' onClick={block.onOpen}>
+							<GitForkIcon aria-hidden='true' />
+							{pathwayActionLabel(block)}
+						</Button>
+					) : null}
+				</div>
+			) : null}
+		</CarePlanItem>
+	);
+}
+
+/**
+ * A pathway that treats no problem on the plan, on its own beside the problems: a block with its title and status, where
+ * it is, what it runs now and the way to it. A suggestion is dashed, as in the alert.
  */
 function PathwayBlock({ block }: { block: PathwayBlockData }) {
 	return (
@@ -697,7 +731,7 @@ function PathwayBlock({ block }: { block: PathwayBlockData }) {
 			suggested={block.suggested}
 			line={block.line}
 			extra={block.extra}
-			action={block.onOpen ? { label: block.suggested ? "Review pathway" : "Open pathway", onSelect: block.onOpen } : undefined}
+			action={block.onOpen ? { label: pathwayActionLabel(block), onSelect: block.onOpen } : undefined}
 		>
 			{block.running.length ? block.running.map((item) => <RunningLine key={item.label} item={item} />) : null}
 		</CarePlanPathway>
@@ -1095,9 +1129,9 @@ function ProblemCard({
 				</CarePlanProblemSection>
 			) : null}
 			{blocks.length ? (
-				<CarePlanProblemSection title='Pathways' count={blocks.length} list={false}>
+				<CarePlanProblemSection title='Pathways' count={blocks.length}>
 					{blocks.map((block) => (
-						<PathwayBlock key={block.key} block={block} />
+						<PathwayItem key={block.key} block={block} />
 					))}
 				</CarePlanProblemSection>
 			) : null}
