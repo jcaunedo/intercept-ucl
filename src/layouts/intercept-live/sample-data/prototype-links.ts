@@ -101,8 +101,8 @@ function resetPrototype() {
 // video,messages`, `&alert=p1&alertPanels=video,pathway`, `&side=chat`, `&feed=1`, `&filters=1`. `consult=1` is still
 // read (older links) but no longer written: `alertPanels=video` says it. The shift handoff's page is `page=handoff`
 // (Dec 16, 2026, user's call), with the page under it, where its Back goes, in `back` when it isn't the story's own:
-// `?page=handoff&back=patients`.
-const locationParams = ["page", "back", "patient", "alert", "consult", ...locationStateKeys] as const;
+// `?page=handoff&back=patients`. A handoff the clinician received adds `from`, who sent it.
+const locationParams = ["page", "back", "from", "patient", "alert", "consult", ...locationStateKeys] as const;
 
 /**
  * Clears the prototype's place from the story frame's address (not Storybook UI's): the page, patient, alert, tab,
@@ -156,7 +156,8 @@ const handoffPage = "handoff";
  * which writes each move back to the URL without adding history entries. Pages go by their Sidebar name, lowercased
  * ("monitoring", "patients"); a patient by id. Unknown values are ignored. Pages renamed on Nov 16, 2026 still open
  * from old links: "census" opens Patients and "alert queue" opens Inbox. "handoff" opens the clinician's own shift
- * handoff (one they received isn't kept through a reload, like everything the prototype's store holds).
+ * handoff, or with `from` the one that clinician sent them, in the window the app opened for it (one they received isn't
+ * kept through a reload of the app, like everything the prototype's store holds: the link then opens their own).
  */
 function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { page?: InterceptLivePage; patient?: OpenPatient } = {}) {
 	const [initial] = React.useState(() => {
@@ -166,6 +167,7 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 		const page = pages.find((name) => name.toLowerCase() === pageName);
 		const patient = readParam("patient");
 		const alert = readParam("alert");
+		const from = readParam("from");
 		const consult = readParam("consult");
 		const state: LocationState = {};
 		for (const key of locationStateKeys) {
@@ -177,7 +179,7 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 			page: page ?? fallback.page,
 			patient: patient ? { id: patient } : fallback.patient,
 			alert: alert ? { patientId: alert, consult: call || undefined } : undefined,
-			handoff,
+			handoff: handoff && from ? { from } : handoff,
 			state,
 		};
 	});
@@ -188,12 +190,14 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 			patientId,
 			alert,
 			handoff,
+			handoffFrom,
 			state,
 		}: {
 			page: InterceptLivePage;
 			patientId?: string;
 			alert?: { patientId: string; consult?: boolean };
 			handoff?: boolean;
+			handoffFrom?: string;
 			state: LocationState;
 		}) => {
 			// A patient's tab and panels only with their page open, the modal's panels only with the modal: a part still
@@ -209,6 +213,8 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 				url.searchParams.set("page", handoff ? handoffPage : page.toLowerCase());
 				if (handoff && page !== fallbackPage) url.searchParams.set("back", page.toLowerCase());
 				else url.searchParams.delete("back");
+				if (handoffFrom) url.searchParams.set("from", handoffFrom);
+				else url.searchParams.delete("from");
 				if (patientId) url.searchParams.set("patient", patientId);
 				else url.searchParams.delete("patient");
 				if (alert) url.searchParams.set("alert", alert.patientId);
@@ -228,14 +234,30 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 	);
 	// A place's address for InterceptLive's links (Cmd/Ctrl+click opens it in a new tab): the address people see (Storybook
 	// UI's, else the story frame's), with only the page and the patient, so the new tab opens there with nothing else open.
-	const locationHref = React.useCallback(({ page, patientId }: { page: InterceptLivePage; patientId?: string }) => {
-		const windows = storyWindows();
-		const url = new URL(windows[windows.length - 1].location.href);
-		for (const name of locationParams) url.searchParams.delete(name);
-		url.searchParams.set("page", page.toLowerCase());
-		if (patientId) url.searchParams.set("patient", patientId);
-		return url.href;
-	}, []);
+	// The handoff opens in a window of its own (PRD Shift handoff HND-013), which shows the story alone, never Storybook's UI.
+	const locationHref = React.useCallback(
+		({
+			page,
+			patientId,
+			handoff,
+			handoffFrom,
+		}: {
+			page: InterceptLivePage;
+			patientId?: string;
+			handoff?: boolean;
+			handoffFrom?: string;
+		}) => {
+			const windows = storyWindows();
+			const url = new URL(windows[handoff ? 0 : windows.length - 1].location.href);
+			for (const name of locationParams) url.searchParams.delete(name);
+			url.searchParams.set("page", handoff ? handoffPage : page.toLowerCase());
+			if (handoff && page !== fallbackPage) url.searchParams.set("back", page.toLowerCase());
+			if (handoffFrom) url.searchParams.set("from", handoffFrom);
+			if (patientId) url.searchParams.set("patient", patientId);
+			return url.href;
+		},
+		[fallbackPage],
+	);
 	return {
 		defaultPage: initial.page,
 		defaultPatient: initial.patient,

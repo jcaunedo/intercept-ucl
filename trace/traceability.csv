@@ -19,6 +19,7 @@ AL-02,src/layouts/intercept-live/monitoring/triage-queue.tsx,MON-*,Partial (UI),
 AL-03,src/layouts/intercept-live/monitoring/monitoring-panel.tsx,MON-*,Met (UI),ack -> escalate -> resolve / decline
 AL-04,src/layouts/intercept-live/monitoring/,MON-*,Partial,Alert origin / evidence per CX-01 §4.1
 VS-07,src/layouts/intercept-live/monitoring/monitoring-panel.tsx,,Partial,"Sepsis watch is Monitoring's and Virtual Sepsis's; removed from Patients (Nov 17, 2026)"
+VS-08,src/layouts/intercept-live/monitoring/sepsis-compliance.tsx,VSP-004;VSP-AC-05;VSP-AC-06;VSP-AC-07;VSP-AC-08;VSP-AC-09,Partial (UI),"Compliance summary per hospital on Virtual Sepsis, SEP-1 and the hospital protocol apart, one hospital at a time; synthetic finished cases; place, period and declined elements to confirm (VSP-OD-05 to VSP-OD-09)"
 SC-09,src/components/navigation/sidebar/,,Held,Marketplace nav is an empty state; no pricing
 SC-09,prds/marketplace.md,MKT-003;MKT-025;MKT-033,Held,"No price, rate, take rate, settlement or earnings on any Marketplace page; Earnings and Contracts & billing are empty states (Dec 11, 2026)"
 SC-08,prds/marketplace.md,MKT-032;MKT-041,Not met,"Clinician network (read only, no rates) specified for the hospital and Intercept oversight; empty state only"
@@ -52,8 +53,8 @@ CC-09,src/layouts/intercept-live/shared/live-feed-entries.ts,FAM-004,Partial,"Ea
 CC-08,src/layouts/intercept-live/patient-details/consult-panels.tsx,FAM-010;FAM-020,Partial,"PatientFamilyUpdatePanel: the patient page's Family update panel, opened from + › Update family (Dec 14, 2026)"
 CC-08,src/layouts/intercept-live/patient-details/patient-overview.tsx,FAM-010;FAM-011,Partial,"FamilyContactCard: the Overview's Family contact card, the contact from the record and the latest update's status, Update family (Dec 14, 2026)"
 CC-08,src/layouts/intercept-live/patient-details/sections/chart-section.tsx,FAM-011,Partial,"ChartFamilyContactCard and the shared useFamilyContacts: the Chart's Family contact card and its ""+"" (Dec 14, 2026)"
-HO-01,prds/shift-handoff.md,HND-010;HND-011;HND-012,Partial (UI),"The handoff page lists the clinician's patients sickest first with open alerts, concerns, bundles, tasks, results, orders and unread messages, drafted from the record (DU-31); unresolved messages are the unread ones only (COM-033)"
-HO-02,prds/shift-handoff.md,HND-024;HND-030;HND-031;HND-033;HND-035,Partial (UI),"The incoming clinician opens each patient and acknowledges; open items become Handoff items in their Inbox (INB-050). The alert for a handoff nobody acknowledges isn't built (HND-033)"
+HO-01,prds/shift-handoff.md,HND-010;HND-011;HND-012;HND-013,Partial (UI),"The handoff page lists the clinician's patients sickest first with open alerts, concerns, bundles, tasks, results, orders and unread messages, drafted from the record (DU-31); unresolved messages are the unread ones only (COM-033)"
+HO-02,prds/shift-handoff.md,HND-013;HND-024;HND-030;HND-031;HND-033;HND-035,Partial (UI),"The incoming clinician opens each patient and acknowledges; open items become Handoff items in their Inbox (INB-050). The alert for a handoff nobody acknowledges isn't built (HND-033)"
 HO-03,prds/shift-handoff.md,HND-021;HND-022;HND-025,Met (UI),"A note per patient from the outgoing clinician, sent with the handoff or added until it's acknowledged"
 SV-18,prds/clinical-surveillance.md,CSU-050,Not met,"Four panels by diagnosis; the Overview took another layout (DU-19 done differently); decision CSU-OD-01"
 SV-19,prds/clinical-surveillance.md,CSU-040;CSU-041;CSU-042,Partial,"Post-thrombolysis check schedule specified (DU-21) and built in the prototype (Dec 11, 2026): findings, the 24 h imaging, the over-target alert and rechecks; the checks aren't in a shared task list yet"
@@ -113,3 +114,13 @@ CC-03,prds/clinical-communication.md,COM-001;COM-005;COM-020;COM-030;COM-031;COM
 CC-08,src/layouts/intercept-live/messages/messages-panel.tsx,FAM-070;MSG-027,Partial,"Family threads on the Messages page (Dec 14, 2026): one per patient, owned by the patient's team, the updates sent and whether opened; no message box; the family's question not built (FAM-021)"
 CD-07,src/layouts/intercept-live/patient-details/sections/note-templates.ts,NTE-002;NTE-013,Met (design),"The client's five note types: progress, event, brief event, initial, and the attending attestation (Dec 14, 2026); smart phrases not built"
 CD-11,src/layouts/intercept-live/patient-details/sections/notes-section.tsx,NTE-012;NTE-013;NTE-016,Met (design),"An APP's note assigned to an attending, Awaiting attestation, then attested and linked both ways; addenda under a signed note, which reads Addendum (Dec 14, 2026)"
+SA-01,prds/system-administration.md,SYA-010;SYA-011,Not met (proposed),"Hospital list: role, status, EHR, connection, deployment posture kept internal. Spec only (Dec 16, 2026); the page is an empty state"
+SA-02,prds/system-administration.md,SYA-020;SYA-021,Not met (proposed),"Integration health per hospital, by feed. Spec only (Dec 16, 2026)"
+SA-03,prds/system-administration.md,SYA-030;SYA-031,Not met (proposed),"AI agent registry: autonomy, classification, acceptance. Spec only (Dec 16, 2026); the page is an empty state"
+SA-04,prds/system-administration.md,SYA-001,Not met (proposed),"Operational data only, never a patient. Spec only (Dec 16, 2026)"
+CA-01,prds/client-administration.md,CLA-040;CLA-041,Not met (proposed),"Feeds on or off, write-back for notes and orders. Spec only (Dec 16, 2026)"
+CA-02,prds/client-administration.md,CLA-030;CLA-031;CLA-032,Not met (proposed),"Clinician access list, giving and removing access. Spec only (Dec 16, 2026)"
+CA-03,prds/client-administration.md,CLA-050;CLA-051,Not met (proposed),"Alert thresholds with draft, review and publish. Spec only (Dec 16, 2026)"
+CA-04,prds/client-administration.md,CLA-060,Not met (proposed),"The hospital's sepsis steps apart from SEP-1. Spec only (Dec 16, 2026)"
+CA-05,prds/client-administration.md,CLA-070,Not met (proposed),"Recording consent profile. Spec only (Dec 16, 2026)"
+CA-06,prds/client-administration.md,CLA-080,Not met (proposed),"Audit trail viewer. Spec only (Dec 16, 2026)"

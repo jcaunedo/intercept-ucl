@@ -44,7 +44,11 @@ import {
 	type TriageAlertAction,
 } from "./monitoring-panel";
 import { isOpenAlert, worstOpenSeverity } from "./triage-queue";
+import { NoSepsisPatients, SepsisCompliance, type HospitalSepsisCompliance } from "./sepsis-compliance";
 import { ProtocolsPanel } from "../protocols/protocols-panel";
+
+/** Virtual Sepsis's place: opened from Protocols (PRD Sidebar NAV-044). */
+const sepsisPage = { label: "Protocols", page: "Protocols", current: "Virtual Sepsis" };
 
 type MonitoringProps = Omit<InterceptLiveProps, "pages" | "defaultPage" | "shiftHandoff"> &
 	MonitoringPanelProps & {
@@ -117,6 +121,11 @@ type MonitoringProps = Omit<InterceptLiveProps, "pages" | "defaultPage" | "shift
 		inbox?: Pick<InboxPanelProps, "items" | "onItemAction">;
 		/** The shift and who comes on next. With it, Start handoff opens the handoff page with the clinician's patients (PRD Shift handoff). */
 		shiftHandoff?: ShiftHandoffSource;
+		/**
+		 * Each hospital's finished sepsis cases against SEP-1 and its own protocol. With them, Virtual Sepsis shows the
+		 * compliance summary (PRD Virtual Sepsis VSP-004).
+		 */
+		sepsisCompliance?: HospitalSepsisCompliance[];
 		/** The outcomes dashboard (PRD Outcomes dashboard). With it, the Sidebar's Analytics opens it. */
 		analytics?: AnalyticsPanelProps;
 	};
@@ -157,6 +166,7 @@ function Monitoring({
 	messages,
 	inbox,
 	analytics,
+	sepsisCompliance,
 	shiftHandoff,
 	...shell
 }: MonitoringProps) {
@@ -199,6 +209,18 @@ function Monitoring({
 			hospitals: hospitals.filter((hospital) => cards.some((patient) => patient.hospitalId === hospital.id)),
 		};
 	}, [monitoringCards, alerts, hospitals]);
+
+	// Its compliance summary (VSP-004): every hospital the clinician covers, opening on one with a sepsis patient now.
+	const sepsisOverview = sepsisCompliance
+		? (hospitalId?: string) => (
+				<SepsisCompliance
+					hospitals={hospitals}
+					compliance={sepsisCompliance}
+					hospitalId={hospitalId}
+					defaultHospitalId={sepsis.hospitals[0]?.id}
+				/>
+			)
+		: undefined;
 
 	// The conversations read, kept here above the pages, so the Sidebar's Messages dot follows them: it leaves once
 	// nothing is unread (Nov 18, 2026, user's call), and reading survives leaving the Messages page.
@@ -330,7 +352,8 @@ function Monitoring({
 							records={patientRecords}
 							hospitals={sepsis.hospitals}
 							patients={sepsis.cards}
-							parent={{ label: "Protocols", page: "Protocols", current: "Virtual Sepsis" }}
+							parent={sepsisPage}
+							overview={sepsisOverview}
 							// Ranked as Monitoring's Sepsis chip ranks them: who needs a sepsis action first (PRD Virtual Sepsis).
 							sepsisOrder
 							alerts={sepsis.alerts}
@@ -343,6 +366,8 @@ function Monitoring({
 							closedResolutions={closedResolutions}
 							offersFamilyUpdate={Boolean(familyUpdates?.familyContacts)}
 						/>
+					) : sepsisOverview ? (
+						<NoSepsisPatients parent={sepsisPage}>{sepsisOverview()}</NoSepsisPatients>
 					) : undefined,
 					Schedule: schedule ? <SchedulePanel hospitals={hospitals} {...schedule} /> : undefined,
 					Messages: messages ? (

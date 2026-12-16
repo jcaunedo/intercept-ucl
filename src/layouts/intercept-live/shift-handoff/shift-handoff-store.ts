@@ -175,6 +175,10 @@ function acknowledgeHandoff(fromName: string, recipientName: string, readBack?: 
 	}));
 }
 
+/** The handoffs as they are, and the ones another window of the app sent (`handoff-window.ts`). */
+const currentHandoffs = () => handoffs;
+const receiveHandoffs = (next: Handoffs) => commit(next);
+
 /** Forgets every handoff: Reset prototype, and before each story when they run as tests (they share one page). */
 const resetShiftHandoffs = () => commit(none);
 
@@ -245,11 +249,14 @@ function useRecordsWithHandoffs(records?: PatientRecord[]) {
 
 export {
 	acknowledgeHandoff,
+	currentHandoffs,
 	joinNames,
 	openHandoffPatient,
+	receiveHandoffs,
 	resetShiftHandoffs,
 	sendShiftHandoff,
 	setHandoffRecipient,
+	subscribe as subscribeHandoffs,
 	updateHandoffEntry,
 	useIncomingHandoffs,
 	useRecordsWithHandoffs,

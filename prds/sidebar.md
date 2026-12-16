@@ -7,7 +7,7 @@ status: proposed — confirm with Intercept
 Created: Nov 16, 2026
 Created by: Julio Caunedo
 Last updated: Dec 16, 2026
-Latest update: The start-of-shift briefing over Monitoring is dropped: the shift handoff's own page does that job (NAV-070; PRD Shift handoff HND-012). Why: the incoming clinician would have read the same patients twice.
+Latest update: The start-of-shift briefing over Monitoring is dropped: the shift handoff's own page does that job (NAV-070; PRD Shift handoff HND-012). Why: the incoming clinician would have read the same patients twice. NAV-021 also links the Administration pages to their two new PRDs, System Administration and Client Administration.
 Recent updates: On Dec 15, the Protocols criterion became NAV-AC-09, since it had reused NAV-AC-08. On Dec 14, Messages' dot turns red, flashing with the alert dots, while an unread conversation is urgent (NAV-041), so an urgent message stands out from any page.
 Scope: The left navigation (UCL Sidebar): its three workspaces (Clinical, Administration, Marketplace), the items each one shows, the workspace switcher, Ask Intercept Live's place in it, and the rail's states. Source: documents/Intercept Live — Left Nav Spec.md and intercept.ds `sidebar` (1001:544).
 Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, records where the design follows it and where it doesn't yet, and lists what's still open.
@@ -158,6 +158,8 @@ The sidebar depends on whose organization the user belongs to: Intercept staff r
 | Governance | **Analytics** | Clinical and operational analytics for the hospital | §5.11 |
 
 ⚠️ **Decision needed:** the hospital sidebar is the spec's proposal from §3.8 and hasn't been reviewed with Intercept. intercept.ds draws only Intercept's.
+
+ℹ️ What the pages do: Hospitals and System in [system-administration.md](system-administration.md), the hospital's six in [client-administration.md](client-administration.md). Operations, Coverage, Providers and Analytics belong to modules deferred in this phase. ⚠️ **Decision needed:** whether Intercept's side lands on Hospitals instead of Operations meanwhile (SYA-OD-02).
 
 ### NAV-022 — Marketplace items
 

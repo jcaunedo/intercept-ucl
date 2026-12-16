@@ -6,7 +6,8 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 18, 2026
 Created by: Julio Caunedo
-Last updated: Nov 19, 2026
+Last updated: Dec 16, 2026
+Latest update: Sepsis bundle compliance points to the summary per hospital in PRD Virtual Sepsis (OUT-001, VSP-004). Why: the two have to share one definition of a case on time.
 Scope: Intercept Live's Analytics page in the Clinical workspace, the outcomes dashboard (src/layouts/intercept-live/analytics/: AnalyticsPanel and its sample month): the metrics against the baseline, the payer and rurality breakdown, each hospital's share, the events it includes and the quarterly export. Source: Demo Use Cases, Scenario 6, steps 4 to 6.
 Purpose: Records what the first layout does, so the team can confirm or change it, and lists what's still open.
 -->
@@ -19,7 +20,7 @@ Purpose: Records what the first layout does, so the team can confirm or change i
 **Audience:** Program leads and hospital leadership; intensivists, for their own patients' outcomes. ⚠️ **Decision needed:** which User Types the program leads and leadership are (Client Manager, or Hospital Administrator, who has no UI in v1)  
 **Version:** 0.1  
 **Status:** Draft — a first layout in the prototype, pending product validation with Intercept  
-**Last updated:** November 19, 2026
+**Last updated:** December 16, 2026
 
 ---
 
@@ -76,6 +77,8 @@ The outcomes dashboard shows what the tele-ICU program changed: who got ICU-leve
 | **Affordability** | Transfer costs avoided; revenue kept by the spoke hospitals, and each hospital's share |
 
 ℹ️ Follow-up within 7 days isn't in the scenario's list for the dashboard; it's one of Scenario 6's metrics written, so it's here too.
+
+ℹ️ Sepsis bundle compliance here is SEP-1 for the whole program. PRD Virtual Sepsis has the summary per hospital (VSP-004, VS-08); both use the same definition of a case on time, so the two never disagree.
 
 ⚠️ **Risk:** the By hospital table puts the hospitals side by side, which the platform's hospital isolation rule rules out for clinical screens ("no cross-hospital comparisons", BR-09, DEC-05). The scenario asks for "revenue retained by each hospital"; confirm whether a network-level report may show it, and to whom (OUT-OD-04).
 

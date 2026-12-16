@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 11, 2026
 Created by: Julio Caunedo
-Last updated: Dec 14, 2026
-Latest update: CD-07 and CD-11: the Attending attestation and the addendum are built, so the client's five note types are all in the prototype, an APP's note is Awaiting attestation until attested, and a signed note takes addenda and reads Addendum ([patient-details-notes.md](patient-details-notes.md) NTE-012, NTE-013). Why: the client's templates are the target for note types; differences from the Cowork specs are set aside for now (user's call).
-Recent updates: Created on Dec 11, 2026.
+Last updated: Dec 16, 2026
+Latest update: The hospital's note types and templates point to PRD Client Administration, which now exists and lists them as a setting not designed in this phase (CDO-011).
+Recent updates: On Dec 14, the Attending attestation and the addendum were built (CD-07, CD-11), so the client's five note types are all in the prototype. Created on Dec 11, 2026.
 Scope: The Clinical Documentation module (Spec §5.4, with the AI Scribe, §8.6) in Intercept Live's Clinical workspace, as a whole: which PRD owns each documentation requirement (CD-01 to CD-11), what's built, and the parts no PRD owns yet. The note itself, its types, signing and write-back are in PRD Patient details — Notes.
 Purpose: One place to see where documentation stands and what's missing, pointing to PRD Patient details — Notes for every rule it already holds, so nothing is written twice.
 -->
@@ -23,7 +23,7 @@ Purpose: One place to see where documentation stands and what's missing, pointin
 **Source:** see [patient-details-notes.md](patient-details-notes.md) ("10. Design and code"), [video-consult.md](video-consult.md) and [bedside-camera.md](bedside-camera.md)  
 **Figma:** in those PRDs  
 **Status:** A module PRD. [patient-details-notes.md](patient-details-notes.md) owns the module's rules; this one maps them and holds what no PRD covers (§4)  
-**Last updated:** December 14, 2026
+**Last updated:** December 16, 2026
 
 ---
 
@@ -73,7 +73,7 @@ A huddle with a bedside nurse captures and drafts a Huddle note (CAM-008). A hud
 
 ### CDO-011 — Note types and templates the hospital governs
 
-The spec lets each client manage its note types and templates (Spec §5.4, Template and Lexicon Management §6.19). There's no Client Administration PRD. ⚠️ **Gap:** until there is one, the note types are the product's (NTE-002) and the same at every hospital.
+The spec lets each client manage its note types and templates (Spec §5.4, Template and Lexicon Management §6.19). It would be a setting in Client Administration, which lists it but doesn't design it in this phase ([client-administration.md](client-administration.md), "CLA-090 — One home for the hospital's settings"). ⚠️ **Gap:** until it does, the note types are the product's (NTE-002) and the same at every hospital.
 
 ### CDO-012 — Delivery where the hospital takes no write-back
 

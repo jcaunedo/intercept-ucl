@@ -19,14 +19,6 @@ import {
 	type MonitorAlarmParameter,
 } from "@/components/data-display/patient-monitor";
 import { EmptyState } from "@/components/feedback/empty-state";
-import {
-	Breadcrumb,
-	BreadcrumbItem,
-	BreadcrumbLink,
-	BreadcrumbList,
-	BreadcrumbPage,
-	BreadcrumbSeparator,
-} from "@/components/navigation/breadcrumb";
 import { FilterBar, FilterBarControls, FilterBarFilters } from "@/components/forms/filter-bar";
 import { SearchInput } from "@/components/forms/search-input";
 import { Switch } from "@/components/forms/switch";
@@ -69,6 +61,7 @@ import {
 	type QuickView,
 	type SortOrderId,
 } from "../shared/patient-panel";
+import { ParentBreadcrumb, type ParentPage } from "../shared/parent-breadcrumb";
 import { usePagePreferences } from "../page-preferences";
 import { useLocationFlag } from "../location-state";
 import { usePatientNavigation } from "../patient-navigation";
@@ -175,7 +168,12 @@ type MonitoringPanelProps = {
 	 * The page's place, for a page opened from another one: a breadcrumb over the summary, its first link back to the
 	 * parent page (Virtual Sepsis under Protocols, PRD Sidebar NAV-044). None on Monitoring itself.
 	 */
-	parent?: { label: string; page: string; current: string };
+	parent?: ParentPage;
+	/**
+	 * A section of the page's own between its summary and the filters, e.g. Virtual Sepsis's compliance summary. Gets the
+	 * hospital tab's id, or nothing on All hospitals. The filters don't change it.
+	 */
+	overview?: (hospitalId?: string) => React.ReactNode;
 	/**
 	 * Ranks the cards by sepsis urgency, whatever the sort, as the Sepsis chip does (`bySepsisUrgency`): an overdue
 	 * bundle element, suspected, risk, confirmed. With it the page has no Sort menu and the List's headers don't sort,
@@ -448,6 +446,7 @@ function MonitoringPanel({
 	closedResolutions = {},
 	offersFamilyUpdate = false,
 	parent,
+	overview,
 	sepsisOrder = false,
 }: MonitoringPanelProps) {
 	const navigation = usePatientNavigation();
@@ -851,23 +850,7 @@ function MonitoringPanel({
 				</div>
 
 				<main className='flex flex-1 flex-col gap-6 p-6'>
-					{parent ? (
-						<Breadcrumb className='-mb-4'>
-							<BreadcrumbList>
-								<BreadcrumbItem>
-									<BreadcrumbLink asChild>
-										<button type='button' onClick={() => navigation?.openPage?.(parent.page)}>
-											{parent.label}
-										</button>
-									</BreadcrumbLink>
-								</BreadcrumbItem>
-								<BreadcrumbSeparator />
-								<BreadcrumbItem>
-									<BreadcrumbPage>{parent.current}</BreadcrumbPage>
-								</BreadcrumbItem>
-							</BreadcrumbList>
-						</Breadcrumb>
-					) : null}
+					{parent ? <ParentBreadcrumb {...parent} /> : null}
 					{/* As on the Census (Intercept-Live Census `167:5543`): the summary with the live feed's latest change at its
 					    right, which opens the live feed panel; then the filter chips, with the page's actions at the right, 8px
 					    apart; 24px between the rows. */}
@@ -893,6 +876,8 @@ function MonitoringPanel({
 							}}
 						/>
 					</div>
+
+					{overview?.(hospitalId === "all" ? undefined : hospitalId)}
 
 					{/* Sticks under the page header while the page scrolls (StickyFilterBar). */}
 					<StickyFilterBar onBoardTopChange={setBoardTop}>

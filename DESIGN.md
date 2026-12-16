@@ -1056,6 +1056,10 @@ Known-good code to check against: under the tab bar, a `relative flex-1` box hol
 - **The heading asks for focus more than once** (`HandoffHeading`: at once, at 50 ms and after `motionDuration.slow`). The account menu that opened the page holds the focus until it has closed, then drops it on `body`; it's only taken back from `body`, never from something the clinician has focused since.
 - **Start handoff never opens Ask Intercept Live.** It did until this page existed; `startHandoff` in the shell goes to the page.
 - **Sickest first is settled when it's sent** (`sendShiftHandoff` sorts by the severity the clinician set). While they review, the rows hold still, so setting a severity doesn't move the row under the pointer.
+- **Start handoff and Review handoff open it in a window of its own (user's calls; HND-013), and every one goes through `openHandoffPage` in the shell**, so they all do. `handoff-window.ts` opens one named popup per handoff (`intercept-live-handoff:<clinician>:<sender>`, no sender for the clinician's own): keep the name, it's how a second press finds the open window and how the page knows it's that window. `window.open` has to run in the click itself (nothing awaited before it), or the browser blocks it. Blocked, or with no address to open (`locationHref`; the Shift handoff stories), the page opens as the overlay above, so the overlay stays.
+- **The windows tell each other what changed** (`postMessage`, same origin only), through the app's, which passes it on to the others. What came from another window is never sent back to it, or they'd answer each other forever. Mock: in the app they all read the API.
+- **A received handoff's window stays blank until the app has sent it** (`synced`). It starts as the signed-in clinician with nothing received, so without the wait it flashes their own handoff, "Handoff to…", before the right one.
+- **The handoff's window never turns into a second app:** Ask {first name} and what follows Acknowledge happen in the app's window (`ask`, `acknowledged`). Only a patient's page opens in it, with Back to the handoff.
 
 Figma: none yet.
 
@@ -1143,6 +1147,17 @@ Known-good code to check against:
 ## Intercept Live › Sepsis status comes from the record (`src/layouts/intercept-live/shared/sepsis-status.ts`)
 
 **Rule (Dec 7, 2026, user's calls; PRD Patient card PC-086):** a patient's sepsis status (**Sepsis risk**, **Sepsis suspected**, **Sepsis confirmed**) is worked out from their record alone by `sepsisStatusOf`: `sepsis.state` `tracking` → confirmed, `candidate` → suspected, `rejected` / `excluded` → none, else `sepsisScreen` → risk. Nothing else stores it (the census's `sepsisWatch` was removed), so the flag, the Sepsis chip and Filters group, Patients' Clinical context, Virtual Sepsis, the patient header and the alert panel can't disagree. `withSepsis` (lists) and `withSepsisFlag` (one tag row) put the status's flag first and drop any other flag about sepsis (`isSepsisFlag`, an open sepsis alert's), keeping that alert's findings in the popover. Every label starts with "Sepsis" so the flags scan together (user's call). **Keep:** don't add a sepsis flag to a page's sample tags or a second source of the status; run the tags through `withSepsis` / `withSepsisFlag` after `withAlertFlags`, as `monitoring.tsx`, `patients.tsx`, `patientBadges` and the alert panel do. The labels in `sepsisStatusLabels` and `patientCardLeadingFlags` must match.
+
+## Intercept Live › Sepsis bundle compliance has no score and no status color (`src/layouts/intercept-live/monitoring/sepsis-compliance.tsx`)
+
+**Rules (Dec 16, 2026; PRD Virtual Sepsis VSP-004):**
+
+- **SEP-1 and the hospital's protocol are two results side by side**, never added up, averaged or drawn on one bar. With no protocol, its half says so and doesn't repeat SEP-1.
+- **One hospital at a time.** No table, ranking or total across hospitals: the spec's hospital isolation (BR-09, DEC-05). The picker under All hospitals lists every hospital the clinician covers, though the page's tabs list only those with a sepsis patient.
+- **One mark per case, in neutral fills** (solid `neutral`, `icon-subtle`, an outline), capped at 64px wide so 3 cases don't look like a full bar. No green, amber or red: there's no target to judge against. The same counts are in words under the marks, which are hidden from screen readers.
+- **The count leads and the percentage follows**, smaller: with 4 cases, 75% says less than "3 of 4".
+
+Figma: none yet.
 
 ## Family messages are the message-family icon (`src/components/icons/message-family-icon/message-family-icon.tsx`)
 

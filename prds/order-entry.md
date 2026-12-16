@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 11, 2026
 Created by: Julio Caunedo
-Last updated: Dec 15, 2026
-Latest update: the APP's co-signature route is built on both sides, with the hospital's signature still needed after the intensivist's (ORE-030), an accepted recommendation becomes an active order once signed (ORE-014), an alert's order set shows in the Orders tab before it's decided (ORE-012), and the two duplicate orders in the Inbox's sample data are fixed (ORE-021). Why: these parts of the module follow orders that already exist, so they could be finished before New order is decided (ORE-OD-01).
-Recent updates: Created on Dec 11, 2026.
+Last updated: Dec 16, 2026
+Latest update: The order write-back setting and the hospital's order-set library link to PRD Client Administration, which owns a hospital's settings (ORE-040).
+Recent updates: On Dec 15, the APP's co-signature route was built on both sides (ORE-030), an accepted recommendation became an active order once signed (ORE-014) and an alert's order set showed in the Orders tab before it's decided (ORE-012). Created on Dec 11, 2026.
 Scope: The Order Entry module (Spec §5.5, with §8.5) in Intercept Live's Clinical workspace: which PRD owns each order requirement (OE-01 to OE-08), and the parts no PRD owns: placing an order (New order, the catalog, order sets, the basket, signing), the allergy and duplicate checks, the two co-signature routes and the order's lifecycle.
 Purpose: Defines placing an order before it's designed, so the Orders tab, recommendations, pathways and the Inbox share one flow and one set of order statuses.
 -->
@@ -23,7 +23,7 @@ Purpose: Defines placing an order before it's designed, so the Orders tab, recom
 **Source:** built: `src/layouts/intercept-live/patient-details/sections/orders-section.tsx` (active orders, recommendations, suggested order sets, co-signature), `src/layouts/intercept-live/patient-details/order-decisions.ts` (what was decided on each recommendation, and the order it became), `src/layouts/intercept-live/inbox/order-inbox-items.ts` (suggested orders and orders to co-sign in the Inbox), `src/layouts/intercept-live/alert-panel/care-pathway.tsx` (pathway order sets), `src/layouts/intercept-live/sample-data/use-sample-live-feed.ts` (accepted pathway orders joining the active list). Not built: New order, the basket, signing outside a pathway, the allergy check, the lifecycle  
 **Figma:** none for New order  
 **Status:** Partly built: viewing orders, deciding recommendations and co-signing an APP's are built (PRD Orders); placing an order is not designed  
-**Last updated:** December 15, 2026
+**Last updated:** December 16, 2026
 
 ---
 
@@ -120,7 +120,7 @@ Until it's co-signed, an order is **Awaiting co-signature**, not active.
 
 ### ORE-040 — Per hospital
 
-Each hospital's setting decides whether Intercept's signed orders are written to its EHR. Where they are, the order goes to the EHR and its status comes back. Where they aren't, the order goes to the hospital's team as a recommendation to enter, and the panel's sign button says so: **Send to the hospital team**.
+Each hospital's setting ([client-administration.md](client-administration.md), "CLA-041 — Write-back") decides whether Intercept's signed orders are written to its EHR. Where they are, the order goes to the EHR and its status comes back. Where they aren't, the order goes to the hospital's team as a recommendation to enter, and the panel's sign button says so: **Send to the hospital team**.
 
 ⚠️ **Constraint:** material shown outside the team doesn't depict screen-operated or overlay fallback paths (Team Brief; PDR-061's Constraint). What a non-write-back hospital's order says is open (PDR-OD-03, DU-23's "Complete in hospital EHR").
 
@@ -195,6 +195,6 @@ Acting on an active order (Discontinue, Modify) is [patient-details-orders.md](p
 | Experience | Where it belongs |
 |---|---|
 | Verbal and telephone orders | No source asks for them; Scenario 4's phone sign-off is a mock (the DKA protocol) |
-| The order-set library and its management per hospital | Client Administration (no PRD yet) |
+| The order-set library and its management per hospital | [client-administration.md](client-administration.md) ("CLA-090 — One home for the hospital's settings"), listed there and not designed in this phase |
 | Formulary, pharmacy review, interactions | The hospital's pharmacy (Spec §5.5) |
 | Nurse-run standing order sets (electrolytes) | Later (Spec §8.5) |

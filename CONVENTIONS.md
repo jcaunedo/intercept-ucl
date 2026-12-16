@@ -85,6 +85,8 @@ Each PRD has its own prefix. The same prefix with a suffix numbers the PRD's oth
 | `HND-` | Shift handoff (`prds/shift-handoff.md`; `HO-` is Cowork's) | Dec 11, 2026 |
 | `BTK-` | Shared bedside tasks (`prds/bedside-tasks.md`) | Dec 11, 2026 |
 | `COM-` | Clinical communication (`prds/clinical-communication.md`; `CC-` is Cowork's and the Chat composer's, `CCO-` Care coordination's) | Dec 14, 2026 |
+| `SYA-` | System Administration (`prds/system-administration.md`; `SA-` is Cowork's) | Dec 16, 2026 |
+| `CLA-` | Client Administration (`prds/client-administration.md`; `CA-` and `CL-` are Cowork's) | Dec 16, 2026 |
 
 This table is the only list of the repo's prefixes: other docs point here.
 
@@ -164,9 +166,9 @@ The project profile: what `ucl-generate-prd` reads before it writes or reviews a
 | Item | Value |
 | --- | --- |
 | PRD folder | `prds/`, one file per screen, component or flow, no category folders. Terms in [prds/glossary.md](prds/glossary.md). Each PRD gets a Storybook page (CLAUDE.md → "PRDs and Documents in Storybook") |
-| Product | Intercept Live, the Clinical workspace (CLAUDE.md → "Project"). The Marketplace workspace has [prds/marketplace.md](prds/marketplace.md); Administration has no PRDs yet |
+| Product | Intercept Live, the Clinical workspace (CLAUDE.md → "Project"). The Marketplace workspace has [prds/marketplace.md](prds/marketplace.md); Administration has two, one per side: [prds/system-administration.md](prds/system-administration.md) (Intercept's) and [prds/client-administration.md](prds/client-administration.md) (the hospital's) |
 | Requirement IDs | Cowork's, plus the repo-local PRD prefixes ("IDs" above) |
-| Shared rules | [prds/clinical-communication.md](prds/clinical-communication.md): the communication model every surface that shows a conversation follows (Messages, the patient's tab and header panel, the alert panel, Ask Intercept Live's contract). [prds/care-coordination.md](prds/care-coordination.md): Intercept drafts, a clinician decides; urgent work never waits in a list; each step on the patient's record |
+| Shared rules | [prds/clinical-communication.md](prds/clinical-communication.md): the communication model every surface that shows a conversation follows (Messages, the patient's tab and header panel, the alert panel, Ask Intercept Live's contract). [prds/care-coordination.md](prds/care-coordination.md): Intercept drafts, a clinician decides; urgent work never waits in a list; each step on the patient's record. [prds/client-administration.md](prds/client-administration.md): every setting a hospital makes for itself (write-back, access, alert thresholds, sepsis protocol, recording consent) |
 | Copy | Load `intercept-copywriter` before writing UI copy |
 | Screen sizes | The breakpoints in `src/lib/breakpoints.ts`. Clinicians work on multi-monitor desktops, so the desktop is the main case |
 
@@ -180,7 +182,7 @@ Who uses Intercept Live, and what PRDs call them. Definitions are in [prds/gloss
 | **Advanced Practice Provider (APP)** | Clinical workspace | As the intensivist, except orders that need supervising sign-off go to the intensivist | the APP |
 | **Critical Care RN** | Clinical workspace | View; acknowledge; escalate to the intensivist or APP; message; raise concerns. Can't sign orders | the Critical Care RN |
 | **Specialist (consult)** | One consult encounter | View the consult packet, join the session, return a recommendation. Can't browse the census | the specialist |
-| **System Administrator**, **Client Administrator**, **Client Manager** | Administration workspace (no PRDs yet) | Requirements §4 | by their name |
+| **System Administrator**, **Client Administrator**, **Client Manager** | Administration workspace: [prds/system-administration.md](prds/system-administration.md) for the first, [prds/client-administration.md](prds/client-administration.md) for the other two | Requirements §4 | by their name |
 | **Hospital Bedside Nurse** | No UI of their own: reached through the hospital's messaging and the bedside camera | Counterparty, not a user | the bedside nurse |
 | **Family / patient representative** | No UI of their own; only in some scenarios | Counterparty, not a user | the family |
 | **Demo Operator** | The simulator, internal | Start, stop and reset scenarios; inject events. Never shown externally or named in product copy | — |

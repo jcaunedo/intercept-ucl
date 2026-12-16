@@ -2,7 +2,7 @@
 Created: Oct 22, 2026
 Created by: Julio Caunedo
 Last updated: Dec 16, 2026
-Latest update: **Start handoff** and **Handoff acknowledgment** follow the built shift handoff: a full page of its own (**Handoff page**, was Handoff panel), and the outgoing clinician responsible until it's acknowledged (PRD HND-020, HND-024). **Illness severity** was added (PRD HND-021).
+Latest update: **Sepsis bundle compliance** was added (PRD VSP-004). **Start handoff** and **Handoff acknowledgment** follow the built shift handoff: a full page of its own (**Handoff page**, was Handoff panel) that opens in its own window for both clinicians, and the outgoing clinician responsible until it's acknowledged (PRD HND-013, HND-020, HND-024). **Illness severity** was added (PRD HND-021). **Acceptance rate (AI agent)**, **Audit trail**, **Recording consent profile** and **Reference protocol** were added with PRDs System Administration and Client Administration, and the **System Administrator**'s data access is naming conflict 14.
 Recent updates: On Dec 15, 2026, **Co-signature (supervising)** was added, next to the hospital's (PRD PDR-062, ORE-030), and **Family contact** became several people on the hospital's record, the designated one first (PRD FAM-010). On Dec 14, **Family message**, **Attending attestation** and **Awaiting attestation** were added (PRD FAM-021, NTE-013).
 Scope: Every term used across the Intercept Live design phase: the System Specification, the Design Phase Team Brief, PRDs in prds/, and the UCL docs (CLAUDE.md, DESIGN.md, MOTION.md, SIZE-SCALE.md).
 Purpose: One shared vocabulary for design, product, engineering and clinical reviewers, so a term means the same thing in every spec, screen and component.
@@ -21,7 +21,7 @@ Each table has three columns: the term, its definition, and the document it come
 | Spec §x, Spec Introduction, Spec Appendix A | `documents/Intercept Live - Virtual Care OS - System Specifications.md` (Draft v0.1, May 2026) |
 | Brief | `documents/Intercept Live Design Phase Team Brief.md` (Oct 20, 2026) |
 | Left Nav Spec | `documents/Intercept Live — Left Nav Spec.md` (Nov 14, 2026) |
-| Requirements §x, Requirements <ID>, or the ID alone (PD-, SV-, AL-, VS-, OE-, CD-, CC-, SC-, CH-, HO-, BR-, Q-) | `documents/specs/requirements-specification.md` (v0.7, Cowork snapshot Oct 29, 2026) |
+| Requirements §x, Requirements <ID>, or the ID alone (PD-, SV-, AL-, VS-, OE-, CD-, CC-, SC-, SA-, CA-, CH-, HO-, BR-, Q-) | `documents/specs/requirements-specification.md` (v0.7, Cowork snapshot Oct 29, 2026) |
 | DU-xx | `documents/specs/design-update-spec.md` (v1.0, Cowork snapshot Oct 29, 2026) |
 | Simulator SD-xx, SIM-xx | `documents/specs/simulator-specification.md` and `documents/specs/simulator-requirements.md` (v0.6, Cowork snapshot Oct 29, 2026) |
 | Demo Use Cases (Scenario n or Sn, step n, site table, demo rules) | `documents/scenarios/InterceptLIVE_Demo_Use_Cases.pdf`, the demonstration scenarios |
@@ -62,6 +62,8 @@ Each table has three columns: the term, its definition, and the document it come
 | PRD Patient monitor, PRD PMN-xxx | `prds/patient-monitor.md` |
 | PRD Patients, PRD CEN-xxx | `prds/patients.md` |
 | PRD Schedule, PRD SCH-xxx | `prds/schedule.md` |
+| PRD System Administration, PRD SYA-xxx | `prds/system-administration.md` |
+| PRD Client Administration, PRD CLA-xxx | `prds/client-administration.md` |
 | PRD Sidebar, PRD NAV-xxx | `prds/sidebar.md` |
 | PRD Specialty Care Access, PRD SCA-xxx | `prds/specialty-care-access.md` |
 | PRD Transitions of care, PRD TOC-xxx | `prds/transitions-of-care.md` |
@@ -166,7 +168,7 @@ Each table has three columns: the term, its definition, and the document it come
 | **Operations Lead** | Operations executive who owns credentialing, licensing, privileging, hospital implementation logistics and cross-functional coordination. | Spec §3.6 |
 | **Scheduling Coordinator** | Builds and publishes the provider shift schedule, checking requests against the Eligibility Rules Engine. | Spec §3.4 |
 | **Support Coordinator** | Handles day-to-day reconciliation that keeps shifts running: call-queue logins, online/offline toggles, schedule-versus-coverage checks and call routing. | Spec §3.5 |
-| **System Administrator** | Intercept-internal platform administrator. The only User Type with unrestricted cross-tenant data access. | Spec §3.7 |
+| **System Administrator** | Intercept-internal platform administrator. The only User Type with cross-tenant access. ⚠️ The spec calls that access unrestricted; the requirements limit it to operational, non-patient data (conflict 14). | Spec §3.7, SA-04 |
 
 ---
 
@@ -246,6 +248,7 @@ Each table has three columns: the term, its definition, and the document it come
 
 | Term | Definition | Source |
 | --- | --- | --- |
+| **Acceptance rate (AI agent)** | *Proposed* how often clinicians take what an agent suggests: accepted plus modified, over the suggestions they decided, always with its count. Suggestions left to elapse show apart. | SA-03, BR-07, PRD SYA-031 |
 | **AI agent** | A governed AI component hosted by the Agentic AI Framework, with a declared autonomy posture and regulatory posture. The spec defines 13. | Spec §8 |
 | **AI Scribe** | Ambient-listening agent that drafts structured notes from the bedside camera session for the clinician to review, edit and sign. Semi-autonomous. The key feature in Overlay deployments. | Spec §8.6 |
 | **Autonomy posture** | How much an agent may do on its own. **Recommendation-only:** suggests, and a human acts. **Semi-autonomous:** maintains state or drafts output by itself, but every clinical action is taken by a clinician. | Spec §8 |
@@ -459,6 +462,7 @@ The terms in this section come from the Patient card PRD. Vocabulary marked *pro
 | Term | Definition | Source |
 | --- | --- | --- |
 | **ADC (Average Daily Census)** | Average occupied beds in a unit over a period. The pricing unit for Intercept's services. | Spec Appendix A |
+| **Audit trail** | *Proposed* a hospital's record of who did what in Intercept Live: changes to settings, access, patient records opened, clinical actions and AI suggestions. Nobody can edit it. In the prototype it's synthetic, a design element and not a compliance system. | CA-06, Spec §6.8, PRD CLA-080 |
 | **BAA (Business Associate Agreement)** | HIPAA contract required with any party that handles PHI. | Spec Appendix A |
 | **CLP** | Credentialing-Licensing-Privileging. The interview and process at the end of provider onboarding. | Spec §5.13 |
 | **CMS** | Centers for Medicare & Medicaid Services. Owner of SEP-1 and the Two-Midnight Rule. | General |
@@ -473,7 +477,10 @@ The terms in this section come from the Patient card PRD. Vocabulary marked *pro
 | **Professional fees** | Physician billing (Medicare Part B), as opposed to hospital facility fees (Part A). | Spec Appendix A |
 | **RAC (Recovery Audit Contractor)** | CMS auditor of Medicare claims. | Spec Appendix A |
 | **RPO / RTO** | Recovery Point Objective (maximum data loss) / Recovery Time Objective (maximum downtime). | Spec Appendix A |
+| **Recording consent profile** | A hospital's rule on who agrees before Intercept records: **one-party** (the clinician's consent is enough) or **all-party** (everyone in the room or on the call). | CA-05, Spec §5.4, PRD CLA-070 |
+| **Reference protocol** | The set of thresholds, bundle steps and monitoring intervals the prototype starts from, shown as configurable. Each hospital's own protocol replaces it. Its values are illustrative until clinically validated. | BR-15, CA-03, Requirements §7.1 |
 | **SaMD (Software as a Medical Device)** | FDA category for software that is a medical device. Clinical decision-making agents need clearance. | Spec Appendix A |
+| **Sepsis bundle compliance** | *Proposed* how often confirmed sepsis cases had every bundle element that applies done on time, over a period. SEP-1 and the hospital's own protocol are counted apart, never as one number. Per hospital on Virtual Sepsis; SEP-1 for the whole program in Analytics. | Requirements VS-08, PRD VSP-004, PRD OUT-001 |
 | **SOC 2 Type II** | The platform's target security assurance framework. | Spec Appendix A |
 | **SOW (Statement of Work)** | The contract that defines each deliverable. Intercept can reject a deliverable only for specific nonconformance with it. | Brief |
 | **Take rate** | The platform's share of a Marketplace transaction. | Spec Appendix A |
@@ -511,7 +518,7 @@ The terms in this section come from the Patient card PRD. Vocabulary marked *pro
 | **Family thread** | Not used since Dec 14, 2026: family updates and messages stay in the patient page's family update panel, with its History, and the Inbox. Was: a patient's family updates, and the family's questions, as one thread on the Messages page. | PRD FAM-070, MSG-027 |
 | **Family update** | *Proposed* a plain-language update to the patient's designated contact, drafted by Intercept Live from the record; a clinician sends it as drafted or edited, or doesn't send it. It reaches the family by a secure link on their phone (no account). A video call invite is out of this phase (PRD FAM-OD-09). | Requirements CC-08; DU-26; PRD FAM-030 |
 | **Handoff acknowledgment** | *Proposed* the incoming clinician confirming they have the outgoing clinician's handoff: from then on they're responsible for its patients, and what was left open becomes Handoff items in their Inbox. Until then, the outgoing clinician is responsible. | Spec §6.21; Requirements HO-02; PRD HND-024, HND-031 |
-| **Handoff page** | *Proposed* the full page where a shift handoff is reviewed, sent and acknowledged: the outgoing clinician's patients, sickest first, each with what's open and a note for the next shift, then Send handoff; the same page opens for the incoming clinician with Acknowledge handoff. | DU-31; PRD HND-020 |
+| **Handoff page** | *Proposed* the full page where a shift handoff is reviewed, sent and acknowledged: the outgoing clinician's patients, sickest first, each with what's open and a note for the next shift, then Send handoff; the same page opens for the incoming clinician with Acknowledge handoff. Both open it in a window of its own. | DU-31; PRD HND-013, HND-020 |
 | **Illness severity** | *Proposed* how sick the outgoing clinician judges a patient at handoff: **Unstable** (needs someone now), **Watcher** (could get worse this shift) or **Stable** (nothing expected). I-PASS's first part; a clinician's judgment, not the acuity score. | General, PRD HND-021 |
 | **Hospital connection state** | *Proposed* whether a hospital's data is reaching Intercept Live: **Live**, **Delayed** (slower than expected, or some streams stopped) or **Offline** (nothing arrives), per hospital, shown on its group heading and its patients' pages; its patients' values turn Stale as they age. | DU-06, DU-32; PRD CSU-010 |
 | **New order** | *Proposed* the order panel the patient page's + menu opens: search the hospital's catalog or pick an order set, fill each order in the basket, then **Sign orders**, which checks allergies and duplicates and sends each order to the hospital's EHR or its team. | Requirements OE-02, OE-04; PRD ORE-010 |
@@ -590,7 +597,7 @@ The terms in this section come from the Patient card PRD. Vocabulary marked *pro
 | **Team on shift** | *Proposed* the Intercept clinicians on shift with the user, shown in the app header on every page but a patient's; they open the care team panel with the Intercept team alone. Not a patient's care team. | PRD Care team CTM-040 |
 | **Huddle (call)** | *Proposed* a video call between Intercept clinicians, internal communication between team members, started with Start huddle (the webcam icon) on an Intercept colleague, in the team on shift's panel or a patient's care team panel: it rings, the colleague picks up, more can be added, and it shrinks to a mini window while the clinician works. Not the **video consult**, which calls the bedside about a patient. | PRD Care team CTM-021, CTM-041 |
 | **Presence (care team)** | *Proposed* whether a person on the care team can be reached now: **Online** (green dot), **Away** (amber dot, an amber Away badge) or **Offline** (pale dot, an Offline badge); away or offline, no call, a message waits. ⚠️ How it maps to the **Status (availability)** a clinician sets in the account menu (Available, Busy, Away, In camera, On a call) is open (conflict 12). | Spec §6.12, PRD CTM-020 |
-| **Start handoff** | *Proposed* the action at the end of a shift, in the app header and the account menu: it opens the **Handoff page** with the clinician's patients, sickest first, each drafted, to review and send. Signing out on shift offers it first. | Spec §5.1, PRD ACM-031, ACM-060, HDR-002, HND-020 |
+| **Start handoff** | *Proposed* the action at the end of a shift, in the app header and the account menu: it opens the **Handoff page**, in a window of its own, with the clinician's patients, sickest first, each drafted, to review and send. Signing out on shift offers it first. | Spec §5.1, PRD ACM-031, ACM-060, HDR-002, HND-020 |
 | **Profile & credentials** | *Proposed* the user's own page, from the account menu: licenses, hospital privileges and when each expires; they decide which Marketplace shifts an independent clinician sees. | Spec §6.7, PRD ACM-050 |
 | **Request (Marketplace)** | *Proposed* A hospital's open ask, posted through the Marketplace, for a credentialed clinician to cover a gap: **shift coverage** (e.g. a 12-hour intensivist shift, a weekend APP block, a Sunday-night critical care RN slot) or, per §5.18, an **on-demand specialist consult** for one patient. The matching engine shows it only to eligible clinicians (state license, hospital privileges, current credentials, time-zone fit, stated preferences); the first to accept books it, and it settles at the agreed take rate. **Where it's used, the sidebar:** **Requests** is an item of the Marketplace workspace and the landing page for two of its sides. A hospital requesting coverage sees its own requests and their status, and creates one with the **New coverage request** button at the top of its sidebar (a button, not an item, because creating a request is an action, not a place). Intercept oversight sees every request in the network, to review matches (the Marketplace Curator, §5.18). Independent clinicians have no Requests item: they see the same requests from the other side as **Open shifts**, filtered to the ones they're eligible for. Not the **Consult request** above (a hospital calling the hub for a video consult). 2027 scope; the Marketplace workspace carries a "Preview" tag. ⚠️ **Decision needed:** whether Requests also lists specialist consult requests or only shift coverage ("New coverage request" suggests shifts only), and a request's statuses (none defined yet). | Spec §5.18, Left Nav Spec, PRD NAV-022 |
 | **Payer** | Who pays for the patient's care: an insurer, Medicaid or Medicare, or none ("Uninsured"). Scenario 2 writes "payer = uninsured" as a metric. | Demo Use Cases Scenario 2 |
@@ -678,3 +685,4 @@ Resolve each one with Intercept or the doc owner, then update the entry above.
 | 11 | "Request": a Marketplace request vs a Consult request vs Request specialist | Left Nav Spec (Marketplace › Requests, New coverage request), Spec §5.18 vs PRD Bedside camera CAM-017 (Consult request) and SC-01 (Request specialist) | ⚠️ **Decision needed:** keep **Consult request** for the hub's incoming video call, and say **coverage request** for a Marketplace shift request. Decide whether a specialist consult from Request specialist appears in Marketplace › Requests |
 | 12 | Presence (Online, Away, Offline) vs Status (Available, Busy, Away, In camera, On a call) | PRD Care team CTM-020 vs PRD Account menu ACM-020, Spec §6.12 | ⚠️ **Decision needed:** one set of words, or a stated mapping (does Busy read Away? In camera Online?). PRD Care team CTM-OD-03 |
 | 13 | A pathway's status | PRD Alert maximized modal, PRD Orders, the code vs PRD Care plan §3.4 | Recommended for Suggested and Needs review, In progress for Active, Discontinued added, Awaiting co-signature as the orders' state (PRD Care plan §3.4). The build says Recommended and In progress; ⚠️ it still shows Awaiting co-signature as the pathway's badge |
+| 14 | The System Administrator's access: "unrestricted cross-tenant data access" vs operational, non-patient data only | Spec §3.7 vs SA-04, DEC-05 | Follow the requirements, which are confirmed: operational data only (PRD System Administration SYA-001) |

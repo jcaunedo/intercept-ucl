@@ -7,7 +7,7 @@ status: proposed — confirm with Intercept
 Created: Nov 17, 2026
 Created by: Julio Caunedo
 Last updated: Dec 16, 2026
-Latest update: a handed-over item has **Open** in place of **Accept** (INB-023), and a handoff waiting to be acknowledged shows at the top of To do (INB-050), now that the shift handoff is built. Why: acknowledging the handoff already takes its items over, so accepting each one asked twice.
+Latest update: a handed-over item has **Open** in place of **Accept** (INB-023), and a handoff waiting to be acknowledged shows at the top of To do, its Review handoff opening in a window of its own (INB-050), now that the shift handoff is built. Why: acknowledging the handoff already takes its items over, so accepting each one asked twice.
 Recent updates: On Dec 15, 2026, an APP's order waiting for the intensivist's co-signature came in as its own kind, **To co-sign** (INB-001), and a suggested order became the patient's own order recommendation, with **Decline order** asking why (INB-023). On Dec 14, a message from a patient's family began coming in as its own kind, **Family message** (PRD Family update FAM-021).
 Scope: Intercept Live's Inbox page in the Clinical workspace (src/layouts/intercept-live/inbox/: InboxPanel and its sample items): what's in the queue, To do and Done, the order, each kind's actions, filters, sorting, several at once, and how its alerts relate to Monitoring's. Sources: documents/Intercept Live — Left Nav Spec.md (Inbox), the System Specification §6.21 Work Management and Inbox and §5.6, PRD Sidebar NAV-020 and NAV-042, intercept.ds Inbox table (`1531:7584`).
 Purpose: Records what the first Inbox layout does, so the team can confirm or change it, and lists what's still open.
@@ -186,7 +186,7 @@ Each To do row has a checkbox, and the heading row selects every row shown. With
 What's still in To do at the end of the shift goes to the incoming clinician's Inbox once they acknowledge the handoff (§6.21, HO-02), as a **Handoff** item naming who handed it over. The tab bar says so.
 
 - ✅ **Resolved:** a Handoff item has **Open**, not **Accept**: acknowledging the handoff already took it over, so accepting each item would ask the same question again. It's done with **Mark done**.
-- ✅ **Resolved:** a handoff not acknowledged yet waits at the top of To do, over the filters, with who it's from, how many patients and **Review handoff**; its items come in once it's acknowledged ([shift-handoff.md](shift-handoff.md), "HND-030 — The notice", "HND-031 — Acknowledging").
+- ✅ **Resolved:** a handoff not acknowledged yet waits at the top of To do, over the filters, with who it's from, how many patients and **Review handoff**, which opens it in a window of its own ([shift-handoff.md](shift-handoff.md), HND-013); its items come in once it's acknowledged ([shift-handoff.md](shift-handoff.md), "HND-030 — The notice", "HND-031 — Acknowledging").
 - ℹ️ An open alert that was handed over stays an Alert item, not a second one under Handoff.
 
 ### INB-060 — Where it opens

@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 // Story-only helper, not part of the card's public API.
 import { useLivePatients } from "@/components/data-display/patient-monitor/use-live-vitals";
-import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, screen, spyOn, userEvent, waitFor, within } from "storybook/test";
 
 import { sampleAlertDetails, samplePatientConsults } from "../alert-panel/sample-data/sample-alert-panel";
 import {
@@ -17,6 +17,8 @@ import { sampleSavedQuickRequests } from "../sample-data/sample-quick-requests";
 import { samplePatientRecords } from "../patient-details/sample-data/sample-patient-details";
 import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser } from "../sample-data/sample-workspace";
 import { sampleClinicianViews, sampleShiftHandoff } from "../shift-handoff/sample-data/sample-shift-handoff";
+import type { HandoffPatient } from "../shift-handoff/shift-handoff-data";
+import { resetShiftHandoffs, sendShiftHandoff } from "../shift-handoff/shift-handoff-store";
 import { sampleOpenShifts, sampleScheduleShifts } from "../schedule/sample-data/sample-schedule";
 import { sampleMessageConversations, sampleNewConversationReplies } from "../messages/sample-data/sample-messages";
 import { sampleInboxItems } from "../inbox/sample-data/sample-inbox";
@@ -38,6 +40,7 @@ import { useSampleLiveFeed, withFeedAlerts } from "../sample-data/use-sample-liv
 import { sampleSpecialistRequests } from "../specialist-request/sample-data/sample-specialist-network";
 import { Monitoring, type MonitoringProps } from "./monitoring";
 import { sampleEscalationTargets, sampleMonitoringAlerts, sampleMonitoringPatients } from "./sample-data/sample-monitoring";
+import { sampleSepsisCompliance } from "./sample-data/sample-sepsis-compliance";
 
 const meta = {
 	title: "Layouts/Intercept Live/Monitoring",
@@ -72,6 +75,8 @@ const meta = {
 		inbox: { items: sampleInboxItems, onItemAction: fn() },
 		// The Sidebar's Analytics: the outcomes dashboard, one synthetic month (Scenario 6 ends on it).
 		analytics: { data: sampleOutcomes, onExport: fn() },
+		// Virtual Sepsis's compliance summary, a hospital at a time.
+		sepsisCompliance: sampleSepsisCompliance,
 		patients: sampleMonitoringPatients,
 		alerts: sampleMonitoringAlerts,
 		escalationTargets: sampleEscalationTargets,
@@ -427,7 +432,7 @@ export const ShareableLink: Story = {
 
 /**
  * The shift handoff in a shared link (PRD Shift handoff HND-012): `page=handoff` opens the clinician's handoff, `back`
- * the page under it. Back there puts that page in the address, and Start handoff puts the handoff back.
+ * the page under it. Back there puts that page in the address.
  */
 export const ShareableLinkHandoff: Story = {
 	beforeEach: () => {
@@ -445,8 +450,88 @@ export const ShareableLinkHandoff: Story = {
 		await userEvent.click(canvas.getByRole("button", { name: "Patients" }));
 		await waitFor(() => expect(addressParam("page")).toBe("patients"));
 		await expect(addressParam("back")).toBeNull();
-		await userEvent.click(await canvas.findByRole("button", { name: "Start handoff" }));
-		await waitFor(() => expect(addressParam("page")).toBe("handoff"));
+	},
+};
+
+/**
+ * Start handoff opens the handoff in a window of its own (PRD Shift handoff HND-013), and Monitoring stays as it was.
+ * Pressed again, it brings that window to the front. When the browser blocks it, the handoff opens in place.
+ */
+export const HandoffWindow: Story = {
+	beforeEach: () => clearPrototypeLocation({ onlyInTests: true }),
+	render: (args) => <LiveMonitoring {...args} />,
+	play: async ({ canvas, userEvent }) => {
+		const handoff = { closed: false, focus: fn(), postMessage: fn() };
+		const open = spyOn(window, "open").mockReturnValue(handoff as unknown as Window);
+		try {
+			const start = await canvas.findByRole("button", { name: "Start handoff" }, { timeout: 10000 });
+			await userEvent.click(start);
+			await expect(open).toHaveBeenCalledTimes(1);
+			await expect(new URL(String(open.mock.calls[0][0])).searchParams.get("page")).toBe("handoff");
+			await expect(canvas.queryByRole("main", { name: "Shift handoff" })).not.toBeInTheDocument();
+			await expect(addressParam("page")).toBe("monitoring");
+			await userEvent.click(start);
+			await expect(open).toHaveBeenCalledTimes(1);
+			await expect(handoff.focus).toHaveBeenCalledTimes(2);
+			// Closed, then blocked by the browser: in place.
+			handoff.closed = true;
+			open.mockReturnValue(null);
+			await userEvent.click(start);
+			await expect(await canvas.findByRole("main", { name: "Shift handoff" })).toBeInTheDocument();
+		} finally {
+			open.mockRestore();
+		}
+	},
+};
+
+/**
+ * Review handoff opens the handoff the clinician received in a window of its own too (PRD Shift handoff HND-013), its
+ * sender in the address, and the notice goes. What they do there comes back here: acknowledging says they have the
+ * patients.
+ */
+export const ReviewHandoffWindow: Story = {
+	beforeEach: () => clearPrototypeLocation({ onlyInTests: true }),
+	render: (args) => <LiveMonitoring {...args} />,
+	play: async ({ canvas, userEvent }) => {
+		const popup = { closed: false, focus: fn(), postMessage: fn() };
+		const open = spyOn(window, "open").mockReturnValue(popup as unknown as Window);
+		try {
+			await canvas.findByRole("button", { name: "Start handoff" }, { timeout: 10000 });
+			const mark = sampleShiftHandoff.nextShift[0];
+			const { name, initials } = sampleUser;
+			const patient: HandoffPatient = {
+				id: "p1",
+				name: "Miller, Sarah",
+				fullName: "Sarah Miller",
+				location: "Sidney Regional · MICU · Bed 11",
+				hospitalId: "sidney",
+				initials: "SM",
+				summary: "",
+				watch: "",
+				items: [],
+				happened: [],
+			};
+			sendShiftHandoff(mark, {
+				patients: [patient],
+				recipients: [{ id: "me", name, initials, role: "Intensivist" }],
+				recipientOf: () => "me",
+			});
+			await userEvent.click(await screen.findByRole("button", { name: "Review handoff" }, { timeout: 5000 }));
+			await expect(open).toHaveBeenCalledTimes(1);
+			const address = new URL(String(open.mock.calls[0][0])).searchParams;
+			await expect(address.get("page")).toBe("handoff");
+			await expect(address.get("from")).toBe(mark.name);
+			await expect(canvas.queryByRole("main", { name: "Shift handoff" })).not.toBeInTheDocument();
+			await waitFor(() => expect(screen.queryByRole("button", { name: "Review handoff" })).not.toBeInTheDocument());
+			window.postMessage(
+				{ source: "intercept-live-handoff", kind: "acknowledged", clinician: name, from: mark.name, count: 1 },
+				window.location.origin,
+			);
+			await expect(await screen.findByText(`You have ${mark.name}'s patient`)).toBeInTheDocument();
+		} finally {
+			open.mockRestore();
+			resetShiftHandoffs();
+		}
 	},
 };
 
@@ -789,6 +874,42 @@ export const ProtocolsOpensVirtualSepsis: Story = {
 
 		await userEvent.click(crumbs.getByRole("button", { name: "Protocols" }));
 		await canvas.findByRole("table", { name: "Protocols" });
+	},
+};
+
+/**
+ * Virtual Sepsis leads with its compliance summary (PRD Virtual Sepsis VSP-004): one hospital's finished cases, SEP-1 and
+ * the hospital's own protocol as two results. Under All hospitals the hospital is picked in it, any the clinician covers;
+ * on a hospital's tab it follows the tab. Alliance has no protocol of its own, Bridgeport no finished cases.
+ */
+export const SepsisBundleCompliance: Story = {
+	args: { defaultPage: "Virtual Sepsis" },
+	play: async ({ canvas, userEvent }) => {
+		const summary = within(await canvas.findByRole("region", { name: "Sepsis bundle compliance" }));
+		await expect(within(summary.getByRole("region", { name: /^SEP-1/ })).getByText("18 of 22 cases")).toBeVisible();
+		await expect(within(summary.getByRole("region", { name: /^Hospital protocol/ })).getByText("15 of 22 cases")).toBeVisible();
+		const pick = async (name: string) => {
+			await userEvent.click(summary.getByRole("combobox", { name: "Hospital" }));
+			await userEvent.click(await screen.findByRole("option", { name }));
+		};
+		await pick("Alliance Community");
+		await expect(await summary.findByText("3 of 4 cases")).toBeVisible();
+		await expect(summary.getByText("No hospital protocol set up")).toBeVisible();
+		await pick("Bridgeport Valley");
+		await expect(await summary.findByText("No finished sepsis cases in the last 30 days")).toBeVisible();
+		await expect(summary.queryByText(/%/)).not.toBeInTheDocument();
+		await userEvent.click(canvas.getByRole("tab", { name: /^Sidney/ }));
+		await expect(await summary.findByText("18 of 22 cases")).toBeVisible();
+		await expect(summary.queryByRole("combobox")).not.toBeInTheDocument();
+	},
+};
+
+/** Nobody on sepsis watch: the compliance summary stays, over the page's empty state. */
+export const SepsisBundleComplianceNoPatients: Story = {
+	args: { defaultPage: "Virtual Sepsis", patients: [] },
+	play: async ({ canvas }) => {
+		await expect(await canvas.findByRole("region", { name: "Sepsis bundle compliance" })).toBeInTheDocument();
+		await expect(canvas.getByText("No patients on sepsis watch")).toBeInTheDocument();
 	},
 };
 

@@ -7,7 +7,7 @@ status: proposed — confirm with Intercept
 Created: Nov 16, 2026
 Created by: Julio Caunedo
 Last updated: Dec 16, 2026
-Latest update: Start handoff opens the handoff page, not Ask Intercept Live, and is also a button in the app header (ACM-031), and signing out says who gets an unsent handoff, or who hasn't acknowledged a sent one (ACM-060). Why: the handoff is built on a page of its own, and a chat panel read as one more question, not as the end of the shift.
+Latest update: Start handoff opens the handoff page in a window of its own, not Ask Intercept Live, and is also a button in the app header (ACM-031), and signing out says who gets an unsent handoff, or who hasn't acknowledged a sent one (ACM-060). Why: the handoff is built on a page of its own, and a chat panel read as one more question, not as the end of the shift.
 Recent updates: On Dec 11, 2026, Start handoff's Gap came to link to the new PRD Shift handoff, which defines the page it opens.
 Scope: The account menu the user's name opens in the app header (UCL AccountMenu, AppHeader `accountMenu`): who's signed in, the workspace switcher, status, the shift and its handoff, preferences, profile, keyboard shortcuts and sign out. Sources: documents/Intercept Live — Left Nav Spec.md (workspaces, switcher, "Status and user"), the System Specification §5.1, §6.12, §6.21, and the Requirements Specification.
 Purpose: Records what the menu holds and why, the decision to move the workspace switcher into it, and what's still open.
@@ -133,7 +133,7 @@ Shown while the user is on shift. A submenu: when the shift ends ("Shift ends in
 
 ### ACM-031 — Start handoff
 
-Under My shift, while on shift. ~~Opens Ask Intercept Live, about no patient in particular, asking **/handoff**.~~ ✅ **Resolved:** it opens the **handoff page**, full page, and never Ask Intercept Live: the clinician's patients, sickest first, each drafted from the shift, to review and send. What it holds, sending it and acknowledging it are in [shift-handoff.md](shift-handoff.md). A handoff already sent opens on who has it and whether they acknowledged it.
+Under My shift, while on shift. ~~Opens Ask Intercept Live, about no patient in particular, asking **/handoff**.~~ ✅ **Resolved:** it opens the **handoff page**, full page in a window of its own ([shift-handoff.md](shift-handoff.md), HND-013), and never Ask Intercept Live: the clinician's patients, sickest first, each drafted from the shift, to review and send. What it holds, sending it and acknowledging it are in [shift-handoff.md](shift-handoff.md). A handoff already sent opens on who has it and whether they acknowledged it.
 
 ✅ **Resolved:** it's also a button in the app header on the app's pages ([app-header.md](app-header.md), "HDR-002 — Start handoff"), which does the same. The menu keeps it, so it's there on every page that has the menu, next to My shift.
 
@@ -204,7 +204,7 @@ The menu and its submenus open as every DropdownMenu does (MOTION.md "Menus/drop
 | ACM-AC-03 | A user with one workspace sees no Workspace group (ACM-010). |
 | ACM-AC-04 | Picking Away in Status shows "Away" on the Status row and in the header line, and turns the dot on both avatars amber (ACM-001, ACM-020). |
 | ACM-AC-05 | My shift shows the countdown, the hospitals and the call queues; its row shows the number of hospitals (ACM-030). |
-| ACM-AC-06 | Start handoff opens the handoff page with the user's patients, sickest first, and Ask Intercept Live doesn't open (ACM-031). |
+| ACM-AC-06 | Start handoff opens the handoff page, in its own window, with the user's patients, sickest first, and Ask Intercept Live doesn't open (ACM-031). |
 | ACM-AC-07 | Setting Monitoring to Minimal view opens Monitoring in Minimal view; turning Alert sounds off stops the alert toasts' ping (ACM-040). |
 | ACM-AC-08 | "?" outside a text field opens Keyboard shortcuts; Escape closes it (ACM-051). |
 | ACM-AC-09 | Sign out on shift asks to hand off first; Sign out anyway shows "You're signed out" (ACM-060). |

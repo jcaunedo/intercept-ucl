@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ArrowLeftIcon, ArrowRightIcon, CircleCheckIcon, ClockIcon, LogOutIcon, MessageCirclePlusIcon, SendIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, CircleCheckIcon, ClockIcon, LogOutIcon, MessageCirclePlusIcon, SendIcon, XIcon } from "lucide-react";
 import { motion } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
@@ -118,8 +118,8 @@ type ShiftHandoffPageProps = {
 	nextShift: HandoffRecipient[];
 	/** "Day shift, Wed, Dec 16 · ends 8:00 PM". */
 	shift?: string;
-	/** The page the header's back button names: "Monitoring". */
-	backTo: string;
+	/** The page the header's back button names: "Monitoring". Leave it out in a window of its own: the button reads Close. */
+	backTo?: string;
 	onBack: () => void;
 	onOpenPatient?: (patientId: string) => void;
 	/** Opens a new message to the outgoing clinician about a patient (HND-032). Leave it out once they've signed out. */
@@ -149,7 +149,7 @@ function HandoffFrame({
 	children,
 	label,
 }: {
-	backTo: string;
+	backTo?: string;
 	onBack: () => void;
 	active?: boolean;
 	header?: React.ReactNode;
@@ -176,8 +176,8 @@ function HandoffFrame({
 			<header className='sticky top-0 z-20 flex min-h-15 items-center justify-between gap-4 border-b border-border bg-background px-6 py-2'>
 				<div className='flex shrink-0 items-center gap-4'>
 					<Button variant='ghost' onClick={onBack} className='-ml-3'>
-						<ArrowLeftIcon aria-hidden='true' />
-						{backTo}
+						{backTo ? <ArrowLeftIcon aria-hidden='true' /> : <XIcon aria-hidden='true' />}
+						{backTo ?? "Close"}
 					</Button>
 					<LogoSymbol aria-hidden='true' className='hidden h-5 sm:block' />
 				</div>
@@ -491,7 +491,7 @@ function OutgoingView({
 			) : (
 				<>
 					<Departures departures={departures} />
-					<EmptyState title='No patients to hand off' description='Nobody is assigned to you right now.' buttonLabel={`Back to ${backTo}`} buttonProps={{ onClick: onBack }} />
+					<EmptyState title='No patients to hand off' description='Nobody is assigned to you right now.' buttonLabel={backTo ? `Back to ${backTo}` : "Close"} buttonProps={{ onClick: onBack }} />
 				</>
 			)}
 
