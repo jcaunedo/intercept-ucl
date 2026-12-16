@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 11, 2026
 Created by: Julio Caunedo
-Last updated: Dec 15, 2026
-Latest update: the panel's To is a dropdown with each person's avatar (FAM-030): everyone picked to start, **All n family members** first, **Add family member** last. The hospital's record can hold several family contacts (FAM-010), and a reply starts with whoever asked (FAM-021). Why: a patient can have several relatives, and the clinician picks, or adds, who gets the update without leaving the panel.
-Recent updates: Earlier on Dec 15, 2026, the family update was set as in this phase only as the scenarios need it, to confirm with Intercept (FAM-OD-01). On Dec 14, 2026, FAM-OD-09 was opened again (the video call stays out of this phase for now), each update sent or not sent became a line in the Live feed (FAM-004), and Couldn't send was built with Try again (FAM-041).
+Last updated: Dec 16, 2026
+Latest update: each family contact's avatar color is chosen among the patient's contacts, so no two share one and they look as different as possible (FAM-011). Why: with a color from the name alone, relatives could get the same color or two alike, which made them hard to tell apart.
+Recent updates: On Dec 15, 2026, the panel's To became a dropdown with each person's avatar (FAM-030), everyone picked to start, so the clinician picks or adds who gets the update without leaving the panel. The hospital's record can hold several family contacts (FAM-010), and a reply starts with whoever asked (FAM-021). The family update was also set as in this phase only as the scenarios need it, to confirm with Intercept (FAM-OD-01).
 Scope: The family update in Intercept Live's Clinical workspace: a plain-language update to a patient's designated family contact, drafted by Intercept Live, that a clinician sends as drafted, edits or doesn't send; the reply to a question from the family; the family's link; the video call is defined, out of this phase. Built: the panel, with a draft for every patient who has a family contact and the patient's History, the family's message in the Inbox, the Live feed lines, Couldn't send, and the family's phone; out of this phase: the video call (FAM-OD-09).
 Purpose: Defines the family update before it's designed, so the draft, the clinician's decision and what reaches the family follow one rule, and the open decisions are settled first.
 -->
@@ -23,7 +23,7 @@ Purpose: Defines the family update before it's designed, so the draft, the clini
 **Source:** `src/layouts/intercept-live/family-update/` (`family-recipients.tsx`: `FamilyRecipients`, the To dropdown; `family-update.tsx`: `FamilyUpdate`, the panel's body, and `FamilyPhone`, the family's screen; `family-update-store.ts`), `patient-details/consult-panels.tsx` (`PatientFamilyUpdatePanel`), the Family contact cards (`FamilyContactCard` in `patient-details/patient-overview.tsx`, `ChartFamilyContactCard` in `patient-details/sections/chart-section.tsx`), the Create menu in `patient-details/patient-details.tsx`, the Inbox's Family messages (`inbox/family-inbox-items.ts`, `inbox/inbox-panel.tsx`); sample data `family-update/sample-data/sample-family-updates.ts` and `sample-data/sample-family-contacts.ts`. Also `shared/quick-requests.tsx` (/family, a message to the bedside nurse)  
 **Figma:** none for the screens; the family message icon is intercept.ds `message-family` (`1865:18694`), UCL's `MessageFamilyIcon`  
 **Status:** In this phase only as the scenarios need it, to confirm with Intercept (FAM-OD-01). Built, with a draft for every patient with a family contact and the family's message (FAM-021), Margaret Hayes (Scenario 1) the demo's, pending Intercept's validation and FAM-OD-01; the video call (FAM-050) defined, out of this phase, to confirm with Intercept (FAM-OD-09)  
-**Last updated:** December 15, 2026
+**Last updated:** December 16, 2026
 
 ---
 
@@ -132,7 +132,7 @@ The patient's Overview has a **Family contact** card, last in its grid ([patient
 - **No contact:** "No family contact on record. Add one to send updates.", no Last update and no Update family; "+" stays. Once one is added, Last update and Update family show.
 - An app that doesn't send family updates shows neither card.
 
-The contact shows on the Overview and the Chart, not only in the update's panel, and the card has the Chart's "+". Each contact has an avatar with their initials (Avatar `sm`, a color from their name); a photo shows when the record has one.
+The contact shows on the Overview and the Chart, not only in the update's panel, and the card has the Chart's "+". Each contact has an avatar with their initials (Avatar `sm`); a photo shows when the record has one. ~~The color comes from their name.~~ ✅ **Resolved:** the color is chosen among the patient's contacts: no two share one (up to ten), and they look as different as possible. A person keeps their color on the Overview, the Chart and the update panel, and adding someone changes nobody else's.
 
 A contact added in Intercept receives family updates too, picked in the panel's To (FAM-030). ⚠️ **Gap:** the consent and verification an added contact needs follow the hospital's process (FAM-002); the prototype asks for none.
 

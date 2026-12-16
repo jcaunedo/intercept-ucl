@@ -1019,10 +1019,15 @@ type ListedFamilyContact = FamilyContact & { added: boolean };
 
 /**
  * A family contact's avatar on the Family contact cards (FAM-011) and in the family update's To (FAM-030): their photo
- * when the record has one, else initials.
+ * when the record has one, else initials. `family` is all the patient's contacts, even where only some show: each one's
+ * color is dealt among them, so no two look alike.
  */
-function FamilyContactAvatar({ contact, ...props }: { contact: FamilyContact } & React.ComponentProps<typeof Avatar>) {
-	const { initials, tone } = familyContactAvatar(contact);
+function FamilyContactAvatar({
+	contact,
+	family,
+	...props
+}: { contact: FamilyContact; family: FamilyContact[] } & React.ComponentProps<typeof Avatar>) {
+	const { initials, tone } = familyContactAvatar(contact, family);
 	return (
 		<Avatar size='sm' aria-hidden='true' {...props}>
 			{contact.photo ? <AvatarImage src={contact.photo} alt='' /> : null}
@@ -1078,7 +1083,7 @@ function ChartFamilyContactCard({ patientId, source, onAdd }: { patientId: strin
 							key={`${contact.name}-${index}`}
 							first={
 								<span className='flex min-w-0 items-center gap-3'>
-									<FamilyContactAvatar contact={contact} />
+									<FamilyContactAvatar contact={contact} family={contacts} />
 									<span className='flex min-w-0 flex-col'>
 										<span className='flex flex-wrap items-center gap-2 font-semibold'>
 											{contact.name}

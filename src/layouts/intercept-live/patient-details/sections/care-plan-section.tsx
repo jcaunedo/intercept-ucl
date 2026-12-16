@@ -44,7 +44,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/forms/radio-group";
 import { SearchInput } from "@/components/forms/search-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/forms/select";
 import { Textarea } from "@/components/forms/textarea";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/overlays/sheet";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/overlays/dialog";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { formatRelativeDate } from "@/lib/relative-date";
 import { cn } from "@/lib/utils";
@@ -955,12 +955,13 @@ function ProblemCard({
 			}
 			footer={
 				<>
-					<span className='flex flex-wrap gap-2'>
-						<Button variant='outline' size='sm' onClick={onAddUpdate}>
+					{/* Links have no padding, so 16px keeps the two apart. */}
+					<span className='flex flex-wrap gap-x-4'>
+						<Button variant='link' size='sm' onClick={onAddUpdate}>
 							<MessageSquarePlusIcon aria-hidden='true' />
 							Add update
 						</Button>
-						<Button variant='outline' size='sm' onClick={onUpdateProgress}>
+						<Button variant='link' size='sm' onClick={onUpdateProgress}>
 							<PencilIcon aria-hidden='true' />
 							Update progress
 						</Button>
@@ -1217,7 +1218,7 @@ const problemStatusOrder: PatientPlanOfCareStatus[] = ["not-progressing", "progr
 /**
  * Update progress's form (PRD Care plan CPL-014): each goal's progress, with its reading or note beside it as the
  * evidence; the problem's overall progress, set by clinical judgment; a note, required when a progress changes (the
- * history's reason for change); and, closed by default, a goal or intervention to propose. Mounted each time the panel
+ * history's reason for change); and, closed by default, a goal or intervention to propose. Mounted each time the modal
  * opens, so it starts from the problem as it stands. `reviseGoalId`: the goal whose suggestion was revised, set to the
  * suggested progress.
  */
@@ -1254,7 +1255,7 @@ function UpdateProgressForm({
 			id={formId}
 			aria-label='Update progress'
 			noValidate
-			className='flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto border-t border-border px-8 py-6 scrollbar-soft'
+			className='flex min-h-0 flex-col gap-6 overflow-y-auto border-t border-border px-6 py-6 scrollbar-soft'
 			onSubmit={(event) => {
 				event.preventDefault();
 				if (changed && !note.trim()) {
@@ -1378,14 +1379,23 @@ function UpdateProgressForm({
  * Add update's form (PRD Care plan CPL-061): an observation, concern or discussion the team should know, changing
  * nothing in the plan. It shows in the problem's history; it isn't a note (not signed, not written to the record).
  */
-function AddUpdateForm({ formId, onSave }: { formId: string; onSave: (text: string) => void }) {
+function AddUpdateForm({
+	formId,
+	textRef,
+	onSave,
+}: {
+	formId: string;
+	/** The text box, so the modal can start there. */
+	textRef: React.Ref<HTMLTextAreaElement>;
+	onSave: (text: string) => void;
+}) {
 	const fieldId = React.useId();
 	const [text, setText] = React.useState("");
 	return (
 		<form
 			id={formId}
 			aria-label='Add update'
-			className='flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto border-t border-border px-8 py-6 scrollbar-soft'
+			className='flex min-h-0 flex-col gap-2 overflow-y-auto border-t border-border px-6 py-6 scrollbar-soft'
 			onSubmit={(event) => {
 				event.preventDefault();
 				if (text.trim()) onSave(text.trim());
@@ -1393,13 +1403,13 @@ function AddUpdateForm({ formId, onSave }: { formId: string; onSave: (text: stri
 		>
 			<Label htmlFor={`${fieldId}-text`}>Update</Label>
 			<Textarea
+				ref={textRef}
 				id={`${fieldId}-text`}
 				value={text}
 				onChange={(event) => setText(event.target.value)}
 				aria-describedby={`${fieldId}-help`}
 				placeholder='E.g. Family asked to be called before any cardioversion'
 				className='min-h-32'
-				autoFocus
 			/>
 			<p id={`${fieldId}-help`} className='text-sm text-muted-foreground'>
 				The team sees it in this problem's history. It isn't a note: it isn't signed or written to the record.
@@ -1408,17 +1418,17 @@ function AddUpdateForm({ formId, onSave }: { formId: string; onSave: (text: stri
 	);
 }
 
-/** Which panel is open, for which problem; Update progress from Revise assessment names the goal it revises. */
-type ProblemPanel = { kind: "progress" | "update"; itemId: string; reviseGoalId?: string };
+/** Which form the modal holds, for which problem; Update progress from Revise assessment names the goal it revises. */
+type ProblemForm = { kind: "progress" | "update"; itemId: string; reviseGoalId?: string };
 
 /**
- * The side panel a problem's Update progress and Add update open (PRD Care plan CPL-005: review and decisions happen in
- * a side panel, the page staying where it was): the form, then Cancel and Save.
+ * The modal a problem's Update progress and Add update open (PRD Care plan CPL-005), as its View history does: the form,
+ * which scrolls inside when it's taller than the screen, then Cancel and Save.
  */
-function ProblemPanelSheet({
+function ProblemDialog({
 	open,
 	onOpenChange,
-	panel,
+	form,
 	item,
 	goals,
 	onSaveProgress,
@@ -1426,46 +1436,55 @@ function ProblemPanelSheet({
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	panel: ProblemPanel | null;
+	form: ProblemForm | null;
 	item?: PatientPlanOfCareItem;
 	goals: PatientPlanOfCareGoal[];
 	onSaveProgress: (update: Omit<ProgressUpdate, "at">, reviseGoalId?: string) => void;
 	onSaveUpdate: (text: string) => void;
 }) {
 	const formId = React.useId();
-	const progress = panel?.kind === "progress";
+	const progress = form?.kind === "progress";
+	const updateRef = React.useRef<HTMLTextAreaElement>(null);
 	return (
-		<Sheet open={open} onOpenChange={onOpenChange}>
-			<SheetContent className='w-[480px]'>
-				<SheetHeader>
-					<SheetTitle>{progress ? "Update progress" : "Add update"}</SheetTitle>
-					<SheetDescription>{item?.problem}</SheetDescription>
-				</SheetHeader>
-				{item && panel ? (
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			<DialogContent
+				onOpenAutoFocus={(event) => {
+					if (progress) return;
+					// Add update starts in its text box. Not `autoFocus`: that takes focus before the dialog notes what opened it,
+					// so focus couldn't return to the link on close.
+					event.preventDefault();
+					updateRef.current?.focus();
+				}}
+			>
+				<DialogHeader>
+					<DialogTitle>{progress ? "Update progress" : "Add update"}</DialogTitle>
+					<DialogDescription>{item?.problem}</DialogDescription>
+				</DialogHeader>
+				{item && form ? (
 					progress ? (
 						<UpdateProgressForm
 							formId={formId}
 							status={item.status}
 							goals={goals}
-							reviseGoalId={panel.reviseGoalId}
-							onSave={(update) => onSaveProgress(update, panel.reviseGoalId)}
+							reviseGoalId={form.reviseGoalId}
+							onSave={(update) => onSaveProgress(update, form.reviseGoalId)}
 						/>
 					) : (
-						<AddUpdateForm formId={formId} onSave={onSaveUpdate} />
+						<AddUpdateForm formId={formId} textRef={updateRef} onSave={onSaveUpdate} />
 					)
 				) : null}
-				<SheetFooter className='flex-row justify-end border-t border-border'>
-					<SheetClose asChild>
+				<DialogFooter className='border-t border-border'>
+					<DialogClose asChild>
 						<Button variant='outline' size='md'>
 							Cancel
 						</Button>
-					</SheetClose>
+					</DialogClose>
 					<Button type='submit' form={formId} variant='neutral' size='md'>
 						Save
 					</Button>
-				</SheetFooter>
-			</SheetContent>
-		</Sheet>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
 	);
 }
 
@@ -1510,7 +1529,7 @@ function CarePlanSummaryChips({
  * each, a problem waiting for review first, then not progressing, progressing and met, each with its goals,
  * interventions, investigations, the pathways that treat it and its actions; and beside them the pathways that treat no
  * problem on the plan, then keep or transfer. Where the plan comes from under the problems. A problem's Update progress
- * and Add update open a side panel; what they record lasts the session.
+ * and Add update open a modal; what they record lasts the session.
  */
 function CarePlanSection({ record, pathways = [] }: { record?: PatientRecord; pathways?: OverviewPathway[] }) {
 	const now = useCurrentMinute();
@@ -1564,14 +1583,14 @@ function CarePlanSection({ record, pathways = [] }: { record?: PatientRecord; pa
 			];
 		});
 
-	// Update progress and Add update: one side panel, its content kept while it slides out.
-	const [panel, setPanel] = React.useState<ProblemPanel | null>(null);
-	const [panelOpen, setPanelOpen] = React.useState(false);
-	const openPanel = (next: ProblemPanel) => {
-		setPanel(next);
-		setPanelOpen(true);
+	// Update progress and Add update: one modal, its content kept while it fades out.
+	const [form, setForm] = React.useState<ProblemForm | null>(null);
+	const [formOpen, setFormOpen] = React.useState(false);
+	const openForm = (next: ProblemForm) => {
+		setForm(next);
+		setFormOpen(true);
 	};
-	const panelItem = panel ? items.find((item) => item.id === panel.itemId) : undefined;
+	const formItem = form ? items.find((item) => item.id === form.itemId) : undefined;
 	const addToSession = (item: PatientPlanOfCareItem, change: (session: ProblemSession) => ProblemSession) =>
 		setSessions((current) => {
 			const key = problemKey(item);
@@ -1646,9 +1665,9 @@ function CarePlanSection({ record, pathways = [] }: { record?: PatientRecord; pa
 				lastAssessed={lastAssessment(item, session, planOfCare?.reviewedAt)}
 				now={now}
 				onDecideGoal={(goal, decision) => decideGoal(item, goal, decision)}
-				onReviseGoal={(goal) => openPanel({ kind: "progress", itemId: item.id, reviseGoalId: goal.id })}
-				onUpdateProgress={() => openPanel({ kind: "progress", itemId: item.id })}
-				onAddUpdate={() => openPanel({ kind: "update", itemId: item.id })}
+				onReviseGoal={(goal) => openForm({ kind: "progress", itemId: item.id, reviseGoalId: goal.id })}
+				onUpdateProgress={() => openForm({ kind: "progress", itemId: item.id })}
+				onAddUpdate={() => openForm({ kind: "update", itemId: item.id })}
 			/>
 		);
 	};
@@ -1717,24 +1736,24 @@ function CarePlanSection({ record, pathways = [] }: { record?: PatientRecord; pa
 					</div>
 				) : null}
 			</div>
-			<ProblemPanelSheet
-				open={panelOpen}
-				onOpenChange={setPanelOpen}
-				panel={panel}
-				item={panelItem}
-				goals={panelItem ? goalsFor(panelItem) : []}
+			<ProblemDialog
+				open={formOpen}
+				onOpenChange={setFormOpen}
+				form={form}
+				item={formItem}
+				goals={formItem ? goalsFor(formItem) : []}
 				onSaveProgress={(update, reviseGoalId) => {
-					if (!panelItem) return;
+					if (!formItem) return;
 					const at = new Date().toISOString();
-					const revised = reviseGoalId ? goalsFor(panelItem).find((goal) => goal.id === reviseGoalId) : undefined;
-					if (revised?.suggestion) decideGoal(panelItem, revised, "revised", at);
-					addToSession(panelItem, (session) => ({ ...session, updates: [...session.updates, { ...update, at }] }));
-					setPanelOpen(false);
+					const revised = reviseGoalId ? goalsFor(formItem).find((goal) => goal.id === reviseGoalId) : undefined;
+					if (revised?.suggestion) decideGoal(formItem, revised, "revised", at);
+					addToSession(formItem, (session) => ({ ...session, updates: [...session.updates, { ...update, at }] }));
+					setFormOpen(false);
 				}}
 				onSaveUpdate={(text) => {
-					if (!panelItem) return;
-					addToSession(panelItem, (session) => ({ ...session, notes: [...session.notes, { at: new Date().toISOString(), text }] }));
-					setPanelOpen(false);
+					if (!formItem) return;
+					addToSession(formItem, (session) => ({ ...session, notes: [...session.notes, { at: new Date().toISOString(), text }] }));
+					setFormOpen(false);
 				}}
 			/>
 		</div>

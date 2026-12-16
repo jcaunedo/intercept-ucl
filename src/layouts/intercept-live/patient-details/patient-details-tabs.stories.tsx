@@ -356,7 +356,7 @@ export const CarePlanGoals: Story = {
 };
 
 /**
- * Care Plan, Update progress (PRD Care plan CPL-014): Karen Bennett's code status, recorded Met in the side panel. A
+ * Care Plan, Update progress (PRD Care plan CPL-014): Karen Bennett's code status, recorded Met in the modal. A
  * changed progress needs a note; saved, the badge, Last assessed and the problem's history show it.
  */
 export const CarePlanUpdateProgress: Story = {
@@ -367,13 +367,13 @@ export const CarePlanUpdateProgress: Story = {
 		const card = within(await canvas.findByRole("region", { name: /^Code status/ }));
 		await expect(card.getByText("Talk with her about code status")).toBeVisible();
 		await userEvent.click(card.getByRole("button", { name: "Update progress" }));
-		const panel = within(await body.findByRole("dialog", { name: "Update progress" }));
-		await userEvent.click(panel.getByRole("radio", { name: "Met" }));
-		await userEvent.click(panel.getByRole("button", { name: "Save" }));
+		const modal = within(await body.findByRole("dialog", { name: "Update progress" }));
+		await userEvent.click(modal.getByRole("radio", { name: "Met" }));
+		await userEvent.click(modal.getByRole("button", { name: "Save" }));
 		// A changed progress needs its reason.
-		await expect(panel.getByText("Add a note: why the progress changed.")).toBeVisible();
-		await userEvent.type(panel.getByRole("textbox", { name: "Note" }), "Full code, confirmed with her and her son");
-		await userEvent.click(panel.getByRole("button", { name: "Save" }));
+		await expect(modal.getByText("Add a note: why the progress changed.")).toBeVisible();
+		await userEvent.type(modal.getByRole("textbox", { name: "Note" }), "Full code, confirmed with her and her son");
+		await userEvent.click(modal.getByRole("button", { name: "Save" }));
 		await waitFor(() => expect(body.queryByRole("dialog", { name: "Update progress" })).toBeNull());
 		await expect(card.getAllByText("Met", { selector: "[data-slot=badge]" })[0]).toBeVisible();
 		await expect(card.getByText(/Last assessed .* · You/)).toBeVisible();
@@ -381,6 +381,33 @@ export const CarePlanUpdateProgress: Story = {
 		const history = within(await body.findByRole("dialog", { name: /^Code status/ }));
 		// The modal fades in, so its lines are visible once it has.
 		await waitFor(() => expect(history.getByText(/Full code, confirmed with her and her son/)).toBeVisible());
+	},
+};
+
+/**
+ * Care Plan, Add update (PRD Care plan CPL-061): Escape leaves the problem as it was and returns focus to the
+ * link; saved, the update is in the problem's history.
+ */
+export const CarePlanAddUpdate: Story = {
+	args: { ...patientTab("p14"), section: "care-plan" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const body = within(canvasElement.ownerDocument.body);
+		const card = within(await canvas.findByRole("region", { name: /^Code status/ }));
+		const addUpdate = card.getByRole("button", { name: "Add update" });
+		await userEvent.click(addUpdate);
+		await body.findByRole("dialog", { name: "Add update" });
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(body.queryByRole("dialog", { name: "Add update" })).toBeNull());
+		await waitFor(() => expect(addUpdate).toHaveFocus());
+		await userEvent.click(addUpdate);
+		const modal = within(await body.findByRole("dialog", { name: "Add update" }));
+		await userEvent.type(modal.getByRole("textbox", { name: "Update" }), "Her son can join a call after 5 PM");
+		await userEvent.click(modal.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(body.queryByRole("dialog", { name: "Add update" })).toBeNull());
+		await userEvent.click(card.getByRole("button", { name: "View history" }));
+		const history = within(await body.findByRole("dialog", { name: /^Code status/ }));
+		await waitFor(() => expect(history.getByText(/Her son can join a call after 5 PM/)).toBeVisible());
 	},
 };
 

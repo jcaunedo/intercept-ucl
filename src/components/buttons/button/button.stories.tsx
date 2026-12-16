@@ -164,6 +164,41 @@ export const Sizes: Story = {
 	),
 };
 
+/**
+ * Link at each size: the brand color, `foreground` and underlined on hover, with no fill. It has no padding, so its
+ * label or icon is flush with the edge and lines up with the text around it.
+ */
+export const Link: Story = {
+	render: () => (
+		<div className='flex flex-col gap-4'>
+			{(["xs", "sm", "md", "lg"] as const).map((size) => (
+				<div key={size} className='flex flex-wrap items-center gap-6'>
+					<Button variant='link' size={size}>
+						View details
+					</Button>
+					<Button variant='link' size={size}>
+						<VideoIcon aria-hidden='true' />
+						Join
+					</Button>
+					<Button variant='link' size={size}>
+						Continue
+						<ArrowRight aria-hidden='true' data-icon='inline-end' />
+					</Button>
+					<Button variant='link' size={size} disabled>
+						Disabled
+					</Button>
+				</div>
+			))}
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		for (const link of within(canvasElement).getAllByRole("button")) {
+			const { paddingLeft, paddingRight } = getComputedStyle(link);
+			await expect([paddingLeft, paddingRight]).toEqual(["0px", "0px"]);
+		}
+	},
+};
+
 export const WithIcon: Story = {
 	args: {
 		children: (

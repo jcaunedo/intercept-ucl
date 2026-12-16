@@ -812,7 +812,7 @@ export const FamilyContactOnOverview: Story = {
 /**
  * The Family contact card's "+" (FAM-011): the Chart's Add dialog, the contact joining the card marked Added in
  * Intercept, and the same card on the Chart tab showing it too. The family update then offers everyone, James Anderson's
- * four on the record and the one added, each picked.
+ * four on the record and the one added, each picked. No two share an avatar color, and each keeps theirs in all three.
  */
 export const FamilyContactAdded: Story = {
 	args: {
@@ -823,7 +823,12 @@ export const FamilyContactAdded: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const body = within(document.body);
-		const card = within(await canvas.findByRole("region", { name: "Family contact" }));
+		const overviewCard = await canvas.findByRole("region", { name: "Family contact" });
+		const card = within(overviewCard);
+		const tones = (root: HTMLElement) =>
+			[...root.querySelectorAll<HTMLElement>("[data-slot=avatar-fallback]")].map((avatar) => avatar.dataset.tone);
+		const recordTones = tones(overviewCard);
+		await expect(new Set(recordTones).size).toBe(4);
 		await userEvent.click(card.getByRole("button", { name: "Add family contact" }));
 		const dialog = within(await body.findByRole("dialog", { name: "Add family contact" }));
 		await userEvent.type(dialog.getByLabelText("Name"), "Ruth Anderson");
@@ -832,11 +837,16 @@ export const FamilyContactAdded: Story = {
 		await userEvent.click(dialog.getByRole("button", { name: "Add" }));
 		await waitFor(() => expect(card.getByText("Ruth Anderson")).toBeVisible());
 		await expect(card.getByText("Added in Intercept")).toBeVisible();
+		const familyTones = tones(overviewCard);
+		await expect(new Set(familyTones).size).toBe(5);
+		await expect(familyTones.slice(0, 4)).toEqual(recordTones);
 
 		// The dialog hides the page from assistive tech until it has closed.
 		await userEvent.click(await canvas.findByRole("tab", { name: "Chart" }));
-		const chartCard = within(await canvas.findByRole("region", { name: "Family contact" }));
+		const chartRegion = await canvas.findByRole("region", { name: "Family contact" });
+		const chartCard = within(chartRegion);
 		await expect(chartCard.getByText("Mark Anderson")).toBeVisible();
+		await expect(tones(chartRegion)).toEqual(familyTones);
 		await expect(chartCard.getByText("Ruth Anderson")).toBeVisible();
 		await expect(chartCard.getByRole("button", { name: "Add family contact" })).toBeVisible();
 
@@ -846,6 +856,8 @@ export const FamilyContactAdded: Story = {
 		await userEvent.click(to);
 		await expect(await body.findByRole("menuitemcheckbox", { name: /^Mark Anderson/ })).toBeChecked();
 		await expect(body.getByRole("menuitemcheckbox", { name: /^Ruth Anderson/ })).toBeChecked();
+		// All 5 family members leads the list with a neutral avatar, and Add family member ends it with another.
+		await expect(tones(body.getByRole("menu")).filter((tone) => tone !== "none")).toEqual(familyTones);
 
 		// Added from To's own list (FAM-030): the same form, the new person picked, and on the Chart's card too.
 		await userEvent.click(body.getByRole("menuitem", { name: "Add family member" }));

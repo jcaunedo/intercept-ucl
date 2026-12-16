@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Button `link` follows intercept.ds's Button set (`1018:4405`, every variant audited): on hover it turns `foreground` (still underlined), and it has no horizontal padding at any size, so its label or icon is flush with the edge (a bare label sat 8 / 12 / 14 / 18px in at `xs` / `sm` / `md` / `lg`). Visual change; a link that takes its color from what's around it needs `hover:text-inherit`.
+- CarePlanItem follows Intercept-Live's Care Plan (`440:22439`): the title is medium (was semibold) and the bullet 6px in `icon` (was 7px in `foreground`). An open CarePlanProblemSection has Figma's larger padding (12px above its title, 16px on its left, 20px at the bottom; 8 / 12 / 16px before), animated as it opens. Visual change.
+- Intercept Live's Care Plan: a problem card's **Add update** and **Update progress** are links (Button `link`) instead of outlined buttons (PRD Care plan CPL-012, CPL-014). Layouts only.
+- Intercept Live's Care Plan: **Add update** and **Update progress** (and a suggestion's Revise assessment) open in a modal instead of a side panel, and closing Add update returns focus to its link (PRD Care plan CPL-005, CPL-014, CPL-061). Layouts only.
+- Intercept Live: a patient's family contacts each get a clearly different avatar color, the same on the Overview, the Chart and the family update panel (PRD Family update FAM-011). Before, a color from each name could repeat within a family. Layouts only.
+
 ## [0.2.0] — 2026-12-15 — first component release
 
 The first version that ships the design system for the December 20 delivery: 59 components and 28 custom icons, the tokens for light and dark, the motion system, and their documentation. Everything below landed since the 0.1.0 baseline. `npm run release:minor` sets `package.json` to 0.2.0 and tags `v0.2.0`; pushing publishes it. [DU-39]

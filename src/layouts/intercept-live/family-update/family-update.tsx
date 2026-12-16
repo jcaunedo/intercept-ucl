@@ -14,7 +14,7 @@ import { expandVariants, fadeVariants, panelVariants, useExpandClip, useMotionPr
 import { cn } from "@/lib/utils";
 
 import { AddedBadge, FamilyContactAvatar } from "../patient-details/sections/chart-section";
-import { formatFamilyContact, type FamilyContact } from "../shared/family-contact";
+import { familyContactKey, formatFamilyContact, type FamilyContact } from "../shared/family-contact";
 import {
 	askFamilyQuestion,
 	familyUpdateDeclineReasons,
@@ -28,7 +28,7 @@ import {
 	type FamilyUpdateState,
 	type SentFamilyUpdate,
 } from "./family-update-store";
-import { FamilyRecipients, joinNames, recipientKey, type FamilyRecipient } from "./family-recipients";
+import { FamilyRecipients, joinNames, type FamilyRecipient } from "./family-recipients";
 
 // The family update (PRD Family update): Intercept Live drafts a plain-language update to the patient's designated
 // contact from their record, and a clinician sends it as drafted, edits it, or doesn't send it. Nothing reaches the
@@ -119,8 +119,8 @@ function FamilyUpdate({
 	const askers = new Set(questions.map((question) => question.from));
 	const replying = contacts.some((contact) => askers.has(contact.name));
 	const unpicked =
-		changed ?? new Set(replying ? contacts.filter((contact) => !askers.has(contact.name)).map(recipientKey) : []);
-	const picked = contacts.filter((contact) => !unpicked.has(recipientKey(contact)));
+		changed ?? new Set(replying ? contacts.filter((contact) => !askers.has(contact.name)).map(familyContactKey) : []);
+	const picked = contacts.filter((contact) => !unpicked.has(familyContactKey(contact)));
 	// As To says it: everyone by how many they are, so the field's label stays short; a few by name.
 	const pickedLabel = picked.length > 1 && picked.length === contacts.length ? `all ${picked.length} family members` : joinNames(picked);
 
@@ -193,8 +193,8 @@ function FamilyUpdate({
 						<Detail label='To'>
 							<span className='flex flex-col gap-2 pt-1'>
 								{shownTo.map((contact) => (
-									<span key={recipientKey(contact)} className='flex items-center gap-2'>
-										<FamilyContactAvatar contact={contact} size='xs' />
+									<span key={familyContactKey(contact)} className='flex items-center gap-2'>
+										<FamilyContactAvatar contact={contact} family={contacts} size='xs' />
 										<span className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1'>
 											{formatFamilyContact(contact)}
 											{"added" in contact && contact.added ? <AddedBadge /> : null}

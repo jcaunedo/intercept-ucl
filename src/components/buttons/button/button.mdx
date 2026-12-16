@@ -35,7 +35,7 @@ Buttons are `neutral` (dark) by default: use one per view for the main action. U
 | `destructive-secondary` | Stopping something without the weight of a solid red, e.g. End call |
 | `outline`     | A neutral action that needs a visible boundary      |
 | `ghost`       | Low-emphasis actions in toolbars and dense layouts  |
-| `link`        | An action that should read like inline text         |
+| `link`        | An action that should read like inline text. It has no padding, so it lines up with the text around it |
 | `destructive` | Delete, remove, or other irreversible actions       |
 | `success` | Accepting something that's waiting, e.g. Answer on an incoming call |
 
@@ -52,6 +52,12 @@ Sizes follow the control size scale: `xs` 24px, `sm` 32px, `md` 36px (the defaul
 Place icons from `lucide-react` as children. The button sizes them to 16px (12px at `xs`; 18px in `icon-md` and 20px in `icon-lg`) unless the icon sets its own `size-*` class, and trims the padding on the icon's side, which it assumes is the left. Mark decorative icons with `aria-hidden="true"`.
 
 <Canvas of={ButtonStories.WithIcon} />
+
+## Link
+
+A `link` is the brand color, and turns `foreground` with an underline on hover. It has no padding at any size, so its label or icon lines up with the text above it.
+
+<Canvas of={ButtonStories.Link} />
 
 ## Disabled
 

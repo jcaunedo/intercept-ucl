@@ -1114,7 +1114,7 @@ function useAlertLifecycle({
 				size='xs'
 				aria-expanded={form === "decline"}
 				onClick={() => setForm((current) => (current === "decline" ? null : "decline"))}
-				className='h-auto gap-1 p-0 text-sm font-medium text-inherit underline-offset-2 aria-expanded:underline [&_svg:not([class*=size-])]:size-3.5'
+				className='h-auto gap-1 p-0 text-sm font-medium text-inherit underline-offset-2 hover:text-inherit aria-expanded:underline [&_svg:not([class*=size-])]:size-3.5'
 			>
 				<Undo2Icon />
 				{actions.decline.label}

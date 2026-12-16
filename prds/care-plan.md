@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 20, 2026
 Created by: Julio Caunedo
-Last updated: Dec 15, 2026
-Latest update: in a problem card's footer, Add update and Update progress are now on the left and Last assessed on the right (CPL-012).
-Recent updates: On Dec 11, 2026, CPL-025 linked to the new PRD Shared bedside tasks for what a bedside task adds to an action. On Dec 9, the Summary's indicators became chips in the filter bar, after the search, as Intercept-Live's Care Plan draws them. Earlier that day, the Summary was built as metric tiles, each problem's card gained Up next, Actions, Last assessed, Add update and Update progress, View history moved into a modal and the sections became separate containers.
+Last updated: Dec 16, 2026
+Latest update: Add update and Update progress open in a modal, as a problem's history does, instead of a side panel (CPL-005, CPL-014, CPL-061); in the card's footer they're text links instead of outlined buttons (CPL-012).
+Recent updates: On Dec 15, 2026, the footer's actions moved to the left and Last assessed to the right (CPL-012). On Dec 11, CPL-025 linked to the new PRD Shared bedside tasks for what a bedside task adds to an action. On Dec 9, the Summary's indicators became chips in the filter bar, after the search, as Intercept-Live's Care Plan draws them.
 Scope: The care plan in Intercept Live: its model (problems, goals, interventions, pathways, actions, evidence, recommendations, history), the Patient details Care Plan tab (`CarePlanSection`) and the Overview's Care plan card (`CarePlanCard`), in src/layouts/intercept-live/patient-details/sections/care-plan-section.tsx. Moved out of PRD Patient details ("Care plan and activity", "Care Plan tab").
 Purpose: One place for what the care plan is and does, so the tab, the Overview's card, the alert's pathway and the work that follows agree, and the decisions behind them aren't reopened.
 -->
@@ -23,7 +23,7 @@ Purpose: One place for what the care plan is and does, so the tab, the Overview'
 **Figma:** the tab is Intercept-Live "Care Plan" (`440:22439`): a problem's card is its `careplan-card` (`428:9890`), a pathway its `PathwayBlock` (`416:7915`); the Overview's card follows Intercept-Live "Care plan" (`242:12310`)  
 **Version:** 0.3  
 **Status:** Draft — the prototype builds the tab Figma draws, plus each problem's Up next, Actions, Last assessed, Add update and Update progress: the filter bar (search, the Summary's chips (CPL-010), Add problem), problem cards with Goals, Interventions, Investigations and Pathways, goals one by one with their progress where the sample record has them (Karen Bennett), Intercept's suggested goal progress with Confirm and Dismiss, pathways inside the problems they treat (Recommended, In progress), the additional pathways beside the problems, and keep or transfer. Met problems list with the others under All. The problem-centric model (§3) and every requirement marked ⚠️ **Not built** are specified only. Pending clinical and client validation (§9).  
-**Last updated:** December 15, 2026
+**Last updated:** December 16, 2026
 
 ---
 
@@ -271,11 +271,13 @@ Each tab answers its own question. The care plan connects what the others hold w
 
 ### CPL-005 — Where each interaction happens
 
-In part: Update progress and Add update open a side panel, and a problem's history a modal (CPL-013). ⚠️ **Not built:** the other panels. The clinician stays on the patient's page throughout, keeping their scroll position and context.
+In part: Update progress, Add update and a problem's history (CPL-013) open in a modal. ⚠️ **Not built:** the side panels. The clinician stays on the patient's page throughout, keeping their scroll position and context.
 
 - **In place,** for quick, routine work: expanding or collapsing a problem's card, completing an assigned action where allowed, applying a filter.
-- **A side panel,** the main pattern for review and decisions: Update progress (CPL-014), reviewing evidence (CPL-027), reviewing a recommendation (CPL-028), a pathway's details (CPL-024), investigating clinical information. Supporting evidence shows beside the decision.
-- **A modal,** to confirm a decision with consequences: resolving a problem (CPL-018) and other significant changes to the plan.
+- **A side panel,** the main pattern for review and decisions: ~~Update progress (CPL-014),~~ reviewing evidence (CPL-027), reviewing a recommendation (CPL-028), a pathway's details (CPL-024), investigating clinical information. Supporting evidence shows beside the decision.
+- **A modal,** for a problem's own forms, Update progress (CPL-014) and Add update (CPL-061), and its history (CPL-013); and to confirm a decision with consequences: resolving a problem (CPL-018) and other significant changes to the plan.
+
+✅ **Resolved:** Update progress and Add update open in a modal, not a side panel. Revise assessment on an Intercept suggestion opens the same Update progress modal.
 
 Routine work isn't slowed by confirmations; consequential changes always confirm.
 
@@ -403,7 +405,7 @@ The history and orders, not the plan's whole sequence: time order belongs inside
 
 ### CPL-014 — Update progress
 
-Each problem's card has **Update progress** (Button `outline` `sm`, in its footer after **Add update**). It opens a side panel (CPL-005), the problem's evidence beside the form:
+Each problem's card has **Update progress** (a text link with a pencil, Button `link` `sm`, in its footer after **Add update**). It opens a modal (CPL-005; ~~a side panel~~), each goal's evidence beside its progress:
 
 1. **Status**, required: Not progressing, Progressing or Met (radio buttons, the current one picked). ⚠️ **Not built:** a progress for each goal, then the problem's overall progress, each set separately (CPL-016).
 2. **Note**, required when the status changes ("Lactate down to 2.1, MAP above 65 off norepinephrine"), optional otherwise; dictation as in the note editor. It's the change's **reason for change** in the history (CPL-060).
@@ -417,7 +419,7 @@ Each problem's card has **Update progress** (Button `outline` `sm`, in its foote
 - **Who:** the intensivist and the APP record status and propose changes; the Critical Care RN records status and a note, but proposes no changes (CPL-OD-07). A user who can't sees no button. ⚠️ **Constraint:** this is the default for Intercept's roles; who may confirm progress is configurable per hospital (CPL-070).
 - **Also:** on the Overview's Care plan card, a row's status opens the tab on that problem with Update progress open.
 
-Built as a side panel, titled "Update progress" over the problem: **Goals** (each goal with its reading or note and, when Intercept suggests one, "Intercept suggests Met", then its progress in a list: Not assessed, Not progressing, Progressing, Met), **Overall progress** (radio buttons, "Your clinical judgment of the problem, not a count of its goals."), **Note** (required once any progress changes: "Add a note: why the progress changed."), and **Propose a change to the plan** (closed; New goal and New intervention). **Save** records it for the session: the badge and the goals change, the problem moves to its place, Last assessed reads "· You", the history gets an "Evaluated" line with the note, and a proposal shows in Goals or Interventions marked **Proposed · Awaiting the attending**. A problem's Goals now each take their own progress (CPL-016). ⚠️ **Not built:** the attending accepting or declining a proposal, write-back to the record system, the permission check (CPL-070), and the Overview's row opening it. 🙋 CPL-OD-06, CPL-OD-07.
+Built as a modal, titled "Update progress" over the problem, its form scrolling inside when it's taller than the screen: **Goals** (each goal with its reading or note and, when Intercept suggests one, "Intercept suggests Met", then its progress in a list: Not assessed, Not progressing, Progressing, Met), **Overall progress** (radio buttons, "Your clinical judgment of the problem, not a count of its goals."), **Note** (required once any progress changes: "Add a note: why the progress changed."), and **Propose a change to the plan** (closed; New goal and New intervention). **Save** records it for the session: the badge and the goals change, the problem moves to its place, Last assessed reads "· You", the history gets an "Evaluated" line with the note, and a proposal shows in Goals or Interventions marked **Proposed · Awaiting the attending**. A problem's Goals now each take their own progress (CPL-016). ⚠️ **Not built:** the attending accepting or declining a proposal, write-back to the record system, the permission check (CPL-070), and the Overview's row opening it. 🙋 CPL-OD-06, CPL-OD-07.
 
 ### CPL-015 — Clinical goals
 
@@ -752,7 +754,7 @@ Each event holds, where it applies: what changed; the old and new values; when; 
 
 ### CPL-061 — Clinical updates
 
-On each problem's card, **Add update** opens a side panel, titled "Add update" over the problem: **Update** (a text box) and its hint ("The team sees it in this problem's history. It isn't a note: it isn't signed or written to the record."), then Cancel and Save. Saved, it shows in the problem's history as "Clinical update", by You. ⚠️ **Not built:** Add update on the plan, the Care Plan History, the author's role and team, and keeping it beyond the session.
+On each problem's card, **Add update** opens a modal (CPL-005; ~~a side panel~~), titled "Add update" over the problem: **Update** (a text box) and its hint ("The team sees it in this problem's history. It isn't a note: it isn't signed or written to the record."), then Cancel and Save. Saved, it shows in the problem's history as "Clinical update", by You. ⚠️ **Not built:** Add update on the plan, the Care Plan History, the author's role and team, and keeping it beyond the session.
 
 Two kinds of words a clinician adds:
 

@@ -438,7 +438,13 @@ function CarePlanProblemSection({
 					aria-expanded={open}
 					aria-controls={contentId}
 					onClick={() => setOpen(!open)}
-					className='group/section-row flex w-full items-center justify-between gap-2 py-2 pr-4 pl-3 text-left outline-none transition-colors duration-160 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset motion-reduce:transition-none'
+					// Open, the row has more room (12px above and below, 16px on the left); the padding moves in step with the
+					// content opening (Expand's 300ms), so the title glides there instead of jumping.
+					className={cn(
+						"group/section-row flex w-full items-center justify-between gap-2 pr-4 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset",
+						"[transition:padding_300ms_cubic-bezier(0.4,0,0.2,1),background-color_160ms_cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none",
+						open ? "py-3 pl-4" : "py-2 pl-3",
+					)}
 				>
 					<span className='flex min-w-0 items-center gap-2 text-base font-semibold text-foreground'>
 						{title}
@@ -458,7 +464,7 @@ function CarePlanProblemSection({
 			</Heading>
 			<div id={contentId}>
 				<Collapsible open={open}>
-					<div className='flex flex-col items-start gap-3 pt-2 pr-4 pb-4 pl-3'>
+					<div className='flex flex-col items-start gap-3 px-4 pt-1 pb-5'>
 						{/* Items 12px apart; two one-line items in a row (no line under the title) 4px, as a plain list. */}
 						{children ? (
 							<Items className='flex w-full flex-col gap-3 px-1 [&>[data-single-line]+[data-single-line]]:-mt-2'>{children}</Items>
@@ -498,13 +504,13 @@ function CarePlanItem({ title, badges, detail, children, className, ...props }: 
 			className={cn("flex items-start gap-3", className)}
 			{...props}
 		>
-			<span aria-hidden='true' className='flex h-6 w-[7px] shrink-0 items-center'>
-				<span className='size-[7px] rounded-full bg-foreground' />
+			<span aria-hidden='true' className='flex h-6 shrink-0 items-center'>
+				<span className='size-1.5 rounded-full bg-icon' />
 			</span>
 			<div className='flex min-w-0 flex-1 flex-col gap-2'>
 				<div className='flex flex-col'>
 					<div className='flex flex-wrap items-center gap-1.5'>
-						<span className='text-base font-semibold text-foreground'>{title}</span>
+						<span className='text-base font-medium text-foreground'>{title}</span>
 						{badges?.map((badge) => (
 							<Badge key={badge.label} variant={badge.variant} size='xs'>
 								{badge.label}

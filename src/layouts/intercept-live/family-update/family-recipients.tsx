@@ -16,12 +16,10 @@ import { expandVariants, fadeVariants, useExpandClip, useMotionPreference } from
 import { cn } from "@/lib/utils";
 
 import { AddedBadge, FamilyContactAvatar } from "../patient-details/sections/chart-section";
-import { familyRelationship, formatFamilyContact, type FamilyContact } from "../shared/family-contact";
+import { familyContactKey, familyRelationship, formatFamilyContact, type FamilyContact } from "../shared/family-contact";
 
 /** A contact the update can go to: the record's, or one added in Intercept (`added`, FAM-011). */
 type FamilyRecipient = FamilyContact & { added?: boolean };
-
-const recipientKey = (contact: FamilyContact) => `${contact.name}|${contact.phone}`;
 
 /** "Karen Hayes", "Karen Hayes and Michael Hayes", "A, B and C". */
 const joinNames = (contacts: FamilyContact[]) => {
@@ -34,7 +32,7 @@ const AVATARS_SHOWN = 3;
 
 type FamilyRecipientsProps = {
 	contacts: FamilyRecipient[];
-	/** The keys (`recipientKey`) of those left out: a contact added later is picked without being asked for. */
+	/** The keys (`familyContactKey`) of those left out: a contact added later is picked without being asked for. */
 	unpicked: ReadonlySet<string>;
 	onUnpickedChange: (unpicked: ReadonlySet<string>) => void;
 	/** Adds **Add family member**, last in the list. It's called once the list has closed and focus is back on the field. */
@@ -55,7 +53,7 @@ function FamilyRecipients({ contacts, unpicked, onUnpickedChange, onAddContact, 
 	const adding = React.useRef(false);
 	const clip = useExpandClip();
 	const { prefersReducedMotion } = useMotionPreference();
-	const picked = contacts.filter((contact) => !unpicked.has(recipientKey(contact)));
+	const picked = contacts.filter((contact) => !unpicked.has(familyContactKey(contact)));
 	const several = contacts.length > 1;
 	const all = picked.length === contacts.length;
 	const everyone = `All ${contacts.length} family members`;
@@ -87,7 +85,7 @@ function FamilyRecipients({ contacts, unpicked, onUnpickedChange, onAddContact, 
 							{picked.length ? (
 								<AvatarGroup aria-hidden='true' className='shrink-0'>
 									{picked.slice(0, AVATARS_SHOWN).map((contact) => (
-										<FamilyContactAvatar key={recipientKey(contact)} contact={contact} size='xs' />
+										<FamilyContactAvatar key={familyContactKey(contact)} contact={contact} family={contacts} size='xs' />
 									))}
 								</AvatarGroup>
 							) : null}
@@ -110,7 +108,7 @@ function FamilyRecipients({ contacts, unpicked, onUnpickedChange, onAddContact, 
 						<>
 							<DropdownMenuCheckboxItem
 								checked={all}
-								onCheckedChange={() => onUnpickedChange(new Set(all ? contacts.map(recipientKey) : []))}
+								onCheckedChange={() => onUnpickedChange(new Set(all ? contacts.map(familyContactKey) : []))}
 								onSelect={keepOpen}
 							>
 								<Avatar aria-hidden='true'>
@@ -124,7 +122,7 @@ function FamilyRecipients({ contacts, unpicked, onUnpickedChange, onAddContact, 
 						</>
 					) : null}
 					{contacts.map((contact) => {
-						const key = recipientKey(contact);
+						const key = familyContactKey(contact);
 						return (
 							<DropdownMenuCheckboxItem
 								key={key}
@@ -138,7 +136,7 @@ function FamilyRecipients({ contacts, unpicked, onUnpickedChange, onAddContact, 
 								}}
 								onSelect={keepOpen}
 							>
-								<FamilyContactAvatar contact={contact} />
+								<FamilyContactAvatar contact={contact} family={contacts} />
 								<span className='flex min-w-0 flex-col'>
 									<span className='flex flex-wrap items-center gap-x-2 gap-y-1'>
 										{contact.name}
@@ -190,4 +188,4 @@ function FamilyRecipients({ contacts, unpicked, onUnpickedChange, onAddContact, 
 	);
 }
 
-export { FamilyRecipients, joinNames, recipientKey, type FamilyRecipient, type FamilyRecipientsProps };
+export { FamilyRecipients, joinNames, type FamilyRecipient, type FamilyRecipientsProps };

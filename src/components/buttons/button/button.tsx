@@ -48,8 +48,9 @@ const buttonVariants = cva(
 				"destructive-secondary":
 					"bg-destructive-subtle text-destructive hover:bg-destructive-muted disabled:bg-disabled",
 				ghost: "hover:bg-accent hover:text-accent-foreground",
-				// The brand color (Nov 11, 2026), underlined on hover, so an inline link without padding still reads as one.
-				link: "text-brand underline-offset-4 hover:underline",
+				// The brand color, `foreground` and underlined on hover, with no fill (Dec 16, 2026). It has no padding, so it's
+				// flush with its edges (see compoundVariants).
+				link: "text-brand underline-offset-4 hover:text-foreground hover:underline",
 				// A white, fully round button for floating over a dark surface (e.g. a monitor), so it keeps the same light
 				// look in both modes. Usually icon only; round at every size (see compoundVariants).
 				circle: "rounded-full bg-(--white) text-(--gray-700) hover:bg-(--gray-100)",
@@ -89,6 +90,8 @@ const buttonVariants = cva(
 			{ variant: "outline", size: ["md", "default"], className: "px-[13px] has-[>svg]:pl-[9px] has-[>[data-icon=inline-end]]:pr-[9px] has-[>[data-icon=inline-end]:first-child]:pl-[13px]" },
 			{ variant: "outline", size: "lg", className: "px-[17px] has-[>svg]:pl-[15px] has-[>[data-icon=inline-end]]:pr-[15px] has-[>[data-icon=inline-end]:first-child]:pl-[17px]" },
 			{ variant: "outline", size: ["icon-xs", "icon-sm", "icon-md", "icon-lg", "icon"], className: "hover:border-border-defined" },
+			// A link has no padding at any size, so its label or icon lines up with the text around it.
+			{ variant: "link", size: ["xs", "sm", "md", "lg", "default"], className: "px-0 has-[>svg]:pl-0 has-[>[data-icon=inline-end]]:pr-0 has-[>[data-icon=inline-end]:first-child]:pl-0" },
 			// Loading: the spinner 16px from each side at 24px, 19px at 32px and 28px from 36px up.
 			{ loading: true, size: "xs", className: "px-4 has-[>svg]:px-4" },
 			{ loading: true, size: "sm", className: "px-[19px] has-[>svg]:px-[19px]" },

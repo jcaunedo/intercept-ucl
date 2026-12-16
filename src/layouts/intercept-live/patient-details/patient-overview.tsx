@@ -834,7 +834,7 @@ function FamilyContactCard({ patientId, family }: { patientId: string; family: O
 					{contacts.map((contact, index) => (
 						<OverviewCardRow
 							key={`${contact.name}-${index}`}
-							leading={<FamilyContactAvatar contact={contact} />}
+							leading={<FamilyContactAvatar contact={contact} family={contacts} />}
 							title={
 								<span className='flex flex-wrap items-center gap-2'>
 									{contact.name}
