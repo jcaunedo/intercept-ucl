@@ -586,6 +586,12 @@ type InterceptLiveProps = {
 	 */
 	specialistWorkspace?: { network: SpecialistNetwork };
 	/**
+	 * Another clinician on the shift the prototype can be seen as, e.g. the hub's APP: the Prototype menu's **Signed in
+	 * as** group has **View as** them, and **Back to** `user`. The app stays where it is, with their role: an APP's
+	 * supervised orders wait for the intensivist's co-signature (PRD Patient details — Orders PDR-062).
+	 */
+	viewAsClinician?: AppHeaderUser;
+	/**
 	 * An alert dot on Sidebar items, by page: the severity to show, e.g. Monitoring's worst open alert. It flashes while
 	 * shown; none, or `resolved`, shows no dot.
 	 */
@@ -640,6 +646,10 @@ const huddlePerson = (person: TeamOnShiftPerson): HuddlePerson => ({
 	tone: person.tone,
 	presence: person.presence,
 });
+
+/** The care team without the signed-in clinician, who doesn't call or message themselves (Prototype › View as). */
+const withoutMember = (groups: PatientCareTeamGroup[], name: string) =>
+	groups.map((group) => ({ ...group, members: group.members.filter((member) => member.name !== name) }));
 
 /** A care team panel's person as a new message's recipient. */
 const newMessageRecipient = (
@@ -707,9 +717,9 @@ function teamOnShiftGroups(
  */
 function InterceptLive({
 	clock,
-	user,
+	user: signedInUser,
 	shiftEndsAt,
-	team,
+	team: teamOnShift,
 	onTeamAction,
 	workspaces = allWorkspaces,
 	shift,
@@ -732,9 +742,32 @@ function InterceptLive({
 	prototype: prototypeShortcuts = [],
 	onResetPrototype,
 	specialistWorkspace,
+	viewAsClinician,
 	navAlerts,
 	children,
 }: InterceptLiveProps) {
+	// Prototype › View as {clinician}: the app as the hub's APP, the signed-in clinician taking their place on the team.
+	const [viewingAs, setViewingAs] = React.useState(false);
+	const user = viewingAs && viewAsClinician ? viewAsClinician : signedInUser;
+	const team = React.useMemo(
+		() =>
+			user === signedInUser
+				? teamOnShift
+				: teamOnShift.map(
+						(person): TeamOnShiftPerson =>
+							person.name === user.name
+								? {
+										name: signedInUser.name,
+										initials: signedInUser.initials,
+										src: signedInUser.src,
+										tone: signedInUser.tone,
+										role: `Intercept ${signedInUser.role?.toLowerCase() ?? "clinician"}`,
+										presence: "online",
+									}
+								: person,
+					),
+		[teamOnShift, user, signedInUser],
+	);
 	// Collapsed to the rail by default, and always at lg (1024) and below.
 	const { sidebarCollapsed, handleSidebarCollapsedChange } = useLayoutSidebar(true);
 	// The app's avatar colors (`shared/patient-tones.tsx`), for the chat's patient chip.
@@ -929,7 +962,17 @@ function InterceptLive({
 						: []),
 				]
 			: [];
-	const prototype = React.useMemo<PrototypeShortcut[]>(
+	const clinicianShortcuts: PrototypeShortcut[] =
+		viewAsClinician && (prototypeShortcuts.length || onResetPrototype)
+			? [
+					{
+						group: "Signed in as",
+						label: viewingAs ? `Back to ${signedInUser.name}` : `View as ${viewAsClinician.name}, APP`,
+						onSelect: () => setViewingAs(!viewingAs),
+					},
+				]
+			: [];
+	const specialistShortcuts = React.useMemo<PrototypeShortcut[]>(
 		() =>
 			specialistWorkspace && latestConsultSpecialist && (prototypeShortcuts.length || onResetPrototype)
 				? [
@@ -959,6 +1002,7 @@ function InterceptLive({
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- ehrOrderShortcuts follows openEhrOrder and the open patient.
 		[prototypeShortcuts, onResetPrototype, specialistWorkspace, latestConsultSpecialist, viewedSpecialist, specialistsAnswer, user.name, openEhrOrder, openPatientIdForOrders],
 	);
+	const prototype = [...specialistShortcuts, ...clinicianShortcuts];
 	// A recommendation delivered toasts the requesting clinician (SCA-051); Review opens the patient's Orders, where its
 	// suggestions are decided. Held back with the other toasts while the specialist's side is on screen.
 	const deliveries = useSpecialistDeliveries();
@@ -1552,7 +1596,7 @@ function InterceptLive({
 															action: patientView.onRequestSpecialist
 																? { label: "Request specialist", icon: StethoscopeIcon, onSelect: patientView.onRequestSpecialist }
 																: undefined,
-															groups: withCareTeamActions(patientView.careTeam, {
+															groups: withCareTeamActions(withoutMember(patientView.careTeam, user.name), {
 																...patientView.headerActions,
 																...patientHeaderActions,
 																// Intercept's team: the huddle call, about this patient (CTM-041).

@@ -1,7 +1,7 @@
 import type { InboxItem } from "../inbox-panel";
 
 // Synthetic work for the signed-in clinician (Joanna Smith) besides alerts, which the Inbox takes from the layout's own
-// alerts: AI Scribe drafts to sign, suggested orders, an EMR write-back that failed and items handed over from the last
+// alerts: AI Scribe drafts to sign, suggested orders (each the patient's own order recommendation, `recommendationId`), an EMR write-back that failed and items handed over from the last
 // shift (Spec §6.21). Times count back from when the stories load.
 
 const MINUTE = 60_000;
@@ -10,15 +10,16 @@ const inMinutes = (minutes: number) => new Date(Date.now() + minutes * MINUTE).t
 
 const sampleInboxItems: InboxItem[] = [
 	{
-		id: "order-vasopressin",
+		id: "order-lactate",
 		kind: "order",
 		patientId: "p1",
-		title: "Vasopressin 0.03 units/min",
-		detail: "MAP under 65 on norepinephrine 0.2 for 15 min",
+		recommendationId: "r1",
+		title: "Repeat lactate",
+		detail: "Initial lactate was over 2: SEP-1 asks for a repeat within 6 h",
 		source: "Sepsis bundle",
 		priority: "high",
-		receivedAt: ago(4),
-		dueAt: inMinutes(11),
+		receivedAt: ago(2),
+		dueAt: inMinutes(210),
 		unread: true,
 	},
 	{
@@ -44,14 +45,15 @@ const sampleInboxItems: InboxItem[] = [
 		dueAt: inMinutes(4 * 60),
 	},
 	{
-		id: "order-furosemide",
+		id: "order-magnesium",
 		kind: "order",
-		patientId: "p15",
-		title: "Furosemide 40 mg IV once",
-		detail: "Two pillows to lie flat, crackles at both bases",
-		source: "Heart failure pathway",
+		patientId: "p14",
+		recommendationId: "p14-r1",
+		title: "Magnesium sulfate 2 g IV",
+		detail: "Magnesium 1.7, under the target of 2.0 in atrial fibrillation",
+		source: "Electrolyte replacement",
 		priority: "routine",
-		receivedAt: ago(18),
+		receivedAt: ago(230),
 		unread: true,
 	},
 	{

@@ -5,7 +5,7 @@ import { Button } from "@/components/buttons/button";
 import { SourceLabel } from "@/components/data-display/source-label";
 import { cn } from "@/lib/utils";
 
-// The Overview's cards (Intercept-Live `149:4464`, Nov 9, 2026): a summary grid's cards, also the Care Plan tab's.
+// The Overview's cards (Intercept-Live `149:4464`, Nov 9, 2026): a summary grid's cards, also the Care Plan and EMR tabs'.
 // DESIGN.md "Patient details" → "Cards" holds the measurements to check against.
 
 type OverviewCardProps = Omit<React.ComponentProps<"section">, "title"> & {

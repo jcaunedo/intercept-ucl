@@ -47,8 +47,8 @@ type Story = StoryObj<typeof meta>;
 const toDo = (canvas: ReturnType<typeof within>) => canvas.findByRole("table", { name: "To do" });
 
 /**
- * Everything to act on, the most urgent first: alerts to acknowledge (Monitoring's own), the sepsis bundle's suggested
- * vasopressin, a progress note that didn't reach the EHR, AI Scribe drafts to sign and an item handed over from the
+ * Everything to act on, the most urgent first: alerts to acknowledge (Monitoring's own), the sepsis bundle's repeat
+ * lactate, an APP's order to co-sign, a progress note that didn't reach the EHR, AI Scribe drafts to sign and an item handed over from the
  * night shift. To do's count is red while anything critical waits.
  */
 export const Default: Story = {
@@ -114,13 +114,58 @@ export const Unread: Story = {
 	},
 };
 
-/** A suggested order declined from its row's menu leaves To do. */
+/** A suggested order declined from its row's menu asks why, as the Orders tab does, then leaves To do. */
 export const DeclineAnOrder: Story = {
 	play: async ({ canvas, userEvent, args }) => {
 		const table = within(await toDo(canvas));
-		await userEvent.click(table.getByRole("button", { name: "More for Furosemide 40 mg IV once" }));
+		await userEvent.click(table.getByRole("button", { name: "More for Magnesium sulfate 2 g IV" }));
 		await userEvent.click(await screen.findByRole("menuitem", { name: "Decline order" }));
-		await expect(args.inbox?.onItemAction).toHaveBeenCalledWith("order-furosemide", "decline");
+		const dialog = within(await screen.findByRole("dialog", { name: "Decline Magnesium sulfate 2 g IV" }));
+		await expect(dialog.getByRole("button", { name: "Decline order" })).toBeDisabled();
+		await userEvent.type(dialog.getByRole("textbox", { name: "Why decline?" }), "Replaced by mouth");
+		await userEvent.click(dialog.getByRole("button", { name: "Decline order" }));
+		await expect(args.inbox?.onItemAction).toHaveBeenCalledWith("order-magnesium", "decline");
+		await waitFor(() => expect(table.queryByText("Magnesium sulfate 2 g IV")).toBeNull());
+	},
+};
+
+/** A suggested order accepted here is the patient's own recommendation: their Orders tab has it accepted and sent. */
+export const AcceptAnOrder: Story = {
+	play: async ({ canvas, userEvent, args }) => {
+		const table = within(await toDo(canvas));
+		const row = table.getByText("Repeat lactate").closest("tr") as HTMLElement;
+		await userEvent.click(within(row).getByRole("button", { name: "Accept" }));
+		await expect(args.inbox?.onItemAction).toHaveBeenCalledWith("order-lactate", "done");
+		await waitFor(() => expect(table.queryByText("Repeat lactate")).toBeNull());
+		await userEvent.click(canvas.getByRole("tab", { name: "Done" }));
+		const done = within(await canvas.findByRole("table", { name: "Done" }));
+		await userEvent.click(done.getByRole("button", { name: /^Repeat lactate/ }));
+		await canvas.findByRole("heading", { level: 1, name: "Miller, Sarah" }, { timeout: 5000 });
+		await userEvent.click(canvas.getByRole("tab", { name: "Orders" }));
+		const orders = within(await canvas.findByRole("region", { name: "Recommendations" }));
+		const addressed = within((await orders.findByText("Repeat lactate")).closest("li") as HTMLElement);
+		// The tab fades in.
+		await waitFor(() => expect(addressed.getByText(/^Accepted by you · /)).toBeVisible());
+		await expect(addressed.getByText(/^(Sent to|Signed in Meditech by) Laura Mitchell/)).toBeVisible();
+	},
+};
+
+/**
+ * An APP's order waiting for this intensivist (PRD Order entry ORE-030): To co-sign, with who accepted it. Review opens
+ * the order in the patient's Orders, where the evidence and Co-sign are; co-signed there, it's done here.
+ */
+export const ToCosign: Story = {
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(await canvas.findByRole("button", { name: /^To co-sign/ }));
+		const table = within(await toDo(canvas));
+		await waitFor(() => expect(table.getAllByRole("row")).toHaveLength(2));
+		await expect(table.getByText(/^Accepted by James Turner, APP/)).toBeVisible();
+		await userEvent.click(table.getByRole("button", { name: "Review" }));
+		const orders = within(await canvas.findByRole("region", { name: "Recommendations" }, { timeout: 5000 }));
+		await userEvent.click(await orders.findByRole("button", { name: "Co-sign" }));
+		await expect(await orders.findByText(/^Co-signed by you/)).toBeInTheDocument();
+		await userEvent.click(canvas.getAllByRole("button", { name: /^Inbox/ })[0] ?? canvas.getAllByRole("link", { name: /^Inbox/ })[0]);
+		await waitFor(() => expect(canvas.getByRole("button", { name: /^To co-sign\D*0$/ })).toBeVisible());
 	},
 };
 
@@ -148,7 +193,8 @@ export const FamilyMessage: Story = {
 
 /** Nothing to do. */
 export const AllCaughtUp: Story = {
-	args: { alerts: [], inbox: { items: [] } },
+	// The orders to co-sign come from the patients' records, not from the Inbox's own items.
+	args: { alerts: [], patientRecords: [], inbox: { items: [] } },
 	play: async ({ canvas }) => {
 		await expect(await canvas.findByRole("heading", { name: "You're all caught up" })).toBeVisible();
 	},

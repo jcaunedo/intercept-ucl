@@ -15,7 +15,7 @@ import {
 import { sampleDraftQuickRequest } from "../sample-data/sample-quick-request-drafter";
 import { sampleSavedQuickRequests } from "../sample-data/sample-quick-requests";
 import { samplePatientRecords } from "../patient-details/sample-data/sample-patient-details";
-import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser } from "../sample-data/sample-workspace";
+import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser, sampleAppUser } from "../sample-data/sample-workspace";
 import { sampleOpenShifts, sampleScheduleShifts } from "../schedule/sample-data/sample-schedule";
 import { sampleMessageConversations, sampleNewConversationReplies } from "../messages/sample-data/sample-messages";
 import { sampleInboxItems } from "../inbox/sample-data/sample-inbox";
@@ -1056,6 +1056,8 @@ function LiveMonitoring(props: MonitoringProps) {
 					familyTextsFailShortcut(familyTextsFail, setFamilyTextsFail),
 				]}
 				onResetPrototype={resetPrototype}
+				// Prototype › View as the hub's APP, whose supervised orders wait for a co-signature.
+				viewAsClinician={sampleAppUser}
 				defaultPage={location.defaultPage}
 				defaultPatient={location.defaultPatient}
 				defaultAlert={location.defaultAlert}

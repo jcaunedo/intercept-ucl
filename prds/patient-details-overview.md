@@ -7,8 +7,8 @@ status: proposed — confirm with Carlos
 Created: Nov 25, 2026
 Created by: Julio Caunedo
 Last updated: Dec 15, 2026
-Latest update: The feature IDs this tab defines take its prefix, `PDO-` (PD-020 to PD-026 → PDO-020 to PDO-026); references to Patient details' own IDs use its new `PDP-`. Why: done before the first ID sync with Cowork, while a rename is still safe (CONVENTIONS.md → "IDs").
-Recent updates: On Dec 14, the Family contact card (PDO-026) shows an initials avatar for each contact, and a contact added with its "+" can receive family updates, so the card shows Last update and Update family once there's any contact (PRD Family update FAM-011). Why: the user's calls.
+Latest update: Recent orders links to the orders waiting for this intensivist's co-signature (**n to co-sign**), and its recommendations count includes the care pathways to review. Why: the card should count everything in Orders that's waiting on the clinician.
+Recent updates: Earlier on Dec 15, 2026, the feature IDs this tab defines took its prefix, `PDO-` (PD-020 to PD-026 → PDO-020 to PDO-026), before the first ID sync with Cowork. On Dec 14, the Family contact card (PDO-026) began showing an initials avatar for each contact, and a contact added with its "+" can receive family updates (PRD Family update FAM-011).
 Scope: The Overview tab of Patient details in Intercept Live (`PatientOverview`, src/layouts/intercept-live/patient-details/patient-overview.tsx): the AI clinical summary, the clinical findings, and the cards under them (Live monitoring, Care plan, Up next, Medications, Oxygen and infusions, Recent orders, Encounter, Referrals, Family contact), plus how the page tracks what was done and decided (Care plan and activity). Moved out of PRD Patient details §5 (PDO-020 to PDO-026).
 Purpose: One place for what the Overview shows and does, so the default view of a patient stays "what matters now" and its decisions aren't reopened.
 -->
@@ -128,7 +128,7 @@ The care plan's actions are listed here as the same records each problem's card 
 ### Medications, Recent orders
 
 - **Medications:** the scheduled medications, the most recently given first, each with its dose, route, frequency and indication, and when it was last given ("Given 2:53 PM", "Not given yet"; older than 12 hours, with its day). Five show; the rest join the line under them with the infusions and as-needed ones ("Plus 2 more scheduled, 4 infusions and 4 as needed: …"). **View all · n** opens Medications. When it's next due is Up next's.
-- **Recent orders:** the four newest active orders with their status (Active, Collected, Scheduled, Pending), and the source line. **n recommendations** (order recommendations waiting for a decision) and **All orders** both open Orders.
+- **Recent orders:** the four newest active orders with their status (Active, Collected, Scheduled, Pending), and the source line. **n to co-sign** (an APP's orders waiting for this intensivist), **n recommendations** (order recommendations waiting for a decision, care pathways to review included) and **All orders** open Orders.
 
 ### PDO-023 — What changed
 

@@ -279,6 +279,14 @@ const every = (hours: number): [string, number] => [`Every ${hours} h`, hours];
 const daily: [string, number] = ["Every 24 h", 24];
 const nightly: [string, number] = ["Nightly", 24];
 
+/** Minutes since the last 9 PM, so a bedtime dose reads as given in the evening whatever time the prototype is opened. */
+const sinceBedtime = () => {
+	const bedtime = new Date();
+	bedtime.setHours(21, 0, 0, 0);
+	if (bedtime.getTime() > Date.now()) bedtime.setDate(bedtime.getDate() - 1);
+	return (Date.now() - bedtime.getTime()) / 60_000;
+};
+
 /** A patient's medications: the hospital and infusions from their record, plus their scheduled and as-needed orders. */
 function medicationsFor(id: string, scheduledMeds: ScheduledMedication[], prnMeds: PrnMedication[]): PatientMedications {
 	const record = samplePatientBaseRecords.find((item) => item.id === id);
@@ -565,7 +573,7 @@ const sampleMedicationsByPatient: Record<string, PatientMedications> = {
 		"p19",
 		[
 			scheduled("Cefazolin", "2 g", "IV", every(8), 300, "Cellulitis"),
-			scheduled("Insulin glargine", "20 units", "SC", nightly, 280, "Home dose"),
+			scheduled("Insulin glargine", "20 units", "SC", nightly, sinceBedtime(), "Home dose"),
 			scheduled("Insulin lispro, sliding scale", "Per scale", "SC", ["Before meals and at bedtime", 6], 280, "Last dose 2 units for glucose 172"),
 			scheduled("Enoxaparin", "40 mg", "SC", daily, 600, "VTE prophylaxis"),
 		],

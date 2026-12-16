@@ -255,14 +255,14 @@ const feedDetails = sampleAlertDetails({
 });
 
 /**
- * Every alert suggests a pathway, matched to its kind: here the Sepsis Sniffer's candidate gets the hour-1 sepsis
- * bundle, to be co-signed by the patient's attending of record.
+ * Every alert suggests a pathway, matched to its kind: here the Sepsis Sniffer's candidate gets the sepsis bundle's
+ * hour 6 (her first hours are done), to be co-signed by the patient's attending of record.
  */
 export const SepsisAlert: Story = {
 	args: { defaultPathwayOpen: true, data: feedDetails.find((detail) => detail.alert.id === "a1")! },
 	play: async ({ canvas }) => {
 		await expect(feedDetails.filter((detail) => !detail.pathway)).toEqual([]);
-		await expect(await canvas.findByRole("region", { name: "Sepsis bundle, hour 1" })).toBeInTheDocument();
+		await expect(await canvas.findByRole("region", { name: "Sepsis bundle, hour 6" })).toBeInTheDocument();
 		// An AI recommendation can be resolved (it was right, and it's handled) or get feedback (it was wrong), a link on its
 		// source line.
 		const panel = within(canvas.getByRole("region", { name: "Alert" }));

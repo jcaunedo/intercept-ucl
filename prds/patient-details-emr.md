@@ -7,8 +7,8 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 Created: Nov 25, 2026
 Created by: Julio Caunedo
 Last updated: Dec 15, 2026
-Latest update: The feature IDs this tab defines take its prefix, `PDE-` (PD-173 → PDE-173); references to Patient details' own IDs use its new `PDP-`. Why: done before the first ID sync with Cowork, while a rename is still safe (CONVENTIONS.md → "IDs").
-Recent updates: On Dec 07, the encounter shows the ICU stay ID after the account number, and both now match the Patient header's ACCT and ICU. Why: the header gained the ICU stay ID, and the EMR tab's account number had drifted from the header's.
+Latest update: the tab takes the Overview's layout, its three blocks as cards side by side, and each feed's state is a badge ("What the tab shows"). The record's line also names today's tabs, Timeline and Chart included, instead of the old Vitals tab. Why: the two tabs should read the same way, and Vitals merged into the Timeline.
+Recent updates: Earlier on Dec 15, 2026, the feature IDs this tab defines took its prefix, `PDE-` (PD-173 → PDE-173), before the first ID sync with Cowork. On Dec 07, the encounter shows the ICU stay ID after the account number, and both now match the Patient header's ACCT and ICU. Why: the header gained the ICU stay ID, and the EMR tab's account number had drifted from the header's.
 Scope: The EMR tab of Patient details in Intercept Live (`EpicSection`, in sections/epic-section.tsx): the hospital's record for this patient as Intercept receives it, how fresh each part is, and what Intercept wrote back. Moved out of PRD Patient details §3.2.
 Purpose: One place for what the EMR tab is called, shows and does, and what's still undecided about it, so the page PRD keeps only the page.
 -->
@@ -40,17 +40,17 @@ The Labs tab's cards name their source "EMR" for the same reason ([patient-detai
 
 ⚠️ **Discrepancy:** no PRD defined this tab's content. What follows is what the prototype builds, proposed for review (PDE-OD-01). Its copy describes what's available, never how the hospital is connected (PDP-121, PDP-134).
 
-1. **The record**, titled with the system and the hospital ("Meditech at Sidney Regional"), with its state in words beside a dot (**Connected**, **Some data is delayed**, **Not available right now**) and when it was last checked ("checked 1 min ago").
-   - A line saying what the record is to Intercept: "Meditech is the record of care. Intercept shows part of it in …, and writes signed Intercept notes back to it." (the last part only where the hospital takes notes back), then what's behind right now ("Behind right now: results, charted vitals.").
+1. **The record**, titled with the system and the hospital ("Meditech at Sidney Regional"), with its state in words beside a dot (**Connected**, **Some data is delayed**, **Not available right now**), and, at the bottom of its card, when it was last checked ("Meditech · checked 1 min ago").
+   - A line saying what the record is to Intercept: "Meditech is the record of care. Intercept shows part of it in Timeline, Labs, Chart, Medications, Orders and Notes, and writes signed Intercept notes back to it." (the last part only where the hospital takes notes back), then what's behind right now ("Behind right now: results, charted vitals.").
    - The encounter: its status ("Inpatient · MICU"), when the patient was admitted, the hospital's account number and the ICU stay ID, each shown when the record has it. The account number and ICU stay ID are the Patient header's (ACCT, ICU), so both places show the same numbers.
-   - The encounter shows the ICU stay ID ("ICU stay 00042851") after the account number, as the Patient header does ([patient-details.md](patient-details.md), PDP-010). Side by side on a wide tab (four columns), two per row on a narrower one.
+   - The encounter shows the ICU stay ID ("ICU stay 00042851") after the account number, as the Patient header does ([patient-details.md](patient-details.md), PDP-010). One under the other, as the Overview's Encounter card.
    - **Open chart in Meditech**, where the hospital allows it.
-2. **What Intercept receives**, one row per feed: Admissions and transfers, Results, Charted vitals, Medications, Orders, Notes. Each with what it carries ("Labs, microbiology and imaging reports"), its state (**Up to date**, **Delayed**, **Unavailable**), when it last updated, what Intercept may do with it (**Read**, **Read and write back**, **Read-only at this hospital**), and a note in plain words when there's something to know ("Sidney's lab results are arriving late today. A result that's been drawn may not be here yet; check pending labs before acting on a trend.").
+2. **What Intercept receives**, one row per feed: Admissions and transfers, Results, Charted vitals, Medications, Orders, Notes. Each with what it carries ("Labs, microbiology and imaging reports"), its state as a badge (**Up to date**, **Delayed**, **Unavailable**), when it last updated, what Intercept may do with it (**Read**, **Read and write back**, **Read-only at this hospital**), and a note in plain words when there's something to know ("Sidney's lab results are arriving late today. A result that's been drawn may not be here yet; check pending labs before acting on a trend.").
 3. **Written back**: what Intercept wrote to the record, newest first: its title ("Tele-ICU progress note"), who and when, and its status (**Written**, **Failed**, **Waiting**); a failure says what failed and what to do. A time within 12 hours reads as a time, older carries its date ([patient-details.md](patient-details.md), "PDP-120 — Freshness").
 
-On a wide screen, the feeds and the write-backs sit side by side under the record.
+~~On a wide screen, the feeds and the write-backs sit side by side under the record.~~ ✅ **Resolved:** the tab takes the Overview's layout ([patient-details-overview.md](patient-details-overview.md)): the record, What Intercept receives and Written back are three cards side by side on a wide screen, two per row on a narrower one, then one. The two lists show every row, since they have no other tab to be read in full.
 
-⚠️ **Copy:** the record's line names a Vitals tab (merged into the Timeline) and leaves out the Timeline and Chart: "Intercept shows part of it in Vitals, Labs, Medications, Orders and Notes".
+✅ **Resolved:** the record's line names the tabs that show the hospital's data today, in the tab row's order: Timeline, Labs, Chart, Medications, Orders and Notes. ~~It named a Vitals tab, which merged into the Timeline, and left out the Timeline and Chart.~~
 
 ⚠️ **Discrepancy:** a signed note in Overlay mode reads "Ready to import" with its format ([patient-details-notes.md](patient-details-notes.md), "NTE-072 — Write-back status"); Written back has no such status, only Written, Failed and Waiting.
 
@@ -58,7 +58,7 @@ On a wide screen, the feeds and the write-backs sit side by side under the recor
 
 | ID | Tab | Today | Made actionable (proposed) | Status |
 |---|---|---|---|---|
-| PDE-173 | **EMR** | None | **Open chart in {EMR}** where allowed (PDP-014). A failed write-back has **Try again**; a delayed feed **Refresh**. ⚠️ **Copy:** it still names a Vitals tab (merged into the Timeline) | ⚠️ Not built |
+| PDE-173 | **EMR** | None | **Open chart in {EMR}** where allowed (PDP-014). A failed write-back has **Try again**; a delayed feed **Refresh** | ⚠️ Not built |
 
 - **Open chart in {EMR}** leaves Intercept for the hospital's chart of this patient, in Integrated mode where the hospital permits it ([patient-details.md](patient-details.md), "PDP-014 — Header actions").
 - ⚠️ **Gap:** the tab can show **Open chart in {EMR}**, but the page passes it no action, so it never shows in the prototype ([patient-details.md](patient-details.md), "3.2.1 Tab review: what each tab lets the clinician do").
@@ -80,7 +80,7 @@ On a wide screen, the feeds and the write-backs sit side by side under the recor
 
 ## Accessibility
 
-- Every state is a word beside its dot; the dot is never the only signal.
+- The record's state is a word beside its dot, and each feed's a word in its badge; color is never the only signal.
 - A write-back's status is a word with its icon.
 - The rest of the page's accessibility is in [patient-details.md](patient-details.md), "18. Accessibility".
 

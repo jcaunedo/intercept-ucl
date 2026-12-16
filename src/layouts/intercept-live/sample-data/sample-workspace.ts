@@ -41,6 +41,17 @@ const sampleUser: AppHeaderUser = {
 	shiftEnds: "Shift ends at 8:00 PM",
 };
 
+// The hub's APP, for Prototype › View as James Turner: an order that needs supervision waits for Joanna Smith's
+// co-signature (PRD Patient details — Orders PDR-062).
+const sampleAppUser: AppHeaderUser = {
+	name: "James Turner",
+	initials: "JT",
+	src: samplePhoto1,
+	tone: 6,
+	role: "Advanced Practice Provider (APP)",
+	shiftEnds: "Shift ends at 8:00 PM",
+};
+
 // The user's day shift ends at 8:00 PM: today's, or tomorrow's once today's has passed, so the countdown always runs.
 const sampleShiftEndsAt = (() => {
 	const end = new Date();
@@ -62,4 +73,4 @@ const sampleTeam: TeamOnShiftPerson[] = [
 	{ name: "Ava Brooks", initials: "AB", tone: 2, role: "Intercept RN", presence: "online" },
 ];
 
-export { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser };
+export { sampleAppUser, sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser };

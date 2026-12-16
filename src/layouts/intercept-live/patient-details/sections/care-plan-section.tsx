@@ -955,11 +955,6 @@ function ProblemCard({
 			}
 			footer={
 				<>
-					<span>
-						{lastAssessed
-							? `Last assessed ${now === null ? formatWhen(lastAssessed.at, now) : ago(lastAssessed.at, now)}${lastAssessed.by ? ` · ${lastAssessed.by}` : ""}`
-							: "Not assessed yet"}
-					</span>
 					<span className='flex flex-wrap gap-2'>
 						<Button variant='outline' size='sm' onClick={onAddUpdate}>
 							<MessageSquarePlusIcon aria-hidden='true' />
@@ -969,6 +964,11 @@ function ProblemCard({
 							<PencilIcon aria-hidden='true' />
 							Update progress
 						</Button>
+					</span>
+					<span>
+						{lastAssessed
+							? `Last assessed ${now === null ? formatWhen(lastAssessed.at, now) : ago(lastAssessed.at, now)}${lastAssessed.by ? ` · ${lastAssessed.by}` : ""}`
+							: "Not assessed yet"}
 					</span>
 				</>
 			}

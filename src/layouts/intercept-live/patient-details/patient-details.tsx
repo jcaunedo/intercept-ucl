@@ -123,7 +123,14 @@ import type { LabTrendsRequest, PatientLabTrends } from "./sections/lab-trends";
 import { MedicationsSection, type PatientMedications } from "./sections/medications-section";
 import { NotesSection, type NotesRequest, type PatientNotes } from "./sections/notes-section";
 import { noteContextFrom } from "./sections/note-chart";
-import { OrdersSection, type OrderRecommendationAction, type PatientOrders } from "./sections/orders-section";
+import {
+	OrdersSection,
+	type OrderRecommendation,
+	type OrderRecommendationAction,
+	type PatientOrders,
+	type SuggestedOrderSet,
+} from "./sections/orders-section";
+import { decideOrder, toCosign, useOrderDecider, useRecordWithOrderDecisions, type OrderDecider } from "./order-decisions";
 import { SepsisSection, type SepsisCase } from "./sections/sepsis-section";
 import { TimelineSection, withLabLanes, type PatientTimeline } from "./sections/timeline-section";
 import type { CareTransition, TransitionDecision } from "./sections/transition-section";
@@ -823,6 +830,8 @@ function sectionContent(
 		noteRequest,
 		onShowNote,
 		onOrderAction,
+		orderSets,
+		clinician,
 		messages,
 		familyContact,
 	}: Pick<
@@ -831,8 +840,12 @@ function sectionContent(
 	> & {
 		/** The patient's family contact, for the Chart's Family contact card (PRD Family update FAM-011). */
 		familyContact?: FamilyContactSource;
-		/** Accept, Modify or Decline on an Orders recommendation: a specialist's goes back to its consult (SCA-052). */
-		onOrderAction?: (recommendationId: string, action: OrderRecommendationAction) => void;
+		/** A decision on an Orders recommendation (`order-decisions.ts`): a specialist's goes back to its consult too (SCA-052). */
+		onOrderAction?: (recommendation: OrderRecommendation, action: OrderRecommendationAction) => void;
+		/** The order sets the patient's alerts suggest, for Orders, until they're decided (PDR-061). */
+		orderSets?: SuggestedOrderSet[];
+		/** The signed-in clinician: what they may do with orders, and which wait for their co-signature (PDR-062). */
+		clinician: OrderDecider;
 		onShowSection: (id: SectionId) => void;
 		/** Every alert the patient had (live, left and history), for the Timeline's events lane. */
 		timelineAlerts: TriageAlert[];
@@ -915,7 +928,15 @@ function sectionContent(
 				<MedicationsSection medications={record.medications} onShowPumpValues={() => onShowSection("timeline")} />
 			) : null;
 		case "orders":
-			return record?.orders ? <OrdersSection orders={record.orders} onRecommendationAction={onOrderAction} /> : null;
+			return record?.orders ? (
+				<OrdersSection
+					orders={record.orders}
+					role={clinician.role}
+					userName={clinician.name}
+					orderSets={orderSets}
+					onRecommendationAction={onOrderAction}
+				/>
+			) : null;
 		case "discharge":
 			return record?.discharge || record?.transition ? (
 				<DischargeSection
@@ -983,7 +1004,7 @@ type PatientDetailsTabProps = Pick<
 function PatientDetailsTab({
 	section,
 	patient,
-	record,
+	record: recordProp,
 	monitor,
 	alerts = [],
 	onAction,
@@ -992,6 +1013,8 @@ function PatientDetailsTab({
 	onShowSection = () => {},
 	messages,
 }: PatientDetailsTabProps) {
+	const record = useRecordWithOrderDecisions(recordProp);
+	const clinician = useOrderDecider();
 	if (section === "overview") {
 		return (
 			<ConsultSessionScope patientId={patient.id}>
@@ -1011,6 +1034,9 @@ function PatientDetailsTab({
 		onTransitionDecision,
 		onShowSection,
 		carePlanPathways: [],
+		clinician,
+		onOrderAction: (recommendation, action) =>
+			record?.orders && decideOrder(patient.id, record.orders, recommendation, action, clinician),
 		timelineAlerts: [...alerts, ...(record?.alertHistory ?? [])],
 		messages,
 	});
@@ -1260,7 +1286,7 @@ function PatientDetailsContent({
 	// The Family contact card on the Overview and the Chart (PRD Family update FAM-011), only where the app sends family
 	// updates; its Update family opens the panel, as Create › Update family does.
 	const familyContact: FamilyContactSource | undefined = familyUpdate
-		? { contact: familyUpdate.contact, hospital: familyUpdate.hospital, onUpdate: () => askForFamilyUpdate(patient.id) }
+		? { contacts: familyUpdate.contacts, hospital: familyUpdate.hospital, onUpdate: () => askForFamilyUpdate(patient.id) }
 		: undefined;
 	// The consults sent from this page or ordered in the EHR; Scenario 5's come with their own lines in the record and are
 	// decided by its script, on its card.
@@ -1307,12 +1333,18 @@ function PatientDetailsContent({
 			},
 		};
 	}, [record, pageConsults, consultLines, patient.hospital]);
+	// With what was decided on its order recommendations (PDR-061): a specialist's join here, the platform's already have
+	// theirs from the layout, which gives every page the same record.
+	const decidedRecord = useRecordWithOrderDecisions(consultRecord);
+	const clinician = useOrderDecider();
 	const onOrderAction = React.useCallback(
-		(recommendationId: string, action: OrderRecommendationAction) => {
-			const suggestion = consultSuggestionOf(recommendationId);
-			if (suggestion) decideSpecialistSuggestion(patient.id, suggestion.consultId, suggestion.itemId, consultDecisionOf(action));
+		(recommendation: OrderRecommendation, action: OrderRecommendationAction) => {
+			if (decidedRecord?.orders) decideOrder(patient.id, decidedRecord.orders, recommendation, action, clinician);
+			const suggestion = consultSuggestionOf(recommendation.id);
+			if (suggestion && action.type !== "cosign")
+				decideSpecialistSuggestion(patient.id, suggestion.consultId, suggestion.itemId, consultDecisionOf(action));
 		},
-		[patient.id],
+		[patient.id, decidedRecord, clinician],
 	);
 	// Each family update sent or not sent is a line of the patient's feed (PRD Family update FAM-004).
 	const familyUpdates = useFamilyUpdateHistory(patient.id);
@@ -1323,7 +1355,7 @@ function PatientDetailsContent({
 		() => [
 			...patientFeedEntries({
 				timeline: record?.timeline,
-				activity: record?.activity,
+				activity: decidedRecord?.activity,
 				alerts: [...alerts, ...leftAlerts, ...(record?.alertHistory ?? [])],
 				familyUpdates,
 				onOpenAlert: navigation ? (alertId) => navigation.openAlert(patient.id, alertId) : undefined,
@@ -1332,7 +1364,7 @@ function PatientDetailsContent({
 				(line): LiveFeedEntry => ({ id: line.id, at: line.at, kind: "care", title: line.title, detail: line.detail, onSelect: line.open }),
 			),
 		],
-		[record, alerts, leftAlerts, familyUpdates, navigation, patient.id, consultLines],
+		[record, decidedRecord, alerts, leftAlerts, familyUpdates, navigation, patient.id, consultLines],
 	);
 	const openPathwayPanel = useOpenPathwayPanel();
 	const alertPathway = useAlertPathwayPanel();
@@ -1388,6 +1420,24 @@ function PatientDetailsContent({
 				? () => navigation.openAlert(patient.id, detail.alert.id)
 				: undefined,
 	}));
+	// The order sets still to decide, for Orders and the Overview's count: each opens in the same Pathway panel.
+	const orderSets: SuggestedOrderSet[] = carePlanPathways.flatMap(({ detail, status, onOpen }) =>
+		detail.pathway && status === "suggested"
+			? [
+					{
+						id: detail.alert.id,
+						title: detail.pathway.title,
+						reason: detail.pathway.reason ?? detail.alert.reason ?? detail.alert.title,
+						source: detail.pathway.source,
+						suggestedAt: detail.alert.firedAt,
+						orders: detail.pathway.orders,
+						cosigner: detail.pathway.cosigner.name,
+						onReview: onOpen,
+					},
+				]
+			: [],
+	);
+	const ordersToReview = (decidedRecord?.orders?.recommendations.filter((item) => !item.outcome).length ?? 0) + orderSets.length;
 	// Sepsis is a section only once the patient has a sepsis case, Suspected or Confirmed, or one rejected or excluded
 	// (PRD PDS-080; Sepsis risk alone has none: nothing is being evaluated yet), Discharge only once the
 	// discharge workflow has something for it: a transition of care (Scenario 6) or social needs (Scenario 2, step 6).
@@ -1574,9 +1624,11 @@ function PatientDetailsContent({
 				<TabsContent value='overview' className='p-6'>
 					<PatientOverview
 						patient={patient}
-						record={record}
+						record={decidedRecord}
 						monitor={monitor}
 						onShowSection={setSection}
+						ordersToReview={ordersToReview}
+						ordersToCosign={toCosign(decidedRecord?.orders, clinician).length}
 						pathway={overviewPathway}
 						onOpenLabTrend={openLabTrend}
 						consults={patientConsults}
@@ -1587,12 +1639,14 @@ function PatientDetailsContent({
 				{sections.map((item) => {
 					const content = sectionContent(item.id, {
 						patient,
-						record: consultRecord,
+						record: decidedRecord,
 						monitor,
 						onAction,
 						onDischargeDecision,
 						onTransitionDecision,
 						onOrderAction,
+						orderSets,
+						clinician,
 						onShowSection: setSection,
 						carePlanPathways,
 						timelineAlerts: [...alerts, ...leftAlerts, ...(record?.alertHistory ?? [])],
@@ -1693,10 +1747,11 @@ type PatientDetailsSources = {
 	/** The clinician's conversations, as the Messages page has them: each patient's Messages tab shows theirs. */
 	messages?: PatientMessagesSource;
 	/**
-	 * Each patient's designated family contact, by patient id (PRD Family update FAM-010): with it, a patient page's
+	 * Each patient's family contacts on the hospital's record, by patient id, the designated one first (PRD Family update
+	 * FAM-010): with them, a patient page's
 	 * Create › Update family opens the family update panel. A patient without one shows No contact.
 	 */
-	familyContacts?: Record<string, FamilyContact>;
+	familyContacts?: Record<string, FamilyContact[]>;
 	/** What Intercept Live drafts for a patient's family from their record as it stands (FAM-031); none: Couldn't draft. */
 	draftFamilyUpdate?: (patientId: string, record?: PatientRecord) => FamilyUpdateDraft | undefined;
 };
@@ -1939,7 +1994,7 @@ function patientDetailsView(
 								patientName: [patient.firstName, patient.lastName].filter(Boolean).join(" "),
 								patientFirstName: patient.firstName ?? patient.lastName,
 								hospital: patient.hospital ?? "",
-								contact: familyContacts[patientId],
+								contacts: familyContacts[patientId],
 								draft: draftFamilyUpdate?.(
 									patientId,
 									records.find((item) => item.id === patientId),

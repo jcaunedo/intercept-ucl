@@ -2,6 +2,7 @@ import * as React from "react";
 import {
 	CheckIcon,
 	CircleSlashIcon,
+	GitForkIcon,
 	InfoIcon,
 	PencilIcon,
 	ShieldCheckIcon,
@@ -15,18 +16,26 @@ import {
 import { Button } from "@/components/buttons/button";
 import { SectionCard } from "@/components/cards/section-card";
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
+import { GridSection } from "@/components/data-display/grid-section";
 import { SourceLabel } from "@/components/data-display/source-label";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
 import { NoData } from "@/components/feedback/no-data";
+import { FilterBar, FilterBarChip, FilterBarFilters } from "@/components/forms/filter-bar";
 import { Label } from "@/components/forms/label";
+import { SearchInput } from "@/components/forms/search-input";
 import { Textarea } from "@/components/forms/textarea";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { formatRelativeDate } from "@/lib/relative-date";
+import { cn } from "@/lib/utils";
 
-import { formatTime, formatWhen, freshness, orderStatusVariants } from "../section-parts";
+import { formatTime, formatWhen, freshness, matchesSearch, orderStatusVariants } from "../section-parts";
 
 // The Orders section (PRD Patient details PDR-060–PDR-062): order recommendations first, then the active orders from the
 // hospital's EMR, read-only. A recommendation is never an order (dashed edge, agent chip, "Recommendation"), never
-// places itself, and records its outcome as taken, declined with rationale, or elapsed. A specialist's recommendation
+// places itself, and records its outcome as taken, declined with rationale, or elapsed. A care pathway an alert suggests
+// is an order set: it shows here while it's open, its orders listed, and is reviewed in the Pathway panel (DU-23). An
+// APP's order that needs supervision waits here for the intensivist's co-signature (PDR-062). The decisions themselves
+// are the page's (`order-decisions.ts`). A specialist's recommendation
 // (PRD Specialty Care Access SCA-052) is one too, marked with who recommended it instead of the AI chip. Accepting sends it to the EMR
 // through write-back for signature (Integrated, PDP-134). Insulin dosing is never proposed here (Spec §8.5).
 
@@ -44,10 +53,13 @@ type OrderRecommendationOutcome =
 			by: string;
 			/** The order as accepted, when the clinician changed it (Modify). */
 			modified?: string;
-			/** Where write-back is: sent for signature, or signed in the EMR. */
+			/** An APP's supervised order: the intensivist who co-signs it, and when they did. Not sent on before that. */
+			cosign?: { by: string; at?: string };
+			/** Where write-back is: sent to the hospital's physician (`by`) for signature, or signed in the EMR. */
 			writeBack?: { status: "sent" | "signed"; by?: string; at: string };
 	  }
-	| { kind: "declined"; at: string; by: string; rationale?: string }
+	/** `accepted`: declined at the co-signature, by the intensivist, after an APP had accepted it. */
+	| { kind: "declined"; at: string; by: string; rationale?: string; accepted?: { by: string; at: string } }
 	/** No one acted within its window. */
 	| { kind: "elapsed"; at: string };
 
@@ -60,6 +72,10 @@ type OrderRecommendation = {
 	title: string;
 	/** The order in full, as it would be written. */
 	order: string;
+	/** What the order is, for the active list once it's signed. */
+	type?: ActiveOrder["type"];
+	/** A care pathway's orders, one by one, with the suggested dose of each the clinician changed. */
+	orders?: { name: string; dose: string; suggested?: string }[];
 	/** When the order should happen by, e.g. the bundle's 6-hour mark. */
 	dueAt?: string;
 	/** Why, in a sentence. */
@@ -102,19 +118,50 @@ type PatientOrders = {
 	writeBack: boolean;
 	/** The supervising intensivist, who co-signs an APP's accepted recommendations. */
 	supervisor?: string;
+	/** Who signs Intercept's orders at the hospital: the attending of record. */
+	signer?: string;
 	recommendations: OrderRecommendation[];
 	checks?: OrderAgentCheck[];
 	active: ActiveOrder[];
 };
 
-/** What the clinician did to a recommendation. The app records it, with who and when. */
-type OrderRecommendationAction = { type: "accept" } | { type: "modify"; order: string } | { type: "decline"; rationale: string };
+/**
+ * What the clinician did to a recommendation. The app records it, with who and when. `cosign`: the supervising
+ * intensivist co-signed an APP's order; their `decline` turns it down.
+ */
+type OrderRecommendationAction =
+	| { type: "accept" }
+	| { type: "modify"; order: string }
+	| { type: "decline"; rationale: string }
+	| { type: "cosign" };
+
+/** An order set a care pathway suggests (DU-23), from the patient's alert, until it's decided in the Pathway panel. */
+type SuggestedOrderSet = {
+	id: string;
+	/** "CHF exacerbation pathway". */
+	title: string;
+	/** Why this patient needs it. */
+	reason: string;
+	/** The protocol it comes from. */
+	source: string;
+	suggestedAt: string;
+	orders: { id: string; name: string; dose: string; evidence?: string }[];
+	/** Who co-signs its orders at the hospital. */
+	cosigner: string;
+	/** Opens it in the Pathway panel, where it's edited, accepted or declined. */
+	onReview?: () => void;
+};
 
 type OrdersSectionProps = {
 	orders: PatientOrders;
 	/** Who's signed in. An APP sees co-signature before accepting; an RN sees recommendations read-only (PDR-062). */
 	role?: "intensivist" | "app" | "rn";
-	onRecommendationAction?: (recommendationId: string, action: OrderRecommendationAction) => void;
+	/** Their name, as the record has it: what they did reads "you", and an APP's order naming them waits for them. */
+	userName?: string;
+	/** The order sets waiting for review, from the patient's alerts. */
+	orderSets?: SuggestedOrderSet[];
+	/** The app records the decision, and the recommendation comes back with its `outcome`. */
+	onRecommendationAction?: (recommendation: OrderRecommendation, action: OrderRecommendationAction) => void;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -185,33 +232,40 @@ function InlineForm({
 	);
 }
 
-/** The outcome in words: who did what and when, and where write-back is. */
+/** The outcome in words: who did what and when, then each step of its route (co-signature, signature). */
 function outcomeLine(
 	outcome: OrderRecommendationOutcome,
 	source: string,
-	cosigner?: string,
-): { icon: LucideIcon; text: string; detail?: string } {
+	who: (name: string) => string,
+): { icon: LucideIcon; text: string; details: string[] } {
 	switch (outcome.kind) {
 		case "taken": {
-			const writeBack = outcome.writeBack
-				? outcome.writeBack.status === "signed"
-					? `Signed in ${source}${outcome.writeBack.by ? ` by ${outcome.writeBack.by}` : ""} · ${formatTime(outcome.writeBack.at)}`
-					: `Sent to ${source} for ${cosigner ? `co-signature by ${cosigner}` : "signature"} · ${formatTime(outcome.writeBack.at)}`
-				: undefined;
+			const { modified, cosign, writeBack } = outcome;
 			return {
 				icon: CheckIcon,
-				text: `${outcome.modified ? "Accepted with changes" : "Accepted"} by ${outcome.by} · ${formatTime(outcome.at)}`,
-				detail: [outcome.modified, writeBack].filter(Boolean).join(" · ") || undefined,
+				text: `${modified ? "Accepted with changes" : "Accepted"} by ${who(outcome.by)} · ${formatTime(outcome.at)}`,
+				details: [
+					modified,
+					cosign?.at && `Co-signed by ${who(cosign.by)} · ${formatTime(cosign.at)}`,
+					cosign && !cosign.at && `Waiting for ${who(cosign.by)} to co-sign`,
+					writeBack &&
+						(writeBack.status === "signed"
+							? `Signed in ${source}${writeBack.by ? ` by ${writeBack.by}` : ""} · ${formatTime(writeBack.at)}`
+							: `Sent to ${writeBack.by ?? source} for signature · ${formatTime(writeBack.at)}`),
+				].filter((line): line is string => Boolean(line)),
 			};
 		}
 		case "declined":
 			return {
 				icon: XIcon,
-				text: `Declined by ${outcome.by} · ${formatTime(outcome.at)}`,
-				detail: outcome.rationale ? `“${outcome.rationale}”` : undefined,
+				text: `Declined by ${who(outcome.by)} · ${formatTime(outcome.at)}`,
+				details: [
+					outcome.rationale && `“${outcome.rationale}”`,
+					outcome.accepted && `Accepted by ${who(outcome.accepted.by)} · ${formatTime(outcome.accepted.at)}`,
+				].filter((line): line is string => Boolean(line)),
 			};
 		default:
-			return { icon: CircleSlashIcon, text: `Elapsed · no action by ${formatTime(outcome.at)}` };
+			return { icon: CircleSlashIcon, text: `Elapsed · no action by ${formatTime(outcome.at)}`, details: [] };
 	}
 }
 
@@ -234,22 +288,29 @@ function EvidenceList({ evidence, now }: { evidence: OrderRecommendation["eviden
 	);
 }
 
-/** An open recommendation: what, why, the evidence and protocol, and Accept, Modify, Decline. */
+/**
+ * An open recommendation: what, why, the evidence and protocol, and Accept, Modify, Decline. With `cosigning`, an APP's
+ * accepted order in front of the intensivist who supervises it: the same evidence, then Co-sign or Decline.
+ */
 function RecommendationCard({
 	recommendation,
 	now,
 	role,
 	supervisor,
+	signer,
 	writeBack,
 	source,
+	cosigning,
 	onAction,
 }: {
 	recommendation: OrderRecommendation;
 	now: number | null;
 	role: NonNullable<OrdersSectionProps["role"]>;
 	supervisor?: string;
+	signer?: string;
 	writeBack: boolean;
 	source: string;
+	cosigning?: Extract<OrderRecommendationOutcome, { kind: "taken" }>;
 	onAction: (action: OrderRecommendationAction) => void;
 }) {
 	const id = React.useId();
@@ -257,6 +318,8 @@ function RecommendationCard({
 	const [order, setOrder] = React.useState(recommendation.order);
 	const [rationale, setRationale] = React.useState("");
 	const cosign = role === "app" && recommendation.needsCosign && supervisor;
+	// What's being signed is the order as the APP accepted it.
+	const shownOrder = cosigning?.modified ?? recommendation.order;
 
 	return (
 		// A recommendation, never an order (PRD PDR-061): the dashed edge sets it apart, as AI rows in the triage queue.
@@ -282,11 +345,14 @@ function RecommendationCard({
 			<div className='flex flex-col gap-1'>
 				<h3 className='text-base font-semibold text-foreground'>{recommendation.title}</h3>
 				{/* A specialist's suggestion is written as the order already: its title says it once. */}
-				{recommendation.order !== recommendation.title || recommendation.dueAt ? (
+				{shownOrder !== recommendation.title || recommendation.dueAt ? (
 					<p className='font-mono text-xs text-foreground'>
-						{recommendation.order !== recommendation.title ? recommendation.order : null}
+						{shownOrder !== recommendation.title ? shownOrder : null}
 						{recommendation.dueAt ? ` · by ${formatTime(recommendation.dueAt)}` : null}
 					</p>
+				) : null}
+				{cosigning?.modified ? (
+					<p className='text-xs text-muted-foreground'>Changed from the recommendation: {recommendation.order}</p>
 				) : null}
 			</div>
 			<p className='text-sm text-foreground'>{recommendation.reason}</p>
@@ -304,6 +370,12 @@ function RecommendationCard({
 				)}
 			</p>
 
+			{cosigning ? (
+				<p className='flex items-start gap-1.5 rounded-md bg-background-subtle px-3 py-2 text-xs text-foreground'>
+					<UserRoundCheckIcon aria-hidden='true' className='mt-px size-3.5 shrink-0' />
+					Accepted by {cosigning.by}, APP, at {formatTime(cosigning.at)}. It isn't ordered until you co-sign it.
+				</p>
+			) : null}
 			{cosign ? (
 				<p className='flex items-start gap-1.5 rounded-md bg-background-subtle px-3 py-2 text-xs text-foreground'>
 					<UserRoundCheckIcon aria-hidden='true' className='mt-px size-3.5 shrink-0' />
@@ -325,7 +397,7 @@ function RecommendationCard({
 				</InlineForm>
 			) : form === "decline" ? (
 				<InlineForm
-					submitLabel='Decline recommendation'
+					submitLabel={cosigning ? "Decline order" : "Decline recommendation"}
 					submitDisabled={!rationale.trim()}
 					onCancel={() => setForm(null)}
 					onSubmit={() => onAction({ type: "decline", rationale: rationale.trim() })}
@@ -337,20 +409,31 @@ function RecommendationCard({
 				</InlineForm>
 			) : (
 				<div className='flex flex-wrap items-center gap-2'>
-					<Button size='sm' onClick={() => onAction({ type: "accept" })}>
-						<CheckIcon aria-hidden='true' />
-						{cosign ? "Accept and route" : "Accept"}
-					</Button>
-					<Button variant='outline' size='sm' onClick={() => setForm("modify")}>
-						<PencilIcon aria-hidden='true' />
-						Modify
-					</Button>
+					{cosigning ? (
+						<Button size='sm' onClick={() => onAction({ type: "cosign" })}>
+							<UserRoundCheckIcon aria-hidden='true' />
+							Co-sign
+						</Button>
+					) : (
+						<>
+							<Button size='sm' onClick={() => onAction({ type: "accept" })}>
+								<CheckIcon aria-hidden='true' />
+								{cosign ? "Accept and route" : "Accept"}
+							</Button>
+							<Button variant='outline' size='sm' onClick={() => setForm("modify")}>
+								<PencilIcon aria-hidden='true' />
+								Modify
+							</Button>
+						</>
+					)}
 					<Button variant='ghost' size='sm' onClick={() => setForm("decline")}>
 						<XIcon aria-hidden='true' />
 						Decline
 					</Button>
 					{writeBack && !cosign ? (
-						<span className='text-xs text-muted-foreground'>Goes to {source} for signature</span>
+						<span className='text-xs text-muted-foreground'>
+							{signer ? `Goes to ${signer} for signature in ${source}` : `Goes to ${source} for signature`}
+						</span>
 					) : null}
 				</div>
 			)}
@@ -358,19 +441,71 @@ function RecommendationCard({
 	);
 }
 
-/** An addressed recommendation, compact: what it was, and its outcome. */
+/**
+ * An order set a care pathway suggests (PRD PDR-061 "Care pathways from an alert"): its orders one by one with the values
+ * behind each, its protocol and who co-signs it. It's decided whole in the Pathway panel, where each dose can be edited.
+ */
+function OrderSetCard({ orderSet, now, readOnly }: { orderSet: SuggestedOrderSet; now: number | null; readOnly: boolean }) {
+	return (
+		<li className='flex flex-col gap-3 rounded-lg border border-dashed border-badge-purple-foreground/50 bg-card p-4 @min-[60rem]:col-span-2'>
+			<div className='flex flex-wrap items-center gap-2'>
+				<Badge variant='purple' size='xs'>
+					<SparklesIcon aria-hidden='true' />
+					AI · Care pathway
+				</Badge>
+				<span className='text-xs font-semibold text-badge-purple-foreground'>Recommendation</span>
+				{now !== null ? (
+					<span className='ml-auto text-xs text-muted-foreground'>{freshness("Suggested", orderSet.suggestedAt, now)}</span>
+				) : null}
+			</div>
+			<div className='flex flex-col gap-1'>
+				<h3 className='text-base font-semibold text-foreground'>{orderSet.title}</h3>
+				<p className='text-sm text-foreground'>{orderSet.reason}</p>
+			</div>
+			<ul aria-label={`Orders in ${orderSet.title}`} className='flex flex-col divide-y divide-border-muted border-y border-border-muted'>
+				{orderSet.orders.map((order) => (
+					<li key={order.id} className='grid gap-x-4 gap-y-0.5 py-2 @min-[40rem]:grid-cols-[14rem_1fr]'>
+						<span className='text-sm font-medium text-foreground'>{order.name}</span>
+						<span className='flex min-w-0 flex-col gap-0.5'>
+							<span className='text-sm text-foreground'>{order.dose}</span>
+							{order.evidence ? <span className='text-xs text-muted-foreground'>Based on {order.evidence}</span> : null}
+						</span>
+					</li>
+				))}
+			</ul>
+			<p className='text-xs text-muted-foreground'>
+				{kindLabels["care-pathway"]} · <span className='font-medium text-foreground'>{orderSet.source}</span>
+			</p>
+			{orderSet.onReview ? (
+				<div className='flex flex-wrap items-center gap-2'>
+					{/* The Care Plan tab's button for the same pathway. */}
+					<Button size='sm' variant='outline' onClick={orderSet.onReview}>
+						<GitForkIcon aria-hidden='true' />
+						{readOnly ? "Open pathway" : "Review pathway"}
+					</Button>
+					{readOnly ? null : (
+						<span className='text-xs text-muted-foreground'>Once accepted, goes to {orderSet.cosigner} for co-signature</span>
+					)}
+				</div>
+			) : null}
+		</li>
+	);
+}
+
+/** An addressed recommendation, compact: what it was, its outcome, and where its signature is. */
 function AddressedRow({
 	recommendation,
 	source,
-	cosigner,
+	who,
 }: {
 	recommendation: OrderRecommendation & { outcome: OrderRecommendationOutcome };
 	source: string;
-	cosigner?: string;
+	who: (name: string) => string;
 }) {
-	const line = outcomeLine(recommendation.outcome, source, cosigner);
+	const { outcome } = recommendation;
+	const line = outcomeLine(outcome, source, who);
 	return (
-		<li data-outcome={recommendation.outcome.kind} className='flex items-start gap-3 py-2.5'>
+		<li data-outcome={outcome.kind} className='flex items-start gap-3 py-2.5'>
 			<line.icon aria-hidden='true' className='mt-0.5 size-4 shrink-0 text-muted-foreground' />
 			<div className='flex min-w-0 flex-1 flex-col gap-0.5'>
 				<p className='text-sm text-foreground'>
@@ -384,9 +519,159 @@ function AddressedRow({
 					</span>
 				</p>
 				<p className='text-xs text-muted-foreground'>{line.text}</p>
-				{line.detail ? <p className='text-xs text-muted-foreground'>{line.detail}</p> : null}
+				{recommendation.orders ? (
+					<ul aria-label={`Orders in ${recommendation.title}`} className='my-0.5 flex flex-col gap-0.5 text-xs text-foreground'>
+						{recommendation.orders.map((order) => (
+							<li key={order.name}>
+								<span className='font-medium'>{order.name}</span> · {order.dose}
+								{order.suggested ? <span className='text-muted-foreground'> · changed from {order.suggested}</span> : null}
+							</li>
+						))}
+					</ul>
+				) : null}
+				{line.details.map((detail) => (
+					<p key={detail} className='text-xs text-muted-foreground'>
+						{detail}
+					</p>
+				))}
 			</div>
+			{outcome.kind === "taken" && outcome.cosign && !outcome.cosign.at ? (
+				<Badge variant='amber' size='xs'>
+					Awaiting co-signature
+				</Badge>
+			) : null}
 		</li>
+	);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Active orders                                                              */
+/* -------------------------------------------------------------------------- */
+
+// The active orders are a grid in the Medications tab's format (`medications-section.tsx`, from the Labs tab's): a 34px
+// heading row, a rule between columns, 40px read-only rows, and its six columns (Details takes two), so the rules stay
+// put from one tab to the other. Every type has the same columns, so they share one grid, each under its own grid
+// section. No column hides when the page is narrow: under 832px the grid scrolls sideways.
+
+const ruled = "border-l border-border";
+
+const orderColumns: { label: string; span?: number }[] = [
+	{ label: "Order" },
+	{ label: "Details", span: 2 },
+	{ label: "Ordered by" },
+	{ label: "Ordered" },
+	{ label: "Status" },
+];
+
+const COLUMNS = orderColumns.reduce((total, column) => total + (column.span ?? 1), 0);
+
+/**
+ * The EMR's active orders by type, read-only (PRD PDR-060), with no card around them. Filtered with the app's filter bar,
+ * as Medications: a search, and a chip per type the patient has, one at a time, with All to start.
+ */
+function ActiveOrders({ orders, now }: { orders: PatientOrders; now: number | null }) {
+	const headingId = React.useId();
+	const groups = orderTypes
+		.map((group) => ({ ...group, orders: orders.active.filter((order) => order.type === group.type) }))
+		.filter((group) => group.orders.length);
+	const [picked, setPicked] = React.useState<ActiveOrder["type"] | "all">("all");
+	const [query, setQuery] = React.useState("");
+	// Back to All when the picked type's last order leaves the record, as its chip goes with it.
+	const type = groups.some((group) => group.type === picked) ? picked : "all";
+	// A type the search emptied is left out, so the result reads as one list.
+	const shown = groups
+		.filter((group) => type === "all" || group.type === type)
+		.map((group) => ({ ...group, orders: group.orders.filter((order) => matchesSearch(query, order.name, order.details)) }))
+		.filter((group) => group.orders.length);
+
+	return (
+		<section aria-labelledby={headingId} className='flex min-w-0 flex-col gap-4'>
+			<div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-1'>
+				<h2 id={headingId} className='text-base font-semibold text-foreground'>
+					Active orders
+				</h2>
+				<SourceLabel className='text-xs text-muted-foreground'>{freshness(orders.source, orders.updatedAt, now)}</SourceLabel>
+			</div>
+			{groups.length ? (
+				<>
+					<FilterBar aria-label='Active order filters'>
+						<FilterBarFilters>
+							<SearchInput label='Search orders' value={query} onValueChange={setQuery} />
+							<FilterBarChip
+								pressed={type === "all"}
+								onPressedChange={() => setPicked("all")}
+								count={groups.reduce((total, group) => total + group.orders.length, 0)}
+							>
+								All
+							</FilterBarChip>
+							{groups.map((group) => (
+								<FilterBarChip
+									key={group.type}
+									pressed={type === group.type}
+									onPressedChange={(pressed) => setPicked(pressed ? group.type : "all")}
+									count={group.orders.length}
+								>
+									{group.label}
+								</FilterBarChip>
+							))}
+						</FilterBarFilters>
+					</FilterBar>
+					<p className='-mt-1 text-xs text-muted-foreground'>Orders from {orders.hospital} are read-only here.</p>
+				</>
+			) : null}
+			{!groups.length ? (
+				<NoData>No active orders from {orders.hospital}.</NoData>
+			) : shown.length ? (
+				<Table size='sm' className='min-w-[52rem] table-fixed [--table-head-h:2.125rem] [--table-head-py:0]'>
+					<TableCaption className='sr-only'>Active orders from {orders.source}, by type</TableCaption>
+					<TableHeader variant='flat'>
+						<TableRow className='hover:bg-transparent'>
+							{orderColumns.map((column, index) => (
+								<TableHead
+									key={column.label}
+									scope='col'
+									colSpan={column.span}
+									className={cn("font-medium", index === 0 ? "w-[30%] @5xl:w-75" : ruled)}
+								>
+									{column.label}
+								</TableHead>
+							))}
+						</TableRow>
+					</TableHeader>
+					{shown.map((group) => (
+						<TableBody key={group.type}>
+							<TableRow className='hover:bg-transparent'>
+								<GridSection asChild>
+									<th scope='rowgroup' colSpan={COLUMNS}>
+										{group.label}
+									</th>
+								</GridSection>
+							</TableRow>
+							{group.orders.map((order) => (
+								<TableRow key={order.id} className='hover:bg-transparent'>
+									<TableCell className='whitespace-normal'>{order.name}</TableCell>
+									<TableCell colSpan={2} className={cn("whitespace-normal tabular-nums", ruled)}>
+										{order.details}
+									</TableCell>
+									<TableCell className={cn("whitespace-normal", ruled)}>{order.orderedBy}</TableCell>
+									<TableCell className={cn("whitespace-normal tabular-nums", ruled)}>
+										{/* In a narrow column the date wraps before the time, never before its AM or PM. */}
+										{formatWhen(order.orderedAt, now).replace(/ (?=[AP]M$)/, "\u00a0")}
+									</TableCell>
+									<TableCell className={ruled}>
+										<Badge variant={orderStatusVariants[order.status] ?? "secondary"} size='xs'>
+											{order.status}
+										</Badge>
+									</TableCell>
+								</TableRow>
+							))}
+						</TableBody>
+					))}
+				</Table>
+			) : (
+				<NoData>No orders match “{query.trim()}”.</NoData>
+			)}
+		</section>
 	);
 }
 
@@ -395,47 +680,39 @@ function AddressedRow({
 /* -------------------------------------------------------------------------- */
 
 /**
- * The patient's orders (PRD PDR-060–PDR-062): open recommendations with their evidence and actions, the agents that
- * checked and found nothing, the ones addressed this shift, then the EMR's active orders by type. Outcomes are kept
- * here for the prototype and reported through `onRecommendationAction`.
+ * The patient's orders (PRD PDR-060–PDR-062): what waits for the clinician first (an APP's orders to co-sign, the order
+ * sets to review, the open recommendations), the agents that checked and found nothing, the ones addressed this shift,
+ * then the EMR's active orders by type. Each decision goes to the app (`onRecommendationAction`), which keeps it.
  */
-function OrdersSection({ orders, role = "intensivist", onRecommendationAction }: OrdersSectionProps) {
+function OrdersSection({ orders, role = "intensivist", userName, orderSets = [], onRecommendationAction }: OrdersSectionProps) {
 	const now = useCurrentMinute();
-	const [outcomes, setOutcomes] = React.useState<Record<string, OrderRecommendationOutcome>>({});
-	const cosigner = role === "app" ? orders.supervisor : undefined;
-	const recommendations = orders.recommendations.map((item) =>
-		outcomes[item.id] ? { ...item, outcome: outcomes[item.id] } : item,
-	);
+	const who = (name: string) => (name === userName ? "you" : name);
+	const { recommendations } = orders;
 	const open = recommendations.filter((item) => !item.outcome);
+	const cosigning = recommendations.flatMap((item) =>
+		role === "intensivist" && item.outcome?.kind === "taken" && item.outcome.cosign && !item.outcome.cosign.at && item.outcome.cosign.by === userName
+			? [{ item, outcome: item.outcome }]
+			: [],
+	);
 	const addressed = recommendations
 		.filter((item): item is OrderRecommendation & { outcome: OrderRecommendationOutcome } => Boolean(item.outcome))
+		.filter((item) => !cosigning.some((waiting) => waiting.item === item))
 		.sort((a, b) => b.outcome.at.localeCompare(a.outcome.at));
-	const groups = orderTypes
-		.map((group) => ({ ...group, orders: orders.active.filter((order) => order.type === group.type) }))
-		.filter((group) => group.orders.length);
-
-	const act = (recommendation: OrderRecommendation, action: OrderRecommendationAction) => {
-		const at = new Date().toISOString();
-		setOutcomes((current) => ({
-			...current,
-			[recommendation.id]:
-				action.type === "decline"
-					? { kind: "declined", at, by: "you", rationale: action.rationale }
-					: {
-							kind: "taken",
-							at,
-							by: "you",
-							modified: action.type === "modify" ? action.order : undefined,
-							writeBack: orders.writeBack ? { status: "sent", at } : undefined,
-						},
-		}));
-		onRecommendationAction?.(recommendation.id, action);
+	const openCount = open.length + orderSets.length;
+	const meta = [openCount && `${openCount} open`, cosigning.length && `${cosigning.length} to co-sign`].filter(Boolean).join(" · ");
+	const cardProps = {
+		now,
+		role,
+		supervisor: orders.supervisor,
+		signer: orders.signer,
+		writeBack: orders.writeBack,
+		source: orders.source,
 	};
 
 	return (
 		<div className='@container'>
 			<div className='flex flex-col gap-6'>
-				<SectionCard title='Recommendations' meta={open.length ? `${open.length} open` : undefined}>
+				<SectionCard title='Recommendations' meta={meta || undefined}>
 					{role === "rn" ? (
 						<p className='flex items-start gap-1.5 text-sm text-muted-foreground'>
 							<InfoIcon aria-hidden='true' className='mt-0.5 size-4 shrink-0' />
@@ -443,18 +720,26 @@ function OrdersSection({ orders, role = "intensivist", onRecommendationAction }:
 						</p>
 					) : null}
 
-					{open.length ? (
+					{openCount || cosigning.length ? (
 						<ul className='grid gap-3 @min-[60rem]:grid-cols-2'>
+							{cosigning.map(({ item, outcome }) => (
+								<RecommendationCard
+									key={`cosign-${item.id}`}
+									recommendation={item}
+									{...cardProps}
+									cosigning={outcome}
+									onAction={(action) => onRecommendationAction?.(item, action)}
+								/>
+							))}
+							{orderSets.map((orderSet) => (
+								<OrderSetCard key={orderSet.id} orderSet={orderSet} now={now} readOnly={role === "rn"} />
+							))}
 							{open.map((recommendation) => (
 								<RecommendationCard
 									key={recommendation.id}
 									recommendation={recommendation}
-									now={now}
-									role={role}
-									supervisor={orders.supervisor}
-									writeBack={orders.writeBack}
-									source={orders.source}
-									onAction={(action) => act(recommendation, action)}
+									{...cardProps}
+									onAction={(action) => onRecommendationAction?.(recommendation, action)}
 								/>
 							))}
 						</ul>
@@ -484,71 +769,14 @@ function OrdersSection({ orders, role = "intensivist", onRecommendationAction }:
 							<h3 className='border-b border-border-muted pb-1.5 text-sm font-semibold text-foreground'>Addressed</h3>
 							<ul className='flex flex-col divide-y divide-border-muted'>
 								{addressed.map((recommendation) => (
-									<AddressedRow key={recommendation.id} recommendation={recommendation} source={orders.source} cosigner={cosigner} />
+									<AddressedRow key={recommendation.id} recommendation={recommendation} source={orders.source} who={who} />
 								))}
 							</ul>
 						</div>
 					) : null}
 				</SectionCard>
 
-				<SectionCard title='Active orders' meta={<SourceLabel>{freshness(orders.source, orders.updatedAt, now)}</SourceLabel>}>
-					<p className='flex items-start gap-1.5 text-sm text-muted-foreground'>
-						<InfoIcon aria-hidden='true' className='mt-0.5 size-4 shrink-0' />
-						Orders from {orders.hospital} are read-only here.
-					</p>
-					{groups.length ? (
-						<div className='-mx-4 -mb-4 overflow-x-auto'>
-							<table className='w-full border-collapse text-left text-sm'>
-								<caption className='sr-only'>Active orders from {orders.source}, by type</caption>
-								<thead className='text-xs text-muted-foreground'>
-									<tr className='border-b border-border'>
-										<th scope='col' className='px-4 py-2 font-medium'>
-											Order
-										</th>
-										<th scope='col' className='hidden px-4 py-2 font-medium @min-[44rem]:table-cell'>
-											Ordered by
-										</th>
-										<th scope='col' className='px-4 py-2 font-medium whitespace-nowrap'>
-											Ordered
-										</th>
-										<th scope='col' className='px-4 py-2 text-right font-medium'>
-											Status
-										</th>
-									</tr>
-								</thead>
-								{groups.map((group) => (
-									<tbody key={group.type}>
-										<tr className='bg-background-subtle'>
-											<th scope='rowgroup' colSpan={4} className='px-4 py-1.5 text-xs font-semibold text-foreground'>
-												{group.label} <span className='font-normal text-muted-foreground'>· {group.orders.length}</span>
-											</th>
-										</tr>
-										{group.orders.map((order) => (
-											<tr key={order.id} className='border-b border-border-muted last:border-b-0'>
-												<td className='px-4 py-2.5 align-top'>
-													<span className='block font-medium text-foreground'>{order.name}</span>
-													<span className='block text-xs text-muted-foreground'>{order.details}</span>
-													<span className='block text-xs text-muted-foreground @min-[44rem]:hidden'>{order.orderedBy}</span>
-												</td>
-												<td className='hidden px-4 py-2.5 align-top text-foreground @min-[44rem]:table-cell'>{order.orderedBy}</td>
-												<td className='px-4 py-2.5 align-top whitespace-nowrap text-muted-foreground tabular-nums'>
-													{formatWhen(order.orderedAt, now)}
-												</td>
-												<td className='px-4 py-2.5 text-right align-top'>
-													<Badge variant={orderStatusVariants[order.status] ?? "secondary"} size='xs'>
-														{order.status}
-													</Badge>
-												</td>
-											</tr>
-										))}
-									</tbody>
-								))}
-							</table>
-						</div>
-					) : (
-						<NoData>No active orders from {orders.hospital}.</NoData>
-					)}
-				</SectionCard>
+				<ActiveOrders orders={orders} now={now} />
 			</div>
 		</div>
 	);
@@ -564,4 +792,5 @@ export {
 	type OrderRecommendationOutcome,
 	type OrdersSectionProps,
 	type PatientOrders,
+	type SuggestedOrderSet,
 };

@@ -1,15 +1,16 @@
 import * as React from "react";
-import { ClockIcon, SearchIcon } from "lucide-react";
+import { ClockIcon } from "lucide-react";
 
 import { Button } from "@/components/buttons/button";
-import { Counter } from "@/components/data-display/counter";
+import { GridSection } from "@/components/data-display/grid-section";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
 import { NoData } from "@/components/feedback/no-data";
-import { Input } from "@/components/forms/input";
-import { Tabs, TabsList, TabsTrigger } from "@/components/navigation/tabs";
+import { FilterBar, FilterBarChip, FilterBarFilters } from "@/components/forms/filter-bar";
+import { SearchInput } from "@/components/forms/search-input";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
+import { cn } from "@/lib/utils";
 
-import { formatDateTime, formatElapsed, formatTime, freshness, SectionGroup } from "../section-parts";
+import { formatDateTime, formatElapsed, formatTime, matchesSearch } from "../section-parts";
 
 // Patient details › Medications (PRD PDM-050): the active medications from the hospital's record, read-only. Continuous
 // infusions show the ordered rate beside the pump's when both are known; a difference isn't flagged until an infusion
@@ -91,9 +92,6 @@ const groupLabels: Record<Exclude<GroupId, "all">, string> = {
 // "Due in 40 min" from this close; a time further out.
 const DUE_SOON = 60;
 
-const matches = (query: string, ...fields: (string | undefined)[]) =>
-	!query || fields.some((field) => field?.toLowerCase().includes(query.toLowerCase()));
-
 /** "Overdue · 15 min", "Due in 40 min", or the due time, in words with a glyph, never color alone. */
 function DueLabel({ at, now }: { at?: string; now: number | null }) {
 	if (!at) return <span className='text-muted-foreground'>--</span>;
@@ -101,186 +99,200 @@ function DueLabel({ at, now }: { at?: string; now: number | null }) {
 	const minutes = Math.round((Date.parse(at) - now) / 60_000);
 	if (minutes < 0) {
 		return (
-			<span className='inline-flex items-center gap-1 font-semibold whitespace-nowrap text-foreground'>
-				<ClockIcon aria-hidden='true' className='size-3.5' />
-				Overdue · {formatElapsed(at, now).replace(" ago", "")}
+			<span className='flex items-center gap-1 font-semibold text-foreground'>
+				<ClockIcon aria-hidden='true' className='size-3.5 shrink-0' />
+				<span>
+					Overdue · <span className='whitespace-nowrap'>{formatElapsed(at, now).replace(" ago", "")}</span>
+				</span>
 			</span>
 		);
 	}
-	if (minutes <= DUE_SOON) return <span className='font-semibold whitespace-nowrap text-foreground'>Due in {minutes} min</span>;
+	if (minutes <= DUE_SOON) return <span className='font-semibold text-foreground'>Due in {minutes} min</span>;
 	const sameDay = new Date(at).toDateString() === new Date(now).toDateString();
-	return <span>{sameDay ? formatTime(at) : formatDateTime(at)}</span>;
-}
-
-/** "10:02 AM · 2 h 10 min ago", or "Not given" when it hasn't been. */
-function GivenLabel({ at, now }: { at?: string; now: number | null }) {
-	if (!at) return <span className='text-muted-foreground'>Not given</span>;
-	return (
-		<span>
-			{formatTime(at)}
-			{now !== null ? <span className='block text-xs whitespace-nowrap text-muted-foreground'>{formatElapsed(at, now)}</span> : null}
-		</span>
-	);
-}
-
-/**
- * The drug's name with its source and age under it (PRD PDM-050: every row has source and time). A row whose Last given
- * already shows the time only names the source.
- */
-function DrugCell({
-	drug,
-	detail,
-	provenance,
-	now,
-	timeShown,
-}: {
-	drug: string;
-	detail?: string;
-	provenance: MedicationProvenance;
-	now: number | null;
-	timeShown?: boolean;
-}) {
-	return (
-		<>
-			<span className='block text-foreground'>{drug}</span>
-			{detail ? <span className='block text-xs font-normal text-muted-foreground'>{detail}</span> : null}
-			<span className='block text-xs font-normal text-muted-foreground'>
-				{timeShown ? provenance.source : freshness(provenance.source, provenance.updatedAt, now)}
-			</span>
-		</>
-	);
+	// In a narrow column the date wraps before the time, never before its AM or PM.
+	return <span>{(sameDay ? formatTime(at) : formatDateTime(at)).replace(/ (?=[AP]M$)/, "\u00a0")}</span>;
 }
 
 /* -------------------------------------------------------------------------- */
 /* Groups                                                                     */
 /* -------------------------------------------------------------------------- */
 
-// Each group is a UCL Table (Nov 13, 2026, user's call: "apply table components", no cards around them): the flat
-// heading row, 48px rows that grow with the drug's lines, and the table scrolling sideways when the page is narrow.
-// The drug's cell is first, so it's semibold; its detail and source lines are regular.
+// Each group is a grid in the Labs tab's format (LabResultsTable's: `labs-section.tsx` draws its cultures the same way):
+// a 34px heading row, the group's name in a grid section under it, a rule between columns, and 40px read-only rows with
+// the secondary text at the right of its cell. The three grids share six columns, so their rules line up down the page;
+// an infusion's Ordered and Pump take two each. A cell whose text doesn't fit on one line wraps, and its row grows. No
+// column hides when the page is narrow, unlike a lab's: a missing due time could be read as nothing due. Under 832px the
+// grid scrolls sideways.
 
-/** The heading row: the columns, the first one wide enough for the drug's lines. */
-function GroupHead({ columns }: { columns: string[] }) {
+const COLUMNS = 6;
+const ruled = "border-l border-border";
+
+type Column = { label: string; span?: number };
+
+const groupColumns: Record<Exclude<GroupId, "all">, Column[]> = {
+	continuous: [{ label: "Medication" }, { label: "Ordered", span: 2 }, { label: "Pump", span: 2 }, { label: "Source" }],
+	scheduled: ["Medication", "Dose · route", "Frequency", "Last given", "Next due", "Source"].map((label) => ({ label })),
+	prn: ["Medication", "Dose · route", "Frequency", "Last given", "In 24 h", "Source"].map((label) => ({ label })),
+};
+
+const groupCaptions: Record<Exclude<GroupId, "all">, string> = {
+	continuous: "Continuous infusions: ordered rate, pump rate and source",
+	scheduled: "Scheduled medications: dose, frequency, last given, next due and source",
+	prn: "As-needed medications: dose, when to give, last given, doses in 24 hours and source",
+};
+
+const groupEmptyText: Record<Exclude<GroupId, "all">, string> = {
+	continuous: "No infusions running.",
+	scheduled: "No scheduled medications.",
+	prn: "No as-needed medications.",
+};
+
+/** One group's grid: its columns, its name, then its rows, or a line saying it has none. */
+function MedicationGrid({ group, children }: { group: Exclude<GroupId, "all">; children: React.ReactNode }) {
+	const headingId = React.useId();
 	return (
-		<TableHeader variant='flat'>
-			<TableRow className='hover:bg-transparent'>
-				{columns.map((column, index) => (
-					<TableHead key={column} scope='col' className={index === 0 ? "w-[34%]" : undefined}>
-						{column}
-					</TableHead>
-				))}
-			</TableRow>
-		</TableHeader>
+		<section aria-labelledby={headingId} className='@container min-w-0'>
+			<Table size='sm' className='min-w-[52rem] table-fixed [--table-head-h:2.125rem] [--table-head-py:0]'>
+				<TableCaption className='sr-only'>{groupCaptions[group]}</TableCaption>
+				<TableHeader variant='flat'>
+					<TableRow className='hover:bg-transparent'>
+						{groupColumns[group].map((column, index) => (
+							<TableHead
+								key={column.label}
+								scope='col'
+								colSpan={column.span}
+								// The Labs grid's first column: 300px, 30% of the grid under 1024px.
+								className={cn("font-medium", index === 0 ? "w-[30%] @5xl:w-75" : ruled)}
+							>
+								{column.label}
+							</TableHead>
+						))}
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					<TableRow className='hover:bg-transparent'>
+						<GridSection asChild>
+							<th scope='rowgroup' colSpan={COLUMNS}>
+								<h2 id={headingId}>{groupLabels[group]}</h2>
+							</th>
+						</GridSection>
+					</TableRow>
+					{React.Children.count(children) ? (
+						children
+					) : (
+						<TableRow className='hover:bg-transparent'>
+							<TableCell colSpan={COLUMNS}>
+								{/* Regular, not the first cell's semibold. */}
+								<NoData className='font-normal'>{groupEmptyText[group]}</NoData>
+							</TableCell>
+						</TableRow>
+					)}
+				</TableBody>
+			</Table>
+		</section>
 	);
 }
 
-function ContinuousGroup({
-	items,
+/** A cell's value, then its secondary text at the right, or on the next line when both don't fit. */
+function GridCell({ aside, className, colSpan, children }: { aside?: React.ReactNode; className?: string; colSpan?: number; children: React.ReactNode }) {
+	return (
+		<TableCell colSpan={colSpan} className={cn("whitespace-normal", className)}>
+			<span className='flex flex-wrap items-center justify-between gap-x-3'>
+				<span>{children}</span>
+				{aside ? <span className='text-xs font-normal text-muted-foreground'>{aside}</span> : null}
+			</span>
+		</TableCell>
+	);
+}
+
+/** "10:02 AM" and "2 h 10 min ago", or "Not given" when it hasn't been. */
+function GivenCell({ at, now }: { at?: string; now: number | null }) {
+	return (
+		<GridCell className={cn(ruled, "tabular-nums")} aside={at && now !== null ? formatElapsed(at, now) : undefined}>
+			{at ? formatTime(at) : <span className='text-muted-foreground'>Not given</span>}
+		</GridCell>
+	);
+}
+
+/**
+ * Where the row comes from and how old it is (PRD PDM-050: every row has source and time). A row whose Last given already
+ * shows the time only names the source.
+ */
+function SourceCell({ provenance, now, timeShown }: { provenance: MedicationProvenance; now: number | null; timeShown?: boolean }) {
+	return (
+		<GridCell className={ruled} aside={timeShown || now === null ? undefined : formatElapsed(provenance.updatedAt, now)}>
+			{provenance.source}
+		</GridCell>
+	);
+}
+
+function ContinuousRow({
+	item,
 	now,
 	onShowPumpValues,
 }: {
-	items: ContinuousMedication[];
+	item: ContinuousMedication;
 	now: number | null;
 	onShowPumpValues?: (drug: string) => void;
 }) {
 	return (
-		<Table size='md'>
-			<TableCaption className='sr-only'>Continuous infusions: ordered rate and pump rate</TableCaption>
-			<GroupHead columns={["Medication", "Ordered", "Pump"]} />
-			<TableBody>
-				{items.map((item) => (
-					<TableRow key={item.drug}>
-						<TableCell>
-							<DrugCell drug={item.drug} detail={item.concentration} provenance={item} now={now} />
-						</TableCell>
-						<TableCell>
-							<span className='flex flex-col'>
-								<span className='tabular-nums'>{item.orderedRate ?? <span className='text-muted-foreground'>--</span>}</span>
-								{item.titration ? <span className='text-xs text-muted-foreground'>{item.titration}</span> : null}
-							</span>
-						</TableCell>
-						<TableCell>
-							<span className='flex flex-col items-start'>
-								{item.pumpRate ? (
-									<span className='font-semibold text-foreground tabular-nums'>{item.pumpRate}</span>
-								) : (
-									<span className='text-muted-foreground'>Rate unavailable</span>
-								)}
-								{item.change ? (
-									<span className='text-xs text-muted-foreground'>
-										<span aria-hidden='true'>{item.change.direction === "up" ? "▲" : "▼"} </span>
-										{item.change.direction === "up" ? "Up" : "Down"} from {item.change.from} at {formatTime(item.change.at)}
-									</span>
-								) : null}
-								{onShowPumpValues ? (
-									<Button variant='link' size='xs' className='h-auto px-0' onClick={() => onShowPumpValues(item.drug)}>
-										Pump values
-									</Button>
-								) : null}
-							</span>
-						</TableCell>
-					</TableRow>
-				))}
-			</TableBody>
-		</Table>
+		<TableRow className='hover:bg-transparent'>
+			<GridCell aside={item.concentration}>{item.drug}</GridCell>
+			<GridCell colSpan={2} className={cn(ruled, "tabular-nums")} aside={item.titration}>
+				{item.orderedRate ?? <span className='text-muted-foreground'>--</span>}
+			</GridCell>
+			<GridCell
+				colSpan={2}
+				className={cn(ruled, "tabular-nums")}
+				aside={
+					item.change || onShowPumpValues ? (
+						<span className='flex flex-wrap items-center gap-x-3'>
+							{item.change ? (
+								<span>
+									<span aria-hidden='true'>{item.change.direction === "up" ? "▲" : "▼"} </span>
+									{item.change.direction === "up" ? "Up" : "Down"} from {item.change.from} at {formatTime(item.change.at)}
+								</span>
+							) : null}
+							{onShowPumpValues ? (
+								<Button
+									variant='link'
+									size='xs'
+									className='h-auto px-0'
+									aria-label={`Pump values, ${item.drug}`}
+									onClick={() => onShowPumpValues(item.drug)}
+								>
+									Pump values
+								</Button>
+							) : null}
+						</span>
+					) : undefined
+				}
+			>
+				{item.pumpRate ?? <span className='text-muted-foreground'>Rate unavailable</span>}
+			</GridCell>
+			<SourceCell provenance={item} now={now} />
+		</TableRow>
 	);
 }
 
-function ScheduledGroup({ items, now }: { items: ScheduledMedication[]; now: number | null }) {
+/** A scheduled or as-needed medication: the same cells but the fifth, Next due or In 24 h (`children`). */
+function DoseRow({ item, now, children }: { item: ScheduledMedication | PrnMedication; now: number | null; children: React.ReactNode }) {
 	return (
-		<Table size='md'>
-			<TableCaption className='sr-only'>Scheduled medications: dose, frequency, last given and next due</TableCaption>
-			<GroupHead columns={["Medication", "Dose · route", "Frequency", "Last given", "Next due"]} />
-			<TableBody>
-				{items.map((item) => (
-					<TableRow key={item.drug}>
-						<TableCell>
-							<DrugCell drug={item.drug} detail={item.indication} provenance={item} now={now} timeShown={item.lastGivenAt === item.updatedAt} />
-						</TableCell>
-						<TableCell className='tabular-nums'>
-							{item.dose} · {item.route}
-						</TableCell>
-						<TableCell>{item.frequency}</TableCell>
-						<TableCell>
-							<GivenLabel at={item.lastGivenAt} now={now} />
-						</TableCell>
-						<TableCell>
-							<DueLabel at={item.nextDueAt} now={now} />
-						</TableCell>
-					</TableRow>
-				))}
-			</TableBody>
-		</Table>
+		<TableRow className='hover:bg-transparent'>
+			<GridCell aside={item.indication}>{item.drug}</GridCell>
+			<GridCell className={cn(ruled, "tabular-nums")}>
+				{item.dose} · {item.route}
+			</GridCell>
+			<GridCell className={ruled}>{item.frequency}</GridCell>
+			<GivenCell at={item.lastGivenAt} now={now} />
+			<GridCell className={cn(ruled, "tabular-nums")}>{children}</GridCell>
+			<SourceCell provenance={item} now={now} timeShown={item.lastGivenAt === item.updatedAt} />
+		</TableRow>
 	);
 }
 
-function PrnGroup({ items, now }: { items: PrnMedication[]; now: number | null }) {
-	const given = (count: number) => (count ? `${count} ${count === 1 ? "dose" : "doses"}` : "None");
-
-	return (
-		<Table size='md'>
-			<TableCaption className='sr-only'>As-needed medications: dose, when to give, last given and doses in 24 hours</TableCaption>
-			<GroupHead columns={["Medication", "Dose · route", "Frequency", "Last given", "In 24 h"]} />
-			<TableBody>
-				{items.map((item) => (
-					<TableRow key={item.drug}>
-						<TableCell>
-							<DrugCell drug={item.drug} detail={item.indication} provenance={item} now={now} timeShown={item.lastGivenAt === item.updatedAt} />
-						</TableCell>
-						<TableCell className='tabular-nums'>
-							{item.dose} · {item.route}
-						</TableCell>
-						<TableCell>{item.frequency}</TableCell>
-						<TableCell>
-							<GivenLabel at={item.lastGivenAt} now={now} />
-						</TableCell>
-						<TableCell className='tabular-nums'>{given(item.givenLast24h)}</TableCell>
-					</TableRow>
-				))}
-			</TableBody>
-		</Table>
-	);
-}
+/** "2 doses", "1 dose", "None". */
+const dosesGiven = (count: number) => (count ? `${count} ${count === 1 ? "dose" : "doses"}` : "None");
 
 /* -------------------------------------------------------------------------- */
 /* MedicationsSection                                                         */
@@ -288,17 +300,17 @@ function PrnGroup({ items, now }: { items: PrnMedication[]; now: number | null }
 
 /**
  * Patient details › Medications (PRD PDM-050): continuous infusions, scheduled and as-needed medications from the
- * hospital's record, read-only, each with its source and time. Filtered by group, and by name.
+ * hospital's record, read-only, each with its source and time. Filtered with the app's filter bar: a search, and a chip per group, one at a
+ * time, with All to start.
  */
 function MedicationsSection({ medications, onShowPumpValues }: MedicationsSectionProps) {
 	const now = useCurrentMinute();
-	const searchId = React.useId();
 	const [group, setGroup] = React.useState<GroupId>("all");
 	const [query, setQuery] = React.useState("");
 	const filtered = {
-		continuous: medications.continuous.filter((item) => matches(query, item.drug, item.concentration)),
-		scheduled: medications.scheduled.filter((item) => matches(query, item.drug, item.indication)),
-		prn: medications.prn.filter((item) => matches(query, item.drug, item.indication)),
+		continuous: medications.continuous.filter((item) => matchesSearch(query, item.drug, item.concentration)),
+		scheduled: medications.scheduled.filter((item) => matchesSearch(query, item.drug, item.indication)),
+		prn: medications.prn.filter((item) => matchesSearch(query, item.drug, item.indication)),
 	};
 	const counts = {
 		continuous: medications.continuous.length,
@@ -310,39 +322,27 @@ function MedicationsSection({ medications, onShowPumpValues }: MedicationsSectio
 	const nothingFound = shown.every((id) => filtered[id].length === 0);
 
 	return (
-		<div className='flex flex-col gap-6 @container'>
-			<div className='flex flex-col gap-3 @min-[48rem]:flex-row @min-[48rem]:items-center @min-[48rem]:justify-between'>
-				<Tabs value={group} onValueChange={(value) => setGroup(value as GroupId)}>
-					<TabsList aria-label='Medication groups' className='max-w-full overflow-x-auto'>
-						<TabsTrigger value='all'>
-							All
-							<Counter variant='neutral' count={total} />
-						</TabsTrigger>
-						{(Object.keys(groupLabels) as (keyof typeof groupLabels)[]).map((id) => (
-							<TabsTrigger key={id} value={id}>
-								{groupLabels[id]}
-								<Counter variant='neutral' count={counts[id]} />
-							</TabsTrigger>
-						))}
-					</TabsList>
-				</Tabs>
-				<div className='relative @min-[48rem]:w-64'>
-					<label htmlFor={searchId} className='sr-only'>
-						Find a medication
-					</label>
-					<SearchIcon aria-hidden='true' className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-icon-muted' />
-					<Input
-						id={searchId}
-						type='search'
-						placeholder='Find a medication'
-						value={query}
-						onChange={(event) => setQuery(event.target.value)}
-						className='pl-9'
-					/>
-				</div>
-			</div>
+		<div className='flex flex-col gap-4'>
+			<FilterBar aria-label='Medication filters'>
+				<FilterBarFilters>
+					<SearchInput label='Search medications' value={query} onValueChange={setQuery} />
+					<FilterBarChip pressed={group === "all"} onPressedChange={() => setGroup("all")} count={total}>
+						All
+					</FilterBarChip>
+					{(Object.keys(groupLabels) as (keyof typeof groupLabels)[]).map((id) => (
+						<FilterBarChip
+							key={id}
+							pressed={group === id}
+							onPressedChange={(pressed) => setGroup(pressed ? id : "all")}
+							count={counts[id]}
+						>
+							{groupLabels[id]}
+						</FilterBarChip>
+					))}
+				</FilterBarFilters>
+			</FilterBar>
 
-			<p className='-mt-3 text-xs text-muted-foreground'>
+			<p className='-mt-1 text-xs text-muted-foreground'>
 				Medications from {medications.hospital}'s record · read-only
 				{now !== null ? ` · updated ${formatElapsed(medications.updatedAt, now)}` : null}
 			</p>
@@ -350,34 +350,31 @@ function MedicationsSection({ medications, onShowPumpValues }: MedicationsSectio
 			{nothingFound && query ? (
 				<NoData>No medications match “{query}”.</NoData>
 			) : (
-				shown.map((id) => {
-					const items = filtered[id];
-					// A group the search emptied is left out, so the result reads as one list.
-					if (query && !items.length) return null;
-					return (
-						<SectionGroup
-							key={id}
-							title={groupLabels[id]}
-							meta={id === "continuous" && items.length ? "Ordered and pump rates" : undefined}
-						>
-							{!items.length ? (
-								<NoData>
-									{id === "continuous"
-										? "No infusions running."
-										: id === "scheduled"
-											? "No scheduled medications."
-											: "No as-needed medications."}
-								</NoData>
-							) : id === "continuous" ? (
-								<ContinuousGroup items={filtered.continuous} now={now} onShowPumpValues={onShowPumpValues} />
-							) : id === "scheduled" ? (
-								<ScheduledGroup items={filtered.scheduled} now={now} />
-							) : (
-								<PrnGroup items={filtered.prn} now={now} />
-							)}
-						</SectionGroup>
-					);
-				})
+				// 24px between the grids, as the Labs tab's results and cultures.
+				<div className='flex min-w-0 flex-col gap-6'>
+					{shown.map((id) =>
+						// A group the search emptied is left out, so the result reads as one list.
+						query && !filtered[id].length ? null : (
+							<MedicationGrid key={id} group={id}>
+								{id === "continuous"
+									? filtered.continuous.map((item, index) => (
+											<ContinuousRow key={`${item.drug}-${index}`} item={item} now={now} onShowPumpValues={onShowPumpValues} />
+										))
+									: id === "scheduled"
+										? filtered.scheduled.map((item, index) => (
+												<DoseRow key={`${item.drug}-${index}`} item={item} now={now}>
+													<DueLabel at={item.nextDueAt} now={now} />
+												</DoseRow>
+											))
+										: filtered.prn.map((item, index) => (
+												<DoseRow key={`${item.drug}-${index}`} item={item} now={now}>
+													{dosesGiven(item.givenLast24h)}
+												</DoseRow>
+											))}
+							</MedicationGrid>
+						),
+					)}
+				</div>
 			)}
 		</div>
 	);

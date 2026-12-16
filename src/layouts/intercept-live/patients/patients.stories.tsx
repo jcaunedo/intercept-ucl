@@ -8,7 +8,7 @@ import { useLivePatients } from "@/components/data-display/patient-monitor/use-l
 import { sampleAlertDetails, samplePatientConsults } from "../alert-panel/sample-data/sample-alert-panel";
 import { sampleEscalationTargets, sampleMonitoringAlerts, sampleMonitoringPatients } from "../monitoring/sample-data/sample-monitoring";
 import { samplePatientRecords } from "../patient-details/sample-data/sample-patient-details";
-import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser } from "../sample-data/sample-workspace";
+import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser, sampleAppUser } from "../sample-data/sample-workspace";
 import { sampleDraftQuickRequest } from "../sample-data/sample-quick-request-drafter";
 import { sampleSavedQuickRequests } from "../sample-data/sample-quick-requests";
 import { sampleOpenShifts, sampleScheduleShifts } from "../schedule/sample-data/sample-schedule";
@@ -856,6 +856,8 @@ function LiveDirectory(props: React.ComponentProps<typeof Patients>) {
 					familyTextsFailShortcut(familyTextsFail, setFamilyTextsFail),
 				]}
 				onResetPrototype={resetPrototype}
+				// Prototype › View as the hub's APP, whose supervised orders wait for a co-signature.
+				viewAsClinician={sampleAppUser}
 				defaultPage={location.defaultPage}
 				defaultPatient={location.defaultPatient}
 				defaultAlert={location.defaultAlert}

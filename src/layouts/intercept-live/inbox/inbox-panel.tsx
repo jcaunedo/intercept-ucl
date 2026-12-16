@@ -12,6 +12,7 @@ import {
 	PhoneIcon,
 	PillIcon,
 	StethoscopeIcon,
+	UserRoundCheckIcon,
 	type LucideIcon,
 } from "lucide-react";
 
@@ -23,8 +24,11 @@ import { Counter } from "@/components/data-display/counter";
 import { MessageFamilyIcon } from "@/components/icons/message-family-icon";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { FilterBar, FilterBarChip, FilterBarControls, FilterBarFilters } from "@/components/forms/filter-bar";
+import { Label } from "@/components/forms/label";
 import { SearchInput } from "@/components/forms/search-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/forms/select";
+import { Textarea } from "@/components/forms/textarea";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/overlays/dialog";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -44,6 +48,10 @@ import type { TriageAlert, TriageAlertAction, TriageAlertSeverity } from "../mon
 import { usePatientNavigation } from "../patient-navigation";
 import { useSpecialistConsultInboxItems } from "./consult-inbox-items";
 import { useFamilyMessageInboxItems } from "./family-inbox-items";
+import { recommendationOf, useOrderInboxItems } from "./order-inbox-items";
+import { decideOrder, useOrderDecider } from "../patient-details/order-decisions";
+import type { PatientRecord } from "../patient-details/patient-details";
+import type { OrderRecommendationAction } from "../patient-details/sections/orders-section";
 import { askForFamilyUpdate } from "../family-update/family-update-store";
 import { patientInitials } from "../shared/patient-avatar";
 import { usePatientTones } from "../shared/patient-tones";
@@ -55,10 +63,11 @@ import { usePatientTones } from "../shared/patient-tones";
 /**
  * What a work item asks for (Spec §6.21; Left Nav Spec: "alerts to acknowledge, AI Scribe drafts to sign, suggested
  * orders, failed EMR write-backs"), plus items handed over from the last shift, follow-ups after discharge (a nurse
- * phone check the readmission risk scheduled, Scenario 6; PRD Inbox INB-002) and a specialist's recommendation with
- * suggestions to decide (PRD Specialty Care Access SCA-051). Alerts come from the alerts themselves.
+ * phone check the readmission risk scheduled, Scenario 6; PRD Inbox INB-002), a specialist's recommendation with
+ * suggestions to decide (PRD Specialty Care Access SCA-051) and an APP's order waiting for the intensivist's
+ * co-signature (PRD Order entry ORE-030). Alerts come from the alerts themselves.
  */
-type InboxItemKind = "signature" | "order" | "consult" | "write-back" | "handoff" | "follow-up" | "family";
+type InboxItemKind = "signature" | "cosign" | "order" | "consult" | "write-back" | "handoff" | "follow-up" | "family";
 
 /** One work item that isn't an alert. */
 type InboxItem = {
@@ -66,7 +75,7 @@ type InboxItem = {
 	kind: InboxItemKind;
 	/** The patient it's about. */
 	patientId?: string;
-	/** What to act on: "Video consult note", "Vasopressin 0.03 units/min". */
+	/** What to act on: "Video consult note", "Repeat lactate". */
 	title: string;
 	/** Why, or where it came from, in a line. */
 	detail?: string;
@@ -87,6 +96,11 @@ type InboxItem = {
 	 * team sees it (a follow-up on the hub tele-RN's list).
 	 */
 	assignee?: string;
+	/**
+	 * A suggested order: the patient's order recommendation it is (`records`), so Accept and Decline here decide it on
+	 * their Orders tab too, and one decided there is done here.
+	 */
+	recommendationId?: string;
 	/** The patient page's tab the item opens on, e.g. `"discharge"` (a follow-up). The Overview without it. */
 	section?: string;
 };
@@ -113,6 +127,8 @@ type InboxPanelProps = {
 	alerts?: TriageAlert[];
 	/** To name each row's patient. */
 	patients: InboxPatient[];
+	/** The patients' records, for their order recommendations: the suggested orders' decisions, and the ones to co-sign. */
+	records?: PatientRecord[];
 	/** Acknowledge from the Inbox, as from the alert itself. */
 	onAlertAction?: (alertId: string, action: TriageAlertAction) => void;
 	/** An item marked done, declined or undone, for the app to record. */
@@ -129,6 +145,7 @@ type InboxFilter = "alerts" | InboxItemKind;
 const filterLabels: Record<InboxFilter, { label: string; icon: LucideIcon | React.ComponentType<React.SVGProps<SVGSVGElement>> }> = {
 	alerts: { label: "Alerts", icon: BellRingIcon },
 	signature: { label: "To sign", icon: FileSignatureIcon },
+	cosign: { label: "To co-sign", icon: UserRoundCheckIcon },
 	order: { label: "Suggested orders", icon: PillIcon },
 	consult: { label: "Specialist consults", icon: StethoscopeIcon },
 	"write-back": { label: "Write-backs", icon: CloudOffIcon },
@@ -136,7 +153,7 @@ const filterLabels: Record<InboxFilter, { label: string; icon: LucideIcon | Reac
 	"follow-up": { label: "Follow-ups", icon: PhoneIcon },
 	family: { label: "Family messages", icon: MessageFamilyIcon },
 };
-const filterOrder: InboxFilter[] = ["alerts", "signature", "order", "consult", "write-back", "handoff", "follow-up", "family"];
+const filterOrder: InboxFilter[] = ["alerts", "signature", "cosign", "order", "consult", "write-back", "handoff", "follow-up", "family"];
 
 const severityBadges: Record<TriageAlertSeverity, { label: string; variant: BadgeProps["variant"] }> = {
 	critical: { label: "Critical alert", variant: "red" },
@@ -147,6 +164,7 @@ const severityBadges: Record<TriageAlertSeverity, { label: string; variant: Badg
 
 const kindBadges: Record<InboxItemKind, { label: string; variant: BadgeProps["variant"] }> = {
 	signature: { label: "To sign", variant: "purple" },
+	cosign: { label: "To co-sign", variant: "purple" },
 	order: { label: "Suggested order", variant: "blue" },
 	consult: { label: "Specialist consult", variant: "teal" },
 	"write-back": { label: "Write-back failed", variant: "outline" },
@@ -158,6 +176,8 @@ const kindBadges: Record<InboxItemKind, { label: string; variant: BadgeProps["va
 /** Each item's main action, and what it does. */
 const primaryActions: Record<InboxItemKind, { label: string; opens?: boolean }> = {
 	signature: { label: "Review", opens: true },
+	// Co-signed after reading it: Review opens the order, with its evidence, in the patient's Orders (ORE-030).
+	cosign: { label: "Review", opens: true },
 	order: { label: "Accept" },
 	// A recommendation's suggestions are decided one by one in the patient's Orders (SCA-052), so its button opens them.
 	consult: { label: "Review", opens: true },
@@ -197,6 +217,8 @@ type Row = {
 };
 
 const severityRank: Record<TriageAlertSeverity, number> = { critical: 0, high: 1, medium: 2, low: 4 };
+
+const noRecords: PatientRecord[] = [];
 
 const UNREAD_ALERT_MINUTES = 60;
 
@@ -271,13 +293,16 @@ const place = (patient: InboxPatient) =>
  * (intercept.ds Inbox table), the most urgent first. Its alerts are the layout's own, so acknowledging one here
  * acknowledges it everywhere. To do and Done; filter by kind, search, sort, and act on several at once. PRD Inbox.
  */
-function InboxPanel({ items: itemsProp, alerts = [], patients, onAlertAction, onItemAction }: InboxPanelProps) {
+function InboxPanel({ items: itemsProp, alerts = [], patients, records = noRecords, onAlertAction, onItemAction }: InboxPanelProps) {
 	const navigation = usePatientNavigation();
 	// Specialists' recommendations come in while the app runs, from the consult service (SCA-051).
 	const consultItems = useSpecialistConsultInboxItems();
 	// Messages from patients' families come in from their link (PRD Family update FAM-021).
 	const familyItems = useFamilyMessageInboxItems();
-	const items = React.useMemo(() => [...consultItems, ...familyItems, ...itemsProp], [consultItems, familyItems, itemsProp]);
+	// Suggested orders as they stand on the patients' Orders tabs, and an APP's orders to co-sign.
+	const decider = useOrderDecider();
+	const orderItems = useOrderInboxItems(itemsProp, records, decider);
+	const items = React.useMemo(() => [...consultItems, ...familyItems, ...orderItems], [consultItems, familyItems, orderItems]);
 	const minute = useCurrentMinute();
 	const { prefersReducedMotion } = useMotionPreference();
 	const now = minute ?? Date.now();
@@ -291,6 +316,8 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, onAlertAction, on
 	// What the clinician did here, over the data, until the app sends the items back.
 	const [doneHere, setDoneHere] = React.useState<Record<string, string>>({});
 	const [undone, setUndone] = React.useState<ReadonlySet<string>>(new Set());
+	// The suggested order being declined: it asks why, as the Orders tab does (PDR-AC-05).
+	const [declining, setDeclining] = React.useState<Row | null>(null);
 	const [seen, setSeen] = React.useState<ReadonlySet<string>>(new Set());
 
 	// A patient can come from both the census and Monitoring: once each.
@@ -324,7 +351,18 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, onAlertAction, on
 		.sort(tab === "done" ? (a, b) => Date.parse(b.done!.at) - Date.parse(a.done!.at) : compareRows[sortBy]);
 	const selectedRows = shown.filter((row) => selected.has(row.id));
 
-	const markDone = (targets: Row[]) => {
+	/** Decides a suggested order on the patient's record, so their Orders tab has it too. */
+	const decide = (row: Row, action: OrderRecommendationAction) => {
+		const orders = records.find((record) => record.id === row.patientId)?.orders;
+		const recommendation = row.item && recommendationOf(row.item, records);
+		if (row.patientId && orders && recommendation) decideOrder(row.patientId, orders, recommendation, action, decider);
+		else setDoneHere((current) => ({ ...current, [row.id]: new Date().toISOString() }));
+		onItemAction?.(row.id, action.type === "decline" ? "decline" : "done");
+	};
+
+	const markDone = (rows: Row[]) => {
+		// An order to co-sign is done only by co-signing or declining it: until then it isn't ordered.
+		const targets = rows.filter((row) => row.item?.kind !== "cosign");
 		const at = new Date().toISOString();
 		for (const row of targets) {
 			if (row.alert) onAlertAction?.(row.alert.id, { type: "acknowledge" });
@@ -421,8 +459,9 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, onAlertAction, on
 								Unread
 							</FilterBarChip>
 						) : null}
-						{/* Specialist consults and family messages only once one has come in: most shifts have none. */}
+						{/* Specialist consults, family messages and orders to co-sign only once one has come in: most shifts have none. */}
 						{filterOrder
+							.filter((filter) => filter !== "cosign" || orderItems.some((item) => item.kind === "cosign"))
 							.filter((filter) => (filter !== "consult" || consultItems.length) && (filter !== "family" || familyItems.length))
 							.map((filter) => {
 								const { label, icon: Icon } = filterLabels[filter];
@@ -638,7 +677,9 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, onAlertAction, on
 														variant='outline'
 														size='sm'
 														className='min-w-28'
-														onClick={() => (primary.opens ? open(row) : markDone([row]))}
+														onClick={() =>
+															primary.opens ? open(row) : row.item?.kind === "order" ? decide(row, { type: "accept" }) : markDone([row])
+														}
 													>
 														{primary.label}
 													</Button>
@@ -651,15 +692,8 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, onAlertAction, on
 															? () => navigation.openPatient(row.patientId!)
 															: undefined
 													}
-													onDone={row.done ? undefined : () => markDone([row])}
-													onDecline={
-														!row.done && row.item?.kind === "order"
-															? () => {
-																	onItemAction?.(row.id, "decline");
-																	setDoneHere((current) => ({ ...current, [row.id]: new Date().toISOString() }));
-																}
-															: undefined
-													}
+													onDone={row.done || row.item?.kind === "cosign" ? undefined : () => markDone([row])}
+													onDecline={!row.done && row.item?.kind === "order" ? () => setDeclining(row) : undefined}
 													// Only what was done here: an alert someone else addressed isn't the clinician's to undo.
 													onUndo={row.done && doneHere[row.id] ? () => undo(row) : undefined}
 												/>
@@ -695,7 +729,65 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, onAlertAction, on
 					/>
 				)}
 			</main>
+			<DeclineOrderDialog
+				order={declining}
+				onClose={() => setDeclining(null)}
+				onDecline={(rationale) => declining && decide(declining, { type: "decline", rationale })}
+			/>
 		</>
+	);
+}
+
+/** Why a suggested order is declined: the reason is required and goes on the patient's order recommendation (OE-03). */
+function DeclineOrderDialog({
+	order,
+	onClose,
+	onDecline,
+}: {
+	order: Row | null;
+	onClose: () => void;
+	onDecline: (rationale: string) => void;
+}) {
+	const id = React.useId();
+	const [rationale, setRationale] = React.useState("");
+	// The order stays named while the dialog closes.
+	const shown = React.useRef(order);
+	if (order) shown.current = order;
+	React.useEffect(() => {
+		if (order) setRationale("");
+	}, [order]);
+	return (
+		<Dialog open={Boolean(order)} onOpenChange={(open) => !open && onClose()}>
+			<DialogContent className='w-[480px]'>
+				<form
+					onSubmit={(event) => {
+						event.preventDefault();
+						if (!rationale.trim()) return;
+						onDecline(rationale.trim());
+						onClose();
+					}}
+				>
+					<DialogHeader>
+						<DialogTitle>Decline {shown.current?.title}</DialogTitle>
+						<DialogDescription>Your reason is kept with the recommendation on the patient's Orders tab.</DialogDescription>
+					</DialogHeader>
+					<div className='flex flex-col gap-1.5 px-6 pb-6'>
+						<Label htmlFor={id}>Why decline?</Label>
+						<Textarea id={id} rows={3} value={rationale} onChange={(event) => setRationale(event.target.value)} />
+					</div>
+					<DialogFooter>
+						<DialogClose asChild>
+							<Button type='button' variant='outline'>
+								Cancel
+							</Button>
+						</DialogClose>
+						<Button type='submit' disabled={!rationale.trim()}>
+							Decline order
+						</Button>
+					</DialogFooter>
+				</form>
+			</DialogContent>
+		</Dialog>
 	);
 }
 

@@ -841,9 +841,15 @@ const readings = (...items: (string | undefined)[]) => items.filter(Boolean).joi
 /**
  * A suggested pathway for every alert (user's call, Nov 2, 2026: "suggest always a pathway"): the reference protocol
  * for the alert's kind, matched on its source and title, with the patient's own readings as the evidence. An alert
- * that matches none gets a bedside reassessment. Made up for the prototype; the doses need clinical review.
+ * that matches none gets a bedside reassessment. A pathway never suggests what the patient's record rules out, since
+ * Orders lists it next to their active orders (PDR-061). Made up for the prototype; the doses need clinical review.
  */
-function samplePathway(alert: TriageAlert, vitals: SampleVitals | undefined, cosigner: CarePathwayCosigner): CarePathway {
+function samplePathway(
+	alert: TriageAlert,
+	vitals: SampleVitals | undefined,
+	cosigner: CarePathwayCosigner,
+	record?: PatientRecord,
+): CarePathway {
 	const v = vitals ?? {};
 	const source = (name: string) => `Reference protocol, ${name} (configurable per hospital)`;
 	const pathway = (title: string, protocol: string, orders: CarePathwayOrder[]): CarePathway => ({
@@ -864,6 +870,27 @@ function samplePathway(alert: TriageAlert, vitals: SampleVitals | undefined, cos
 
 	switch (alert.source.name) {
 		case "Sepsis Sniffer":
+			// Sarah Miller (`sample-sepsis.ts`): her cultures and antibiotics are done (aztreonam, for her penicillin allergy)
+			// and further fluid was declined, so what's left is the 6-hour reassessment. Her repeat lactate is already a
+			// recommendation of its own (`sample-orders.ts`).
+			if (alert.patientId === "p1")
+				return pathway("Sepsis bundle, hour 6", "SEP-1 6-hour bundle", [
+					{
+						id: "echo",
+						name: "Bedside echo",
+						dose: "Now",
+						detail: "Volume status and perfusion, before any more fluid",
+						evidence: alert.evidence?.[1] ?? reading("MAP", v.map, " mmHg"),
+					},
+					{
+						id: "panel",
+						name: "INR and bilirubin",
+						dose: "Now, with the repeat lactate",
+						detail: "Completes the organ dysfunction screen",
+						evidence: "no INR in 24 h",
+					},
+					{ id: "perfusion", name: "Capillary refill and urine output", dose: "Every hour × 4", detail: "Call if refill is over 3 s", evidence },
+				]);
 			return pathway("Sepsis bundle, hour 1", "Surviving Sepsis hour-1 bundle", [
 				{ id: "cultures", name: "Blood cultures × 2", dose: "Two sets, two sites", detail: "Before the first antibiotic dose", evidence },
 				{
@@ -919,13 +946,22 @@ function samplePathway(alert: TriageAlert, vitals: SampleVitals | undefined, cos
 			]);
 		case "Oxygenation":
 			return pathway("Hypoxemia pathway", "acute hypoxemia", [
-				{
-					id: "hfnc",
-					name: "High-flow nasal cannula",
-					dose: "40 L/min, FiO₂ 50%",
-					detail: "Target SpO₂ 92–96%; titrate FiO₂ down first",
-					evidence: readings(reading("SpO₂", v.spo2, "%"), reading("RR", v.rr, "/min")),
-				},
+				// On a ventilator, the tube and circuit are checked first; a nasal cannula is for a patient without one.
+				record?.orders?.active.some((order) => order.name === "Mechanical ventilation")
+					? {
+							id: "airway",
+							name: "Tube and circuit check",
+							dose: "Now",
+							detail: "Tube depth, suction, leaks and ventilator synchrony",
+							evidence: readings(reading("SpO₂", v.spo2, "%"), reading("RR", v.rr, "/min")),
+						}
+					: {
+							id: "hfnc",
+							name: "High-flow nasal cannula",
+							dose: "40 L/min, FiO₂ 50%",
+							detail: "Target SpO₂ 92–96%; titrate FiO₂ down first",
+							evidence: readings(reading("SpO₂", v.spo2, "%"), reading("RR", v.rr, "/min")),
+						},
 				{ id: "abg", name: "Arterial blood gas", dose: "Now, and 1 h after the change" },
 				{ id: "cxr", name: "Chest X-ray, portable", dose: "Now", detail: "Look for a new infiltrate, effusion or pneumothorax" },
 			]);
@@ -1592,7 +1628,7 @@ function sampleAlertDetails({
 				...shared,
 				reasons: [],
 				history: [],
-				pathway: samplePathway(alert, monitored?.vitals, cosigner),
+				pathway: samplePathway(alert, monitored?.vitals, cosigner, record),
 				problemId: sampleProblemFor(alert, record?.planOfCare),
 			},
 		];

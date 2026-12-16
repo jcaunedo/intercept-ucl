@@ -360,10 +360,12 @@ function writer(record?: PatientRecord): { from: string; introduction: string } 
 
 /** The draft as the family reads it: the greeting and who's writing, the body, then who to call. */
 function composeDraft(patientId: string, hospital: string, body: DraftBody, record?: PatientRecord): FamilyUpdateDraft {
-	const contact = sampleFamilyContacts[patientId];
+	// By name with one contact; with several, no name, so it reads right whoever the clinician picks.
+	const contacts = sampleFamilyContacts[patientId] ?? [];
+	const hello = contacts.length === 1 ? `Hi ${contacts[0].name.split(" ")[0]}` : "Hi";
 	const callNumber = nursesStations[hospital] ?? "";
 	const { from, introduction } = writer(record);
-	const greeting = `Hi ${contact?.name.split(" ")[0] ?? "there"}, this is ${introduction} working with the nurses at ${hospital}.`;
+	const greeting = `${hello}, this is ${introduction} working with the nurses at ${hospital}.`;
 	const closing =
 		body.closing ??
 		`We'll let you know if anything changes. If you have questions, call the nurses' station at ${callNumber}.`;
@@ -382,7 +384,7 @@ function sampleDraftFamilyUpdate(patientId: string, record?: PatientRecord): Fam
 		return composeDraft(patientId, "Chadron Memorial", hayesDrafts[stage], record);
 	}
 	const patient = familyDrafts[patientId];
-	if (!patient || !sampleFamilyContacts[patientId]) return undefined;
+	if (!patient || !sampleFamilyContacts[patientId]?.length) return undefined;
 	const { drafts } = patient;
 	// One draft, or the stage the record is at by its brief's title; the first stage until the scenario starts.
 	const body =
@@ -409,7 +411,7 @@ const sampleFamilyQuestions: FamilyQuestion[] = [
 	},
 ];
 
-/** All of it for a layout's `familyUpdates`: each patient's contact, Intercept Live's drafts and the family's messages. */
+/** All of it for a layout's `familyUpdates`: each patient's contacts, Intercept Live's drafts and the family's messages. */
 const sampleFamilyUpdates = {
 	familyContacts: sampleFamilyContacts,
 	draftFamilyUpdate: sampleDraftFamilyUpdate,

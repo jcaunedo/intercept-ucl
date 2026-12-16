@@ -13,6 +13,7 @@ import type { BundleDecision } from "../alert-panel/sepsis-bundle";
 import type { KeepOrTransferDecision } from "../alert-panel/keep-or-transfer";
 import { PatientsPanel, type CensusPatient } from "../patients/patients-panel";
 import { AnalyticsPanel, type AnalyticsPanelProps } from "../analytics/analytics-panel";
+import { useRecordsWithOrderDecisions } from "../patient-details/order-decisions";
 import { InboxPanel, type InboxPanelProps } from "../inbox/inbox-panel";
 import { PatientTonesProvider, usePatientToneStore } from "../shared/patient-tones";
 import type { TransitionDecision } from "../patient-details/sections/transition-section";
@@ -133,7 +134,7 @@ function Monitoring({
 	censusPatients,
 	onOpenPatient,
 	defaultPage,
-	patientRecords,
+	patientRecords: patientRecordsProp,
 	defaultPatient,
 	onPatientDetailsAction,
 	alertDetails,
@@ -159,6 +160,8 @@ function Monitoring({
 	React.useEffect(() => {
 		if (familyQuestions) seedFamilyQuestions(familyQuestions);
 	}, [familyQuestions]);
+	// What was decided on order recommendations, for every page alike: Orders, the Overview, the Inbox (PRD Order entry).
+	const patientRecords = useRecordsWithOrderDecisions(patientRecordsProp);
 	// Alert actions apply here, above the pages, so one taken on a patient's details shows on Monitoring and the Census.
 	const { alerts, handleAlertAction } = useAddressedAlerts(alertsProp, onAlertAction);
 	// Closing a Resolved toast resets that patient's Monitoring card to no alert.
@@ -343,6 +346,7 @@ function Monitoring({
 							{...inbox}
 							alerts={alerts}
 							patients={[...(censusPatients ?? []), ...patients]}
+							records={patientRecords}
 							onAlertAction={handleAlertAction}
 						/>
 					) : undefined,

@@ -7,8 +7,8 @@ status: proposed — confirm with Intercept
 Created: Dec 11, 2026
 Created by: Julio Caunedo
 Last updated: Dec 15, 2026
-Latest update: the family update is in this phase only as the scenarios need it, to confirm with Intercept (FAM-OD-01): the brief doesn't name it, and CC-08 is Should only as the scenarios need it (S\*, D-12). Why: it came in through the requirements and Scenario 1, not the agreed scope, so its place is Intercept's call.
-Recent updates: On Dec 14, 2026, FAM-OD-09 was opened again, to confirm with Intercept: the video call (FAM-050) stays out of this phase for now. Earlier that day, each update sent or not sent became a line in the Live feed (FAM-004), Couldn't send was built with Try again (FAM-041), the patient page's header got a Family updates button (FAM-020), and family updates moved out of Messages into the patient page's panel with a History (FAM-070).
+Latest update: the panel's To is a dropdown with each person's avatar (FAM-030): everyone picked to start, **All n family members** first, **Add family member** last. The hospital's record can hold several family contacts (FAM-010), and a reply starts with whoever asked (FAM-021). Why: a patient can have several relatives, and the clinician picks, or adds, who gets the update without leaving the panel.
+Recent updates: Earlier on Dec 15, 2026, the family update was set as in this phase only as the scenarios need it, to confirm with Intercept (FAM-OD-01). On Dec 14, 2026, FAM-OD-09 was opened again (the video call stays out of this phase for now), each update sent or not sent became a line in the Live feed (FAM-004), and Couldn't send was built with Try again (FAM-041).
 Scope: The family update in Intercept Live's Clinical workspace: a plain-language update to a patient's designated family contact, drafted by Intercept Live, that a clinician sends as drafted, edits or doesn't send; the reply to a question from the family; the family's link; the video call is defined, out of this phase. Built: the panel, with a draft for every patient who has a family contact and the patient's History, the family's message in the Inbox, the Live feed lines, Couldn't send, and the family's phone; out of this phase: the video call (FAM-OD-09).
 Purpose: Defines the family update before it's designed, so the draft, the clinician's decision and what reaches the family follow one rule, and the open decisions are settled first.
 -->
@@ -20,7 +20,7 @@ Purpose: Defines the family update before it's designed, so the draft, the clini
 **Location:** **Family updates** in the patient page's header and **Update family** in its Create menu (the header's +), in a Monitoring card's "…" menu, on the **Family contact** card on the Overview and the Chart (FAM-011), and from a family message in the Inbox (FAM-021); the updates sent and not sent, and the family's messages, in the panel's History (FAM-070); the family's screen is a phone mock beside the prototype (FAM-060)  
 **Audience:** Intensivists and APPs; the Critical Care RN is open (FAM-OD-02). The family reads the update on their phone, with no Intercept Live account  
 **Description:** The team tells a patient's family how they are, what changed and what's next, in plain language, without writing it from scratch and without anything reaching the family that a clinician hasn't read.  
-**Source:** `src/layouts/intercept-live/family-update/` (`family-update.tsx`: `FamilyUpdate`, the panel's body, and `FamilyPhone`, the family's screen; `family-update-store.ts`), `patient-details/consult-panels.tsx` (`PatientFamilyUpdatePanel`), the Family contact cards (`FamilyContactCard` in `patient-details/patient-overview.tsx`, `ChartFamilyContactCard` in `patient-details/sections/chart-section.tsx`), the Create menu in `patient-details/patient-details.tsx`, the Inbox's Family messages (`inbox/family-inbox-items.ts`, `inbox/inbox-panel.tsx`); sample data `family-update/sample-data/sample-family-updates.ts` and `sample-data/sample-family-contacts.ts`. Also `shared/quick-requests.tsx` (/family, a message to the bedside nurse)  
+**Source:** `src/layouts/intercept-live/family-update/` (`family-recipients.tsx`: `FamilyRecipients`, the To dropdown; `family-update.tsx`: `FamilyUpdate`, the panel's body, and `FamilyPhone`, the family's screen; `family-update-store.ts`), `patient-details/consult-panels.tsx` (`PatientFamilyUpdatePanel`), the Family contact cards (`FamilyContactCard` in `patient-details/patient-overview.tsx`, `ChartFamilyContactCard` in `patient-details/sections/chart-section.tsx`), the Create menu in `patient-details/patient-details.tsx`, the Inbox's Family messages (`inbox/family-inbox-items.ts`, `inbox/inbox-panel.tsx`); sample data `family-update/sample-data/sample-family-updates.ts` and `sample-data/sample-family-contacts.ts`. Also `shared/quick-requests.tsx` (/family, a message to the bedside nurse)  
 **Figma:** none for the screens; the family message icon is intercept.ds `message-family` (`1865:18694`), UCL's `MessageFamilyIcon`  
 **Status:** In this phase only as the scenarios need it, to confirm with Intercept (FAM-OD-01). Built, with a draft for every patient with a family contact and the family's message (FAM-021), Margaret Hayes (Scenario 1) the demo's, pending Intercept's validation and FAM-OD-01; the video call (FAM-050) defined, out of this phase, to confirm with Intercept (FAM-OD-09)  
 **Last updated:** December 15, 2026
@@ -97,16 +97,16 @@ Each update records its outcome, as every suggestion does (BR-07): **Sent as dra
 
 ### FAM-010 — Who it goes to
 
-The designated contact comes from the hospital's record: their name, how they're related, their mobile number and their preferred language. One designated contact per patient in the record; others can be added in Intercept (FAM-011). The draft panel shows it at the top: "To: Karen Hayes, daughter · (402) 555-0137".
+The designated contact comes from the hospital's record: their name, how they're related, their mobile number and their preferred language. ~~One designated contact per patient in the record.~~ ✅ **Resolved:** the record can hold several family contacts, the designated one first; updates can go to any of them. Others can be added in Intercept (FAM-011). The draft panel shows them at the top, in To (FAM-030).
 
 - **No contact on record:** **Update family** stays in the menu, and the panel says "No family contact on record. Add one on the patient's Overview or Chart, or in {hospital}'s record, to send updates." with nothing to send. Intercept Live doesn't edit the record's contact; one added in Intercept can receive updates (FAM-011).
 - **Preferred language not English:** see FAM-OD-04.
 
-Each scenario patient's contact, following what their scenario already says about the family (FAM-OD-03). The rest of the census has one too, following each chart's social history (the wife a patient lives with, the daughter who is their healthcare proxy), except three kept for the No contact state: Michael Wilson and Keith Norman, who live alone, and Thomas Walker, whose record names nobody.
+Each scenario patient's contact, following what their scenario already says about the family (FAM-OD-03). The rest of the census has one too, following each chart's social history (the wife a patient lives with, the daughter who is their healthcare proxy), except three kept for the No contact state: Michael Wilson and Keith Norman, who live alone, and Thomas Walker, whose record names nobody. James Anderson has four, all his children: Mark (son, who he lives with, the designated contact), Laura (daughter), Peter (son) and Beth (daughter).
 
 | Patient | Contact |
 |---|---|
-| Margaret Hayes (Scenarios 1, 6) | Karen Hayes, daughter · (402) 555-0137 |
+| Margaret Hayes (Scenarios 1, 6) | Karen Hayes, daughter · (402) 555-0137, the designated contact; Scott Hayes, son · (402) 555-0138; Greg Hayes, son · (308) 555-0139 |
 | Dale Reynolds (Scenario 2) | Carol Reynolds, wife · (308) 555-0142 |
 | Rosa Medina (Scenario 3) | Elena Medina, daughter · (308) 555-0168. Rosa speaks Spanish; Elena, English |
 | Tyler Kessler (Scenario 4) | Lisa Kessler, sister · (308) 555-0119 |
@@ -123,11 +123,11 @@ The patient's Overview has a **Family contact** card, last in its grid ([patient
 
 | Part | Content |
 |---|---|
-| **Contacts** | The record's designated contact first, then any added in Intercept: an initials avatar, the name, then how they're related, the mobile number and the preferred language (FAM-OD-04) ("Daughter · (402) 555-0137 · English") |
+| **Contacts** | The record's contacts, the designated one first, then any added in Intercept: an initials avatar, the name, then how they're related, the mobile number and the preferred language (FAM-OD-04) ("Daughter · (402) 555-0137 · English") |
 | **Last update** | "None sent yet", "Being drafted", "Sent 2:14 PM · Not opened yet" / "Sent 2:14 PM · Opened 2:20 PM", or "Not sent 2:14 PM · Family already updated" |
 
 - **Update family** opens the family update panel, as Create › Update family does (FAM-020): right of the title on the Overview, a link under the card on the Chart.
-- **"+"** (Add family contact) opens the Chart's Add dialog: name, relationship and mobile (required), preferred language. The contact joins both cards, marked **Added in Intercept**, for the session only, and isn't sent to the EMR, as every Chart "+" (PDP-OD-17). It receives family updates like the record's contact (FAM-030).
+- **"+"** (Add family contact), and **Add family member** in the update panel's To (FAM-030), opens the Chart's Add dialog: name, relationship and mobile (required), preferred language. The contact joins both cards, marked **Added in Intercept**, for the session only, and isn't sent to the EMR, as every Chart "+" (PDP-OD-17). It receives family updates like the record's contact (FAM-030).
 - The Overview's source line names the hospital's record ("Chadron Memorial record"); the Chart has one source line for the whole tab. Intercept Live never edits the record's contact (FAM-010).
 - **No contact:** "No family contact on record. Add one to send updates.", no Last update and no Update family; "+" stays. Once one is added, Last update and Update family show.
 - An app that doesn't send family updates shows neither card.
@@ -152,7 +152,7 @@ A family message's **Reply** in the Inbox opens the patient's page with this pan
 
 ### FAM-021 — A question from the family
 
-A question the family sends from their link arrives about the patient in the **Inbox**, as a **Family message** (pink, the family message icon, "Message from Karen Hayes, daughter", the message after "Family update"), unread until an update answers it, then in Done; its filter chip, **Family messages**, shows once one has come in ([inbox.md](inbox.md)). **Reply** opens the patient's page with this panel: the message above the draft, "Karen Hayes asked · 6:05 AM", "Sending an update answers it.", the field labeled "Reply to Karen Hayes" and **Reply** in the panel's foot while the update is sent or not sent. Sending the next update answers every open message; not sending leaves them open. Then it's in the panel's History, "Answered 6:12 AM by Joanna Smith" (FAM-070). The reply answers the question first, then what changed. ⚠️ **Gap:** the prototype's reply is the record's update; it doesn't open with an answer to the question, which the clinician writes in.
+A question the family sends from their link arrives about the patient in the **Inbox**, as a **Family message** (pink, the family message icon, "Message from Karen Hayes, daughter", the message after "Family update"), unread until an update answers it, then in Done; its filter chip, **Family messages**, shows once one has come in ([inbox.md](inbox.md)). **Reply** opens the patient's page with this panel: the message above the draft, "Karen Hayes asked · 6:05 AM", "Sending an update answers it.", the field labeled "Reply to Karen Hayes" (To starts with whoever asked; the rest of the family can be picked) and **Reply** in the panel's foot while the update is sent or not sent. Sending the next update answers every open message; not sending leaves them open. Then it's in the panel's History, "Answered 6:12 AM by Joanna Smith" (FAM-070). The reply answers the question first, then what changed. ⚠️ **Gap:** the prototype's reply is the record's update; it doesn't open with an answer to the question, which the clinician writes in.
 
 In the Inbox and the patient page's panel, never in Messages: messages with the family aren't clinical, so they stay apart from the care team's conversations, and the Inbox is where each clinician finds what's waiting on them (FAM-OD-05). Asked from the family's phone (FAM-060).
 
@@ -164,7 +164,13 @@ In the Inbox and the patient page's panel, never in Messages: messages with the 
 
 From top to bottom:
 
-1. **To:** the contact, their relationship and number (FAM-010). With several (FAM-011), a checkbox for each, all picked to start, those added in Intercept marked; the field's label names who's picked ("Update to Karen Hayes and Michael Hayes"), and Send update needs one ("Pick at least one person to send it to."). Once sent, To lists who it went to, and so does "Sent to Karen Hayes and Michael Hayes · 6:12 AM". ⚠️ **Gap:** the draft greets the record's contact by name ("Hi Karen"), whoever is picked; the clinician edits it.
+1. **To:** who gets it. ~~A line for one contact (FAM-010); with several (FAM-011), a checkbox for each.~~ ✅ **Resolved:** a dropdown where the clinician picks one person or several, everyone to start. A reply to a question starts with whoever asked instead (FAM-021):
+   - **All n family members** ("All 4 family members"), first, with two or more: picks everyone, or clears everyone when all are picked.
+   - **Each person:** avatar, name, relationship and number, those added in Intercept marked. The list stays open while picking.
+   - **Add family member**, last: the Family contact card's form (FAM-011). The new person is picked, and shows on the Overview's and Chart's cards too.
+   - Closed, it shows who's picked, with their avatars: "All 4 family members", "Karen Hayes and Michael Hayes", or one person with how they're related ("Mark Anderson · Son"). Their number shows in the list only.
+
+   The draft's label says the same ("Update to all 4 family members", "Update to Karen Hayes and Michael Hayes"), and Send update needs one ("Pick at least one person to send it to."). Once sent, To lists who it went to, each with their avatar, and so does "Sent to Karen Hayes and Michael Hayes · 6:12 AM". With several contacts on the record, the draft greets nobody by name ("Hi, this is Dr. Joanna Smith…"), so it reads right whoever is picked. ⚠️ **Gap:** with one on the record it greets them ("Hi Carol") even when the clinician picks someone added in Intercept instead; the clinician edits it.
 2. **The question,** when the family asked one (FAM-021).
 3. **The draft,** editable in place.
 4. "Drafted by Intercept from the chart. Edit it before sending." with the AI mark, then "Drafted by Intercept from the chart, edited by you." once changed: the line every AI draft in the app shows (the specialist request's question). Then **Sources** (what the draft drew from, each with its time when the record has it: "Kept at Chadron: both checkpoints passed", "RR 20, SpO₂ 95% on 2 L, NEWS2 3"). ⚠️ **Gap:** the prototype's sources have no times, since the scenario's clock times (01:40, 06:00) don't match the prototype's own clock.
@@ -182,7 +188,7 @@ From top to bottom:
 
 Example, Margaret Hayes, Scenario 1, 06:10:
 
-> Hi Karen, this is Dr. Joanna Smith, the critical care doctor working with the nurses at Chadron Memorial. Your mother had a hard night with her breathing: extra fluid built up in her lungs. We started a mask that helps her breathe and a stronger medicine to clear the fluid. She's responding well. By 6 this morning she was breathing more easily and needed less oxygen. She's staying at Chadron, close to home, and we're watching her closely. We'll let you know if anything changes. If you have questions, call the nurses' station at (308) 555-0100.
+> Hi, this is Dr. Joanna Smith, the critical care doctor working with the nurses at Chadron Memorial. Your mother had a hard night with her breathing: extra fluid built up in her lungs. We started a mask that helps her breathe and a stronger medicine to clear the fluid. She's responding well. By 6 this morning she was breathing more easily and needed less oxygen. She's staying at Chadron, close to home, and we're watching her closely. We'll let you know if anything changes. If you have questions, call the nurses' station at (308) 555-0100.
 
 ⚠️ **Assumption:** the draft speaks for the clinician who sends it, in the first person. A team voice ("Your mother's care team") is the alternative (FAM-OD-07).
 
@@ -307,7 +313,8 @@ Family updates and messages stay in the patient page's panel, and a message from
 | FAM-AC-13 | The header's Family updates, after Care team chat, opens the panel, is pressed while it's open and closes it; opened after an update was sent, it shows that update, not a new draft (FAM-020) | ✅ Built |
 | FAM-AC-09 | The Overview's and the Chart's Family contact cards show the contact from the record and the latest update's status, and their Update family opens the panel; without a contact they say so, with no Update family (FAM-011) | ✅ Built |
 | FAM-AC-11 | After Send update, New update starts the next draft, and the panel's History lists the update sent ("Sent to Karen Hayes", "Joanna Smith · … · Not opened yet") and every one not sent, newest first; the Messages page shows nothing about the family (FAM-070) | ✅ Built |
-| FAM-AC-10 | The card's "+" adds a contact that shows on both cards marked Added in Intercept, stays while the app is open, is never sent to the EMR, and can receive an update: the panel offers each contact as a checkbox, all picked, and sends to those picked (FAM-011, FAM-030) | ✅ Built |
+| FAM-AC-10 | The card's "+" adds a contact that shows on both cards marked Added in Intercept, stays while the app is open, is never sent to the EMR, and can receive an update: the panel's To lists each contact, all picked, and the update goes to those picked (FAM-011, FAM-030) | ✅ Built |
+| FAM-AC-14 | With several family members, To opens with all picked and **All n family members** on; clearing it turns Send update off; picking two sends to those two; **Add family member** adds someone who's picked right away and shows on both Family contact cards (FAM-030) | ✅ Built |
 
 ## 15. Open decisions
 
@@ -315,7 +322,7 @@ Family updates and messages stay in the patient page's panel, and a message from
 |---|---|---|---|
 | FAM-OD-01 | 🙋 Whether the family update is in this phase, and in which scenario (D-12). The Design Phase Team Brief doesn't name it, and CC-08 is Should only as the scenarios need it (S\*, D-12). ℹ️ Built for Scenario 1 (Margaret Hayes) on Dec 14, 2026, with drafts for every patient with a contact, to confirm with Intercept | Intercept | Scenario 1, as DU-26 and the requirements' Act 1 say: after the 06:00 resolution |
 | FAM-OD-02 | 🙋 Whether a Critical Care RN can send an update, or only draft it | Clinical | Draft and send, as they already update families by phone |
-| FAM-OD-03 | The designated contact in the sample data: one contact per scenario patient | Product | One contact per scenario patient in the sample data (FAM-010); Margaret's daughter is Karen Hayes in every scenario |
+| FAM-OD-03 | The designated contact in the sample data: one contact per scenario patient | Product | ~~One contact per scenario patient in the sample data (FAM-010)~~ ✅ **Resolved:** one for most; three for Margaret Hayes and four for James Anderson, to show picking among several (FAM-010); Margaret's daughter is Karen Hayes in every scenario |
 | FAM-OD-04 | 🙋 A contact whose preferred language isn't English: draft in their language, with the English beside it for the clinician, or English only | Clinical, Product | Their language, with the English beside it; the clinician reviews the English |
 | FAM-OD-05 | Where family questions live: in the Inbox, as a Family message, and in the patient page's panel with its History; never in Messages (FAM-021, FAM-070) | Product | |
 | FAM-OD-06 | 🙋 When an unsent draft counts as Left unsent (BR-07's "elapsed") | Product | At the end of the clinician's shift |

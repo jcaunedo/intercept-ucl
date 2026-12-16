@@ -150,8 +150,8 @@ type CarePlanProblemCardProps = Omit<React.ComponentProps<"section">, "children"
 	 */
 	expandLabel?: string;
 	/**
-	 * Under the sections, 16px below them, in a row that wraps: e.g. "Last assessed 8 h ago" on the left and Add update
-	 * and Update progress on the right (`justify-between`). It opens and closes with the sections; without `children` it
+	 * Under the sections, 8px below them, in a row that wraps: e.g. Add update and Update progress on the left and "Last
+	 * assessed 8 h ago" on the right (`justify-between`). It opens and closes with the sections; without `children` it
 	 * always shows.
 	 */
 	footer?: React.ReactNode;
@@ -183,7 +183,7 @@ type CarePlanProblemCardProps = Omit<React.ComponentProps<"section">, "children"
  * its goals in short and what waits for review, then on the right its overall progress and two icon buttons, each named
  * in a tooltip: View history and one that collapses the card to that header (a click anywhere else on the header does
  * too), and its Up next under the goals, shown open or collapsed. Under it, its sections (`CarePlanProblemSection`), each opening on its own. View history opens the problem's
- * details in a modal Dialog titled with the problem; the footer (last assessed, its actions) opens and closes with the
+ * details in a modal Dialog titled with the problem; the footer (its actions, last assessed) opens and closes with the
  * sections. Without `details` there's no View history, and `detailsOpen`,
  * `defaultDetailsOpen`, `onDetailsOpenChange` and `historyLabel` do nothing. Without `children`
  * there's no collapse button.
@@ -356,7 +356,7 @@ function CarePlanProblemCard({
 /** The card's last row: what it holds spread across it, wrapping on a narrow card. */
 function CardFooter({ children }: { children: React.ReactNode }) {
 	return (
-		<div data-slot='care-plan-problem-footer' className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-4 text-sm text-muted-foreground'>
+		<div data-slot='care-plan-problem-footer' className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-2 text-sm text-muted-foreground'>
 			{children}
 		</div>
 	);

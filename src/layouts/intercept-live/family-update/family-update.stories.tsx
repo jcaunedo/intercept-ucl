@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { sampleFamilyContacts } from "../sample-data/sample-family-contacts";
 import { FamilyPhone, FamilyUpdate } from "./family-update";
@@ -9,9 +9,11 @@ import { sampleDraftFamilyUpdate } from "./sample-data/sample-family-updates";
 // Margaret Hayes's family update (PRD Family update), each state of the panel's body at the panel's width, and the
 // family's phone. The patient's page wires it to the store (`PatientFamilyUpdatePanel`); these show the states alone.
 
-const karen = sampleFamilyContacts.p15;
+const [karen] = sampleFamilyContacts.p15;
 /** A contact added in Intercept (FAM-011). */
 const michael = { name: "Michael Hayes", relationship: "son", phone: "(402) 555-0182", language: "English", added: true };
+const susan = { name: "Susan Hayes", relationship: "daughter", phone: "(402) 555-0183", language: "English", added: true };
+const brian = { name: "Brian Hayes", relationship: "brother", phone: "(308) 555-0184", language: "English", added: true };
 const draft = sampleDraftFamilyUpdate("p15", { clinicalStatus: { status: "improving" } } as Parameters<typeof sampleDraftFamilyUpdate>[1])!;
 const sixTwelve = new Date(2026, 11, 14, 6, 12).getTime();
 
@@ -55,7 +57,7 @@ export const Draft: Story = {
 	args: { state: { status: "draft", text: draft.text, drafted: draft.text } },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await expect(canvas.getByText("Karen Hayes, daughter · (402) 555-0137")).toBeVisible();
+		await expect(canvas.getByText("Karen Hayes · Daughter")).toBeVisible();
 		await expect(canvas.getByRole("textbox", { name: "Update to Karen Hayes" })).toHaveValue(draft.text);
 		await expect(canvas.getByText(/Drafted by Intercept from the chart\. Edit it before sending\./)).toBeVisible();
 		await expect(canvas.getByRole("region", { name: "Sources" })).toBeVisible();
@@ -87,26 +89,50 @@ export const Sent: Story = {
 };
 
 /**
- * Several contacts: the record's and one added in Intercept (FAM-011). Each has a checkbox, all picked to start; the
- * update goes to those picked, and Send update needs one.
+ * Several family members (FAM-011, FAM-030): To opens the list, all picked to start. All 4 family members picks everyone
+ * or clears everyone, each person goes on or off, and the list stays open meanwhile. The update goes to those picked, and
+ * Send update needs one. Add family member is last.
  */
 export const SeveralContacts: Story = {
-	args: { contacts: [karen, michael], state: { status: "draft", text: draft.text, drafted: draft.text } },
+	args: {
+		contacts: [karen, michael, susan, brian],
+		onAddContact: fn(),
+		state: { status: "draft", text: draft.text, drafted: draft.text },
+	},
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
-		const karenBox = canvas.getByRole("checkbox", { name: "Karen Hayes, daughter · (402) 555-0137" });
-		const michaelBox = canvas.getByRole("checkbox", { name: "Michael Hayes, son · (402) 555-0182" });
-		await expect(karenBox).toBeChecked();
-		await expect(michaelBox).toBeChecked();
-		await expect(canvas.getByText("Added in Intercept")).toBeVisible();
-		await expect(canvas.getByRole("textbox", { name: "Update to Karen Hayes and Michael Hayes" })).toBeVisible();
-		await userEvent.click(karenBox);
-		await userEvent.click(michaelBox);
+		const body = within(document.body);
+		const to = canvas.getByRole("button", { name: "To All 4 family members" });
+		await expect(canvas.getByRole("textbox", { name: "Update to all 4 family members" })).toBeVisible();
+
+		await userEvent.click(to);
+		const all = await body.findByRole("menuitemcheckbox", { name: "All 4 family members" });
+		const person = (name: RegExp) => body.getByRole("menuitemcheckbox", { name });
+		await expect(all).toBeChecked();
+		await expect(person(/^Karen Hayes/)).toBeChecked();
+		await expect(person(/^Michael Hayes.*Added in Intercept/)).toBeChecked();
+
+		// Clearing All clears everyone: nobody to send to.
+		await userEvent.click(all);
+		await expect(person(/^Karen Hayes/)).not.toBeChecked();
 		await expect(canvas.getByRole("button", { name: "Send update" })).toBeDisabled();
-		await expect(canvas.getByText("Pick at least one person to send it to.")).toBeVisible();
-		await userEvent.click(michaelBox);
+		await waitFor(() => expect(canvas.getByText("Pick at least one person to send it to.")).toBeVisible());
+
+		// Two of the four, by name.
+		await userEvent.click(person(/^Karen Hayes/));
+		await userEvent.click(person(/^Michael Hayes/));
+		await expect(all).not.toBeChecked();
+		await expect(to).toHaveTextContent("Karen Hayes and Michael Hayes");
+
+		// Add family member is last: it closes the list and opens the form.
+		const items = body.getByRole("menu").querySelectorAll("[role^=menuitem]");
+		await expect(items[items.length - 1]).toHaveTextContent("Add family member");
+		await userEvent.click(body.getByRole("menuitem", { name: "Add family member" }));
+		await waitFor(() => expect(args.onAddContact).toHaveBeenCalledOnce());
+		await waitFor(() => expect(body.queryByRole("menu")).toBeNull());
+
 		await userEvent.click(canvas.getByRole("button", { name: "Send update" }));
-		await expect(args.onSend).toHaveBeenCalledWith([michael]);
+		await expect(args.onSend).toHaveBeenCalledWith([karen, michael]);
 	},
 };
 

@@ -6,8 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 13, 2026
 Created by: Julio Caunedo
-Last updated: Dec 07, 2026
-Latest update: Who's on the page (VSP-001): every patient with a sepsis status from their record, **Sepsis risk**, **Sepsis suspected** or **Sepsis confirmed**, each card showing it as its first flag; the census's sepsis watch flag is gone, and a rejected or excluded case leaves the page. The cards rank by who needs a sepsis action first, as Monitoring's Sepsis chip ranks them (VSP-002): an overdue bundle element, then suspected, at risk, confirmed, the one flagged longest ago first; the page has no Sort menu. Why: the user's calls: three clinical states, told apart at a glance, and the most urgent first.
+Last updated: Dec 15, 2026
+Latest update: the compliance summary per hospital (VS-08) is in scope as a light summary; only where it goes is open (§1.2, §5, VSP-OD-05). Why: this PRD listed it both as out of scope and as not built yet, while the requirements spec confirms it for this phase (§5.9, §13) and defers only Compliance & Reporting.
+Recent updates: On Dec 07, the page took every patient with a sepsis status from their record (Sepsis risk, Sepsis suspected or Sepsis confirmed), shown as the card's first flag, ranked by who needs a sepsis action first, with no Sort menu (VSP-001, VSP-002). Why: the user's calls: three clinical states, told apart at a glance, and the most urgent first.
 Scope: The Virtual Sepsis page in Intercept Live (Sidebar › Protocols › Virtual Sepsis): which patients it lists, how it shows them, and what it doesn't do yet. Governs the "Virtual Sepsis" page in `monitoring/monitoring.tsx`. The patient's own Sepsis tab is PRD Patient details'.
 Purpose: the page was built on Nov 13, 2026 from the Monitoring page; this PRD records what it does and lists what the spec asks of it that's still open.
 -->
@@ -21,7 +22,7 @@ Purpose: the page was built on Nov 13, 2026 from the Monitoring page; this PRD r
 **Audience:** Intensivists, APPs and Critical Care RNs; intensivists and APPs confirm or exclude sepsis  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 7, 2026
+**Last updated:** December 15, 2026
 
 ---
 
@@ -47,7 +48,7 @@ The page is reached from **Protocols**, which lists it, not from its own Sidebar
 
 - The patient's sepsis case itself (criteria, confirm or exclude, Time Zero, bundle elements, prompts): Patient details › Sepsis (PRD Patient details).
 - Protocol customization per hospital (Spec §5.9, CA-04): Client Administration.
-- Compliance reporting (VS-08): Compliance & Reporting (Spec §5.12). See §5.
+- Formal compliance reporting (the SEP-1 abstraction and value-based-purchasing reports): Compliance & Reporting (Spec §5.12), deferred this phase. The light compliance summary per hospital (VS-08) is in scope: see §5.
 
 ### 1.3 Source documents
 
@@ -117,7 +118,7 @@ What the spec asks of Virtual Sepsis that the page doesn't do yet. Each is a can
 | VS-03 | Confirm or exclude **from the page**. Today it's done on the patient's page. |
 | VS-04 | The case's **state and bundle clock** on the card: candidate or confirmed, Time Zero, the 3 h and 6 h windows, on track or off track. |
 | VS-05, VS-06 | The **prompts** due soon across patients (e.g. repeat lactate), with their outcomes. |
-| VS-08 | **Compliance summary** per hospital, SEP-1 and the hospital's protocol tracked separately. |
+| VS-08 | **Compliance summary** per hospital, SEP-1 and the hospital's protocol tracked separately. In scope this phase as a light summary (Requirements spec §5.9: confirmed, Should; §13); where it goes is open (VSP-OD-05). |
 
 - ⚠️ **Gap:** only the Monitoring layout renders the page. In the Census's layout, Virtual Sepsis still shows its empty state.
 
@@ -129,7 +130,7 @@ What the spec asks of Virtual Sepsis that the page doesn't do yet. Each is a can
 | VSP-OD-02 | 🙋 Do patients whose case was **rejected or excluded** leave the page, and when? | See VSP-001. |
 | VSP-OD-03 | 🙋 Should the card show the **sepsis state and bundle clock** (VS-04), and where on the card? | Glossary: Sepsis screening, validation and bundle tracking states (proposed). |
 | VSP-OD-04 | 🙋 Should the page **sort by the nearest bundle deadline** by default? | Monitoring sorts by patient name or score. |
-| VSP-OD-05 | 🙋 Where does the **compliance summary** (VS-08) live: on this page, or in Compliance? | |
+| VSP-OD-05 | 🙋 Is a light **compliance summary** per hospital on this page enough for VS-08? | To confirm with Carlos. Proposed: on this page, since Compliance & Reporting is deferred. The System Specification (§5.9) has that module track SEP-1 and the hospital's protocol separately. |
 
 ## 7. Design and code
 

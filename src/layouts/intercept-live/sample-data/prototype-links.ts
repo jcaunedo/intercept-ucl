@@ -3,6 +3,7 @@ import { PlayIcon } from "lucide-react";
 
 import type { InterceptLivePage, OpenPatient, PrototypeShortcut } from "../intercept-live";
 import { locationStateKeys, parseLocationList, type LocationState } from "../location-state";
+import { resetOrderDecisions } from "../patient-details/order-decisions";
 import type { ScenarioId } from "./use-sample-live-feed";
 
 // Story-only: the Sidebar's Prototype menu for the Intercept Live stories (as bethere-ucl's prototype links). Not part
@@ -64,6 +65,8 @@ const resetStoryId = "layouts-intercept-live-monitoring--default";
  * toolbar's globals, e.g. the theme); in the bare story frame (`iframe.html`), the frame's. Elsewhere it reloads.
  */
 function resetPrototype() {
+	// Order decisions outlive a reload (PDR-AC-09), so starting over clears them.
+	resetOrderDecisions();
 	const go = (target: Window, param: "path" | "id", value: string) => {
 		const url = new URL(target.location.href);
 		url.searchParams.set(param, value);
@@ -104,6 +107,8 @@ const locationParams = ["page", "patient", "alert", "consult", ...locationStateK
  */
 function clearPrototypeLocation({ onlyInTests = false } = {}) {
 	if (onlyInTests && import.meta.env.MODE !== "test") return;
+	// Every story of a file shares the page's order decisions too.
+	if (onlyInTests) resetOrderDecisions();
 	const url = new URL(window.location.href);
 	for (const name of locationParams) url.searchParams.delete(name);
 	if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);

@@ -250,17 +250,19 @@ function ordersWithPathway(
 			.map((order) => ({ label: `${order.name}: based on ${order.evidence}`, source: detail.alert.source.name, at: detail.alert.firedAt })),
 		protocol: { kind: "hospital", name: detail.pathway?.source ?? pathway.title },
 		suggestedAt: detail.alert.firedAt,
+		orders: pathway.orders.map(({ name, dose, suggested }) => ({ name, dose, suggested })),
 		outcome:
 			pathway.status === "declined"
-				? { kind: "declined", at: pathway.at, by: "you", rationale: pathway.rationale }
+				? { kind: "declined", at: pathway.at, by: sampleUser.name, rationale: pathway.rationale }
 				: {
 						kind: "taken",
 						at: pathway.at,
-						by: "you",
-						modified: edited.length ? edited.map((order) => `${order.name}: ${order.dose}`).join("; ") : undefined,
+						by: sampleUser.name,
+						// Each edited dose shows in the pathway's own list of orders.
+						modified: edited.length ? `${edited.length} ${edited.length === 1 ? "dose" : "doses"} changed` : undefined,
 						writeBack: pathway.cosignedAt
 							? { status: "signed", by: pathway.cosigner, at: pathway.cosignedAt }
-							: { status: "sent", at: pathway.at },
+							: { status: "sent", by: pathway.cosigner, at: pathway.at },
 					},
 	};
 	const active: ActiveOrder[] =

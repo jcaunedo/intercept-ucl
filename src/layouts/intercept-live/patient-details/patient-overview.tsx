@@ -31,6 +31,7 @@ import {
 import { usePatientNavigation } from "../patient-navigation";
 import { labTileNote, recordLabTiles, TileGrid } from "./lab-tile-grid";
 import type { PatientBrief, PatientDetailsProps, PatientFinding, PatientLab, PatientRecord } from "./patient-details";
+import { familyRelationship } from "../shared/family-contact";
 import { dueChip, formatElapsed, formatTime, freshness, latest, RowTime } from "./section-parts";
 import {
 	AddEntryDialog,
@@ -38,7 +39,6 @@ import {
 	addFamilyContactFrom,
 	ChartAddButton,
 	FamilyContactAvatar,
-	familyRelationship,
 	useFamilyContacts,
 	type FamilyContactSource,
 } from "./sections/chart-section";
@@ -548,13 +548,26 @@ const orderStatusVariants: Record<string, BadgeProps["variant"]> = {
 const RECENT_ORDERS = 4;
 
 /**
- * The newest active orders with their status, and the order recommendations waiting for a decision as a link. Both
- * links open Orders.
+ * The newest active orders with their status, and what waits for the clinician as links: an APP's orders to co-sign,
+ * then the recommendations to decide (`toReview`: the open ones and the order sets, as the Orders tab counts them). All
+ * the links open Orders.
  */
-function RecentOrdersCard({ record, now, onShowAll }: { record?: PatientRecord; now: number | null; onShowAll?: () => void }) {
+function RecentOrdersCard({
+	record,
+	now,
+	toReview,
+	toCosign = 0,
+	onShowAll,
+}: {
+	record?: PatientRecord;
+	now: number | null;
+	toReview?: number;
+	toCosign?: number;
+	onShowAll?: () => void;
+}) {
 	const orders = record?.orders;
 	const recent = [...(orders?.active ?? [])].sort((a, b) => Date.parse(b.orderedAt) - Date.parse(a.orderedAt)).slice(0, RECENT_ORDERS);
-	const waiting = orders?.recommendations.filter((recommendation) => !recommendation.outcome).length ?? 0;
+	const waiting = toReview ?? orders?.recommendations.filter((recommendation) => !recommendation.outcome).length ?? 0;
 
 	return (
 		<OverviewCard
@@ -562,6 +575,7 @@ function RecentOrdersCard({ record, now, onShowAll }: { record?: PatientRecord; 
 			actions={
 				onShowAll && orders ? (
 					<>
+						{toCosign ? <OverviewCardLink onClick={onShowAll}>{toCosign} to co-sign</OverviewCardLink> : null}
 						{waiting ? (
 							<OverviewCardLink onClick={onShowAll}>
 								{waiting} {waiting === 1 ? "recommendation" : "recommendations"}
@@ -792,7 +806,7 @@ type OverviewFamily = FamilyContactSource;
 
 /**
  * The patient's family contacts (PRD Family update FAM-011), the Chart's Family contact card in the Overview's look: the
- * designated contact from the hospital's record (read only), then any added in Intercept this session (marked), each
+ * contacts on the hospital's record (read only), the designated one first, then any added in Intercept this session (marked), each
  * with how they're related, their mobile number and preferred language; then where the latest update stands. **Update
  * family** opens the page's Family update panel, as Create › Update family does; "+" adds a contact with the Chart's
  * dialog, shared with the Chart's card. Without a contact the card says so.
@@ -872,6 +886,8 @@ function PatientOverview({
 	record,
 	monitor,
 	onShowSection,
+	ordersToReview,
+	ordersToCosign,
 	pathway,
 	onOpenLabTrend,
 	consults = [],
@@ -880,6 +896,9 @@ function PatientOverview({
 }: Pick<PatientDetailsProps, "patient" | "record" | "monitor"> & {
 	/** Opens another tab: Medications or Orders. */
 	onShowSection?: (section: OverviewLinkedSection) => void;
+	/** Recommendations and order sets waiting for a decision, and an APP's orders waiting for this clinician to co-sign. */
+	ordersToReview?: number;
+	ordersToCosign?: number;
 	/** The pathway an open alert brought: the Care plan shows it (suggested, or what it runs) and Up next what it has due. */
 	pathway?: OverviewPathway;
 	/** Opens the Labs tab on a key lab's trend. */
@@ -918,7 +937,13 @@ function PatientOverview({
 					<UpNextCard record={record} now={now} pathway={pathway} />
 					<MedicationsCard record={record} now={now} onShowAll={showMedications} />
 					<OxygenAndInfusionsCard record={record} now={now} onShowAll={showMedications} />
-					<RecentOrdersCard record={record} now={now} onShowAll={onShowSection && (() => onShowSection("orders"))} />
+					<RecentOrdersCard
+						record={record}
+						now={now}
+						toReview={ordersToReview}
+						toCosign={ordersToCosign}
+						onShowAll={onShowSection && (() => onShowSection("orders"))}
+					/>
 					<EncounterCard record={record} now={now} />
 					<ReferralsCard record={record} />
 					{family ? <FamilyContactCard patientId={patient.id} family={family} /> : null}

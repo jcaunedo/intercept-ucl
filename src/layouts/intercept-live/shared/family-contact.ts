@@ -1,6 +1,7 @@
 /**
- * A patient's designated family contact, from the hospital's record (PRD Family update FAM-010): the one person a family
- * update goes to. Intercept Live reads it and never edits it; a patient without one has no contact on record.
+ * Someone in a patient's family who can get updates, from the hospital's record (PRD Family update FAM-010): the
+ * designated contact, or another family member on the record. Intercept Live reads them and never edits them; a patient
+ * with none has no contact on record.
  */
 type FamilyContact = {
 	/** As the hospital's record has it, e.g. "Karen Hayes". */
@@ -29,9 +30,12 @@ function familyContactAvatar(contact: FamilyContact): { initials: string; tone: 
 	return { initials, tone: ((hash % 10) + 1) as AvatarTone };
 }
 
-/** The family update's "To:" line without the label (FAM-010): "Karen Hayes, daughter · (402) 555-0137". */
+/** "Daughter", from the record's lowercase relationship. */
+const familyRelationship = (contact: FamilyContact) => contact.relationship.charAt(0).toUpperCase() + contact.relationship.slice(1);
+
+/** A contact in the family update's To (FAM-030): "Karen Hayes · Daughter". Their number shows in its list. */
 function formatFamilyContact(contact: FamilyContact) {
-	return `${contact.name}, ${contact.relationship} · ${contact.phone}`;
+	return `${contact.name} · ${familyRelationship(contact)}`;
 }
 
-export { familyContactAvatar, formatFamilyContact, type FamilyContact };
+export { familyContactAvatar, familyRelationship, formatFamilyContact, type FamilyContact };

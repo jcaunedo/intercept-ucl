@@ -101,6 +101,7 @@ import {
 	type FamilyUpdateDraft,
 } from "../family-update/family-update-store";
 import type { FamilyContact } from "../shared/family-contact";
+import { AddEntryDialog, addFamilyContactFrom } from "./sections/chart-section";
 
 // The patient page's Video consult and Messages (Nov 5, 2026, Intercept-Live "Video and Messages Interations",
 // `219:16129`): the app header's two buttons open them as panels right of the page, full height, Video consult first.
@@ -750,8 +751,8 @@ type PatientFamilyUpdateSource = {
 	patientName: string;
 	patientFirstName: string;
 	hospital: string;
-	/** The designated contact from the hospital's record (FAM-010); none shows No contact. */
-	contact?: FamilyContact;
+	/** The family contacts on the hospital's record, the designated one first (FAM-010); none shows No contact. */
+	contacts?: FamilyContact[];
 	/** What Intercept Live drafts from the record as it stands now; none opens on Couldn't draft. */
 	draft?: FamilyUpdateDraft;
 	/**
@@ -770,16 +771,17 @@ type PatientFamilyUpdateSource = {
  */
 function PatientFamilyUpdatePanel({ patientId, source }: { patientId: string; source: PatientFamilyUpdateSource }) {
 	const [open, setOpen] = React.useState(false);
+	const [addingContact, setAddingContact] = React.useState(false);
 	const ask = useFamilyUpdateAsk();
 	const history = useFamilyUpdateHistory(patientId);
 	// The family's messages waiting for an answer (FAM-021): above the update, which reads as the reply.
 	const questions = useOpenFamilyQuestions(patientId);
 	const draftText = source.draft?.text;
 	const added = useAddedFamilyContacts(patientId);
-	// The record's contact first, then those added in Intercept (FAM-011): the update can go to any of them.
+	// The record's contacts first, then those added in Intercept (FAM-011): the update can go to any of them.
 	const contacts = React.useMemo<FamilyRecipient[]>(
-		() => [...(source.contact ? [source.contact] : []), ...added.map((contact) => ({ ...contact, added: true }))],
-		[source.contact, added],
+		() => [...(source.contacts ?? []), ...added.map((contact) => ({ ...contact, added: true }))],
+		[source.contacts, added],
 	);
 	const hasContact = contacts.length > 0;
 	React.useEffect(() => {
@@ -828,6 +830,7 @@ function PatientFamilyUpdatePanel({ patientId, source }: { patientId: string; so
 					patientFirstName={source.patientFirstName}
 					hospital={source.hospital}
 					contacts={contacts}
+					onAddContact={() => setAddingContact(true)}
 					draft={draft}
 					state={state}
 					onEdit={(text) => editFamilyUpdate(patientId, text)}
@@ -850,6 +853,13 @@ function PatientFamilyUpdatePanel({ patientId, source }: { patientId: string; so
 							},
 						})
 					}
+				/>
+				{/* The Family contact cards' "+" form: who's added here joins those cards too, and is picked in To. */}
+				<AddEntryDialog
+					cardKey='familyContact'
+					open={addingContact}
+					onOpenChange={setAddingContact}
+					onAdd={(values) => addFamilyContactFrom(patientId, values)}
 				/>
 			</PatientPanel>
 		</PagePanel>

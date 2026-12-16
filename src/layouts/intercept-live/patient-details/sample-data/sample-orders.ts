@@ -328,6 +328,8 @@ const sampleOrdersByPatient: Record<string, PatientOrders> = {
 				protocol: { kind: "hospital", name: "Sidney electrolyte replacement" },
 				suggested: 290,
 				needsCosign: true,
+				// Accepted by the hub's APP and waiting for Joanna Smith: in her Inbox as To co-sign (PRD Order entry ORE-030).
+				outcome: { kind: "taken", at: minutesAgo(12), by: "James Turner", cosign: { by: "Joanna Smith" } },
 			},
 		],
 		checks: [ventMatches("BiPAP, IPAP 14, EPAP 6, rate 24, FiO₂ 45%")],

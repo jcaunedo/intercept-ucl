@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 17, 2026
 Created by: Julio Caunedo
-Last updated: Dec 14, 2026
-Latest update: a message from a patient's family comes in as its own kind, **Family message** (a pink Badge, the family message icon, a "Family messages" chip shown once one is there); its **Reply** opens the patient's page with the family update panel, and an update sent answers it, moving it to Done (PRD Family update FAM-021). Why: messages with the family aren't clinical, so they stay out of Messages, and the Inbox is where each clinician finds what's waiting on them.
-Recent updates: On Dec 11, 2026, INB-050's Gap linked to the new PRD Shift handoff, which owns sending and acknowledging a handoff (HND-031), and before that to PRD Care coordination; a specialist's recommendation began reaching the requesting clinician's Inbox as its own kind, Specialist consult.
+Last updated: Dec 15, 2026
+Latest update: an APP's order waiting for the intensivist's co-signature comes in as its own kind, **To co-sign** (INB-001); a suggested order is the patient's own order recommendation, so accepting or declining it here or in their Orders tab counts in both, and **Decline order** asks why (INB-023). Why: an order waiting on a second signature shouldn't depend on someone opening that patient, and one suggestion shouldn't have two answers.
+Recent updates: On Dec 14, 2026, a message from a patient's family began coming in as its own kind, **Family message**, answered from the patient's page (PRD Family update FAM-021). On Dec 11, INB-050's Gap linked to the new PRD Shift handoff, and a specialist's recommendation began reaching the requesting clinician's Inbox as its own kind, Specialist consult.
 Scope: Intercept Live's Inbox page in the Clinical workspace (src/layouts/intercept-live/inbox/: InboxPanel and its sample items): what's in the queue, To do and Done, the order, each kind's actions, filters, sorting, several at once, and how its alerts relate to Monitoring's. Sources: documents/Intercept Live — Left Nav Spec.md (Inbox), the System Specification §6.21 Work Management and Inbox and §5.6, PRD Sidebar NAV-020 and NAV-042, intercept.ds Inbox table (`1531:7584`).
 Purpose: Records what the first Inbox layout does, so the team can confirm or change it, and lists what's still open.
 -->
@@ -21,7 +21,7 @@ Purpose: Records what the first Inbox layout does, so the team can confirm or ch
 **Audience:** Intensivists and APPs; Critical Care RNs for the work their role gets (INB-OD-05)  
 **Version:** 0.1  
 **Status:** Draft — a first layout in the prototype, pending product validation with Intercept  
-**Last updated:** December 11, 2026
+**Last updated:** December 15, 2026
 
 ---
 
@@ -63,8 +63,9 @@ The Inbox is a queue, not a feed: each item stays until it's done, and what's le
 
 | Use case | Story |
 |---|---|
-| **Start of shift** | Joanna opens the Inbox: 13 items, 1 critical. Sarah Miller's sepsis alert is first, due in 3 minutes; she acknowledges it from the row. |
-| **Suggested order** | The sepsis bundle suggests vasopressin for Sarah Miller; she accepts it from the row, or declines it from its menu. |
+| **Start of shift** | Joanna opens the Inbox: 14 items, 1 critical. Sarah Miller's sepsis alert is first, due in 3 minutes; she acknowledges it from the row. |
+| **Suggested order** | The sepsis bundle suggests a repeat lactate for Sarah Miller; she accepts it from the row, or declines it from its menu, saying why. |
+| **Co-sign an APP's order** | James Turner, APP, accepted potassium for Emily Carter; she clicks **Review**, reads the evidence in Orders and co-signs it. |
 | **Sign the drafts** | She filters **To sign**, opens each draft on the patient's page, signs it there. |
 | **Clear the routine** | She picks the handoff item and a progress note and marks both done at once. |
 
@@ -73,8 +74,8 @@ The Inbox is a queue, not a feed: each item stays until it's done, and what's le
 | Part | What it shows |
 |---|---|
 | **Tab bar** | **To do** (with a count, red while anything critical waits) and **Done**, under the app header as the Patients page's hospital bar; at its right, "What's left goes to the next shift at handoff" (INB-010). |
-| **Summary** | "13 items to act on · 1 critical" (the critical part in the Critical color); on Done, "2 done". |
-| **Filter bar** | A search, **Unread** (To do only), then a chip per kind with its count (**Alerts**, **To sign**, **Suggested orders**, **Specialist consults** (only while one is there), **Write-backs**, **Handoff**, **Follow-ups**, **Family messages** (only while one is there)), and the sort at the right on To do (INB-030, INB-031). |
+| **Summary** | "14 items to act on · 1 critical" (the critical part in the Critical color); on Done, "2 done". |
+| **Filter bar** | A search, **Unread** (To do only), then a chip per kind with its count (**Alerts**, **To sign**, **To co-sign** (only while one is there), **Suggested orders**, **Specialist consults** (only while one is there), **Write-backs**, **Handoff**, **Follow-ups**, **Family messages** (only while one is there)), and the sort at the right on To do (INB-030, INB-031). |
 | **Selection bar** | With rows picked: "2 selected", **Mark done**, **Clear** (INB-040). |
 | **Table** | intercept.ds's Inbox table (Table `lg`, flat heading row): **Patient** (checkbox, the unread dot, avatar, name, hospital · unit · bed), **Item** (title, then source · detail), **Type** (a Badge), **Received** (how long ago; under it the due time or Overdue), then the row's action and "…" (INB-020). |
 
@@ -88,12 +89,17 @@ Every work item waiting on the signed-in clinician, whatever produced it:
 |---|---|---|
 | **Alert** | Clinical Alerting: rules, devices, AI agents, and clinicians' concerns (Clinician Intuition Alerts, AL-05) | "Sepsis candidate · Sepsis Sniffer" |
 | **To sign** | AI Scribe drafts (CD-02) | "Video consult note · Draft from your 10:12 AM consult" |
-| **Suggested order** | AI order suggestions and pathways (OE-03)| "Vasopressin 0.03 units/min · Sepsis bundle"|
+| **To co-sign** | An APP's order this intensivist supervises (OE-07, BR-11; [order-entry.md](order-entry.md), ORE-030) | "Potassium chloride 40 mEq IV · Accepted by James Turner, APP" |
+| **Suggested order** | AI order suggestions (OE-03) | "Repeat lactate · Sepsis bundle" |
 | **Specialist consult** | A specialist's recommendation, for the clinician who requested the consult ([specialty-care-access.md](specialty-care-access.md), SCA-051) | "Cardiology recommendation 1 · Thomas Garrison, MD · 4 suggestions to decide · Keep at Sidney Regional" |
 | **Write-back failed** | A signed note or order that didn't reach the hospital's EHR (OE-06) | "Progress note didn't reach the EHR" |
 | **Handoff** | Items the last clinician handed over and this one acknowledged (HO-02) | "Follow up the 4 PM blood gas · James Turner, night shift" |
 | **Follow-up** | A follow-up after discharge that the readmission risk scheduled, e.g. a nurse phone check on the hub tele-RN's list (PRD Transitions of care TOC-021) | "72-hour nurse phone check · Readmission risk · For Ava Brooks, RN (hub tele-RN)" |
 | **Family message** | A message from a patient's family, sent from the link in their family update ([family-update.md](family-update.md), FAM-021) | "Message from Karen Hayes, daughter · Family update · How is Mom doing? …" |
+
+An APP's order waiting for co-signature is its own kind, **To co-sign** (a chip, shown only while one is there, and a purple Badge), only in the Inbox of the intensivist who supervises it. Its source names who accepted it, its detail is the order as accepted. It's unread until co-signed or declined in the patient's Orders, and then in Done.
+
+A suggested order is the order recommendation in the patient's Orders tab, not a copy ([patient-details-orders.md](patient-details-orders.md), "PDR-061 — Order recommendations"). Decided in either place, it's decided in both; when someone else decided it, Done says who.
 
 A follow-up after discharge is its own kind, **Follow-up** (a chip, "Follow-ups", and a sky Badge). When it's for someone else, its row says who ("For Ava Brooks, RN (hub tele-RN)"); its button, **Open**, opens the patient's Discharge section, where it's recorded; once done it moves to Done "by" whoever did it.
 
@@ -138,7 +144,7 @@ An item with a deadline (an alert's response target, an order's window, a draft'
 
 The item's title opens it: an alert opens the alert (the alert modal), anything else the patient's page. The row's "…" has **Open alert** or **Open patient** (and **Open patient** for an alert).
 
-- ⚠️ **Gap:** a draft opens the patient's page, not the draft in Notes; an order opens the patient, not the order (INB-OD-04).
+- ⚠️ **Gap:** a draft opens the patient's page, not the draft in Notes; a suggested order opens the patient, not the order (INB-OD-04). An order to co-sign opens the patient's Orders.
 
 ### INB-023 — Row actions
 
@@ -146,7 +152,8 @@ The item's title opens it: an alert opens the alert (the alert modal), anything 
 |---|---|---|
 | Alert | **Acknowledge** | Open alert, Open patient, Acknowledge |
 | To sign | **Review** (opens the patient) | Open patient, Mark done |
-| Suggested order | **Accept** | Open patient, Mark done, **Decline order** |
+| To co-sign | **Review** (opens the patient's Orders) | Open patient |
+| Suggested order | **Accept** | Open patient, Mark done, **Decline order** (asks why) |
 | Specialist consult | **Review** (opens the patient's Orders) | Open patient |
 | Write-back failed | **Retry** | Open patient, Mark done |
 | Handoff | **Accept** | Open patient, Mark done |
@@ -155,7 +162,9 @@ The item's title opens it: an alert opens the alert (the alert modal), anything 
 
 Each moves the item to Done at once and tells the app (`onAlertAction`, `onItemAction`).
 
-- ⚠️ **Gap:** Decline takes no reason; OE-03 asks for a rationale. Accept doesn't offer modify (OE-03). Retry doesn't show it working or failing again.
+- ✅ **Resolved:** **Decline order** opens "Why decline?", and its button is enabled once a reason is written. The reason is kept with the recommendation on the patient's Orders tab (OE-03).
+- ✅ **Resolved:** an order to co-sign can't be marked done, alone or with other rows picked: until it's co-signed or declined, it isn't ordered.
+- ⚠️ **Gap:** Accept doesn't offer modify (OE-03); the order is modified in the patient's Orders. Mark done on a suggested order clears the row without deciding it, so it stays open in Orders (INB-OD-06). Retry doesn't show it working or failing again.
 - ⚠️ **Decision needed:** should Sign happen on the row for a short draft, or always after reading it (CD-05)?
 
 ### INB-030 — Filters and search
@@ -168,7 +177,7 @@ On To do: **Priority** (default), **Newest**, **Due soonest** (INB-020).
 
 ### INB-040 — Several at once
 
-Each To do row has a checkbox, and the heading row selects every row shown. With one or more picked, a bar opens over the table: "2 selected", **Mark done** (alerts are acknowledged), **Clear**. Switching tabs clears the selection (§6.21 "bulk operations on work items where the work type permits").
+Each To do row has a checkbox, and the heading row selects every row shown. With one or more picked, a bar opens over the table: "2 selected", **Mark done** (alerts are acknowledged; orders to co-sign stay), **Clear**. Switching tabs clears the selection (§6.21 "bulk operations on work items where the work type permits").
 
 - ⚠️ **Decision needed:** which kinds can be done in bulk: should a Critical alert or a suggested order be excluded (INB-OD-06)?
 
@@ -209,9 +218,11 @@ The Clinical Sidebar's **Inbox** (NAV-020). A shared link opens it with `?page=i
 | INB-AC-02 | Acknowledge on an alert's row tells the layout (the same action as the alert's own) and moves the row to Done; Monitoring shows it acknowledged (INB-002, INB-023). |
 | INB-AC-03 | Picking two rows and Mark done completes both and reports each (INB-040). |
 | INB-AC-04 | The To sign chip leaves only the drafts (INB-030). |
-| INB-AC-05 | Decline order in a suggested order's menu reports the decline and moves it to Done (INB-023). |
+| INB-AC-05 | Decline order in a suggested order's menu asks why, then reports the decline and moves it to Done; the patient's Orders tab has the reason (INB-023). |
 | INB-AC-06 | With no alerts and no items: "You're all caught up". |
 | INB-AC-07 | A message from Margaret Hayes's daughter is an unread Family message row; Reply opens Margaret's page with the family update panel, the message above a reply labeled "Reply to Karen Hayes" (INB-023; PRD Family update FAM-021). |
+| INB-AC-08 | Accept on Sarah Miller's repeat lactate moves it to Done, and her Orders tab has it accepted and sent for signature (INB-001, INB-023). |
+| INB-AC-09 | James Turner's potassium order for Emily Carter is To co-sign for Joanna Smith; Review opens it in Orders, and co-signed there it's in Done (INB-001). |
 
 ## 8. Open decisions
 

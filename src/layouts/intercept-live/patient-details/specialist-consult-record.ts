@@ -61,7 +61,7 @@ function consultSuggestionOf(recommendationId: string) {
 }
 
 /** An Orders action as the consult records it: Accept, Accept with changes (the order as changed), Decline (why). */
-function consultDecisionOf(action: OrderRecommendationAction) {
+function consultDecisionOf(action: Exclude<OrderRecommendationAction, { type: "cosign" }>) {
 	return action.type === "accept"
 		? { status: "accepted" as const }
 		: action.type === "modify"

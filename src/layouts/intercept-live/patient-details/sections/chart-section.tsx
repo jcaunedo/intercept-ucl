@@ -33,7 +33,7 @@ import {
 	useFamilyUpdate,
 	type FamilyUpdateState,
 } from "../../family-update/family-update-store";
-import { familyContactAvatar, type FamilyContact } from "../../shared/family-contact";
+import { familyContactAvatar, familyRelationship, type FamilyContact } from "../../shared/family-contact";
 import type { PatientPlanOfCareStatus } from "../activity";
 import { formatWhen } from "../section-parts";
 
@@ -1003,12 +1003,12 @@ function ImagingTable({ reports, now }: { reports: ChartImagingReport[]; now: nu
 /* -------------------------------------------------------------------------- */
 
 /**
- * The Family contact card's data, on the Overview and the Chart (PRD Family update FAM-011): the designated contact from
+ * The Family contact card's data, on the Overview and the Chart (PRD Family update FAM-011): the family contacts on
  * the hospital's record, the hospital, and what opens the family update panel.
  */
 type FamilyContactSource = {
-	/** The designated contact from the hospital's record; none says there's none on record. */
-	contact?: FamilyContact;
+	/** The family contacts on the hospital's record, the designated one first; none says there's none on record. */
+	contacts?: FamilyContact[];
 	/** The hospital whose record holds it. */
 	hospital: string;
 	/** Opens the page's Family update panel (Create › Update family). */
@@ -1017,11 +1017,14 @@ type FamilyContactSource = {
 
 type ListedFamilyContact = FamilyContact & { added: boolean };
 
-/** A family contact's avatar on the Family contact cards (FAM-011): their photo when the record has one, else initials. */
-function FamilyContactAvatar({ contact }: { contact: FamilyContact }) {
+/**
+ * A family contact's avatar on the Family contact cards (FAM-011) and in the family update's To (FAM-030): their photo
+ * when the record has one, else initials.
+ */
+function FamilyContactAvatar({ contact, ...props }: { contact: FamilyContact } & React.ComponentProps<typeof Avatar>) {
 	const { initials, tone } = familyContactAvatar(contact);
 	return (
-		<Avatar size='sm' aria-hidden='true'>
+		<Avatar size='sm' aria-hidden='true' {...props}>
 			{contact.photo ? <AvatarImage src={contact.photo} alt='' /> : null}
 			<AvatarFallback tone={tone}>{initials}</AvatarFallback>
 		</Avatar>
@@ -1029,9 +1032,6 @@ function FamilyContactAvatar({ contact }: { contact: FamilyContact }) {
 }
 
 const familyTime = (at: number) => new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-
-/** "Daughter", from the record's lowercase relationship. */
-const familyRelationship = (contact: FamilyContact) => contact.relationship.charAt(0).toUpperCase() + contact.relationship.slice(1);
 
 /** Where the latest family update stands: "None sent yet", "Being drafted", "Sent 2:14 PM · Opened 2:20 PM"… */
 function familyLastUpdate(update: FamilyUpdateState | undefined) {
@@ -1043,7 +1043,7 @@ function familyLastUpdate(update: FamilyUpdateState | undefined) {
 }
 
 /**
- * The Family contact card's content, the same wherever it shows: the record's contact first, then those added in
+ * The Family contact card's content, the same wherever it shows: the record's contacts first, then those added in
  * Intercept this session (marked), and where the latest update stands. An update can go to any of them (FAM-011), so
  * its status and Update family show once there's one.
  */
@@ -1051,7 +1051,7 @@ function useFamilyContacts(patientId: string, source: FamilyContactSource) {
 	const added = useAddedFamilyContacts(patientId);
 	const update = useFamilyUpdate(patientId);
 	const contacts: ListedFamilyContact[] = [
-		...(source.contact ? [{ ...source.contact, added: false }] : []),
+		...(source.contacts ?? []).map((contact) => ({ ...contact, added: false })),
 		...added.map((contact) => ({ ...contact, added: true })),
 	];
 	return {
@@ -1686,7 +1686,6 @@ export {
 	addFamilyContactFrom,
 	ChartAddButton,
 	ChartSection,
-	familyRelationship,
 	FamilyContactAvatar,
 	useFamilyContacts,
 	type FamilyContactSource,

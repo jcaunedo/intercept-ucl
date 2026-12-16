@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { Button } from "@/components/buttons/button";
 import { Detail } from "@/components/data-display/detail";
 import { SourceLabel } from "@/components/data-display/source-label";
-import { Checkbox } from "@/components/forms/checkbox";
 import { Label } from "@/components/forms/label";
 import { RadioGroup, RadioGroupItem } from "@/components/forms/radio-group";
 import { Textarea } from "@/components/forms/textarea";
@@ -14,7 +13,7 @@ import { MessageFamilyIcon } from "@/components/icons/message-family-icon";
 import { expandVariants, fadeVariants, panelVariants, useExpandClip, useMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-import { AddedBadge } from "../patient-details/sections/chart-section";
+import { AddedBadge, FamilyContactAvatar } from "../patient-details/sections/chart-section";
 import { formatFamilyContact, type FamilyContact } from "../shared/family-contact";
 import {
 	askFamilyQuestion,
@@ -29,6 +28,7 @@ import {
 	type FamilyUpdateState,
 	type SentFamilyUpdate,
 } from "./family-update-store";
+import { FamilyRecipients, joinNames, recipientKey, type FamilyRecipient } from "./family-recipients";
 
 // The family update (PRD Family update): Intercept Live drafts a plain-language update to the patient's designated
 // contact from their record, and a clinician sends it as drafted, edits it, or doesn't send it. Nothing reaches the
@@ -41,17 +41,6 @@ import {
 /** "6:12 AM". */
 const clockTime = (at: number) => new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
-/** "Karen Hayes", "Karen Hayes and Michael Hayes", "A, B and C". */
-const joinNames = (contacts: FamilyContact[]) => {
-	const names = contacts.map((contact) => contact.name);
-	return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-};
-
-/** A contact the update can go to: the record's, or one added in Intercept (`added`, FAM-011). */
-type FamilyRecipient = FamilyContact & { added?: boolean };
-
-const recipientKey = (contact: FamilyContact) => `${contact.name}|${contact.phone}`;
-
 type FamilyUpdateProps = {
 	/** The patient's first name, for "Drafting an update from Margaret's record…". */
 	patientFirstName: string;
@@ -59,9 +48,11 @@ type FamilyUpdateProps = {
 	hospital: string;
 	/**
 	 * Who the update can go to (FAM-010, FAM-011): the designated contact from the hospital's record first, then those
-	 * added in Intercept. All are picked to start; with several, the clinician unpicks any. None shows No contact.
+	 * added in Intercept. All are picked to start, or whoever asked when it's a reply, and the clinician changes it in To. None shows No contact.
 	 */
 	contacts?: FamilyRecipient[];
+	/** Opens the form that adds a family member, from **Add family member**, last in To's list. Without it, no item. */
+	onAddContact?: () => void;
 	/** What Intercept Live drafted: its sources show under the draft. */
 	draft?: Pick<FamilyUpdateDraft, "sources">;
 	/** The update as it stands; `undefined` until it starts. */
@@ -91,8 +82,8 @@ type FamilyUpdateProps = {
 };
 
 /**
- * The family update panel's body (FAM-030, §12): **To:** the contact, or a checkbox for each of several (all picked to
- * start, those added in Intercept marked; Send update needs one), then by state: Drafting (with Stop),
+ * The family update panel's body (FAM-030, §12): **To**, a dropdown of the patient's family with everyone picked to start
+ * (`FamilyRecipients`; Send update needs one), then by state: Drafting (with Stop),
  * the draft to edit with "Drafted by Intercept from the chart" and its Sources, **Send update** and **Don't send** (which
  * asks why first); Couldn't send (the text didn't go out: the draft kept, **Try again**); Sent ("Sent to Karen Hayes ·
  * 6:12 AM", "Edited by you", "Opened 6:20 AM"); Not sent with its reason.
@@ -103,6 +94,7 @@ function FamilyUpdate({
 	patientFirstName,
 	hospital,
 	contacts = [],
+	onAddContact,
 	draft,
 	state,
 	onEdit,
@@ -120,9 +112,17 @@ function FamilyUpdate({
 	const [declining, setDeclining] = React.useState(false);
 	const [reason, setReason] = React.useState<FamilyUpdateDeclineReason | "">("");
 	const [note, setNote] = React.useState("");
-	const [unpicked, setUnpicked] = React.useState<ReadonlySet<string>>(() => new Set());
+	// Who's left out, once the clinician has changed it; `null` until then, so the default below follows the questions.
+	const [changed, setChanged] = React.useState<ReadonlySet<string> | null>(null);
 	const reveal = prefersReducedMotion ? fadeVariants : expandVariants;
+	// Everyone to start (FAM-030). A reply starts with whoever asked (FAM-021): the others didn't ask, and can be picked.
+	const askers = new Set(questions.map((question) => question.from));
+	const replying = contacts.some((contact) => askers.has(contact.name));
+	const unpicked =
+		changed ?? new Set(replying ? contacts.filter((contact) => !askers.has(contact.name)).map(recipientKey) : []);
 	const picked = contacts.filter((contact) => !unpicked.has(recipientKey(contact)));
+	// As To says it: everyone by how many they are, so the field's label stays short; a few by name.
+	const pickedLabel = picked.length > 1 && picked.length === contacts.length ? `all ${picked.length} family members` : joinNames(picked);
 
 	const announcement =
 		state?.status === "sent"
@@ -130,6 +130,12 @@ function FamilyUpdate({
 			: state?.status === "not-sent"
 				? `Not sent, ${familyUpdateDeclineReasons[state.reason]}`
 				: "";
+
+	// The next update starts from the default again.
+	const over = state?.status === "sent" || state?.status === "not-sent";
+	React.useEffect(() => {
+		if (over) setChanged(null);
+	}, [over]);
 
 	if (!contacts.length) {
 		return (
@@ -150,7 +156,7 @@ function FamilyUpdate({
 	const failed = Boolean(draftState?.failed) && !sending;
 	const canSend = Boolean(draftState && draftState.text.trim() && picked.length && !sending);
 	// Picking happens before the update goes out; once sent or not sent, To says who it went to (or would have).
-	const choosing = contacts.length > 1 && (state === undefined || state.status === "drafting" || state.status === "draft");
+	const choosing = state === undefined || state.status === "drafting" || state.status === "draft";
 	const shownTo = state?.status === "sent" ? state.to : contacts;
 	const declineReady = reason !== "" && (reason !== "other" || note.trim() !== "");
 	const finished = state?.status === "sent" || state?.status === "not-sent" ? state : undefined;
@@ -168,44 +174,34 @@ function FamilyUpdate({
 			</p>
 			<div className='flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-6'>
 				{choosing ? (
-					<fieldset className='flex flex-col gap-2'>
-						<legend className='mb-2 text-xs text-muted-foreground'>To</legend>
-						{contacts.map((contact) => {
-							const key = recipientKey(contact);
-							const id = `${ids}-to-${key}`;
-							return (
-								<div key={key} className='flex items-center gap-2'>
-									<Checkbox
-										id={id}
-										checked={!unpicked.has(key)}
-										disabled={sending}
-										onCheckedChange={(checked) =>
-											setUnpicked((current) => {
-												const next = new Set(current);
-												if (checked === true) next.delete(key);
-												else next.add(key);
-												return next;
-											})
-										}
-									/>
-									<Label htmlFor={id} className='min-w-0 font-normal'>
-										{formatFamilyContact(contact)}
-									</Label>
-									{contact.added ? <AddedBadge /> : null}
-								</div>
-							);
-						})}
-						{picked.length ? null : <p className='text-xs text-muted-foreground'>Pick at least one person to send it to.</p>}
-					</fieldset>
+					<FamilyRecipients
+						contacts={contacts}
+						unpicked={unpicked}
+						onUnpickedChange={setChanged}
+						onAddContact={
+							onAddContact &&
+							(() => {
+								// Keeps today's picks, so the person about to be added comes in picked, in a reply too.
+								setChanged(unpicked);
+								onAddContact();
+							})
+						}
+						disabled={sending}
+					/>
 				) : (
 					<dl>
 						<Detail label='To'>
-							{shownTo.map((contact) => (
-								<span key={recipientKey(contact)} className='flex flex-wrap items-center gap-2'>
-									{formatFamilyContact(contact)}
-									{"added" in contact && contact.added ? <AddedBadge /> : null}
-								</span>
-							))}
+							<span className='flex flex-col gap-2 pt-1'>
+								{shownTo.map((contact) => (
+									<span key={recipientKey(contact)} className='flex items-center gap-2'>
+										<FamilyContactAvatar contact={contact} size='xs' />
+										<span className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1'>
+											{formatFamilyContact(contact)}
+											{"added" in contact && contact.added ? <AddedBadge /> : null}
+										</span>
+									</span>
+								))}
+							</span>
 						</Detail>
 					</dl>
 				)}
@@ -253,7 +249,7 @@ function FamilyUpdate({
 							<p className='text-sm text-muted-foreground'>Couldn&apos;t draft an update. Write one below.</p>
 						)}
 						<Label htmlFor={`${ids}-text`}>
-							{`${questions.length ? "Reply" : "Update"}${picked.length ? ` to ${joinNames(picked)}` : ""}`}
+							{`${questions.length ? "Reply" : "Update"}${picked.length ? ` to ${pickedLabel}` : ""}`}
 						</Label>
 						<Textarea
 							id={`${ids}-text`}
@@ -312,14 +308,14 @@ function FamilyUpdate({
 				) : null}
 
 				{draft?.sources.length && state?.status !== "drafting" && state !== undefined && (state.status !== "draft" || state.drafted) ? (
-					<section aria-labelledby={`${ids}-sources`} className='flex flex-col gap-2'>
+					<section aria-labelledby={`${ids}-sources`} className='-mt-3 flex flex-col gap-1'>
 						<h3 id={`${ids}-sources`} className='text-xs font-medium text-muted-foreground'>
 							Sources
 						</h3>
-						<ul className='flex flex-col gap-1.5 text-xs text-muted-foreground'>
+						<ul className='flex flex-col gap-0.5 text-xs text-muted-foreground'>
 							{draft.sources.map((source) => (
 								<li key={source.label}>
-									<SourceLabel>{source.when ? `${source.label} · ${source.when}` : source.label}</SourceLabel>
+									<SourceLabel className='flex'>{source.when ? `${source.label} · ${source.when}` : source.label}</SourceLabel>
 								</li>
 							))}
 						</ul>

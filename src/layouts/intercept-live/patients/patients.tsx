@@ -15,6 +15,7 @@ import { InterceptLive, type InterceptLivePage, type InterceptLiveProps, type Op
 import { MonitoringPanel, type MonitoringPanelProps, type MonitoringPatient } from "../monitoring/monitoring-panel";
 import { worstOpenSeverity } from "../monitoring/triage-queue";
 import { AnalyticsPanel, type AnalyticsPanelProps } from "../analytics/analytics-panel";
+import { useRecordsWithOrderDecisions } from "../patient-details/order-decisions";
 import { InboxPanel, type InboxPanelProps } from "../inbox/inbox-panel";
 import { PatientTonesProvider, usePatientToneStore } from "../shared/patient-tones";
 import { withSepsis } from "../shared/sepsis-status";
@@ -136,7 +137,7 @@ function Patients({
 	groupedView,
 	onOpenPatient,
 	defaultPage,
-	patientRecords,
+	patientRecords: patientRecordsProp,
 	defaultPatient,
 	onPatientDetailsAction,
 	alertDetails,
@@ -166,6 +167,8 @@ function Patients({
 	React.useEffect(() => {
 		if (familyQuestions) seedFamilyQuestions(familyQuestions);
 	}, [familyQuestions]);
+	// What was decided on order recommendations, for every page alike: Orders, the Overview, the Inbox (PRD Order entry).
+	const patientRecords = useRecordsWithOrderDecisions(patientRecordsProp);
 	// Alert actions apply here, above the pages, so one taken on a patient's details shows on the Census and Monitoring.
 	const { alerts, handleAlertAction } = useAddressedAlerts(alertsProp, onAlertAction);
 	// Closing a Resolved toast resets that patient's Monitoring card to no alert.
@@ -271,6 +274,7 @@ function Patients({
 							{...inbox}
 							alerts={alerts}
 							patients={[...patients, ...(monitoringPatients ?? [])]}
+							records={patientRecords}
 							onAlertAction={handleAlertAction}
 						/>
 					) : undefined,

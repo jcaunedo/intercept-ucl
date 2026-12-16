@@ -8,7 +8,19 @@ type CurrentUser = {
 	initials: string;
 	src?: string;
 	tone?: AvatarFallbackProps["tone"];
+	/** "Intensivist", "Advanced Practice Provider (APP)", "Critical Care RN". */
+	role?: string;
 };
+
+/**
+ * What the signed-in clinician may do with orders, from their role's name (PRD Patient details — Orders PDR-062): an APP's
+ * supervised orders need co-signature, and an RN only reads. Anyone else is an intensivist.
+ */
+function clinicianRole(role?: string): "intensivist" | "app" | "rn" {
+	if (/advanced practice|\bapp\b/i.test(role ?? "")) return "app";
+	if (/\brn\b|nurse/i.test(role ?? "")) return "rn";
+	return "intensivist";
+}
 
 const CurrentUserContext = React.createContext<CurrentUser | null>(null);
 
@@ -22,4 +34,4 @@ function useCurrentUser() {
 	return React.useContext(CurrentUserContext);
 }
 
-export { CurrentUserProvider, useCurrentUser, type CurrentUser };
+export { clinicianRole, CurrentUserProvider, useCurrentUser, type CurrentUser };

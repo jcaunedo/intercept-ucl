@@ -7,7 +7,7 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 Created: Nov 25, 2026
 Created by: Julio Caunedo
 Last updated: Dec 15, 2026
-Latest update: The feature IDs this tab defines take its prefix, `PDS-` (PD-080 and PD-168 → PDS-080 and PDS-168); references to Patient details' own IDs use its new `PDP-`. Why: done before the first ID sync with Cowork, while a rename is still safe (CONVENTIONS.md → "IDs").
+Latest update: The feature IDs this tab defines take its prefix, `PDS-` (PD-080 and PD-168 → PDS-080 and PDS-168); references to Patient details' own IDs use its new `PDP-`. Why: done before the first ID sync with Cowork, while a rename is still safe (CONVENTIONS.md → "IDs"). Out of scope also points the compliance summary (VS-08) to PRD Virtual Sepsis, which holds it now.
 Recent updates: On Dec 07, the tab shows once the patient has a sepsis case (Sepsis suspected or Sepsis confirmed, or one rejected or excluded); a patient at Sepsis risk has no tab, their flag's popover listing the screen's indicators (PDS-OD-02 settled). Why: the user's three sepsis states (PRD Patient card PC-086); risk means nothing is being evaluated yet.
 Scope: The Sepsis tab of Patient details in Intercept Live (`SepsisSection`, src/layouts/intercept-live/patient-details/sections/sepsis-section.tsx): one patient's sepsis screening or tracked case, its criteria, the SEP-1 bundle and the hospital's protocol, and what the clinician can do there. Moved out of PRD Patient details (§11 "Sepsis", PDS-080; the tab review's PDS-168; PDP-AC-14 (now PDS-AC-01)). The Virtual Sepsis page is PRD Virtual Sepsis.
 Purpose: One place for what the Sepsis tab shows and lets the clinician do, so the tab, Virtual Sepsis and the alert's hour-1 bundle agree, and the decisions behind it aren't reopened.
@@ -174,4 +174,5 @@ The Critical Care RN sees the case read-only; in place of Validate and Reject th
 - What the Patient card shows of a sepsis case: [patient-card.md](patient-card.md) (PC-080 to PC-085).
 - The hour-1 bundle timer and its bedside checks in the alert (Scenario 3): [alert-maximized-modal.md](alert-maximized-modal.md) and DESIGN.md "Hour-1 sepsis bundle, exploration".
 - Sepsis-bundle order suggestions: the Orders tab ([patient-details.md](patient-details.md), "PDR-061 — Order recommendations").
-- The hospital's sepsis protocol layer (CA-04) and compliance reporting (VS-08): Client Administration and Compliance & Reporting.
+- The hospital's sepsis protocol layer (CA-04): Client Administration.
+- The compliance summary per hospital (VS-08): [virtual-sepsis.md](virtual-sepsis.md), "5. Not built yet". Formal compliance reporting: Compliance & Reporting, deferred.

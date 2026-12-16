@@ -7,8 +7,8 @@ status: proposed — confirm with Intercept
 Created: Nov 25, 2026
 Created by: Julio Caunedo
 Last updated: Dec 15, 2026
-Latest update: The feature IDs this tab defines take its prefix, `PDR-` (PD-060 to PD-062 and PD-171 → PDR-060 to PDR-062 and PDR-171); references to Patient details' own IDs use its new `PDP-`. Why: done before the first ID sync with Cowork, while a rename is still safe (CONVENTIONS.md → "IDs").
-Recent updates: On Dec 11, writing a new order points to the new PRD Order entry, which defines New order, the basket, signing, the allergy and duplicate checks, the co-signature routes and the order's statuses; Source names UCL's SectionCard, NoData and SourceLabel, now library components. Why: this tab's out-of-scope line had no PRD to send it to, and the section parts moved into the design system (DU-37).
+Latest update: a care pathway an alert suggests shows here while it's undecided, its orders listed, with **Review pathway** ("Care pathways from an alert"); an APP's order that needs supervision routes to the intensivist, who co-signs or declines it here, and it still needs the hospital physician's signature after that ("PDR-062 — Scope of practice"); and an accepted recommendation is sent to the hospital's physician by name and becomes an active order once signed. Why: the clinician sees every suggestion in one place before deciding, no supervised order goes ahead on one signature, and what was accepted is visibly on its way.
+Recent updates: Earlier on Dec 15, 2026, the active orders became a grid in the Medications tab's format with the app's filter bar ("PDR-060 — Active orders", "Finding an order"), and the feature IDs this tab defines took its prefix, `PDR-` (PD-060 → PDR-060). On Dec 11, writing a new order was pointed to the new PRD Order entry.
 Scope: The Orders tab of Patient details in Intercept Live (`OrdersSection`, src/layouts/intercept-live/patient-details/sections/orders-section.tsx): the AI agents' order recommendations and what the clinician decides on them, the patient's active orders from the hospital's EMR, and who may act on them. Moved out of PRD Patient details (§9 "Orders", its PDR-171 row in "3.2.1 Tab review", the Orders row of "Care plan and activity", PDP-AC-11 (now PDR-AC-01), PDP-AC-12 (now PDR-AC-02), PDP-OD-09 (now PDR-OD-01)).
 Purpose: One place for what the Orders tab shows and does, and for the scope-of-practice rules on it, so they aren't spread across the page's PRD or reopened.
 -->
@@ -18,8 +18,8 @@ Purpose: One place for what the Orders tab shows and does, and for the scope-of-
 **Location:** Intercept Live › a patient's page (Patient details) › **Orders** tab, after Medications; also reached from the Overview's Recent orders card  
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Description:** The order recommendations Intercept's agents make for the patient, to accept, modify or decline, and the patient's active orders from the hospital's EMR, read-only.  
-**Source:** `src/layouts/intercept-live/patient-details/sections/orders-section.tsx` (`OrdersSection`), with UCL's `SectionCard`, `NoData` and `SourceLabel` and the shared parts in `patient-details/section-parts.tsx` (`formatWhen`, `freshness`); rendered by `patient-details.tsx` (`sectionContent`); the Overview's Recent orders card in `patient-overview.tsx` (`RecentOrdersCard`); sample data in `patient-details/sample-data/sample-orders.ts`  
-**Status:** Draft — built in the prototype (recommendations with Accept, Modify and Decline; read-only active orders), pending clinical and product validation. No Figma: the tab was drafted from this PRD (DESIGN.md "Intercept Live › Patient details", Sections). The decisions don't reach the app yet, and the actions proposed in PDR-171 aren't built.
+**Source:** `src/layouts/intercept-live/patient-details/sections/orders-section.tsx` (`OrdersSection`), with UCL's `SectionCard`, `Table`, `GridSection`, `FilterBar`, `SearchInput`, `NoData` and `SourceLabel` and the shared parts in `patient-details/section-parts.tsx` (`formatWhen`, `freshness`, `matchesSearch`); rendered by `patient-details.tsx` (`sectionContent`); the Overview's Recent orders card in `patient-overview.tsx` (`RecentOrdersCard`); sample data in `patient-details/sample-data/sample-orders.ts`  
+**Status:** Draft — built in the prototype (recommendations with Accept, Modify and Decline; read-only active orders), a suggested pathway's order set, the APP's co-signature route and what follows an Accept included, pending clinical and product validation. No Figma: the tab was drafted from this PRD (DESIGN.md "Intercept Live › Patient details", Sections). The actions proposed in PDR-171 aren't built.
 
 ---
 
@@ -32,7 +32,8 @@ From the hub, the clinician sees what's ordered for the patient at the hospital,
 ## Reaching the tab
 
 - **The tab row** of Patient details, in the page's tab order ([patient-details.md](patient-details.md), "3.2 Regions").
-- **The Overview's Recent orders card:** the newest active orders with their status, and two links that open this tab: "n recommendations" (shown while any wait for a decision) and **All orders**.
+- **The Overview's Recent orders card:** the newest active orders with their status, and links that open this tab: "n to co-sign" (an APP's orders waiting for this intensivist), "n recommendations" (shown while any wait for a decision, suggested pathways included) and **All orders**.
+- **The Inbox:** **Review** on an order **To co-sign** opens this tab ([inbox.md](inbox.md), "INB-023 — Row actions").
 - **Up next** on the Overview lists an open recommendation that has a due time. PDP-163 proposes that it opens the recommendation here; not built.
 - **New order** in the header's Create menu opens Order Entry with the patient in context, not this tab ([patient-details.md](patient-details.md), "PDP-014 — Header actions").
 
@@ -40,10 +41,10 @@ The page's link, Back and the patient switcher are the page's ([patient-details.
 
 ## What it shows
 
-Two cards, in this order:
+Two parts, in this order:
 
-1. **Recommendations** ("2 open" beside the heading): the open recommendations, then the agents that checked and found nothing to recommend, then **Addressed**, the ones decided or elapsed, newest first.
-2. **Active orders**, with their source and age beside the heading ("Meditech · 2 min ago").
+1. **Recommendations**, a card ("2 open · 1 to co-sign" beside the heading): an APP's orders waiting for this intensivist's co-signature, the care pathways to review, the open recommendations, then the agents that checked and found nothing to recommend, then **Addressed**, the ones decided or elapsed, newest first.
+2. **Active orders**, a grid with no card around it, with their source and age beside the heading ("Meditech · 2 min ago").
 
 Recommendations come first because they're the only thing on the tab the clinician has to decide.
 
@@ -78,22 +79,32 @@ Each open recommendation is a card, two side by side where the tab is wide, show
 - Why, in a sentence ("The initial lactate was over 2, so SEP-1 asks for a repeat within 6 h of time zero.").
 - **Evidence:** each value that triggered it with its source and age ("Lactate 4.1 · Lab · 35 min ago").
 - Its class and protocol: "Sepsis bundle · CMS measure: SEP-1", "Electrolyte replacement · Hospital protocol: Sidney electrolyte replacement". A care pathway's order set accepted in an alert shows as the class **Care pathway** (DU-23; "Care pathways from an alert", below).
-- Where the hospital allows write-back, "Goes to Meditech for signature" beside the buttons.
+- Where the hospital allows write-back, "Goes to Laura Mitchell for signature in Meditech" beside the buttons: the patient's attending of record.
 
 ### Accepting, modifying and declining
 
-- **Accept** records the recommendation as taken by the clinician. Where the hospital allows write-back, it's sent to the EMR for signature: its line under **Addressed** reads "Accepted by you · 2:14 PM" and "Sent to Meditech for signature · 2:14 PM", then "Signed in Meditech by Laura Mitchell · 2:21 PM" once signed.
+- **Accept** records the recommendation as taken by the clinician. Where the hospital allows write-back, ~~it's sent to the EMR for signature~~ it's sent to the hospital's physician for signature: its line under **Addressed** reads "Accepted by you · 2:14 PM" and "Sent to Laura Mitchell for signature · 2:14 PM", then "Signed in Meditech by Laura Mitchell · 2:21 PM" once signed.
+- ✅ **Resolved:** once signed, the order joins **Active orders**, ordered by the clinician and co-signed by who signed ("Joanna Smith, co-signed by Laura Mitchell"). Until then it isn't in the list. A ventilator set back to its order adds none: the order it matches is already active.
+- ✅ **Resolved:** a decision is the patient's, not the tab's. It's the same wherever the recommendation shows (this tab, the Overview, the Inbox, the Live feed), and it's kept when the clinician leaves the page or reloads it. Each step (accepted, co-signed, signed, declined) is in the patient's activity with who and when.
+- The clinician's own name reads "you" under **Addressed**.
 - **Modify** opens the order's text in place, under the buttons. **Accept with changes** is enabled only once the text differs from the recommendation; the outcome reads "Accepted with changes", with the order as accepted. **Cancel** leaves the recommendation open, unchanged.
-- **Decline** opens "Why decline?" in place. **Decline recommendation** is enabled only once a reason is written, so every decline carries its rationale; the outcome reads "Declined by Joanna Smith · 2:25 PM" with the reason in quotes. **Cancel** leaves it open.
+- **Decline** opens "Why decline?" in place. **Decline recommendation** is enabled only once a reason is written, so every decline carries its rationale; the outcome reads "Declined by you · 2:25 PM" with the reason in quotes. **Cancel** leaves it open.
 - **Elapsed:** a recommendation nobody decided in time moves to **Addressed** as "Elapsed · no action by 9:10 AM".
 - 🙋 **Open question:** when a recommendation elapses: its due time, a window per class, or the end of the shift. The build only shows the sample's elapsed ones.
-- ⚠️ **Gap:** the page doesn't pass the clinician's decisions or role to the app (`onRecommendationAction`, `role`; [patient-details.md](patient-details.md), "3.2.1 Tab review: what each tab lets the clinician do"). A decision is kept only in the tab and lost on a reload, and the tab always shows the intensivist's view.
+- ℹ️ In the prototype the hospital's signature arrives about 4 seconds after the order is sent, and decisions last until the browser tab closes or Reset prototype. A decision on a specialist's recommendation lasts as long as its consult, so a reload clears it.
 
 ### When no agent has anything to recommend
 
 An agent that checked the patient and found nothing to recommend says so, and why, under the open recommendations, so silence has a reason: "Vent-Order Mismatch · No mismatch. Settings match the active order: AC/VC, rate 22, tidal volume 420 mL, FiO₂ 60%, PEEP 10. Checked 2 min ago."
 
 ### Care pathways from an alert
+
+✅ **Resolved:** a pathway an alert suggests is an order set, and it shows under **Recommendations** while nobody has decided it (DU-23), before the open recommendations:
+
+- **What it shows:** "AI · Care pathway", "Recommendation" and when it was suggested; the pathway's name and the alert behind it; each order with its dose and the value it's based on; the protocol it comes from.
+- **Review pathway** opens the page's Pathway panel, the one the Care Plan tab opens, where each dose can be edited and the set accepted or declined. The set is decided there, not on this card, so it's read before it's accepted. Beside the button: "Once accepted, goes to Dr. Laura Mitchell for co-signature".
+- A Critical Care RN gets **Open pathway**, to read it.
+- It never suggests what the patient's record rules out: an order already given or declined, or a drug they're allergic to. ⚠️ **Gap:** this is true of the sample data only; the check itself is PRD Order entry's ORE-020 and ORE-021, not built.
 
 A pathway accepted in an alert ([alert-maximized-modal.md](alert-maximized-modal.md), "5. Requirements", AMM-015) shows here too, from Recommendations › Addressed to Active orders:
 
@@ -114,17 +125,25 @@ An intervention the care plan recommends as an order is this tab's order recomme
 
 Active orders aggregated from the hospital EMR: type, details, ordering clinician, time, status and source (Spec §5.5 "read-only visibility into active orders").
 
-- A line over the list says they're read-only: "Orders from Sidney Regional are read-only here."
-- The orders are grouped by type, each group with its count: Medications, Labs, Imaging, Respiratory, Nursing, Diet. A type with no orders isn't shown.
-- Each order shows its name and details ("Vancomycin", "1,250 mg IV every 12 h · pharmacy to dose"), who ordered it, when, and its status as the EMR names it (Active, Collected, Scheduled, Pending).
+- Under the filter bar, a line says they're read-only: "Orders from Sidney Regional are read-only here."
+- The orders are grouped by type, each type's count on its filter chip: Medications, Labs, Imaging, Respiratory, Nursing, Diet. A type with no orders isn't shown.
+- ~~The list is a table in a card, each order's details under its name.~~ ✅ **Resolved:** one grid in the Medications tab's format ([patient-details-medications.md](patient-details-medications.md), "What it shows"): the column headings once, each type's name in a band, then a row per order on one line.
+- The columns are **Order**, **Details**, **Ordered by**, **Ordered** and **Status**: each order shows its name and details ("Vancomycin", "1,250 mg IV every 12 h · pharmacy to dose"), who ordered it, when, and its status as the EMR names it (Active, Collected, Scheduled, Pending).
 - ⚠️ **Gap:** OE-08 asks the list to reflect each order event from the EMR (new, modified, discontinued, PRN to scheduled, past due, not given). The list shows each order's current status only.
+
+### Finding an order
+
+✅ **Resolved:** the filter bar the Medications tab and every other list use, under the **Active orders** heading. It filters the active orders only; the recommendations always show.
+
+- **Filter chips:** **All**, then a chip for each type the patient has orders of, each with how many it holds ("Labs · 2"). One is on at a time, All to start. Another chip shows only its type, and clicking it again goes back to All. The counts are the totals, whatever the search.
+- **Search orders** narrows the list by the order's name and details as the clinician types. A type the search empties is left out; when nothing matches: 'No orders match "xyz".'
 
 ### PDR-171 — Acting on an active order
 
 From the tab review ([patient-details.md](patient-details.md), "3.2.1 Tab review: what each tab lets the clinician do", under PDP-160 to PDP-162):
 
-- **Today:** Recommendations: Accept, Modify, Decline (kept in the tab).
-- **Made actionable (proposed):** An active order gets **Discontinue** and **Modify**, as recommendations for the hospital's sign-off in Overlay mode or as orders where Integrated. Decisions reach the app with the user's role (PDR-062).
+- **Today:** Recommendations: Accept, Modify, Decline and, for an APP's order, Co-sign.
+- **Made actionable (proposed):** An active order gets **Discontinue** and **Modify**, as recommendations for the hospital's sign-off in Overlay mode or as orders where Integrated.
 - **Status:** ⚠️ Not built.
 
 ## Scope of practice
@@ -133,7 +152,10 @@ From the tab review ([patient-details.md](patient-details.md), "3.2.1 Tab review
 
 For an APP, orders that need the supervising intensivist's sign-off say so before Accept, name the supervisor, and route for co-signature (Spec §3.2). An RN sees recommendations read-only, or not at all. ⚠️ **Decision needed:** which (PDR-OD-01).
 
-- **The APP:** a recommendation that needs co-signature says so on its card before any button: "Needs co-signature by Joanna Smith, your supervising intensivist. Accepting routes it to them." Its button reads **Accept and route**, and once accepted the outcome reads "Sent to Meditech for co-signature by Joanna Smith".
+- **The APP:** a recommendation that needs co-signature says so on its card before any button: "Needs co-signature by Joanna Smith, your supervising intensivist. Accepting routes it to them." Its button reads **Accept and route**, and once accepted ~~the outcome reads "Sent to Meditech for co-signature by Joanna Smith"~~ it moves to **Addressed** with an **Awaiting co-signature** badge and "Waiting for Joanna Smith to co-sign". A recommendation that doesn't need co-signature is accepted as the intensivist's are.
+- ✅ **Resolved: the supervising intensivist's side.** The order waits for them first under **Recommendations**, with the same evidence and protocol: "Accepted by James Turner, APP, at 6:20 PM. It isn't ordered until you co-sign it." **Co-sign** sends it to the hospital's physician, as their own orders go; **Decline** asks for a reason, and the record keeps who had accepted it. It's also in their Inbox as **To co-sign** ([inbox.md](inbox.md), INB-001). Only the supervising intensivist the order names sees Co-sign.
+- ✅ **Resolved:** an APP's order needs both signatures: the supervising intensivist's, then the hospital physician's, as the intensivist's own orders do ([order-entry.md](order-entry.md), "ORE-030 — Two routes"). It isn't active until both have signed.
+- ℹ️ In the prototype, the Sidebar's Prototype menu › **Signed in as** switches between Joanna Smith (intensivist) and James Turner (APP), to show both sides.
 - ⚠️ **Discrepancy:** the build already shows the Critical Care RN the recommendations read-only, with "View only. An intensivist or APP accepts or declines recommendations." and no buttons, ahead of PDR-OD-01.
 
 Order actions are for intensivists and APPs only, as the page's role rule says ([patient-details.md](patient-details.md), "17. Multi-tenant, authorization and audit", PDP-132).
@@ -145,6 +167,8 @@ Order actions are for intensivists and APPs only, as the page's role rule says (
 | See active orders | ✓ | ✓ | ✓ |
 | See order recommendations | ✓ | ✓ | Read-only, or not at all (PDR-OD-01; built read-only) |
 | Accept, Modify or Decline a recommendation | ✓ | ✓; one that needs sign-off routes to the supervising intensivist | — |
+| Co-sign an APP's order | ✓, the one who supervises it | — | — |
+| Review a suggested pathway | ✓ | ✓ | Read-only |
 | Discontinue or Modify an active order (proposed, PDR-171) | ✓ | ✓, routed for co-signature where required | — |
 
 A role that can't take an action doesn't see its button (PDP-162).
@@ -155,7 +179,10 @@ A role that can't take an action doesn't see its button (PDP-162).
 |---|---|---|
 | No order data for the patient | "No orders yet" and "Active orders and order recommendations will appear here." | Other tabs |
 | No open recommendations | "No open recommendations for this patient.", then any agent checks and Addressed | Read what was addressed |
-| No active orders | "No active orders from Sidney Regional." | — |
+| An APP's order waits for this intensivist | The order first, with who accepted it and when; "n to co-sign" beside the heading | Co-sign, or Decline with a reason |
+| The APP's order waits for co-signature (the APP's view) | Under Addressed: "Waiting for Joanna Smith to co-sign", **Awaiting co-signature** | — |
+| No active orders | "No active orders from Sidney Regional.", with no filter bar | — |
+| The search matches nothing | 'No orders match "xyz".' | Change or clear the search |
 | The hospital doesn't allow write-back | No "Goes to … for signature"; Accept records the decision only | Accept, Modify, Decline |
 | Signed in as a Critical Care RN | The recommendations read-only, with the View only line | Read them |
 | The hospital's feed is delayed, offline, or the patient discharged | The page's banners and rules ([patient-details.md](patient-details.md), "PDP-122 — Page states") | As the page allows |
@@ -175,7 +202,8 @@ The page's rules apply ([patient-details.md](patient-details.md), "Accessibility
 - Recommendations and Active orders are regions named by their headings; each recommendation's title is a heading under them, and Addressed has its own.
 - A recommendation is told apart by words, not only its dashed edge: the agent chip and "Recommendation".
 - The Modify and Decline forms open in place with labeled fields ("Order", "Why decline?"); their submit buttons stay disabled until there's something to send.
-- The active orders table has a caption screen readers hear ("Active orders from Meditech, by type"), each type is a row group, and on a narrow tab the ordering clinician moves under the order's name rather than disappearing.
+- The active orders table has a caption screen readers hear ("Active orders from Meditech, by type"), and each type is a row group. On a narrow page the grid scrolls sideways and keeps every column.
+- The filter bar is a group named "Active order filters"; each chip is a toggle button, pressed while on; the search field is named "Search orders".
 - Status is always a word (Active, Collected…), never color alone.
 
 ## Acceptance Criteria
@@ -187,10 +215,14 @@ The page's rules apply ([patient-details.md](patient-details.md), "Accessibility
 | PDR-AC-03 | Every recommendation shows its agent, "Recommendation", its evidence with source and age, and its protocol; none becomes an order without a clinician's Accept. |
 | PDR-AC-04 | No recommendation proposes insulin dosing. |
 | PDR-AC-05 | **Decline recommendation** stays disabled until a reason is written; **Accept with changes** stays disabled until the order differs from the recommendation. |
-| PDR-AC-06 | Where the hospital allows write-back, an accepted recommendation shows "Sent to {EMR} for signature", then "Signed in {EMR} by {name}" once signed. |
+| PDR-AC-06 | Where the hospital allows write-back, an accepted recommendation shows "Sent to {physician} for signature", then "Signed in {EMR} by {physician}" once signed, and is then in Active orders. |
 | PDR-AC-07 | An agent with nothing to recommend says so and why. |
 | PDR-AC-08 | Active orders are read-only, grouped by type with counts, each with who ordered it, when and its status. |
 | PDR-AC-09 | A decision on a recommendation survives a reload and shows on the Timeline's events lane (PDP-161). |
+| PDR-AC-10 | Picking **Labs** shows only the lab orders; **All** shows every type. Typing in **Search orders** leaves out the types with no match; with no match anywhere, the list says so with the search text. The recommendations don't change. |
+| PDR-AC-11 | A pathway an alert suggests is listed with its orders while undecided; **Review pathway** opens the Pathway panel with Accept and Decline. |
+| PDR-AC-12 | Signed in as James Turner, APP, **Accept and route** on Sarah Miller's repeat lactate shows "Waiting for Joanna Smith to co-sign", and the lactate isn't in Active orders. |
+| PDR-AC-13 | Signed in as Joanna Smith, Emily Carter's potassium waits first with "Accepted by James Turner, APP"; **Co-sign** sends it on, and once signed it's in Active orders as "James Turner, co-signed by Joanna Smith". |
 
 ## Open Questions
 
@@ -200,6 +232,7 @@ The page's rules apply ([patient-details.md](patient-details.md), "Accessibility
 | PDR-OD-02 | 🙋 When a recommendation elapses, and whether the clinician is told before it does. | — |
 | PDR-OD-03 | 🙋 What the tab says where the hospital doesn't allow write-back: DU-23's "Complete in hospital EHR", or a data-depth notice that keeps within PDR-061's Constraint. | — |
 | PDR-OD-04 | 🙋 Whether an order a pathway replaces is discontinued with it, and who signs that. | — |
+| PDR-OD-05 | ✅ **Resolved:** an APP's order, once the supervising intensivist co-signs it, still needs the hospital physician's signature (PDR-062). | — |
 
 ## Out of scope
 

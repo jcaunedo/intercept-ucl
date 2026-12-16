@@ -12,11 +12,12 @@ import { sampleDraftQuickRequest } from "../sample-data/sample-quick-request-dra
 import { sampleSavedQuickRequests } from "../sample-data/sample-quick-requests";
 import { Monitoring } from "../monitoring/monitoring";
 import { sampleEscalationTargets, sampleMonitoringAlerts, sampleMonitoringPatients } from "../monitoring/sample-data/sample-monitoring";
-import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser } from "../sample-data/sample-workspace";
+import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser, sampleAppUser } from "../sample-data/sample-workspace";
 import { sampleAskIntercept } from "../sample-data/sample-ask-intercept";
 import { sortOrderById } from "../shared/patient-panel";
 import { sampleSpecialistRequests } from "../specialist-request/sample-data/sample-specialist-network";
 import { resetSpecialistRequests } from "../specialist-request/specialist-request-store";
+import { resetOrderDecisions } from "./order-decisions";
 import { resetFamilyUpdates, setFamilyTextsFail } from "../family-update/family-update-store";
 import { sampleFamilyUpdates } from "../family-update/sample-data/sample-family-updates";
 import { sampleScenario1Activity, sampleScenario1CarePlan } from "./sample-data/sample-patient-activity";
@@ -35,6 +36,8 @@ const meta = {
 	parameters: {
 		layout: "fullscreen",
 	},
+	// Order decisions outlive a story (`order-decisions.ts`): each test starts without another's.
+	beforeEach: () => resetOrderDecisions({ onlyInTests: true }),
 	// Opened over the Census, with live monitors (`useLivePatients`).
 	render: function Render(args) {
 		return <Patients {...args} monitoringPatients={useLivePatients(args.monitoringPatients ?? [])} />;
@@ -641,13 +644,13 @@ export const FamilyUpdateOnPage: Story = {
 		const heading = await canvas.findByRole("heading", { name: "Family update" });
 		await waitFor(() => expect(heading).toHaveFocus());
 		const panel = within(canvasElement.querySelector<HTMLElement>("#patient-family-update")!);
-		await expect(panel.getByText("Karen Hayes, daughter · (402) 555-0137")).toBeVisible();
+		await expect(panel.getByText("Karen Hayes · Daughter")).toBeVisible();
 
-		// Her daughter's message waits above the draft, which reads as the reply (FAM-021).
+		// Her daughter's message waits above the draft, which reads as the reply, to her and not to her brothers (FAM-021).
 		await expect(panel.getByText(/^How is Mom doing\?/)).toBeVisible();
 		// The draft arrives; nothing is sent until Send update (FAM-001).
 		const field = await panel.findByRole("textbox", { name: "Reply to Karen Hayes" }, { timeout: 4000 });
-		await expect((field as HTMLTextAreaElement).value).toMatch(/^Hi Karen, this is Dr\. Joanna Smith/);
+		await expect((field as HTMLTextAreaElement).value).toMatch(/^Hi, this is Dr\. Joanna Smith/);
 		await userEvent.type(field, " Thank you for checking in.");
 		await expect(panel.getByText("Drafted by Intercept from the chart, edited by you.")).toBeVisible();
 		await userEvent.click(panel.getByRole("button", { name: "Send update" }));
@@ -808,11 +811,12 @@ export const FamilyContactOnOverview: Story = {
 
 /**
  * The Family contact card's "+" (FAM-011): the Chart's Add dialog, the contact joining the card marked Added in
- * Intercept, and the same card on the Chart tab showing it too. The family update then offers both, each picked.
+ * Intercept, and the same card on the Chart tab showing it too. The family update then offers everyone, James Anderson's
+ * four on the record and the one added, each picked.
  */
 export const FamilyContactAdded: Story = {
 	args: {
-		defaultPatient: { id: "p15", list: censusOrder },
+		defaultPatient: { id: "p6", list: censusOrder },
 		familyUpdates: sampleFamilyUpdates,
 	},
 	beforeEach: () => resetFamilyUpdates(),
@@ -822,24 +826,211 @@ export const FamilyContactAdded: Story = {
 		const card = within(await canvas.findByRole("region", { name: "Family contact" }));
 		await userEvent.click(card.getByRole("button", { name: "Add family contact" }));
 		const dialog = within(await body.findByRole("dialog", { name: "Add family contact" }));
-		await userEvent.type(dialog.getByLabelText("Name"), "Michael Hayes");
-		await userEvent.type(dialog.getByLabelText("Relationship"), "Son");
-		await userEvent.type(dialog.getByLabelText("Mobile"), "(402) 555-0182");
+		await userEvent.type(dialog.getByLabelText("Name"), "Ruth Anderson");
+		await userEvent.type(dialog.getByLabelText("Relationship"), "Sister");
+		await userEvent.type(dialog.getByLabelText("Mobile"), "(308) 555-0128");
 		await userEvent.click(dialog.getByRole("button", { name: "Add" }));
-		await waitFor(() => expect(card.getByText("Michael Hayes")).toBeVisible());
+		await waitFor(() => expect(card.getByText("Ruth Anderson")).toBeVisible());
 		await expect(card.getByText("Added in Intercept")).toBeVisible();
 
 		// The dialog hides the page from assistive tech until it has closed.
 		await userEvent.click(await canvas.findByRole("tab", { name: "Chart" }));
 		const chartCard = within(await canvas.findByRole("region", { name: "Family contact" }));
-		await expect(chartCard.getByText("Karen Hayes")).toBeVisible();
-		await expect(chartCard.getByText("Michael Hayes")).toBeVisible();
+		await expect(chartCard.getByText("Mark Anderson")).toBeVisible();
+		await expect(chartCard.getByText("Ruth Anderson")).toBeVisible();
 		await expect(chartCard.getByRole("button", { name: "Add family contact" })).toBeVisible();
 
 		await userEvent.click(chartCard.getByRole("button", { name: "Update family" }));
 		const panel = within(await waitFor(() => canvasElement.querySelector<HTMLElement>("#patient-family-update")!));
-		await expect(await panel.findByRole("checkbox", { name: "Karen Hayes, daughter · (402) 555-0137" })).toBeChecked();
-		await expect(panel.getByRole("checkbox", { name: "Michael Hayes, son · (402) 555-0182" })).toBeChecked();
+		const to = await panel.findByRole("button", { name: "To All 5 family members" });
+		await userEvent.click(to);
+		await expect(await body.findByRole("menuitemcheckbox", { name: /^Mark Anderson/ })).toBeChecked();
+		await expect(body.getByRole("menuitemcheckbox", { name: /^Ruth Anderson/ })).toBeChecked();
+
+		// Added from To's own list (FAM-030): the same form, the new person picked, and on the Chart's card too.
+		await userEvent.click(body.getByRole("menuitem", { name: "Add family member" }));
+		const second = within(await body.findByRole("dialog", { name: "Add family contact" }));
+		await userEvent.type(second.getByLabelText("Name"), "Neil Anderson");
+		await userEvent.type(second.getByLabelText("Relationship"), "Nephew");
+		await userEvent.type(second.getByLabelText("Mobile"), "(308) 555-0129");
+		await userEvent.click(second.getByRole("button", { name: "Add" }));
+		await waitFor(() => expect(to).toHaveTextContent("All 6 family members"));
+		await waitFor(() => expect(to).toHaveFocus());
+		await expect(chartCard.getByText("Neil Anderson")).toBeInTheDocument();
+	},
+};
+
+/**
+ * The Medications tab's filter bar (PRD Medications, "Finding a medication"): a chip per group with its count, one on at a
+ * time; a picked chip clicked again goes back to All. The search narrows every group by name.
+ */
+export const MedicationFilters: Story = {
+	args: { defaultPatient: { id: "p6", list: censusOrder } },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(await canvas.findByRole("tab", { name: "Medications" }));
+		const bar = within(await canvas.findByRole("group", { name: "Medication filters" }));
+		const all = bar.getByRole("button", { name: /^All/ });
+		const scheduled = bar.getByRole("button", { name: /^Scheduled/ });
+		await expect(all).toHaveAttribute("aria-pressed", "true");
+
+		await userEvent.click(scheduled);
+		await expect(all).toHaveAttribute("aria-pressed", "false");
+		await expect(canvas.getByRole("heading", { name: "Scheduled" })).toBeVisible();
+		await expect(canvas.queryByRole("heading", { name: "As needed" })).toBeNull();
+		const grid = within(canvas.getByRole("region", { name: "Scheduled" }));
+		await expect(grid.getAllByRole("columnheader").map((head) => head.textContent)).toEqual([
+			"Medication",
+			"Dose · route",
+			"Frequency",
+			"Last given",
+			"Next due",
+			"Source",
+		]);
+		await userEvent.click(scheduled);
+		await expect(all).toHaveAttribute("aria-pressed", "true");
+		await expect(canvas.getByRole("heading", { name: "As needed" })).toBeVisible();
+
+		await userEvent.type(bar.getByRole("searchbox", { name: "Search medications" }), "levodopa");
+		await waitFor(() => expect(canvas.queryByRole("heading", { name: "Continuous infusions" })).toBeNull());
+		await expect(canvas.getByText("Carbidopa-levodopa")).toBeVisible();
+	},
+};
+
+const openOrders = async (canvasElement: HTMLElement) => {
+	const canvas = within(canvasElement);
+	await userEvent.click(await canvas.findByRole("tab", { name: "Orders" }));
+	return {
+		canvas,
+		recommendations: within(await canvas.findByRole("region", { name: "Recommendations" })),
+		active: within(await canvas.findByRole("region", { name: "Active orders" })),
+	};
+};
+const cardOf = (region: ReturnType<typeof within>, title: string) =>
+	within(region.getByRole("heading", { level: 3, name: title }).closest("li") as HTMLElement);
+
+/**
+ * A care pathway's order set in Orders before anyone decides it (PRD Orders, "Care pathways from an alert"; DU-23): its
+ * orders one by one with the values behind them, its source and who co-signs it. Review pathway opens the same Pathway
+ * panel as the Care Plan tab.
+ */
+export const SuggestedOrderSet: Story = {
+	args: { ...Pathway.args },
+	play: async ({ canvasElement }) => {
+		const { canvas, recommendations } = await openOrders(canvasElement);
+		const [orders] = recommendations.getAllByRole("list", { name: /^Orders in / });
+		await expect(within(orders).getAllByRole("listitem").length).toBeGreaterThan(1);
+		await userEvent.click(recommendations.getAllByRole("button", { name: "Review pathway" })[0]);
+		const panel = within(await canvas.findByRole("complementary", { name: "Pathway" }));
+		await expect(await panel.findByRole("button", { name: "Accept" })).toBeInTheDocument();
+	},
+};
+
+/**
+ * What happens after Accept (PRD Order entry ORE-014): the order goes to the hospital's physician, named before and
+ * after, and once they sign it's an active order. The decision is kept when the clinician leaves the tab.
+ */
+export const AcceptedOrderBecomesActive: Story = {
+	play: async ({ canvasElement }) => {
+		const { canvas, recommendations, active } = await openOrders(canvasElement);
+		const card = cardOf(recommendations, "Repeat lactate");
+		await expect(card.getByText("Goes to Laura Mitchell for signature in Meditech")).toBeVisible();
+		await userEvent.click(card.getByRole("button", { name: "Accept" }));
+		await expect(await recommendations.findByText(/^Sent to Laura Mitchell for signature · /)).toBeVisible();
+		await expect(active.queryByText("Repeat lactate")).toBeNull();
+		await userEvent.click(canvas.getByRole("tab", { name: "Overview" }));
+		const reopened = await openOrders(canvasElement);
+		// Other orders of this patient are signed already: the active order says this one is.
+		await expect(await reopened.active.findByText("Repeat lactate", undefined, { timeout: 8000 })).toBeVisible();
+		const addressed = within(reopened.recommendations.getByText("Repeat lactate").closest("li") as HTMLElement);
+		await expect(addressed.getByText(/^Signed in Meditech by Laura Mitchell · /)).toBeVisible();
+		await expect(reopened.active.getByText("Joanna Smith, co-signed by Laura Mitchell")).toBeVisible();
+	},
+};
+
+/**
+ * Signed in as the hub's APP (PRD Orders PDR-062): an order that needs supervision says who co-signs it before Accept and
+ * route, then waits for them, and isn't active meanwhile.
+ */
+export const AppRoutesForCosignature: Story = {
+	args: { user: sampleAppUser },
+	play: async ({ canvasElement }) => {
+		const { recommendations, active } = await openOrders(canvasElement);
+		const card = cardOf(recommendations, "Repeat lactate");
+		await expect(card.getByText(/^Needs co-signature by Joanna Smith/)).toBeVisible();
+		await userEvent.click(card.getByRole("button", { name: "Accept and route" }));
+		await expect(await recommendations.findByText("Waiting for Joanna Smith to co-sign")).toBeVisible();
+		await expect(recommendations.getByText("Awaiting co-signature")).toBeVisible();
+		await expect(active.queryByText("Repeat lactate")).toBeNull();
+	},
+};
+
+/**
+ * The other side of it: James Turner, APP, accepted Emily Carter's potassium, and it waits for Joanna Smith first in the
+ * tab, with its evidence. Co-sign sends it to the hospital's physician, as her own orders go.
+ */
+export const CosignAnAppsOrder: Story = {
+	args: { defaultPatient: { id: "p5", list: censusOrder } },
+	play: async ({ canvasElement }) => {
+		const { recommendations, active } = await openOrders(canvasElement);
+		await expect(recommendations.getByText("1 to co-sign")).toBeVisible();
+		const card = cardOf(recommendations, "Potassium chloride 40 mEq IV");
+		await expect(card.getByText(/^Accepted by James Turner, APP, at /)).toBeVisible();
+		await userEvent.click(card.getByRole("button", { name: "Co-sign" }));
+		await expect(await recommendations.findByText(/^Co-signed by you · /)).toBeVisible();
+		await waitFor(() => expect(active.getByText("James Turner, co-signed by Joanna Smith")).toBeVisible(), { timeout: 8000 });
+	},
+};
+
+/** Declined at the co-signature, with a reason: who had accepted it stays on record, and it never becomes an order. */
+export const DeclineAnAppsOrder: Story = {
+	args: { defaultPatient: { id: "p5", list: censusOrder } },
+	play: async ({ canvasElement }) => {
+		const { recommendations, active } = await openOrders(canvasElement);
+		const card = cardOf(recommendations, "Potassium chloride 40 mEq IV");
+		await userEvent.click(card.getByRole("button", { name: "Decline" }));
+		await expect(card.getByRole("button", { name: "Decline order" })).toBeDisabled();
+		await userEvent.type(card.getByRole("textbox", { name: "Why decline?" }), "Recheck potassium first");
+		await userEvent.click(card.getByRole("button", { name: "Decline order" }));
+		await expect(await recommendations.findByText(/^Declined by you · /)).toBeVisible();
+		await expect(recommendations.getByText(/^Accepted by James Turner · /)).toBeVisible();
+		await expect(active.queryByText("Potassium chloride 40 mEq IV")).toBeNull();
+	},
+};
+
+/**
+ * The Orders tab's filter bar (PRD Orders, "Finding an order"): a chip per type the patient has, one on at a time; a picked
+ * chip clicked again goes back to All. The search narrows the active orders by name and details, and leaves the
+ * recommendations alone.
+ */
+export const OrderFilters: Story = {
+	args: { defaultPatient: { id: "p14", list: censusOrder } },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(await canvas.findByRole("tab", { name: "Orders" }));
+		const active = within(await canvas.findByRole("region", { name: "Active orders" }));
+		const bar = within(active.getByRole("group", { name: "Active order filters" }));
+		const all = bar.getByRole("button", { name: /^All/ });
+		const labs = bar.getByRole("button", { name: /^Labs/ });
+		await expect(all).toHaveAttribute("aria-pressed", "true");
+		// No imaging ordered, so no chip for it.
+		await expect(bar.queryByRole("button", { name: /^Imaging/ })).toBeNull();
+
+		await userEvent.click(labs);
+		await expect(all).toHaveAttribute("aria-pressed", "false");
+		await expect(active.getByRole("rowheader", { name: "Labs" })).toBeVisible();
+		await expect(active.queryByRole("rowheader", { name: "Medications" })).toBeNull();
+		await userEvent.click(labs);
+		await expect(all).toHaveAttribute("aria-pressed", "true");
+		await expect(active.getByRole("rowheader", { name: "Medications" })).toBeVisible();
+
+		const search = bar.getByRole("searchbox", { name: "Search orders" });
+		await userEvent.type(search, "apixaban");
+		await waitFor(() => expect(active.queryByRole("rowheader", { name: "Labs" })).toBeNull());
+		await expect(active.getByText("Apixaban")).toBeVisible();
+		await expect(canvas.getByRole("region", { name: "Recommendations" })).toBeVisible();
+		await userEvent.type(search, "xyz");
+		await expect(await active.findByText("No orders match “apixabanxyz”.")).toBeVisible();
 	},
 };
 
@@ -870,7 +1061,7 @@ export const FamilyContactNone: Story = {
 
 		await userEvent.click(await canvas.findByRole("button", { name: "Update family" }));
 		const panel = within(await waitFor(() => canvasElement.querySelector<HTMLElement>("#patient-family-update")!));
-		await expect(await panel.findByText("Tina Wilson, sister · (308) 555-0124")).toBeVisible();
+		await expect(await panel.findByText("Tina Wilson · Sister")).toBeVisible();
 		// No draft for Michael Wilson (FAM-OD-01): the clinician writes it.
 		await userEvent.type(await panel.findByRole("textbox", { name: "Update to Tina Wilson" }, { timeout: 4000 }), "Your brother is resting.");
 		await userEvent.click(panel.getByRole("button", { name: "Send update" }));

@@ -47,23 +47,10 @@ function formatElapsed(from: string, now: number) {
 	return `${hours ? `${hours} h ` : ""}${minutes % 60 || !hours ? `${minutes % 60} min ` : ""}ago`;
 }
 
-/**
- * A section's group without a card (Nov 13, 2026, user's call: tables without containers): its heading, a note at the
- * right (e.g. the source), then its content, usually a UCL Table.
- */
-function SectionGroup({ title, meta, children }: { title: string; meta?: React.ReactNode; children: React.ReactNode }) {
-	const headingId = React.useId();
-	return (
-		<section aria-labelledby={headingId} className='flex min-w-0 flex-col gap-3'>
-			<div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-1'>
-				<h2 id={headingId} className='text-base font-semibold text-foreground'>
-					{title}
-				</h2>
-				{meta ? <p className='flex items-center gap-1.5 text-xs text-muted-foreground'>{meta}</p> : null}
-			</div>
-			{children}
-		</section>
-	);
+/** Whether a filter bar's search is in any of a row's fields. An empty search matches every row. */
+function matchesSearch(query: string, ...fields: (string | undefined)[]) {
+	const search = query.trim().toLowerCase();
+	return !search || fields.some((field) => field?.toLowerCase().includes(search));
 }
 
 /** The latest of the timestamps, for a section's freshness. */
@@ -102,7 +89,7 @@ export {
 	formatWhen,
 	freshness,
 	latest,
+	matchesSearch,
 	RowTime,
-	SectionGroup,
 };
 
