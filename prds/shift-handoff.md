@@ -67,7 +67,7 @@ It follows Care coordination's shared rules ([care-coordination.md](care-coordin
 | HND-UC-02 | Inherit the shift | Coming on at 8 PM, Mark Sullivan gets Joanna's handoff, opens each patient, writes who they'll see first and acknowledges it; what's still open is now in their Inbox. |
 | HND-UC-03 | The handoff builds itself | Scenario 5 step 6: after a surge night, the 07:00 handoff already lists what happened to each patient and what's still open. |
 
-## 3. What's built
+## 3. Starting a handoff
 
 ### HND-001 — The page, and the drafts in Ask Intercept Live
 

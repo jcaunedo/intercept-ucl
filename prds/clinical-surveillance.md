@@ -68,8 +68,6 @@ The module's rule, which every screen follows: **a value is never shown as more 
 | SV-19 | Post-thrombolysis neuro and BP checks | This PRD, §7 |
 | SV-20 | Every value's status against its target | This PRD, §6 |
 
-Design updates: DU-12, DU-13 and DU-15 are done; DU-09, DU-10, DU-14, DU-16 and DU-18 partly; DU-03, DU-06, DU-11, DU-17 and DU-21 not started; DU-19 done differently; DU-32 only inside a video consult.
-
 ## 3. Rules every surveillance screen follows
 
 ### CSU-001 — Honest values

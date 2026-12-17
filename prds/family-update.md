@@ -42,22 +42,6 @@ The rule that holds it together: **nothing reaches the family that a clinician h
 3. Client notes (`documents/slack-notes-from-client.md`), Idea 1, "Enhancing Family Engagement": a notification to the designated contact when the clinician starts an encounter, a video update that can loop in the bedside RN, and scheduling a follow-up; consent, authorized-contact verification and notification preferences.
 4. System Specification §5.3 and §5.18 (patient-side participants are encounter-scoped).
 
-### 1.2 What's built today
-
-- **Update family** in the patient page's Create menu opens the family update panel right of the page (FAM-020): To, Drafting, the draft with its sources, **Send update** and **Don't send** with a reason, then Sent or Not sent (FAM-030, FAM-040). Every patient with a designated contact can open it, with a draft from their record (FAM-031); a patient without a contact opens on No contact. Every patient with a contact gets a draft, so the panel never opens empty in the demo; Couldn't draft shows only when the clinician stops the drafting.
-- The panel keeps the patient's **History**: each update sent or not sent and each message from the family, newest first, with who and when; **New update** starts the next (FAM-070). Nothing about the family is on the Messages page.
-- A message from the family comes in to the **Inbox** as a **Family message**, unread until it's answered; **Reply** opens the patient's page with the panel, the message above the drafted reply (FAM-021). Margaret Hayes's daughter has one waiting in the demo.
-- **Prototype › Family's phone** shows the family's phone beside the prototype (FAM-060): the text message with the link, then the update, **Call the nurses' station** and **Ask a question**. Opening the link marks the update opened in the clinician's panel; a question sent from it reaches the Inbox and the panel.
-- The quick request **/family** asks the bedside nurse "Is the family at the bedside? I'd like to update them." ([messages.md](messages.md), MSG-005). It's a message to the bedside, not to the family.
-- The Monitoring card no longer shows family messages (PMC-050).
-- Margaret Hayes's video consult has the bedside nurse say her daughter asked to be called if anything changed.
-
-- Each update sent or not sent is a line in the patient's **Live feed** and in everyone's (FAM-004).
-- A text message that doesn't go out shows **Couldn't send**, the draft kept, with **Try again** (FAM-041); **Prototype › Texts fail to send** makes every send fail, to show it.
-- **Family updates** in the patient page's header opens the panel (FAM-020).
-
-Out of this phase: the video call (FAM-050, FAM-OD-09). The update lives in the prototype's session, not on the patient's record.
-
 ## 2. Users and use cases
 
 | User | Role here |
@@ -149,6 +133,8 @@ A contact added in Intercept receives family updates too, picked in the panel's 
 A panel right of the page, like the Live feed and Request specialist, so the chart stays in view while the clinician reads the draft. The Create menu item carries the family message icon (intercept.ds `message-family`). The first Update family starts the draft; closing the panel keeps the update as it is, and Update family reopens it there. Once an update is sent or not sent, the next Update family starts a new draft; the ones sent or not sent stay in the panel's History, and the panel's **New update** starts the next too (FAM-070).
 
 A family message's **Reply** in the Inbox opens the patient's page with this panel too (FAM-021), so an update is always written beside the chart.
+
+ℹ️ The quick request **/family** asks the bedside nurse "Is the family at the bedside? I'd like to update them." ([messages.md](messages.md), MSG-005). It's a message to the bedside, not to the family.
 
 ### FAM-021 — A question from the family
 

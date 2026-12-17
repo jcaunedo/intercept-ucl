@@ -57,8 +57,6 @@ The module's promise (Spec §5.4): an Intercept clinician writes a note the same
 | CD-11 | Addendum; Signed or Addendum; co-sign shown per note | NTE-012, NTE-013 |
 | BR-10 | Consent and opt-out per encounter | NTE-015; NTE-OD-03 |
 
-Design updates: DU-24 partly (the client's five types; statuses draft, signed, written back, failed, Awaiting attestation and Addendum, no Unverified); DU-28 partly (off, consent, listening, paused; no Opted out).
-
 ## 3. The rule every documentation surface follows
 
 ### CDO-001 — Nothing unreviewed reaches the record

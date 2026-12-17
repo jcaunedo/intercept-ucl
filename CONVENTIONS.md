@@ -212,7 +212,7 @@ Every inline prose note that flags a gap, risk, decision, confirmation or fix ge
 
 Lists where every line already starts with the same emoji don't need labels. Neither does a heading.
 
-**A PRD isn't a progress report.** It says what the product does, so no table has a column for build status ("Today", "Status", "Built" with `✅ Built` or `⚠️ Not built` in each row), acceptance criteria included: it goes out of date with every change, and what's built is read from the code.
+**A PRD isn't a progress report.** It says what the product does, so no table has a column for build status ("Today", "Status", "Built" with `✅ Built` or `⚠️ Not built` in each row), acceptance criteria included, and no section or list says what's built so far ("What's built today", "**Built:** …", "DU-12 done, DU-09 partly"): it goes out of date with every change, and what's built is read from the code.
 
 - **Something the build doesn't do yet** is said once, where its rule is written: `⚠️ **Not built:**` or `⚠️ **Gap:**` and what's missing. What's built gets no mark.
 - **Delivery status by requirement** lives in Cowork's Traceability Matrix; [trace/traceability.csv](trace/traceability.csv) copies its design status.

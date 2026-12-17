@@ -67,11 +67,11 @@ It follows Care coordination's shared rules ([care-coordination.md](care-coordin
 | BTK-UC-02 | An overdue check nudges both sides | Scenario 4 step 3: Tyler Kessler's hourly glucose check is 10 minutes overdue; the bedside RN's phone shows the nudge and the hub's tele-RN gets an alert. |
 | BTK-UC-03 | A protocol's schedule | Scenario 5: after tenecteplase, Linda Shaw's neuro and blood pressure checks every 15 min, each one a task the bedside charts and the hub reads. |
 
-## 3. What's built today
+## 3. The lists it replaces
 
 ### BTK-001 — Three lists, one pattern
 
-Each is an exploration in its scenario's alert panel, shown nowhere else:
+Three scenarios each have a list of their own, in the alert panel. The shared list replaces them and keeps what they have in common:
 
 | Scenario | List | Words |
 |---|---|---|
@@ -80,8 +80,6 @@ Each is an exploration in its scenario's alert panel, shown nowhere else:
 | 5, Linda Shaw | The post-thrombolysis neuro and blood pressure checks ([clinical-surveillance.md](clinical-surveillance.md), "CSU-040 — The schedule") | Due, Done, Overdue |
 
 All three share the rules this PRD keeps: the hub reads the list and doesn't check tasks off, and a task open 10 minutes past its time is Overdue. The stroke checks reuse the DKA checklist's status glyphs, words and nudge line, so a check reads the same in every protocol.
-
-Missing: one shared list on the patient's page, the phone view, New task, cancelling a task when its order stops (BTK-021), an overdue task's alert to the hub outside the stroke checks (BTK-023), a task's line in the Live feed (CCO-003), and one set of words for all three.
 
 ## 4. A task
 
@@ -117,7 +115,7 @@ An agent never creates a task without one of these, or a clinician, behind it (C
 
 ### BTK-021 — When the order changes or stops
 
-A task follows the order it came from. When the order changes (a new rate, a new interval), the task changes with it. When the order is discontinued or the protocol ends, its open task is **Cancelled**, saying why ("Norepinephrine stopped at 6:10 AM"). When the patient leaves the hospital, every open task is cancelled with where they went.
+A task follows the order it came from. When the order changes (a new rate, a new interval), the task changes with it. When the order is discontinued or the protocol ends, its open task is **Cancelled**, saying why ("Norepinephrine stopped at 6:10 AM"). When the patient leaves the hospital, every open task is cancelled with where they went. ⚠️ **Not built.**
 
 ⚠️ **Assumption:** tasks follow their order automatically, rather than asking a clinician to cancel each one. Also in §11 (BTK-OD-05).
 
@@ -132,6 +130,8 @@ A task is **Overdue** 10 minutes past its due time (DU-25). Then:
 - The bedside nurse's phone shows a nudge: "Glucose check overdue · Tyler Kessler, Bed 4" (BTK-040).
 - The hub's Critical Care RN gets an alert about the patient (Scenario 4 step 3), following CCO-002; the task reads "10 min overdue at 4:11 AM: nudged Ashley Brooks, RN", as the stroke checks do.
 - A task done late says so: "Done 4:13 AM, 12 min late".
+
+⚠️ **Not built:** the nurse's phone, and the hub's alert outside the stroke checks.
 
 ⚠️ **Decision needed (BTK-OD-02):** the alert's severity, and whether it goes to the intensivist too.
 
@@ -149,6 +149,8 @@ The patient page's Create menu's **New task** ([patient-details.md](patient-deta
 
 There's no separate task page: a task stays with the patient and the problem it's for.
 
+⚠️ **Not built:** the tasks on the patient's page. Only the stroke checks' next one reaches Up next ([clinical-surveillance.md](clinical-surveillance.md), CSU-041).
+
 🙋 **Open question:** whether Patients and Monitoring show a patient's overdue tasks, e.g. on the card (BTK-OD-03).
 
 ## 7. The bedside nurse's phone view (CC-07, DU-25)
@@ -161,7 +163,7 @@ The bedside nurse has no Intercept Live screen: in production, tasks and nudges 
 - The task, with **Mark done** and a field for what they found.
 - What they send back shows on the hub's list (BTK-022).
 
-The Design Status lists a phone view in the Archie build; there's none in this repo.
+⚠️ **Not built.**
 
 ⚠️ **Decision needed (BTK-OD-04):** how a presenter opens the phone in the prototype. Recommended: a switch in the Prototype menu, as the specialist's side opens. The family's phone follows the same answer ([family-update.md](family-update.md), FAM-OD-10).
 
