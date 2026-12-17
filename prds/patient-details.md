@@ -7,7 +7,7 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 Created: Oct 28, 2026
 Created by: Julio Caunedo
 Last updated: Dec 17, 2026
-Latest update: Who each role can escalate to is settled, so PDP-092, PDP-132 and the open decisions point to PRD Escalation ESC-010. An escalation's toast also shows on this page, though other toasts don't (ESC-014).
+Latest update: PDP-OD-11 is settled: a conversation about a patient is the same one on this page and in Messages (PRD Clinical communication COM-001, COM-011). Why: with two copies, a clinician could answer one and miss a message in the other. Also on Dec 17, who each role can escalate to was settled in PRD Escalation (ESC-010), and an escalation's toast shows on this page, though other toasts don't (ESC-014).
 Recent updates: Earlier on Dec 17, 2026, Escalate and Raise concern (PDP-092, PDP-093) came to say only what they do on this page, with their forms in the PRDs Escalation and Clinician concerns. On Dec 16, the header's Escalate and Raise concern came to open their forms, and Prepare handoff's note said what's left now that the shift handoff page is built (PDP-110).
 Scope: The Patient details page of Intercept Live (the patient chart, Spec §5.1 "patient detail view") inside the Provider Desktop: header, alerts, physiology, timeline, labs, medications, orders, notes, sepsis, camera, communication, Ask, handoff.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Patient details page, pending clinical and product validation and the Spec §5-DD.1 deep dive.
@@ -628,7 +628,6 @@ WCAG 2.1 AA (Spec §9.1, Principle 13; ⚠️ **Decision needed:** 2.1 vs 2.2 is
 | PDP-OD-06 | 🙋 How "last viewed" is recorded per clinician, and whether it comes from the access audit. | Product / Compliance | B: shading since last looked |
 | PDP-OD-07 | 🙋 Which sections ship in v1 (Overview, Timeline, Labs, Medications, Orders, Notes, Sepsis). | Product / Clinical | Overview, timeline, labs, drips, vent, sepsis criteria |
 | PDP-OD-10 | 🙋 The handoff format (I-PASS or Intercept's current sign-out), and where the incoming clinician reads it. | Clinical | A: I-PASS draft |
-| PDP-OD-11 | 🙋 One source of truth for patient threads between Messages and this page. | Product | C: one thread per patient, people and agents. The header panel, Care team chat, shows the bedside nurse's conversation from the tab's conversations, one source ([clinical-communication.md](clinical-communication.md), COM-011); not built |
 | PDP-OD-12 | 🙋 Whether RNs author notes on this page. | Clinical | Not explored |
 | PDP-OD-13 | 🙋 Which demo scenarios use this page. | Product / Project | Not explored |
 | PDP-OD-14 | 🙋 The client's family-engagement idea: change request, roadmap or out (§1.4). | Product / Carlos | Not explored |
@@ -644,6 +643,7 @@ Their rules are in the sections named here; the IDs stay so they're never reused
 
 - **PDP-OD-01** → **Name**, at the top of this PRD
 - **PDP-OD-04** → PDP-100
+- **PDP-OD-11** → [clinical-communication.md](clinical-communication.md), COM-001 and COM-011
 
 ---
 

@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Dec 15, 2026
-Latest update: The feature IDs this tab defines take its prefix, `PDL-` (PD-040, PD-041 and PD-165 → PDL-040, PDL-041 and PDL-165); references to Patient details' own IDs use its new `PDP-`. Why: done before the first ID sync with Cowork, while a rename is still safe (CONVENTIONS.md → "IDs").
-Recent updates: On Dec 3, lab trends' last time range is now "Since admission" (was "Encounter"), and it's the range the chart opens on: the clinician's pick holds across patients and reloads until the day ends, then it's Since admission again (24h before a pick until now, kept with no reset). Why: plain words for the whole stay ("Encounter" also names a single clinical contact, glossary conflict #10); with 24h most tests had one result in range and read 0% in Relative change.
+Last updated: Dec 17, 2026
+Latest update: Two leftover lines that said Lab trends opens on 24h are gone: it opens on Since admission, as "Time range" and PDL-AC-19 say. Why: they predated the Dec 3 decision and contradicted it.
+Recent updates: On Dec 15, 2026, the feature IDs this tab defines took its prefix, `PDL-`. On Dec 3, Lab trends' last time range became "Since admission" (was "Encounter") and the range the chart opens on, with the clinician's pick kept until the day ends: with 24h, most tests had one result in range and read 0% in Relative change.
 Scope: The Labs tab of Patient details in Intercept Live (`LabsSection`, `LabTrends`): the Labs summary, the key labs, Lab trends, the results by panel (PDL-040) and microbiology (PDL-041). Moved out of PRD Patient details §7.
 Purpose: One place for what the Labs tab shows and does, so its order, Lab trends and the results' rules aren't reopened, and the page PRD keeps only the page.
 -->
@@ -21,7 +21,7 @@ Purpose: One place for what the Labs tab shows and does, so its order, Lab trend
 **Source:** `src/layouts/intercept-live/patient-details/sections/labs-section.tsx` (`LabsSection`), `sections/lab-trends.tsx` (`LabTrends`); the Labs summary and key lab tiles are the Overview's `PatientBriefBanner` and `KeyLabTile` (`patient-overview.tsx`); the data shapes (`PatientChart`, `ChartResult`, `ChartCulture`) are in `sections/chart-section.tsx`; rendered by `patient-details.tsx` (`sectionContent`, case `labs`); samples in `patient-details/sample-data/` (`sample-chart.ts`, `sample-labs-brief.ts`, `sample-lab-trends.ts`)
 **Figma:** Intercept-Live "Labs" (`320:9153`)
 **Status:** Draft — built in the prototype, pending clinical and product validation
-**Last updated:** December 15, 2026
+**Last updated:** December 17, 2026
 
 ---
 
@@ -115,8 +115,6 @@ The chart shows the picked tests in one of two modes:
 - Clinical events always show on the chart, with no control to hide them.
 - In Actual values, the reference range and the baseline always show too, with no control to hide them.
 - Time range: **24h · 48h · 7d · 30d · Since admission** (from the hospital admission to now, the whole stay). "Since admission", plain words for the stay, where "Encounter" could read as one contact with the patient. The range is the clinician's preference for the day: it opens on **Since admission**; the last one they pick holds for every patient, also after a reload, until the day ends, then it's Since admission again. Since admission by default, the pick remembered and reset daily; with 24h most tests had one result in range and read 0% in Relative change. A range a key lab tile sets for its test is temporary and doesn't change the preference.
-
-The range opens on 24h for every patient, until the clinician picks another; their pick then holds as they move between patients and across sessions.
 - Only resulted numeric values are points; pending, cancelled and qualitative results never are. A point's flag is the lab's own, never worked out by Intercept. Relative change never starts from zero (or a negative value): a test whose first result can't be measured from is left off and named under the chart ("Not shown: …").
 - Hovering a point, or stepping through the results with the arrow keys, shows its value, unit and flag, when it was collected, its change from the previous result, its change from the start in Relative change, the reference range, and a correction's note.
 
@@ -148,7 +146,6 @@ Expand is gone, with its separate charts and its table of results.
 ⚠️ **Discrepancy:** built in the prototype and not yet decided (PDL-OD-05):
 
 - **The suggested tests combine two criteria:** the tests the patient's active problems call for (sepsis: lactate, WBC, procalcitonin…) and the tests out of range now. The chart opens on every suggested test, in this order: critical results, the problems' tests, then the other flagged results, furthest out of range first; then the other tests in the legend. An out-of-range result is part of the suggested view whatever the problem list says, not only when no problem matches. No cap, every suggested test opens. ⚠️ **Assumption:** the problem → tests table is proposed, for clinical review.
-- It opens on the clinician's last pick, **24h** before one (see "Time range" above).
 - (at least one test is always on) No numeric result at all: "No numeric results to chart yet."
 
 

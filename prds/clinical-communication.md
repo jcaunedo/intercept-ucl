@@ -69,7 +69,7 @@ Each rule has one home. This PRD owns the model and the rules that hold on every
 1. System Specification (`documents/Intercept Live - Virtual Care OS - System Specifications.md`): §3.11 (Hospital Bedside Nurse), §5.3 (multi-hospital consolidation, bridge-and-collate, prioritization, group chat, presence, audit), §6.11 (Messaging), §6.12 (Presence and Status), §6.14 (Conversational AI), §8.7 (Conversational Clinical Data Agent).
 2. Requirements specification snapshot (`documents/specs/requirements-specification.md`): CC-01 to CC-05, CC-09; WF-02, WF-06; HO-01; UX-03; §4 (prototype permissions); §8 data model (Message / Thread: hospital, channel, sender role, urgency, read state); Q-09.
 3. The team's brief for this PRD (Dec 14, 2026): the principle, the two modes and Ask Intercept Live's place, the workflows in §9.
-4. PRDs: Messages, Patient details (PDP-091, PDP-OD-11), Care team, Chat composer, Video consult, Care coordination, Shift handoff, Sidebar (NAV-030), Clinical surveillance (a hospital's connection state).
+4. PRDs: Messages, Patient details (PDP-091), Care team, Chat composer, Video consult, Care coordination, Shift handoff, Sidebar (NAV-030), Clinical surveillance (a hospital's connection state).
 
 ---
 
@@ -93,7 +93,7 @@ The family isn't a participant here: what reaches them is the family update ([fa
 
 Every surface that shows a conversation shows the same one: the Messages page, the patient's Messages tab, the header panel and the alert panel's column. A message sent from any of them is in all of them; a conversation read in one is read in all; an unsent draft follows the conversation, not the screen.
 
-Why: the bedside nurse sees one conversation in their hospital's tool. If Intercept kept a second copy per screen, the clinician could answer one copy and miss a message in the other, and the unread counts would disagree. They already do: the header panel's sample thread and the tab's conversations show different messages and unread counts (MSG-026, PDP-OD-11).
+Why: the bedside nurse sees one conversation in their hospital's tool. If Intercept kept a second copy per screen, the clinician could answer one copy and miss a message in the other, and the unread counts would disagree. They already do: the header panel's sample thread and the tab's conversations show different messages and unread counts (MSG-026).
 
 ### COM-002 — Two ways to use it
 
@@ -177,7 +177,7 @@ Whichever way the clinician opens a conversation, it's the same one, at the same
 
 ### COM-011 — Care team chat: the bedside nurse's conversation beside the page
 
-Care team chat shows one conversation: the clinician's conversation with the patient's bedside nurse (the record's care team names them, MSG-002), taken from the same conversations as the patient's Messages tab and the Messages page, not a thread of its own. So it has the same messages, draft, read state and urgency as the tab's conversation with that nurse, which closes PDP-OD-11's one source of truth.
+Care team chat shows one conversation: the clinician's conversation with the patient's bedside nurse (the record's care team names them, MSG-002), taken from the same conversations as the patient's Messages tab and the Messages page, not a thread of its own. So it has the same messages, draft, read state and urgency as the tab's conversation with that nurse. ⚠️ **Not built:** the panel still shows a sample thread of its own (MSG-014).
 
 - With no conversation with the bedside nurse yet, the panel shows an empty thread (MSG-004) and the first message sent starts the conversation, about the patient.
 - Everyone else on the care team, the hospital's and Intercept's, is reached from the care team panel's **Message** (the Messages page's conversation with them, or New message) and read on the Messages tab.
