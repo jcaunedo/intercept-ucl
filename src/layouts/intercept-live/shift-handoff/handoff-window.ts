@@ -6,13 +6,13 @@ import type { ShiftHandoffData } from "./shift-handoff-data";
 // Start handoff and Review handoff open the handoff page in a new tab (PRD Shift handoff HND-013), so the app stays as it
 // was in its own: one tab per handoff, the clinician's own and each one they received. Every tab (a `Window` here) is the
 // same app with the same clinician, so what one does shows in the others: the draft, what's sent and acknowledged, the patients as
-// they stand, and signing out. Mock: they talk to each other directly (`postMessage`), through the app's window; in the
+// they stand, and signing out. Mock: they talk to each other directly (`postMessage`), through the app's tab; in the
 // app they all read the API, and this file goes.
 
 const source = "intercept-live-handoff";
 /** The tab's name, one per handoff: the clinician's own, or (`from`) one they received. */
 const windowNameOf = (clinician: string, from?: string) => `${source}:${clinician}:${from ?? ""}`;
-/** How long a received handoff's window waits for the app to send it, before it shows what it has. */
+/** How long a received handoff's tab waits for the app to send it, before it shows what it has. */
 const syncTimeout = 3000;
 
 /** Who the window is for and what it hands off, as the app has them. */
@@ -39,15 +39,15 @@ function useHandoffWindow({
 	onAcknowledged,
 	onAsk,
 }: {
-	/** The app opened on the handoff page (`defaultHandoff`): it may be the handoff's window. */
+	/** The app opened on the handoff page (`defaultHandoff`): it may be the handoff's tab. */
 	opensHandoff: boolean;
-	/** The app's shift, to send to the handoff's window. */
+	/** The app's shift, to send to the handoff's tab. */
 	shift: HandoffWindowShift;
 	/** The clinician signed out in the other window. */
 	onSignedOut: () => void;
 	/** In the app: the clinician acknowledged a handoff in its window, which closed. */
 	onAcknowledged: (from: string, count: number) => void;
-	/** In the app: the clinician asks who handed off about a patient, from the handoff's window. */
+	/** In the app: the clinician asks who handed off about a patient, from the handoff's tab. */
 	onAsk: (from: string, patientId: string) => void;
 }) {
 	const [isHandoffWindow] = React.useState(
@@ -90,7 +90,7 @@ function useHandoffWindow({
 				receiveHandoffs(message.handoffs);
 				receiving = false;
 				if (isHandoffWindow) setSynced(true);
-				// The app's window passes it on to the others.
+				// The app's tab passes it on to the others.
 				else post(message, event.source);
 			} else if (message.clinician !== latest.current.shift.clinician) {
 				return;
@@ -116,7 +116,7 @@ function useHandoffWindow({
 		};
 	}, [isHandoffWindow, post]);
 
-	// The patients as they change, while the handoff's window is open.
+	// The patients as they change, while the handoff's tab is open.
 	const { clinician, theme, data } = shift;
 	React.useEffect(() => {
 		if (!isHandoffWindow) post({ kind: "shift", shift: { clinician, theme, data } });
@@ -136,7 +136,18 @@ function useHandoffWindow({
 		next?.focus();
 		return Boolean(next);
 	};
-	const showApp = () => (window.opener as Window | null)?.focus();
+	// By name: Chrome ignores `opener.focus()` between tabs, but opening a tab that's already there, with no address, brings
+	// it to the front as it is. The app may have moved to another site, whose name can't be read: then `focus` is all there is.
+	const showApp = () => {
+		const app = window.opener as Window | null;
+		if (!app || app.closed) return;
+		try {
+			app.name ||= `${source}-app:${Date.now()}`;
+			window.open("", app.name);
+		} catch {
+			app.focus();
+		}
+	};
 	const close = () => {
 		showApp();
 		window.close();
