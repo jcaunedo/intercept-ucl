@@ -18,6 +18,9 @@ CC-01,src/layouts/intercept-live/messages/messages-panel.tsx,MSG-001;MSG-018;MSG
 AL-02,src/layouts/intercept-live/monitoring/triage-queue.tsx,MON-*,Partial (UI),Alert tiers per CX-01 §4.1
 AL-03,src/layouts/intercept-live/monitoring/monitoring-panel.tsx,MON-*,Met (UI),ack -> escalate -> resolve / decline
 AL-04,src/layouts/intercept-live/monitoring/,MON-*,Partial,Alert origin / evidence per CX-01 §4.1
+AL-05,prds/monitoring.md,MON-041;MON-AC-22;MON-AC-23,Partial,"Clinician Intuition Alert specified; severity and categories open (MON-OD-13)"
+AL-05,src/layouts/intercept-live/escalation/escalation-dialogs.tsx,MON-041;PDP-093,Partial,"Raise concern from a card and the patient page: rationale, category, what to watch, recheck, priority; in the alerts, Inbox, live feed and handoff (Dec 16, 2026); not built: the recheck reminder, conversion to a confirmed event"
+SV-10,src/layouts/intercept-live/escalation/escalation-dialogs.tsx,MON-040;PDP-092,Partial,"Escalate from a card and the patient page with alerts and an evidence snapshot (Dec 16, 2026); not built: Start intervention, the receiver's side"
 VS-07,src/layouts/intercept-live/monitoring/monitoring-panel.tsx,,Partial,"Sepsis watch is Monitoring's and Virtual Sepsis's; removed from Patients (Nov 17, 2026)"
 VS-08,src/layouts/intercept-live/monitoring/sepsis-compliance.tsx,VSP-004;VSP-AC-05;VSP-AC-06;VSP-AC-07;VSP-AC-08;VSP-AC-09,Partial (UI),"Compliance summary per hospital on Virtual Sepsis, SEP-1 and the hospital protocol apart, one hospital at a time; synthetic finished cases; place, period and declined elements to confirm (VSP-OD-05 to VSP-OD-09)"
 SC-09,src/components/navigation/sidebar/,,Held,Marketplace nav is an empty state; no pricing

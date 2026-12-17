@@ -1,14 +1,14 @@
 ---
-requirements: [SV-01, SV-04, SV-05, SV-10, SV-13, AL-02, AL-03, AL-04, CC-04]
+requirements: [SV-01, SV-04, SV-05, SV-10, SV-13, AL-02, AL-03, AL-04, AL-05, CC-04]
 status: proposed — confirm with Carlos
 ---
 
 <!--
 Created: Oct 26, 2026
 Created by: Julio Caunedo
-Last updated: Dec 15, 2026
-Latest update: The note on the shared Patient-card open decisions names their new IDs, PC-OD-01 to PC-OD-18. Why: the Patient card's IDs took its prefix before the first ID sync with Cowork.
-Recent updates: On Dec 14, the live feed panel has a line for each family update sent or not sent, and a **Family updates** filter (PRD Family update FAM-004). Why: every outcome of a family update is recorded where the team follows its patients.
+Last updated: Dec 16, 2026
+Latest update: Raise concern and Escalate work from a card's "…" menu and the patient page's header, each opening one form over the page (MON-040, MON-041, MON-AC-22 to MON-AC-24). Why: both were in the menus and opened nothing, so a clinician's judgment had no way into the alerts or the handoff.
+Recent updates: On Dec 15, the note on the shared Patient-card open decisions took their new IDs, PC-OD-01 to PC-OD-18. On Dec 14, the live feed panel got a line for each family update sent or not sent, and a **Family updates** filter (PRD Family update FAM-004).
 Scope: The Monitoring page of Intercept Live (Tele-Critical Care Clinical Surveillance, Spec §5.2) inside the Provider Desktop: the patient panel, triage queue, patient focus view, camera and escalation.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Monitoring page, pending clinical and product validation and the Spec §5-DD.2 deep dive.
 -->
@@ -22,7 +22,7 @@ Purpose: Defines proposed page structure, behavior, states and acceptance criter
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 15, 2026
+**Last updated:** December 16, 2026
 
 ---
 
@@ -370,6 +370,14 @@ The bedside camera opens inside the Focus view (Spec §5.2 "Camera control and b
 | **To intervention** | Intensivist or APP | Opens Order Entry or Documentation with the patient and alert in context (Spec §5.2 "Escalation pathway to intervention loop") |
 
 - An escalated alert shows "Escalated to {name}" with time and stays visible until resolved (PRD PC-071).
+- ✅ **Resolved:** a patient can be escalated without opening an alert. **Escalate**, in a card's "…" menu and in the patient page's header "…", opens the same form over the page:
+  - **Send to:** one of the escalation targets.
+  - **Alerts to attach:** the patient's open alerts, checked, except one already escalated, which says who it went to. Each attached alert is escalated as from the alert itself, so every page shows it.
+  - **Latest values, sent with it:** the evidence snapshot: score and its change, vitals, drips, and respiratory support with its mode. A source with no data has no line.
+  - **Note:** optional with an alert attached. With none, the form asks "Why are you escalating?" and needs an answer, because nothing else tells the receiver why. That escalation goes in the patient's live feed with its reason and who sent it.
+  - The form confirms in place ("Escalated to {name}", Done), not with a toast: toasts are hidden on a patient's page.
+- ℹ️ An alert's own Escalate (alert modal, Alerts panel) keeps its short form, target and note, for that alert only.
+- ⚠️ **Gap:** **Start intervention** isn't in the form. It waits for what order entry covers in this phase ([order-entry.md](order-entry.md), ORE-OD-01). The receiver's side (how the on-call intensivist or the charge nurse gets it and answers) isn't built either.
 - ⚠️ **Decision needed:** escalation targets per role and per hospital, and acknowledgment expectations for the receiver (MON-OD-08).
 - ℹ️ The exploration (§12.1) escalates from a dialog. Send to: the intensivist on call, the unit's charge nurse (through Messages), or Start intervention, which is disabled for an RN. Then the alerts to attach (the one it was opened from is checked), an **evidence snapshot** (primary numerics, drips and vent settings at that moment) and an optional note.
 
@@ -377,7 +385,20 @@ The bedside camera opens inside the Focus view (Spec §5.2 "Camera control and b
 
 From any card or the Focus view, "Raise concern" opens a short form: rationale (required), watch-list category, what to monitor, suggested timeline. It joins the queue as a Manual alert and carries over at handoff (Spec §5.6).
 
-- ⚠️ **Decision needed:** a concern's severity. The queue orders by severity, but the Specification doesn't give Clinician Intuition Alerts one. The exploration offers Medium (default) or High (MON-OD-13).
+- ✅ **Resolved:** **Raise concern**, in a card's "…" menu and in the patient page's header "…", opens the same form over the page:
+
+| Field | Required | Options |
+|---|---|---|
+| **What concerns you?** | Yes | The rationale, in the clinician's words |
+| **Category** | Yes | Breathing, Circulation, Neuro, Infection, Bleeding, Other |
+| **Recheck** | No | No set time (default), in 30 min, 1 h, 2 h or 4 h |
+| **What to watch for** | No | Free text |
+| **Priority** | Yes | Medium (default) or High |
+
+- ✅ **Resolved:** once raised, a concern is an alert like any other, titled "Concern: {category}". It shows on the patient's card, in their Alerts panel, the live feed and the Inbox, and in the shift handoff's open items with its rationale. It opens in the alert modal with the rationale, what to watch for and the recheck time, and can be acknowledged, escalated or resolved. It doesn't toast for the clinician who raised it, and the form confirms in place.
+- ⚠️ **Decision needed:** the categories above are a proposal, and each tenant chooses its own (Spec §5.6). They need clinical validation (MON-OD-13).
+- ⚠️ **Gap:** nothing happens yet when the recheck time passes, and a concern can't be converted to a confirmed clinical event (Spec §5.6).
+- ⚠️ **Decision needed:** a concern's severity. The queue orders by severity, but the Specification doesn't give Clinician Intuition Alerts one. The form offers Medium (default) or High, as the exploration did (MON-OD-13).
 - ℹ️ In the exploration, a concern's queue row reads "Clinician concern", quotes the rationale, names who raised it and when, and never goes Overdue. A concern carried over from the last shift says so.
 
 ---
@@ -513,6 +534,9 @@ What the exploration assumes beyond this PRD:
 | MON-AC-19 | A toast closed with its × or Close all doesn't come back for that alert until the app reloads, unless the alert goes above the severity it had; the toasts hide while the live feed or Filters is open and come back when both are closed. |
 | MON-AC-20 | While a card shows an alert, its "…" menu offers View alert (View alerts when it counts several), which opens the alert modal as the alert bar does. |
 | MON-AC-21 | With two or more toasts, passing the pointer over the stack leaves it collapsed; a click on a toast spreads the stack without opening its alert, a second click opens it, and a click outside the stack collapses it. The front toast's ×, Open patient and Ask Intercept Live act on the first click. |
+| MON-AC-22 | Raise concern, from a card's "…" menu or the patient page's header, can't be sent without a rationale and a category. Once raised, the concern is on the card, in the Inbox and in the live feed, and its alert bar opens it with the rationale. |
+| MON-AC-23 | A concern raised on one of the clinician's patients is in their shift handoff's open items, with who raised it and why. |
+| MON-AC-24 | Escalate, from the same two places, attaches the patient's open alerts, and each one sent says who it went to. With none attached it needs a reason, and the live feed shows it. |
 
 ---
 
@@ -543,12 +567,12 @@ The **Exploration proposal** column is what the Oct 27, 2026 exploration (§12.1
 | MON-OD-05 | 🙋 Auto-reorder rules for the panel when alerts change priority. | Clinical / Design | Built (MON-013): re-sorts every 15 to 30 s and at once for a new alert or a resolve, never under the pointer or focus except with Active alerts on (Nov 3, 2026). Still for clinical review. |
 | MON-OD-06 | 🙋 Focus view as a side sheet or a full page. | Design | Side sheet over the triage queue; the panel stays live to its left. |
 | MON-OD-07 | 🙋 Placement of the telemetry overlay on the camera feed. | Design / Clinical | Both, behind a switch: a fixed band, or tags on the devices that follow the camera preset. |
-| MON-OD-08 | 🙋 Escalation targets per role and hospital, and receiver acknowledgment expectations. | Clinical / Product | Intensivist on call, or the unit's charge nurse through Messages. Start intervention disabled for an RN. Receiver acknowledgment not shown. |
+| MON-OD-08 | 🙋 Escalation targets per role and hospital, and receiver acknowledgment expectations. | Clinical / Product | Intensivist on call, the unit's charge nurse through Messages, or Intercept's backup intensivist, the same for every role and hospital. Start intervention disabled for an RN. Receiver acknowledgment not shown. |
 | MON-OD-09 | 🙋 Which demo scenarios run on this page. | Product / Project | Deterioration to escalation, hospital feed down and offline. |
 | MON-OD-10 | 🙋 The parameter color palette (one color per parameter, none in the severity hues), validated for contrast in both modes and for color-vision deficiency. | Design / Clinical | UCL's draft monitor palette on the monitor, plus darker inks of the same hues for light surfaces (List, trends). Not yet checked for contrast or color-vision deficiency. |
 | MON-OD-11 | 🙋 The default waveform set and order per bed type (ventilated, cardiac, general ICU), and which ones a clinician can add or hide. | Clinical / Design | One set for every bed: II, Pleth, ABP, Resp. |
 | MON-OD-12 | 🙋 Whether panel cards show a mini waveform, or numerics and trends only (density vs. clarity across a full panel). | Design / Clinical | Both, behind View → Card monitor: the ECG strip (default) or a 1 h sparkline under each numeric. |
-| MON-OD-13 | 🙋 A Clinician Intuition Alert's severity, which sets its place in the queue (MON-041). | Clinical / Product | The clinician picks Medium (default) or High. Concerns never go Overdue. |
+| MON-OD-13 | 🙋 A Clinician Intuition Alert's severity, which sets its place in the queue, and its categories (MON-041). | Clinical / Product | The clinician picks Medium (default) or High. Concerns never go Overdue. Categories: Breathing, Circulation, Neuro, Infection, Bleeding, Other. |
 | PRD PC-OD-05, PC-OD-06, PC-OD-07, PC-OD-15, PC-OD-16 | Alert severity and ordering, freshness intervals, trend windows, alert source and Overdue, code status. Shared with the Patient card PRD. | See `prds/patient-card.md` §23 | Severity, then oldest first. Trend windows 1 h / 6 h / 24 h. Overdue at 5 / 15 / 30 / 60 min by severity. Code status as a chip in the focus view ("Full code", "DNR"). |
 
 ---

@@ -107,6 +107,12 @@ export const Default: Story = {
 		await userEvent.click(actions.getByRole("button", { name: "More actions" }));
 		await userEvent.click(await within(document.body).findByRole("menuitem", { name: "Escalate" }));
 		await expect(args.onPatientDetailsAction).toHaveBeenCalledWith("p1", "escalate");
+		// Escalate opens the same form as a card's menu, with her open alerts attached; Cancel goes back to the menu's button.
+		const escalate = within(await within(document.body).findByRole("dialog", { name: "Escalate" }));
+		await expect(escalate.getAllByRole("checkbox")[0]).toBeChecked();
+		await userEvent.click(escalate.getByRole("button", { name: "Cancel" }));
+		await waitFor(() => expect(within(document.body).queryByRole("dialog")).not.toBeInTheDocument());
+		await expect(actions.getByRole("button", { name: "More actions" })).toHaveFocus();
 		// Video consult and Messages are in the app header's patient actions, with her care team after "…".
 		await expect(actions.getByRole("button", { name: "Video consult" })).toBeVisible();
 		await expect(actions.getByRole("button", { name: "Care team chat, 3 unread" })).toBeVisible();

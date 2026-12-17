@@ -34,6 +34,7 @@ import {
 	usePrototypeLocation,
 } from "../sample-data/prototype-links";
 import { FamilyPhoneMock } from "../family-update/family-update";
+import { resetEscalations } from "../escalation/escalation-store";
 import { resetFamilyUpdates, setFamilyPhoneOpen, setFamilyTextsFail, useFamilyPhoneOpen, useFamilyTextsFail } from "../family-update/family-update-store";
 import { sampleFamilyUpdates } from "../family-update/sample-data/sample-family-updates";
 import { useSampleLiveFeed, withFeedAlerts } from "../sample-data/use-sample-live-feed";
@@ -143,6 +144,98 @@ export const UpdateFamilyFromCard: Story = {
 		await userEvent.click(items[items.length - 1]);
 		const panel = within(await waitFor(() => document.querySelector<HTMLElement>("#patient-family-update")!, { timeout: 5000 }));
 		await expect(await panel.findByText("No family contact on record.")).toBeInTheDocument();
+	},
+};
+
+/**
+ * Raise concern from a card's "…" menu (PRD Monitoring MON-041): why and a category are required, the priority starts at
+ * Medium. Once raised, it's an alert from the clinician: the card shows it, its bar opens the alert modal with the
+ * concern in their words, and the Inbox lists it as a Concern.
+ */
+export const RaiseConcernFromCard: Story = {
+	render: (args) => <LiveMonitoring {...args} />,
+	beforeEach: () => {
+		resetEscalations();
+		return resetEscalations;
+	},
+	play: async ({ canvas, userEvent }) => {
+		const card = () =>
+			canvas.getAllByRole("article").find((article) => within(article).queryByText("Walker, Thomas")) as HTMLElement;
+		await userEvent.click(await canvas.findByRole("button", { name: "More actions for Walker, Thomas" }, { timeout: 10000 }));
+		await userEvent.click(await screen.findByRole("menuitem", { name: "Raise concern" }));
+		const dialog = within(await screen.findByRole("dialog", { name: "Raise concern" }));
+		const rationale = dialog.getByRole("textbox", { name: "What concerns you?" });
+		await waitFor(() => expect(rationale).toHaveFocus());
+		const submit = dialog.getByRole("button", { name: "Raise concern" });
+		await expect(submit).toBeDisabled();
+		await expect(dialog.getByRole("radio", { name: "Medium" })).toBeChecked();
+		await userEvent.type(rationale, "Quieter than this morning");
+		await expect(submit).toBeDisabled();
+		await userEvent.click(dialog.getByRole("combobox", { name: "Category" }));
+		await userEvent.click(await screen.findByRole("option", { name: "Neuro" }));
+		await userEvent.type(dialog.getByRole("textbox", { name: "What to watch for (optional)" }), "Mental status");
+		await userEvent.click(submit);
+		const confirmed = within(await screen.findByRole("dialog", { name: "Concern raised" }));
+		await expect(confirmed.getByText("Neuro · Medium priority")).toBeInTheDocument();
+		await userEvent.click(confirmed.getByRole("button", { name: "Done" }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+		await userEvent.click(await within(card()).findByRole("button", { name: /Open alert/ }));
+		const modal = within(await screen.findByRole("dialog", { name: "Concern: Neuro" }));
+		await expect(modal.getByText("“Quieter than this morning”")).toBeInTheDocument();
+		await expect(modal.getByText("Mental status")).toBeInTheDocument();
+		await expect(modal.getByText(/^Raised by Joanna Smith/)).toBeInTheDocument();
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+		await userEvent.click(canvas.getByRole("link", { name: /^Inbox/ }));
+		await expect(await canvas.findByText("Concern from Joanna Smith", { exact: false })).toBeInTheDocument();
+	},
+};
+
+/**
+ * Escalate from a card's "…" menu (PRD Monitoring MON-040). Thomas Walker has no open alert, so the form asks why and it
+ * goes in his log; with an alert, the form attaches it and the alert says who it went to.
+ */
+export const EscalateFromCard: Story = {
+	render: (args) => <LiveMonitoring {...args} />,
+	beforeEach: () => {
+		resetEscalations();
+		return resetEscalations;
+	},
+	play: async ({ canvas, userEvent, args }) => {
+		const openEscalate = async (name: string) => {
+			await userEvent.click(await canvas.findByRole("button", { name: `More actions for ${name}` }, { timeout: 10000 }));
+			await userEvent.click(await screen.findByRole("menuitem", { name: "Escalate" }));
+			return within(await screen.findByRole("dialog", { name: "Escalate" }));
+		};
+		const done = async (title: string) => {
+			const confirmed = within(await screen.findByRole("dialog", { name: title }));
+			await userEvent.click(confirmed.getByRole("button", { name: "Done" }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+		};
+		let dialog = await openEscalate("Walker, Thomas");
+		await expect(dialog.queryByRole("checkbox")).not.toBeInTheDocument();
+		await expect(dialog.getByRole("button", { name: "Escalate" })).toBeDisabled();
+		await userEvent.click(dialog.getByRole("radio", { name: /^Bedside charge nurse/ }));
+		await userEvent.type(dialog.getByRole("textbox", { name: "Why are you escalating?" }), "Family wants an update");
+		await userEvent.click(dialog.getByRole("button", { name: "Escalate" }));
+		await done("Escalated to Bedside charge nurse");
+
+		dialog = await openEscalate("Miller, Sarah");
+		const alerts = dialog.getAllByRole("checkbox");
+		await expect(alerts[0]).toBeChecked();
+		await expect(dialog.getByRole("heading", { name: "Latest values, sent with it" })).toBeInTheDocument();
+		await userEvent.click(dialog.getByRole("button", { name: "Escalate" }));
+		await done("Escalated to Intensivist on call");
+		await expect(args.onAlertAction).toHaveBeenCalledWith(expect.any(String), {
+			type: "escalate",
+			targetId: "intensivist",
+			note: "",
+			snapshot: expect.arrayContaining([expect.stringMatching(/^NEWS2: /)]),
+		});
+		// Both are in the live feed: his with why, hers on the alert with who it went to.
+		await userEvent.click(canvas.getByRole("button", { name: /^Live feed/ }));
+		await expect(await canvas.findByText(/^Escalated to Bedside charge nurse: Family wants an update/)).toBeInTheDocument();
+		await expect(canvas.getAllByText("to Intensivist on call")[0]).toBeInTheDocument();
 	},
 };
 

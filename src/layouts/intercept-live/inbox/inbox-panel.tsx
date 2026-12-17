@@ -235,7 +235,7 @@ function alertRow(alert: TriageAlert, now: number): Row {
 		filter: "alerts",
 		patientId: alert.patientId,
 		title: alert.title,
-		detail: alert.reason ?? alert.recommendation,
+		detail: alert.reason ?? alert.recommendation ?? alert.rationale,
 		source: concern ? `Concern from ${alert.source.name}` : alert.source.name,
 		badge: concern ? { label: "Concern", variant: "sky" } : severityBadges[alert.severity],
 		rank: severityRank[alert.severity],

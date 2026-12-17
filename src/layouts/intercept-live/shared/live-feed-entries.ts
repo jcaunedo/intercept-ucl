@@ -75,15 +75,19 @@ function patientFeedEntries({
 				id: `${prefix}alert-${alert.id}`,
 				at: alert.firedAt,
 				kind: "alert",
-				title: `${severityWords[alert.severity]} alert: ${alert.title}`,
-				detail: alert.reason,
+				// A clinician's concern says who raised it and why, in place of the alert's reason (PRD Monitoring MON-041).
+				title: alert.rationale
+					? `${severityWords[alert.severity]} concern: ${alert.title.replace(/^Concern: /, "")}`
+					: `${severityWords[alert.severity]} alert: ${alert.title}`,
+				detail: alert.rationale ? `${alert.source.name} · ${alert.rationale}` : alert.reason,
 				severity: alert.severity,
 				patient,
 				onSelect,
 			};
 			const status = alert.status && alert.status !== "active" ? alert.status : undefined;
 			if (!status || !alert.addressed) return [fired];
-			const who = [alert.addressed.by, alert.addressed.to ? `to ${alert.addressed.to}` : undefined].filter(Boolean).join(" ");
+			const to = alert.addressed.toName ?? alert.addressed.to;
+			const who = [alert.addressed.by, to ? `to ${to}` : undefined].filter(Boolean).join(" ");
 			return [
 				fired,
 				{

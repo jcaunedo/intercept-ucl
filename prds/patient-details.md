@@ -7,8 +7,8 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 Created: Oct 28, 2026
 Created by: Julio Caunedo
 Last updated: Dec 16, 2026
-Latest update: Prepare handoff's note says what's left now that the shift handoff page is built: it still drafts in Ask Intercept Live, apart from that page (PDP-110; PRD Shift handoff HND-021).
-Recent updates: On Dec 15, the page's IDs came to use `PDP-` (were `PD-`, Cowork's Provider Desktop prefix), same numbers, and the features defined in a tab's PRD took that tab's prefix ("ID notes"). On Dec 14, §1.4's "Family contact" row became the Overview's Family contact card (PRD Family update FAM-011).
+Latest update: The header's **Escalate** and **Raise concern** open their forms, the same as from a patient's card (PDP-092, PDP-093; PRD Monitoring MON-040, MON-041). Why: they were in the menu and opened nothing.
+Recent updates: Earlier on Dec 16, Prepare handoff's note said what's left now that the shift handoff page is built (PDP-110; PRD Shift handoff HND-021). On Dec 15, the page's IDs came to use `PDP-` (were `PD-`, Cowork's Provider Desktop prefix), same numbers, and the features defined in a tab's PRD took that tab's prefix ("ID notes").
 Scope: The Patient details page of Intercept Live (the patient chart, Spec §5.1 "patient detail view") inside the Provider Desktop: header, alerts, physiology, timeline, labs, medications, orders, notes, sepsis, camera, communication, Ask, handoff.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Patient details page, pending clinical and product validation and the Spec §5-DD.1 deep dive.
 -->
@@ -430,9 +430,13 @@ The patient's threads from Care Coordination (Spec §5.3): bedside nurse, hospit
 
 As MON-040: send to the intensivist on call, the bedside team, or start intervention, with the alerts to attach, an evidence snapshot and a note. Targets per role and hospital are MON-OD-08.
 
+- ✅ **Resolved:** the header's Escalate opens the same form as a card's "…" menu, over the page. Start intervention isn't in it yet (MON-040).
+
 ### PDP-093 — Raise concern
 
 As MON-041: rationale (required), category, what to watch, recheck time. It joins the alerts at once and carries over at handoff. Severity is MON-OD-13.
+
+- ✅ **Resolved:** the header's Raise concern opens the same form as a card's "…" menu, over the page. The concern is then in the page's Alerts panel and counts in the header's active alerts.
 
 ---
 

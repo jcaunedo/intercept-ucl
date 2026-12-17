@@ -1026,6 +1026,8 @@ Known-good code to check against: under the tab bar, a `relative flex-1` box hol
 **Rule (Nov 2, 2026, for the alert modal):** shadcn's Dialog API on Radix Dialog, built as Sheet is: the same scrim (`bg-overlay`), focus trap, Escape and scrim click, force-mounted content under `AnimatePresence`, and a close button (Button `ghost` `icon-sm`) top-right. The window is `background`, `rounded-card`, `shadow-2xl`, 560px wide by default (a width in `className`), at most the screen less 16px a side, scrolling inside. Header and footer 24px in. Motion (MOTION.md Dialogs/overlays): the scrim fades (`overlayVariants`), the window fades and rises 12px (`motionDistance.small`, `standardTransition` in, `exitTransition` out); a fade only under reduced motion. A full-screen flex wrapper centers it, so Motion's transform never fights a translate.
 
 - **Focus returns to what opened it, with or without a DialogTrigger:** the same `useReturnFocus` as Sheet (see Sheet's entry).
+- **Opened from a menu, focus returns to the menu's button (Dec 16, 2026):** the menu's item had focus as the dialog opened, and it's gone by the time it closes, so focus fell to the page's body. `useReturnFocus` follows the menu's `aria-labelledby` (Radix sets it) to its trigger, through submenus. Sheet gets it too. **Keep** `returnTarget`; story Patient details › Default checks it.
+- **Intercept Live's Raise concern and Escalate confirm in the dialog, not in a toast (Dec 16, 2026):** the shell hides toasts on a patient's page, so a toast there would only show after leaving it.
 - ⚠️ **Pending (Figma):** intercept.ds has no dialog. Draw one (window, scrim, header, footer), then resync.
 
 ## Select: shadcn's Select, Input's trigger (`src/components/forms/select/select.tsx`)

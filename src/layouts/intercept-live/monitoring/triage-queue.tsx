@@ -80,15 +80,17 @@ type TriageAlert = {
 	/** An AI agent's alert: what it recommends, and the evidence behind it (PRD MON-023). */
 	recommendation?: string;
 	evidence?: string[];
-	/** A clinician concern's rationale. */
+	/** A clinician concern (PRD MON-041): why, in their words, what to watch for, and when to look again (ISO 8601). */
 	rationale?: string;
+	watch?: string;
+	recheckAt?: string;
 	/** Raised on an earlier shift and handed over (PRD MON-UC-06). */
 	carriedOver?: boolean;
 	/**
 	 * When it was addressed, ISO 8601, and the details: by the signed-in clinician, or by `by` when someone else did it
-	 * (e.g. "Ashley Bell, RN" resolving it at the bedside).
+	 * (e.g. "Ashley Bell, RN" resolving it at the bedside). `to` is an escalation's target id, `toName` their name.
 	 */
-	addressed?: { at: string; by?: string; to?: string; reason?: string; note?: string };
+	addressed?: { at: string; by?: string; to?: string; toName?: string; reason?: string; note?: string };
 	/**
 	 * A hospital calling the hub about it (Scenario 2): when the alert is new, it rings as a consult request (AlertToast's
 	 * `consult-request`) instead of toasting as an alert. Answer opens the alert with the call already on.
@@ -125,6 +127,8 @@ type TriageAlertAction =
 			note: string;
 			/** A specialist consult requested in the same click, e.g. the overflow's Neurology, Emergent (PRD Specialty Care Access SCA-014). */
 			consult?: { specialty: string; urgency: string };
+			/** The evidence snapshot (MON-040): the patient's latest values as it was sent, one line each. */
+			snapshot?: string[];
 	  }
 	| { type: "resolve"; reason: string; note: string }
 	| { type: "decline"; note: string };
@@ -357,6 +361,61 @@ function ResolveForm({
 	);
 }
 
+/** Send to: who an alert or a patient is escalated to (PRD MON-040). The alert's form and the patient's both show it. */
+function EscalationTargetField({
+	targets,
+	value,
+	onValueChange,
+	legendClassName,
+}: {
+	targets: EscalationTarget[];
+	value?: string;
+	onValueChange: (targetId: string) => void;
+	/** To match the form around it. */
+	legendClassName?: string;
+}) {
+	const id = React.useId();
+	return (
+		<fieldset className='flex flex-col gap-2'>
+			<legend className={cn("mb-2 text-xs font-semibold text-muted-foreground", legendClassName)}>Send to</legend>
+			<RadioGroup value={value} onValueChange={onValueChange} className='grid gap-3'>
+				{targets.map((target) => (
+					<div key={target.id} className='flex items-start gap-2'>
+						<RadioGroupItem id={`${id}-${target.id}`} value={target.id} className='mt-0.5' />
+						<Label htmlFor={`${id}-${target.id}`} className='flex flex-col items-start gap-0'>
+							<span className='font-semibold'>{target.name}</span>
+							<span className='text-xs font-normal text-muted-foreground'>{target.description}</span>
+						</Label>
+					</div>
+				))}
+			</RadioGroup>
+		</fieldset>
+	);
+}
+
+/** A clinician concern in their words: why, what to watch for and when to look again. Nothing for any other alert. */
+function ConcernDetails({ alert, className }: { alert: TriageAlert; className?: string }) {
+	const { rationale, watch, recheckAt } = alert;
+	if (!rationale && !watch && !recheckAt) return null;
+	return (
+		<div className={cn("flex flex-col text-sm text-foreground", className)}>
+			{rationale ? <p>“{rationale}”</p> : null}
+			{watch ? (
+				<p>
+					<span className='text-muted-foreground'>Watch for: </span>
+					{watch}
+				</p>
+			) : null}
+			{recheckAt ? (
+				<p>
+					<span className='text-muted-foreground'>Recheck by: </span>
+					{formatTime(recheckAt)}
+				</p>
+			) : null}
+		</div>
+	);
+}
+
 /** Who to escalate to, and a note. The alert travels with it (PRD MON-040). */
 function EscalateForm({
 	targets,
@@ -378,20 +437,7 @@ function EscalateForm({
 			onCancel={onCancel}
 			onSubmit={() => targetId && onAction({ type: "escalate", targetId, note })}
 		>
-			<fieldset className='flex flex-col gap-2'>
-				<legend className='mb-2 text-xs font-semibold text-muted-foreground'>Send to</legend>
-				<RadioGroup value={targetId} onValueChange={setTargetId} className='grid gap-3'>
-					{targets.map((target) => (
-						<div key={target.id} className='flex items-start gap-2'>
-							<RadioGroupItem id={`${id}-${target.id}`} value={target.id} className='mt-0.5' />
-							<Label htmlFor={`${id}-${target.id}`} className='flex flex-col items-start gap-0'>
-								<span className='font-semibold'>{target.name}</span>
-								<span className='text-xs font-normal text-muted-foreground'>{target.description}</span>
-							</Label>
-						</div>
-					))}
-				</RadioGroup>
-			</fieldset>
+			<EscalationTargetField targets={targets} value={targetId} onValueChange={setTargetId} />
 			<NoteField id={`${id}-note`} label='Note (optional)' value={note} onChange={setNote} />
 		</RowForm>
 	);
@@ -554,7 +600,7 @@ function TriageQueueRow({
 					) : null}
 				</div>
 			) : null}
-			{alert.rationale ? <p className='text-sm text-foreground'>“{alert.rationale}”</p> : null}
+			<ConcernDetails alert={alert} />
 			{state ? (
 				<p className='flex items-start gap-1 text-xs text-muted-foreground'>
 					<state.icon aria-hidden='true' className='mt-0.5 size-3 shrink-0' />
@@ -721,7 +767,9 @@ function TriageQueue({ alerts, patients, escalationTargets, onOpenPatient, onAct
 
 export {
 	compareTriageAlerts,
+	ConcernDetails,
 	EscalateForm,
+	EscalationTargetField,
 	ResolveForm,
 	severityOrder,
 	stateLine,

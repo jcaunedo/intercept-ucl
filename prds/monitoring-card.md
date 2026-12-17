@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 18, 2026
 Created by: Julio Caunedo
-Last updated: Dec 14, 2026
-Latest update: the "…" menu ends with **Update family**, which opens the patient's page with its Family update panel (PMC-051; PRD Family update FAM-020). Why: the user's call; the clinician can write to the family from the panel without opening the patient first.
-Recent updates: Earlier on Dec 14, the card dropped the family message icon (PMC-050, closing PMC-OD-03), and the "…" button became always shown, pale at rest and darker while the card is hovered or focused (PMC-051). On Dec 10, the "…" menu dropped Huddle team: a huddle starts from a colleague in the care team panel, about the patient (PRD Care team CTM-021). On Dec 7, the identity line started labeling the MRN, "MRN: 01033876 - F, 59" (PMC-010), as intercept.ds's card draws it.
+Last updated: Dec 16, 2026
+Latest update: **Escalate** and **Raise concern** in the "…" menu open their forms (PRD Monitoring MON-040, MON-041). Why: they were in the menu and opened nothing.
+Recent updates: On Dec 14, the "…" menu came to end with **Update family** (PMC-051; PRD Family update FAM-020), the card dropped the family message icon (PMC-050, closing PMC-OD-03), and the "…" button became always shown. On Dec 10, the menu dropped Huddle team: a huddle starts from a colleague in the care team panel (PRD Care team CTM-021).
 Scope: The Monitoring card (UCL PatientMonitoringCard), one patient on the Monitoring page's panel: identity, location, score, alert bar, live monitor, flags and the "…" menu.
 Purpose: Collects the card's behavior, states and acceptance criteria in one place. Until now they were spread across PRD Monitoring, PRD Patient card and PRD Patient monitor. Pending clinical and product validation.
 -->
@@ -21,7 +21,7 @@ Purpose: Collects the card's behavior, states and acceptance criteria in one pla
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 14, 2026
+**Last updated:** December 16, 2026
 
 ---
 
@@ -185,7 +185,7 @@ A "…" button right of the name opens the patient's actions. It's always shown,
 | **Video consult** | Always | Opens the patient's video consult |
 | **View alert** / **View alerts** | While the card shows an alert; "View alerts" when it counts several | Opens the alert modal, as the alert bar does |
 | *Divider* | | |
-| **Escalate**, **Raise concern** | Always | The escalation actions |
+| **Escalate**, **Raise concern** | Always | Each opens its form over the page, as the patient page's header does ([monitoring.md](monitoring.md), MON-040, MON-041) |
 | **Update family** | Where the app sends family updates | Opens the patient's page with its Family update panel out, as the page's Create › Update family does ([family-update.md](family-update.md), FAM-020) |
 
 **Update family** is the menu's last item, after the escalation actions, with the family message icon; on Virtual Sepsis's cards too.

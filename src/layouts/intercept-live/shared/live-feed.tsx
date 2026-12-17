@@ -15,7 +15,7 @@ import { LiveFeed, LiveFeedFilter, type LiveFeedFilterId } from "@/components/da
 import { cn } from "@/lib/utils";
 
 import { useDeclinedFamilyUpdates, useSentFamilyUpdates, type FamilyUpdateHistoryEntry } from "../family-update/family-update-store";
-import type { TriageAlert, TriageAlertAction } from "../monitoring/triage-queue";
+import type { EscalationTarget, TriageAlert, TriageAlertAction } from "../monitoring/triage-queue";
 import type { PatientRecord } from "../patient-details";
 import { usePatientNavigation } from "../patient-navigation";
 import { PagePanel, SidePanel, sidePanelWidth, useHideToasts } from "../side-panel";
@@ -31,7 +31,7 @@ import { usePatientTones } from "./patient-tones";
 /* Alert actions                                                              */
 /* -------------------------------------------------------------------------- */
 
-const appliedAction = (action: TriageAlertAction): Pick<TriageAlert, "status" | "addressed"> => {
+const appliedAction = (action: TriageAlertAction, targets: EscalationTarget[]): Pick<TriageAlert, "status" | "addressed"> => {
 	const at = new Date().toISOString();
 	switch (action.type) {
 		case "acknowledge":
@@ -39,7 +39,15 @@ const appliedAction = (action: TriageAlertAction): Pick<TriageAlert, "status" | 
 		case "unacknowledge":
 			return { status: "active", addressed: undefined };
 		case "escalate":
-			return { status: "escalated", addressed: { at, to: action.targetId, note: action.note || undefined } };
+			return {
+				status: "escalated",
+				addressed: {
+					at,
+					to: action.targetId,
+					toName: targets.find((target) => target.id === action.targetId)?.name,
+					note: action.note || undefined,
+				},
+			};
 		case "resolve":
 			return { status: "resolved", addressed: { at, reason: action.reason, note: action.note || undefined } };
 		case "decline":
@@ -50,13 +58,18 @@ const appliedAction = (action: TriageAlertAction): Pick<TriageAlert, "status" | 
 /**
  * The page's alerts with the clinician's queue actions applied, so the prototype responds; an app gets the updated
  * alerts back from its API. Only the clinician's actions are kept here, over whatever alerts come in, so alerts that
- * change from outside (a live feed, the Live story) still flow through.
+ * change from outside (a live feed, the Live story) still flow through. `escalationTargets` name who an escalated alert
+ * went to, for the live feed.
  */
-function useAddressedAlerts(alertsProp: TriageAlert[], onAlertAction?: (alertId: string, action: TriageAlertAction) => void) {
+function useAddressedAlerts(
+	alertsProp: TriageAlert[],
+	onAlertAction?: (alertId: string, action: TriageAlertAction) => void,
+	escalationTargets: EscalationTarget[] = [],
+) {
 	const [addressed, setAddressed] = React.useState<Record<string, Pick<TriageAlert, "status" | "addressed">>>({});
 	const alerts = alertsProp.map((alert) => (addressed[alert.id] ? { ...alert, ...addressed[alert.id] } : alert));
 	const handleAlertAction = (alertId: string, action: TriageAlertAction) => {
-		setAddressed((current) => ({ ...current, [alertId]: appliedAction(action) }));
+		setAddressed((current) => ({ ...current, [alertId]: appliedAction(action, escalationTargets) }));
 		onAlertAction?.(alertId, action);
 	};
 	return { alerts, handleAlertAction };

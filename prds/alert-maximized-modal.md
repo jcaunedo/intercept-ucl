@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 2, 2026
 Created by: Julio Caunedo
-Last updated: Dec 14, 2026
-Latest update: the alert panel's **Messages** button and column are **Care team chat**, as on the patient's page (PRD Clinical communication COM-016). Why: the user's call, so the header panel and the Messages workspace stop sharing a name.
-Recent updates: On Dec 10, 2026, the overflow offer requests the matching specialist (a stroke code: Neurology, Emergent) in the same click as the backup intensivist, checked by default (AMM-028); the intensivist stays responsible for the alert. Why: the user's call on PRD Specialty Care Access SCA-OD-12: neither should wait for the other.
+Last updated: Dec 16, 2026
+Latest update: A clinician's concern opens here too, with its rationale, what to watch for and its recheck time (§6; PRD Monitoring MON-041), and the Escalated example names the role, since James Turner is the hub's APP. Why: a raised concern is worked like any other alert.
+Recent updates: On Dec 14, the alert panel's **Messages** button and column became **Care team chat**, as on the patient's page (PRD Clinical communication COM-016). On Dec 10, the overflow offer began requesting the matching specialist in the same click as the backup intensivist (AMM-028; PRD Specialty Care Access SCA-OD-12).
 Scope: The alert maximized modal of Intercept Live: one alert opened in full from a Monitoring card, an alert toast or a card's "…" menu, with its evidence, a one-click video consult to the bedside and a suggested care pathway.
 Purpose: Defines the modal's structure, behavior, states, data and acceptance criteria, so the build (`src/layouts/intercept-live/alert-panel/`) and the Figma design (intercept.ds `alert-modal`) can be checked against one source.
 -->
@@ -22,7 +22,7 @@ Purpose: Defines the modal's structure, behavior, states, data and acceptance cr
 **Audience:** Intensivists, APPs and Critical Care RNs. The bedside nurse joins its video consult from the room and doesn't use the modal  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 14, 2026
+**Last updated:** December 16, 2026
 
 ---
 
@@ -150,7 +150,8 @@ The modal is not the patient's chart. It shows what this alert needs; the patien
 |---|---|---|---|
 | **New** (active) | Severity colors | Acknowledge · Escalate · Resolve; Pathway on the score line (back Nov 11, 2026) | — |
 | **Acknowledged** | Severity colors | Acknowledged (pressed; click to undo) · Escalate · Resolve | "✓ Acknowledged by you · 1:42 AM" |
-| **Escalated** | Severity colors | Resolve | "Escalated to James Turner by you · 1:44 AM" |
+| **Escalated** | Severity colors | Resolve | "Escalated to Intensivist on call by you · 1:44 AM" |
+| **Clinician's concern** | Its severity's colors; the rationale, what to watch for and the recheck time stay over the state line | As New | "Raised by Joanna Smith · 1:40 AM" until someone acts on it |
 | **Resolved** | Green, as its Resolved bar; neutral text | None | "Resolved by Ashley Bell, RN · 8:14 PM · Treated" |
 | **Marked AI wrong** (AI recommendation) | Severity colors | None | "Marked AI wrong by you · 1:45 AM" |
 | **Consult: calling** | — | Footer: "Calling…" (disabled) | The call shows the nurse ringing |

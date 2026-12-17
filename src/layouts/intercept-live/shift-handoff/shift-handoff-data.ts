@@ -151,7 +151,10 @@ function itemsOf(
 				id: `alert-${alert.id}`,
 				kind: alert.source.kind === "manual" ? "concern" : "alert",
 				title: alert.title,
-				detail: alert.source.kind === "manual" ? `Concern from ${alert.source.name}` : alert.reason,
+				detail:
+					alert.source.kind === "manual"
+						? [`Concern from ${alert.source.name}`, alert.rationale].filter(Boolean).join(" · ")
+						: alert.reason,
 				severity: alert.severity,
 			}),
 		),

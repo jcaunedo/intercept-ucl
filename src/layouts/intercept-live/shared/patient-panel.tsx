@@ -43,6 +43,7 @@ import {
 } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
+import { askForPatientForm } from "../escalation/escalation-store";
 import { usePagePreferences, type SortPage } from "../page-preferences";
 import { usePatientNavigation, type PatientNavigation } from "../patient-navigation";
 import { isPressorFlag } from "./pressors";
@@ -711,7 +712,8 @@ type QuickView<Patient> = {
  * modal with the call to the bedside already ringing; Scenario 1, step 3; with no active alert, the modal without one),
  * then View alert while the card shows an alert (the alert modal its alert bar opens; "View alerts" when the card counts
  * several, Nov 4, 2026, user's call), set apart by a divider; then the patient's actions, as in the patient's header, in
- * alphabetical order (the app wires them up). Ask, Video consult and View only inside the shell (`navigation`). Update
+ * alphabetical order: Escalate and Raise concern open their forms over the page. All of them act only inside the shell
+ * (`navigation`), and Ask, Video consult and View show only there. Update
  * family (`onUpdateFamily`, where the app sends family updates; PRD Family update FAM-020) comes last, in that order.
  */
 function patientCardActions(
@@ -759,8 +761,9 @@ function patientCardActions(
 						: []),
 				]
 			: []),
-		{ label: "Escalate", icon: ArrowUpIcon },
-		{ label: "Raise concern", icon: FlagIcon },
+		// The layout's forms (`escalation/escalation-dialogs.tsx`), the same as from the patient page's header.
+		{ label: "Escalate", icon: ArrowUpIcon, onSelect: navigation ? () => askForPatientForm("escalate", id) : undefined },
+		{ label: "Raise concern", icon: FlagIcon, onSelect: navigation ? () => askForPatientForm("concern", id) : undefined },
 		...(onUpdateFamily ? [{ label: "Update family", icon: MessageFamilyIcon, onSelect: onUpdateFamily }] : []),
 	];
 }

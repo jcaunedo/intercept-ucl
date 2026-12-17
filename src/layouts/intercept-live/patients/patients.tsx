@@ -13,9 +13,11 @@ import type { BundleDecision } from "../alert-panel/sepsis-bundle";
 import type { KeepOrTransferDecision } from "../alert-panel/keep-or-transfer";
 import { InterceptLive, type InterceptLivePage, type InterceptLiveProps, type OpenPatient } from "../intercept-live";
 import { MonitoringPanel, type MonitoringPanelProps, type MonitoringPatient } from "../monitoring/monitoring-panel";
-import { worstOpenSeverity } from "../monitoring/triage-queue";
+import { worstOpenSeverity, type TriageAlert } from "../monitoring/triage-queue";
 import { AnalyticsPanel, type AnalyticsPanelProps } from "../analytics/analytics-panel";
 import { useRecordsWithOrderDecisions } from "../patient-details/order-decisions";
+import { EscalationDialogs } from "../escalation/escalation-dialogs";
+import { useAlertsWithConcerns, useRecordsWithEscalations, withConcernDetails, type PatientEscalation } from "../escalation/escalation-store";
 import { useShiftHandoffData, type ShiftHandoffSource } from "../shift-handoff/shift-handoff-data";
 import { useRecordsWithHandoffs } from "../shift-handoff/shift-handoff-store";
 import { InboxPanel, type InboxPanelProps } from "../inbox/inbox-panel";
@@ -73,6 +75,10 @@ type PatientsProps = Omit<InterceptLiveProps, "pages" | "defaultPage" | "shiftHa
 		 * alert (Nov 4, 2026, user's call). A patient without one opens their details.
 		 */
 		patientConsults?: PatientConsultData[];
+		/** A concern raised from a card or the patient's page (PRD Monitoring MON-041), for Clinical Alerting. It's in the alerts at once. */
+		onRaiseConcern?: (concern: TriageAlert) => void;
+		/** A patient escalated with no alert attached (MON-040). One with alerts is `onAlertAction`'s, alert by alert. */
+		onEscalatePatient?: (escalation: PatientEscalation) => void;
 		/**
 		 * Intercept's specialist network, Intercept's drafts and the consult service: with them, a patient page's Create ›
 		 * Request specialist opens the request form with the ranked list (PRD Specialty Care Access).
@@ -144,8 +150,10 @@ function Patients({
 	patientRecords: patientRecordsProp,
 	defaultPatient,
 	onPatientDetailsAction,
-	alertDetails,
+	alertDetails: alertDetailsProp,
 	patientConsults,
+	onRaiseConcern,
+	onEscalatePatient,
 	specialistRequests,
 	familyUpdates,
 	loading,
@@ -174,9 +182,12 @@ function Patients({
 	}, [familyQuestions]);
 	// What was decided on order recommendations, for every page alike: Orders, the Overview, the Inbox (PRD Order entry).
 	// A handoff sent or acknowledged is in each patient's log too (PRD Shift handoff).
-	const patientRecords = useRecordsWithHandoffs(useRecordsWithOrderDecisions(patientRecordsProp));
+	// A patient escalated with no alert attached is too (PRD Monitoring MON-040).
+	const patientRecords = useRecordsWithEscalations(useRecordsWithHandoffs(useRecordsWithOrderDecisions(patientRecordsProp)));
 	// Alert actions apply here, above the pages, so one taken on a patient's details shows on the Census and Monitoring.
-	const { alerts, handleAlertAction } = useAddressedAlerts(alertsProp, onAlertAction);
+	// The concerns raised here are alerts like any other (MON-041), each with an alert modal of its own.
+	const { alerts, handleAlertAction } = useAddressedAlerts(useAlertsWithConcerns(alertsProp), onAlertAction, escalationTargets);
+	const alertDetails = withConcernDetails(alertDetailsProp, alerts, patientConsults);
 	// Closing a Resolved toast resets that patient's Monitoring card to no alert.
 	const { closedResolutions, closeResolved } = useClosedResolutions();
 	// Each flag opens what it means and what's behind it now, from the patient's record.
@@ -311,7 +322,18 @@ function Patients({
 					) : undefined,
 				}}
 			>
-				{/* The feed's alerts, so the clinician's own actions don't toast. */}
+				{/* Raise concern and Escalate, from a card's "…" menu or the patient page's header. */}
+				<EscalationDialogs
+					patients={patients}
+					monitoringPatients={monitoringPatients}
+					records={patientRecords}
+					alerts={alerts}
+					escalationTargets={escalationTargets}
+					onAlertAction={handleAlertAction}
+					onRaiseConcern={onRaiseConcern}
+					onEscalatePatient={onEscalatePatient}
+				/>
+				{/* The feed's alerts, so the clinician's own actions (a concern they raise too) don't toast. */}
 				<AlertToasts
 					alerts={alertsProp}
 					patients={patients}

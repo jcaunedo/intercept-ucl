@@ -722,7 +722,8 @@ const sampleMonitoringAlerts: TriageAlert[] = [
 const sampleBackupTargetId = "intercept-backup";
 
 const sampleEscalationTargets: EscalationTarget[] = [
-	{ id: "intensivist", name: "James Turner", description: "Intensivist on call, Tele-ICU" },
+	// By role, as the charge nurse: James Turner, named here before, is the hub's APP everywhere else.
+	{ id: "intensivist", name: "Intensivist on call", description: "Tele-ICU, Intercept" },
 	{ id: "bedside", name: "Bedside charge nurse", description: "The patient's unit, through Messages" },
 	// Overflow (Demo Use Cases, Scenario 5, step 3): the hub's backup coverage, Intercept's intensivist on now. The
 	// alert panel's overflow offer escalates to it in one click.

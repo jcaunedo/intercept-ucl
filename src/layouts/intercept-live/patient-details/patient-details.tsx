@@ -94,6 +94,7 @@ import {
 } from "./consult-panels";
 import type { RespondToSpecialistRequest, SentSpecialistRequest, SpecialistRequestDraft } from "../specialist-request/specialist-request";
 import type { SpecialistNetwork } from "../specialist-request/specialist-ranking";
+import { askForPatientForm } from "../escalation/escalation-store";
 import { askForFamilyUpdate, useFamilyUpdateHistory, type FamilyUpdateDraft } from "../family-update/family-update-store";
 import type { FamilyContact } from "../shared/family-contact";
 import type { SpecialistConsult } from "../alert-panel/specialist-consult";
@@ -1895,6 +1896,9 @@ function patientDetailsView(
 		if (action === "consult-request" && specialistNetwork) askForSpecialistRequest(patientId);
 		// Update family opens the family update panel on the page, when the contacts are known (PRD Family update FAM-020).
 		if (action === "family-update" && familyContacts) askForFamilyUpdate(patientId);
+		// Escalate and Raise concern open the layout's forms, as a card's "…" menu does (PRD Monitoring MON-040, MON-041).
+		if (action === "escalate") askForPatientForm("escalate", patientId);
+		if (action === "raise-concern") askForPatientForm("concern", patientId);
 		onAction?.(patientId, action);
 	};
 	const pathwayDetails = patientPathwayDetails(patientId, alertDetails, alerts);

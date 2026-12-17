@@ -62,6 +62,7 @@ import { cn } from "@/lib/utils";
 import type { AlertControls, OpenAlert } from "../intercept-live";
 import {
 	compareTriageAlerts,
+	ConcernDetails,
 	EscalateForm,
 	isOpenAlert,
 	ResolveForm,
@@ -1013,34 +1014,38 @@ function useAlertLifecycle({
 		statusNode: (
 			// Appears once the alert is addressed (Reveal), e.g. right after Acknowledge. It reads like the source line: the
 			// same size, weight and icon.
-			<AnimatePresence initial={false}>
-				{state ? (
-					<motion.div
-						key={state.text}
-						role='status'
-						variants={prefersReducedMotion ? fadeVariants : revealVariants}
-						initial='initial'
-						animate='animate'
-						exit='exit'
-						className='text-sm text-foreground'
-					>
-						{/* When the line wraps, the icon stays centered on the first line (a box one line tall), as the source's. */}
-						<p className='flex items-start gap-1.5'>
-							<span className='flex h-[1lh] shrink-0 items-center'>
-								<state.icon aria-hidden='true' className='size-3' />
-							</span>
-							<span>{state.text}</span>
-						</p>
-						{/* The note left with the action, under the line and aligned with its words. */}
-						{alert.addressed?.note ? (
-							<p className='pl-4.5'>
-								<span className='text-muted-foreground'>Note: </span>
-								{alert.addressed.note}
+			<>
+				{/* A clinician's concern in their words, over who did what: it stays through every action. */}
+				<ConcernDetails alert={alert} className='pb-1' />
+				<AnimatePresence initial={false}>
+					{state ? (
+						<motion.div
+							key={state.text}
+							role='status'
+							variants={prefersReducedMotion ? fadeVariants : revealVariants}
+							initial='initial'
+							animate='animate'
+							exit='exit'
+							className='text-sm text-foreground'
+						>
+							{/* When the line wraps, the icon stays centered on the first line (a box one line tall), as the source's. */}
+							<p className='flex items-start gap-1.5'>
+								<span className='flex h-[1lh] shrink-0 items-center'>
+									<state.icon aria-hidden='true' className='size-3' />
+								</span>
+								<span>{state.text}</span>
 							</p>
-						) : null}
-					</motion.div>
-				) : null}
-			</AnimatePresence>
+							{/* The note left with the action, under the line and aligned with its words. */}
+							{alert.addressed?.note ? (
+								<p className='pl-4.5'>
+									<span className='text-muted-foreground'>Note: </span>
+									{alert.addressed.note}
+								</p>
+							) : null}
+						</motion.div>
+					) : null}
+				</AnimatePresence>
+			</>
 		),
 		alertActionsNode: alertActions.length
 			? alertActions.map((action) => {

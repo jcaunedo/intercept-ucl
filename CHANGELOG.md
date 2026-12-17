@@ -9,12 +9,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Intercept Live's **Raise concern** and **Escalate** open their forms, from a card's "…" menu and the patient page's header. A concern joins the alerts everywhere, the Inbox, live feed and handoff included; Escalate attaches the open alerts and the latest values (PRD Monitoring MON-040, MON-041). Layouts only, on sample data. [AL-05, SV-10]
 - AppHeader `onStartHandoff` (`default` variant): **Start handoff**, an outlined button with the handshake icon, 8px right of Theme (intercept.ds `app-header` `1169:318`); its icon alone when the header is narrower than 60rem, no button without the handler. Intercept Live's opens the handoff page while on shift, as the account menu's does (PRD App header HDR-002). [HO-01]
 - Intercept Live's Virtual Sepsis has a **Sepsis bundle compliance** summary above its filters: at one hospital, how many finished cases of the last 30 days had every element on time, SEP-1 and the hospital's own protocol apart, with the element missed most. It stays when nobody is on sepsis watch (PRD Virtual Sepsis VSP-004). Layouts only, on sample data. [VS-08]
 - PRDs **System Administration** (`prds/system-administration.md`, prefix `SYA-`) and **Client Administration** (`prds/client-administration.md`, prefix `CLA-`), each with its Storybook page: Intercept's hospital list, integration health and AI agent registry; the hospital's integrations and write-back, clinician access, alert thresholds, sepsis protocol, recording consent and audit trail. Drafts, docs only. [SA-01] [SA-02] [SA-03] [SA-04] [CA-01] [CA-02] [CA-03] [CA-04] [CA-05] [CA-06]
 
 ### Changed
 
+- Dialog and Sheet opened from a menu item return focus to the menu's button when they close, instead of losing it to the page.
+- Intercept Live's live feed names who an alert was escalated to (it printed the target's id). Layouts only.
 - Intercept Live's **Start handoff** and **Review handoff** open the handoff page in a window of its own, one per handoff, so the app stays up beside it: Close in its header, the draft, the patients, the acknowledgment and signing out in step between the windows, Ask {first name} opening the message in the app, in place when the browser blocks the window (PRD Shift handoff HND-013). Layouts only. [HO-01] [HO-02]
 - Ask Intercept Live: **Clear chat**, a refresh icon in the panel's header left of ×, empties the conversation and the message being typed, as /clear does (intercept.ds `Chat` `1200:1431`). The header's buttons sit 4px apart. Layouts only.
 - Intercept Live Care Plan: a problem's pathways are laid out as its other sections' items (bullet, status beside the name, one muted line, then what it runs and Review / Open pathway), not as a bordered block. `CarePlanPathway` stays for additional pathways, outside a card. [CPL-021]
