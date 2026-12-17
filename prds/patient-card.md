@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Oct 22, 2026
 Created by: Julio Caunedo
-Last updated: Dec 15, 2026
-Latest update: Its use cases and open decisions take the card's prefix: `UC-01` → `PC-UC-01`, `OD-01` → `PC-OD-01`, same numbers ("ID mapping"). Why: done before the first ID sync with Cowork, while a rename is still safe (CONVENTIONS.md → "IDs").
-Recent updates: On Dec 07, **Leading flags**, in order: DNR, the sepsis flag, pressors, Ventilated, ECMO, then the rest, on every flag row. The **Sepsis flag** (PC-086): one per patient, with the germ icon, named for the status: **Sepsis risk**, **Sepsis suspected** or **Sepsis confirmed**, from their record; an open sepsis alert's flag merges into it. The pressors flag carries lucide `droplets` (a drug running into the vein; liquid and flow), Ventilated keeps lucide `wind`, and the MRN under the name carries its label, "MRN: 01033876 - F, 59" (PC-011). Why: the user's calls: what an ICU provider checks first reads first, the three sepsis states stay apart, and the number isn't mistaken for another ID.
+Last updated: Dec 17, 2026
+Latest update: Clinician Intuition Alerts (PC-073) link to the new PRD Clinician concerns, which has the form and what a concern becomes.
+Recent updates: On Dec 15, its use cases and open decisions took the card's prefix, `PC-UC-` and `PC-OD-`, same numbers ("ID mapping"). On Dec 7, the **Leading flags** were set, in order: DNR, the sepsis flag, pressors, Ventilated, ECMO, then the rest, and the **Sepsis flag** (PC-086) became one per patient, named for its status.
 Scope: The Patient card component (compact and expanded variants) for Provider Desktop / Tele-Critical Care Clinical Surveillance.
 Purpose: Defines proposed presentation behavior, states and acceptance criteria for the Patient card, pending clinical and product validation.
 -->
@@ -21,7 +21,7 @@ Purpose: Defines proposed presentation behavior, states and acceptance criteria 
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 15, 2026
+**Last updated:** December 17, 2026
 
 ---
 
@@ -880,6 +880,8 @@ Supported context includes:
 - Clearly distinguish clinician-created concerns from machine-generated events.
 - Preserve unresolved concerns through shift handoff.
 - Support acknowledgment, escalation, and resolution by authorized clinicians.
+
+ℹ️ How a concern is raised, and where it shows once it is: [clinician-concerns.md](clinician-concerns.md), "CNC-020 — What it becomes".
 
 ---
 

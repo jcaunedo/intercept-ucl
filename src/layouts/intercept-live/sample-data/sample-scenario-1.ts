@@ -73,6 +73,8 @@ type ScenarioBeat = {
 	delay?: number;
 	/** What happens, for the hospital bar's Live feed. */
 	label: string;
+	/** The clinician its alert was escalated to accepts it as it plays (Scenario 5's backup; PRD Escalation ESC-014). */
+	acceptsEscalation?: boolean;
 	/** Built when the beat plays, so its times read "just now". */
 	changes: () => ScenarioChanges;
 };

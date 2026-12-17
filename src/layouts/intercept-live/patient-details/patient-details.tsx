@@ -94,6 +94,7 @@ import {
 } from "./consult-panels";
 import type { RespondToSpecialistRequest, SentSpecialistRequest, SpecialistRequestDraft } from "../specialist-request/specialist-request";
 import type { SpecialistNetwork } from "../specialist-request/specialist-ranking";
+import { useCurrentUser } from "../current-user";
 import { askForPatientForm } from "../escalation/escalation-store";
 import { askForFamilyUpdate, useFamilyUpdateHistory, type FamilyUpdateDraft } from "../family-update/family-update-store";
 import type { FamilyContact } from "../shared/family-contact";
@@ -1349,6 +1350,7 @@ function PatientDetailsContent({
 	);
 	// Each family update sent or not sent is a line of the patient's feed (PRD Family update FAM-004).
 	const familyUpdates = useFamilyUpdateHistory(patient.id);
+	const currentUser = useCurrentUser();
 	// The patient's Live feed (UCL LiveFeed), history included: an open alert's lines open it. A consult sent from this
 	// page adds its steps as they happen (PRD Specialty Care Access SCA-064), each opening the consult; the app's consults
 	// come with their own lines in the record.
@@ -1359,13 +1361,14 @@ function PatientDetailsContent({
 				activity: decidedRecord?.activity,
 				alerts: [...alerts, ...leftAlerts, ...(record?.alertHistory ?? [])],
 				familyUpdates,
+				clinician: currentUser?.name,
 				onOpenAlert: navigation ? (alertId) => navigation.openAlert(patient.id, alertId) : undefined,
 			}),
 			...consultLines.map(
 				(line): LiveFeedEntry => ({ id: line.id, at: line.at, kind: "care", title: line.title, detail: line.detail, onSelect: line.open }),
 			),
 		],
-		[record, decidedRecord, alerts, leftAlerts, familyUpdates, navigation, patient.id, consultLines],
+		[record, decidedRecord, alerts, leftAlerts, familyUpdates, currentUser?.name, navigation, patient.id, consultLines],
 	);
 	const openPathwayPanel = useOpenPathwayPanel();
 	const alertPathway = useAlertPathwayPanel();
@@ -1896,7 +1899,7 @@ function patientDetailsView(
 		if (action === "consult-request" && specialistNetwork) askForSpecialistRequest(patientId);
 		// Update family opens the family update panel on the page, when the contacts are known (PRD Family update FAM-020).
 		if (action === "family-update" && familyContacts) askForFamilyUpdate(patientId);
-		// Escalate and Raise concern open the layout's forms, as a card's "…" menu does (PRD Monitoring MON-040, MON-041).
+		// Escalate and Raise concern open the layout's forms, as a card's "…" menu does (PRDs Escalation and Clinician concerns).
 		if (action === "escalate") askForPatientForm("escalate", patientId);
 		if (action === "raise-concern") askForPatientForm("concern", patientId);
 		onAction?.(patientId, action);

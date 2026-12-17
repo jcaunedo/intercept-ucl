@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Button } from "@/components/buttons/button";
 import { exitTransition, motionDistance, overlayVariants, standardTransition, useMotionPreference } from "@/lib/motion";
 import { useReturnFocus } from "@/lib/hooks/use-return-focus";
+import { outsideToasts } from "@/lib/outside-toasts";
 import { cn } from "@/lib/utils";
 
 // A modal window in the middle of the screen, over a scrim that covers the whole app (shadcn's Dialog on Radix). Radix
@@ -84,6 +85,7 @@ function DialogContent({
 	closeLabel = "Close",
 	onOpenAutoFocus,
 	onCloseAutoFocus,
+	onInteractOutside,
 	...props
 }: DialogContentProps) {
 	const returnFocus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus });
@@ -107,7 +109,7 @@ function DialogContent({
 					</DialogPrimitive.Overlay>
 					{/* Centered by a full-screen flex wrapper, so the motion's transform doesn't fight a translate. */}
 					<div className='pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4'>
-						<DialogPrimitive.Content asChild forceMount {...props} {...returnFocus}>
+						<DialogPrimitive.Content asChild forceMount {...props} {...returnFocus} onInteractOutside={outsideToasts(onInteractOutside)}>
 							<motion.div
 								data-slot='dialog-content'
 								initial={{ opacity: 0, ...offset }}

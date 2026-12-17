@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Dec 14, 2026
 Created by: Julio Caunedo
-Last updated: Dec 16, 2026
-Latest update: the shift handoff page is built, so its **Ask {first name}** and its list of unread messages are no longer only specified (COM-033, COM-035; PRD Shift handoff).
-Recent updates: On Dec 14, 2026, the PRD was created: one human communication system with two ways to use it (Care team chat beside the patient, Messages as the workspace), on one conversation model and apart from Ask Intercept Live. The same day, family updates and the family's messages were kept off the Messages page (PRD Messages MSG-027), because messages with the family aren't clinical.
+Last updated: Dec 17, 2026
+Latest update: Escalating a patient, and who it goes to, link to the new PRD Escalation (COM-032, COM-OD-07).
+Recent updates: On Dec 16, 2026, the shift handoff page was built, so its **Ask {first name}** and its list of unread messages are no longer only specified (COM-033, COM-035). On Dec 14, the PRD was created: one human communication system with two ways to use it (Care team chat beside the patient, Messages as the workspace), on one conversation model and apart from Ask Intercept Live.
 Scope: Human communication in Intercept Live's Clinical workspace, across every surface that shows it: the Messages page, the patient's Messages tab, the patient page's header panel (Care team chat), the alert panel's Messages column, and the places that start a message (care team panel, shift handoff). Its integration with Ask Intercept Live, the Video consult and the hospital's messaging. The rules each surface shows stay in its own PRD (Messages, Care team, Chat composer, Video consult, Patient details).
 Purpose: The single home for the communication model: what a conversation is everywhere, how its states behave, what's urgent and who must answer, and which PRD owns what, so the surfaces stop diverging and the open decisions are settled before the next build.
 -->
@@ -251,7 +251,7 @@ Every urgent message asks for an acknowledgment, whoever marked it urgent; a rou
 
 ### COM-032 — Unanswered and escalation
 
-An urgent message that isn't acknowledged doesn't wait in a list: it escalates through Clinical Alerting, as every urgent piece of work does ([care-coordination.md](care-coordination.md), "CCO-002 — Urgent work never depends on this alone"). ⚠️ **Constraint:** this PRD sets no time limit, escalation target or hospital policy. How long before it escalates, and to whom (the charge nurse, the unit's phone, a call), need clinical validation and each hospital's policy (COM-OD-07, with MON-OD-08's escalation targets).
+An urgent message that isn't acknowledged doesn't wait in a list: it escalates through Clinical Alerting, as every urgent piece of work does ([care-coordination.md](care-coordination.md), "CCO-002 — Urgent work never depends on this alone"). ⚠️ **Constraint:** this PRD sets no time limit, escalation target or hospital policy. How long before it escalates, and to whom (the charge nurse, the unit's phone, a call), need clinical validation and each hospital's policy (COM-OD-07, with who each role can escalate to, [escalation.md](escalation.md), ESC-010).
 
 ### COM-033 — Follow-ups
 
@@ -275,7 +275,7 @@ A message is informal clinical communication. It never:
 
 - Carries an order to sign: orders are signed in Order entry ([order-entry.md](order-entry.md)). A message may ask the bedside to act on an order already placed.
 - Replaces the patient's note: notes are written and signed in Clinical documentation ([clinical-documentation.md](clinical-documentation.md)).
-- Replaces the hospital's emergency response: a deteriorating patient is escalated (PDP-092) and a code is called by the hospital's own process.
+- Replaces the hospital's emergency response: a deteriorating patient is escalated ([escalation.md](escalation.md)) and a code is called by the hospital's own process.
 
 Why: each of those has its own sign-off, record and accountability. A message that reads like an order, without them, is a safety risk.
 
@@ -483,7 +483,7 @@ The surfaces share pieces, not one interaction model: Care team chat stays compa
 | COM-OD-04 | ⚠️ **Gap:** what each hospital's messaging supports (identity, patient per conversation, history, presence, typing, delivered, read, acknowledgment, priority, attachments, groups), in Integrated and Overlay mode (COM-040, COM-006) | Engineering, Intercept | Survey Epic Secure Chat, Cerner Secure Messaging, TigerConnect first |
 | COM-OD-05 | Who marks a message urgent, and whether every urgent message asks for an acknowledgment (COM-030, COM-031): both the clinician and the hospital's flag; every urgent message asks for one | Clinical | |
 | COM-OD-06 | 🙋 How a hospital's missing states are explained, so "Sent" alone isn't read as "not delivered" (COM-021) | Product, Design | Name it once on the channel line |
-| COM-OD-07 | 🙋 How long an urgent message waits for an acknowledgment, and who it escalates to, per hospital (COM-032; MON-OD-08) | Clinical, Intercept | Each hospital's policy; no default until validated |
+| COM-OD-07 | 🙋 How long an urgent message waits for an acknowledgment, and who it escalates to, per hospital (COM-032; ESC-010) | Clinical, Intercept | Each hospital's policy; no default until validated |
 | COM-OD-08 | 🙋 Whether messages carry a category (lab request, medication update, status update) for operational logging, and who sets it (COM-004; Spec §5.3) | Product, Operations | From the quick request when one is used; none otherwise |
 | COM-OD-09 | 🙋 Whether a message can carry a follow-up, or follow-ups stay bedside tasks and Inbox items (COM-033) | Product | Tasks and Inbox items |
 | COM-OD-10 | 🙋 Whether the specialist messages the requesting clinician outside the consult session, and through which channel (§2, §10) | Product, Clinical | Inside the consult only for now |

@@ -114,6 +114,7 @@ import {
 	useSpecialistsAnswerOnTheirOwn,
 } from "./specialist-request/specialist-request-store";
 import { HandoffNotices } from "./shift-handoff/handoff-notices";
+import { answerEscalation, useWaitingEscalations } from "./escalation/escalation-store";
 import { useHandoffWindow } from "./shift-handoff/handoff-window";
 import { handoffPlan, sendHandoffAsItStands, ShiftHandoffPage } from "./shift-handoff/shift-handoff";
 import type { ShiftHandoffData, ShiftHandoffSource } from "./shift-handoff/shift-handoff-data";
@@ -660,7 +661,15 @@ type InterceptLiveProps = {
  * The alert a page opened: the patient's, and which one when the page knows (a toast does, a card's bar doesn't).
  * `consult`: opened to start the video consult, so the call is already ringing.
  */
-type OpenAlert = { patientId: string; alertId?: string; consult?: boolean | "answered"; focus?: "discharge" };
+type OpenAlert = {
+	patientId: string;
+	alertId?: string;
+	consult?: boolean | "answered";
+	focus?: "discharge";
+	/** Opened to answer an escalation, by its request; with no `alertId`, one sent with no alert. `declining` asks why. */
+	escalation?: string;
+	declining?: boolean;
+};
 
 /** What the alert modal needs from the shell. */
 type AlertControls = {
@@ -692,6 +701,8 @@ type PrototypeShortcut = {
 	/** Keeps the specialist's side on screen (Prototype › View as specialist); any other shortcut goes back to the clinician's. */
 	keepsSpecialistView?: boolean;
 };
+
+const noAlerts: TriageAlert[] = [];
 
 /** A teammate on shift as a huddle's person. */
 const huddlePerson = (person: TeamOnShiftPerson): HuddlePerson => ({
@@ -1061,6 +1072,7 @@ function InterceptLive({
 		setViewingAs(name);
 		setHandoffView(null);
 	};
+	const waitingEscalations = useWaitingEscalations(alerts ?? noAlerts);
 	const clinicianShortcuts: PrototypeShortcut[] =
 		clinicianViews?.length && (prototypeShortcuts.length || onResetPrototype)
 			? [
@@ -1085,6 +1097,22 @@ function InterceptLive({
 								acknowledgeHandoff(user.name, recipient.name);
 							},
 						})),
+					// The same for an escalation they sent (PRD Escalation ESC-014): the latest, so each label is one request.
+					...waitingEscalations
+						.filter((request) => request.by.name === user.name)
+						.slice(-1)
+						.flatMap((request) => [
+							{
+								group: "Escalation",
+								label: `${request.person.name} accepts`,
+								onSelect: () => answerEscalation(request.id, { accepted: true }),
+							},
+							{
+								group: "Escalation",
+								label: `${request.person.name} declines`,
+								onSelect: () => answerEscalation(request.id, { accepted: false, reason: "With another patient" }),
+							},
+						]),
 				]
 			: [];
 	const specialistShortcuts = React.useMemo<PrototypeShortcut[]>(
@@ -1376,6 +1404,8 @@ function InterceptLive({
 						alertId,
 						consult: options?.consult,
 						focus: options?.focus,
+						escalation: options?.escalation,
+						declining: options?.declining,
 						open: true,
 						key: (current?.key ?? 0) + 1,
 					}));

@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 11, 2026
 Created by: Julio Caunedo
-Last updated: Dec 11, 2026
-Latest update: The post-thrombolysis checks gain the rest of DU-21, built: each check's three findings (neuro change, headache or vomiting, bleeding) and the 24 h CT head antithrombotics wait for (CSU-040); a blood pressure over target, or a finding, now alerts the nurse and the hub, and the nurse's recheck after treatment shows under the check (CSU-041, CSU-042). In Scenario 5, Linda's 03:47 check reads 184/100, alerts, and is rechecked at 172/94 after labetalol. Why: SV-19 and DU-21 ask for the assessment, the imaging and the alert, which kept the schedule from being done.
-Recent updates: Earlier on Dec 11, 2026, CSU-041 began linking to the new PRD Shared bedside tasks (BTK-020, BTK-023), and the post-thrombolysis checks were built (CSU-040, CSU-041): Linda Shaw's neuro and blood pressure checks under her stroke pathway, on her alert and her page. The PRD was created the same day, as a module PRD mapping each surveillance requirement (SV-01 to SV-20) to the PRD that owns it.
+Last updated: Dec 17, 2026
+Latest update: SV-10's actions, escalating and raising a concern, link to the new PRDs Escalation and Clinician concerns.
+Recent updates: On Dec 11, 2026, the post-thrombolysis checks were built and gained the rest of DU-21: each check's three findings and the 24 h CT head (CSU-040), an alert to the nurse and the hub for a blood pressure over target or a finding, and the nurse's recheck after treatment (CSU-041, CSU-042). The PRD was created the same day, mapping each surveillance requirement (SV-01 to SV-20) to the PRD that owns it.
 Scope: The Tele-Critical Care Clinical Surveillance module (Spec §5.2) in Intercept Live's Clinical workspace, as a whole: which PRD owns each surveillance requirement (SV-01 to SV-20), what's built, and the parts no screen PRD owns: a hospital's connection state, the possible-artifact marker, a value's status against its target, the post-thrombolysis check schedule and the view by diagnosis.
 Purpose: One place to see where surveillance stands and what's missing, so its open parts get an owner and its rules aren't written twice.
 -->
@@ -23,7 +23,7 @@ Purpose: One place to see where surveillance stands and what's missing, so its o
 **Source:** the screens' own PRDs list their files (§2). §7: `alert-panel/stroke-checks.tsx`, its sample `alert-panel/sample-data/sample-stroke-checks.ts`. Not built: the parts in §4 to §6 and §8  
 **Figma:** Intercept-Live (the screens' frames, in their PRDs); none for §4 to §8  
 **Status:** A module PRD: most of the module is built and owned by screen PRDs (§2); §7 is built in the prototype, ahead of Figma; §4 to §6 and §8 are not designed  
-**Last updated:** December 11, 2026
+**Last updated:** December 17, 2026
 
 ---
 
@@ -56,7 +56,7 @@ The module's rule, which every screen follows: **a value is never shown as more 
 | SV-07 | Camera with telemetry over it | [bedside-camera.md](bedside-camera.md) CAM-003; MON-031 | ✅ Built |
 | SV-08 | Source and age on every value; stale marked; missing never zero | [patient-card.md](patient-card.md) PC-090, PC-091, PC-092, PC-126, PC-143; MON-050; [patient-details.md](patient-details.md) PDP-120; PMN-021; PDT-031, PDT-032 | ⚠️ Partly: not on the Monitoring card (PMC-OD-01) or the monitor (PMN-021); a hospital's state is §4 |
 | SV-09 | A named score, its 24 h change and what drives it | PC-030, PC-031, PC-032; PDP-012; PMC-012 | ⚠️ Partly: what drives it shows only in a deterioration alert (PDP-012) |
-| SV-10 | From what they see to acting: open, alert, call the bedside | MON-040, MON-041; AMM-004, AMM-006, AMM-013; CAM-007 | ✅ Built |
+| SV-10 | From what they see to acting: open, alert, call the bedside | [escalation.md](escalation.md) ESC-001, ESC-010; [clinician-concerns.md](clinician-concerns.md) CNC-002, CNC-010; AMM-004, AMM-006, AMM-013; CAM-007 | ✅ Built |
 | SV-11 | Census changes (admit, move, discharge) to reconcile | [patients.md](patients.md) CEN-030, CEN-031; PDP-122 | ⚠️ Partly: the status shows; confirming it isn't built |
 | SV-12 | Camera presets | CAM-004 | ✅ Built |
 | SV-13 | One template per device class, the vendor's words from the device profile | MON-072 to MON-074, MON-062; PMN-030 | ⚠️ Partly: one monitor template; no vendor labels, no ventilator or pump template; palette open (MON-OD-10) |
@@ -215,7 +215,7 @@ SV-18 asks for the same four panels for every diagnosis (vital signs, ventilator
 | CSU-OD-08 | 🙋 Whether a finding at a check (neuro change, headache or vomiting, bleeding) alerts the nurse and the hub as a blood pressure over target does | Intercept clinical lead | Yes, with **New finding** (CSU-041) |
 | CSU-OD-09 | 🙋 Whether Intercept schedules the rechecks after an over-target blood pressure (every 10 min until under?) and escalates when they stay over | Clinical | Show rechecks as charted; the hospital's protocol sets their rhythm (CSU-042) |
 
-ℹ️ Module-wide decisions already open elsewhere, not repeated here: the score and its name, severities, freshness intervals and trends ([patient-card.md](patient-card.md), PC-OD-02 to PC-OD-18); the panel's definition, reordering, the focus view and the parameter palette ([monitoring.md](monitoring.md), MON-OD-01 to MON-OD-13); the waveform set and device alarms (PMN-OD-02 to PMN-OD-04, PMC-OD-01 to PMC-OD-04).
+ℹ️ Module-wide decisions already open elsewhere, not repeated here: the score and its name, severities, freshness intervals and trends ([patient-card.md](patient-card.md), PC-OD-02 to PC-OD-18); the panel's definition, reordering, the focus view and the parameter palette ([monitoring.md](monitoring.md), MON-OD-01 to MON-OD-12); escalation targets ([escalation.md](escalation.md), ESC-OD-01) and a concern's severity ([clinician-concerns.md](clinician-concerns.md), CNC-OD-01); the waveform set and device alarms (PMN-OD-02 to PMN-OD-04, PMC-OD-01 to PMC-OD-04).
 
 ## 13. Out of scope
 

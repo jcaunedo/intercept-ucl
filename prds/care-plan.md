@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 20, 2026
 Created by: Julio Caunedo
-Last updated: Dec 16, 2026
-Latest update: A problem's pathways are laid out as its other sections' items, so the whole card reads one way (CPL-021). Add update and Update progress open in a modal, as a problem's history does, instead of a side panel (CPL-005, CPL-014, CPL-061); in the card's footer they're text links instead of outlined buttons (CPL-012).
-Recent updates: On Dec 15, 2026, the footer's actions moved to the left and Last assessed to the right (CPL-012). On Dec 11, CPL-025 linked to the new PRD Shared bedside tasks for what a bedside task adds to an action. On Dec 9, the Summary's indicators became chips in the filter bar, after the search, as Intercept-Live's Care Plan draws them.
+Last updated: Dec 17, 2026
+Latest update: The escalation paths link to the new PRD Escalation (CPL-025).
+Recent updates: On Dec 16, a problem's pathways were laid out as its other sections' items (CPL-021), Add update and Update progress came to open in a modal instead of a side panel (CPL-005, CPL-014, CPL-061), and in the card's footer they became text links (CPL-012). On Dec 15, the footer's actions moved to the left and Last assessed to the right (CPL-012).
 Scope: The care plan in Intercept Live: its model (problems, goals, interventions, pathways, actions, evidence, recommendations, history), the Patient details Care Plan tab (`CarePlanSection`) and the Overview's Care plan card (`CarePlanCard`), in src/layouts/intercept-live/patient-details/sections/care-plan-section.tsx. Moved out of PRD Patient details ("Care plan and activity", "Care Plan tab").
 Purpose: One place for what the care plan is and does, so the tab, the Overview's card, the alert's pathway and the work that follows agree, and the decisions behind them aren't reopened.
 -->
@@ -23,7 +23,7 @@ Purpose: One place for what the care plan is and does, so the tab, the Overview'
 **Figma:** the tab is Intercept-Live "Care Plan" (`440:22439`): a problem's card is its `careplan-card` (`428:9890`), an additional pathway its `PathwayBlock` (`416:7915`); the Overview's card follows Intercept-Live "Care plan" (`242:12310`)  
 **Version:** 0.3  
 **Status:** Draft — the prototype builds the tab Figma draws, plus each problem's Up next, Actions, Last assessed, Add update and Update progress: the filter bar (search, the Summary's chips (CPL-010), Add problem), problem cards with Goals, Interventions, Investigations and Pathways, goals one by one with their progress where the sample record has them (Karen Bennett), Intercept's suggested goal progress with Confirm and Dismiss, pathways inside the problems they treat (Recommended, In progress), the additional pathways beside the problems, and keep or transfer. Met problems list with the others under All. The problem-centric model (§3) and every requirement marked ⚠️ **Not built** are specified only. Pending clinical and client validation (§9).  
-**Last updated:** December 16, 2026
+**Last updated:** December 17, 2026
 
 ---
 
@@ -652,7 +652,7 @@ An action assigned to a clinician is also in their **Inbox**, under **To do** ([
 
 - Both places show the same action: a change of status, a reassignment or completing it shows in both.
 - Opening it from the Inbox opens the patient on its problem.
-- An urgent action follows the escalation paths ([monitoring.md](monitoring.md), "MON-040 — Escalation paths"); it never relies on the Inbox alone.
+- An urgent action follows the escalation paths ([escalation.md](escalation.md), "ESC-010 — Who it goes to"); it never relies on the Inbox alone.
 
 ### CPL-026 — Up next
 
@@ -766,7 +766,7 @@ Two kinds of words a clinician adds:
 **Add update** sits on the plan (CPL-002) and on each problem's card (CPL-012). The Intercept team and the hospital team can add one, as their permissions and access allow. Each is recorded with its author, role, team and time, and shows in the Care Plan History and, when it's about a problem, in that problem's history.
 
 - A clinical update isn't a note: it isn't signed or filed as clinical documentation ([patient-details-notes.md](patient-details-notes.md)), and it doesn't repeat the record's documentation. It stays Intercept's own and is never written back to the hospital's record; what belongs in the record is written as a note.
-- ⚠️ **Risk:** urgent communication must never depend on a clinical update or a recommendation being read. Escalation, calls and messages stay the way to reach someone now ([monitoring.md](monitoring.md), "MON-040 — Escalation paths"; [messages.md](messages.md)).
+- ⚠️ **Risk:** urgent communication must never depend on a clinical update or a recommendation being read. Escalation, calls and messages stay the way to reach someone now ([escalation.md](escalation.md), "ESC-010 — Who it goes to"; [messages.md](messages.md)).
 
 ### CPL-070 — Who can do what
 

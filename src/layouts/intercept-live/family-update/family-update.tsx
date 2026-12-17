@@ -326,7 +326,7 @@ function FamilyUpdate({
 			</div>
 
 			{done && onNewUpdate ? (
-				<div className='flex shrink-0 justify-end border-t border-border p-4'>
+				<div className='flex shrink-0 justify-end p-4'>
 					<Button onClick={onNewUpdate}>
 						{questions.length ? <MessageCircleQuestionIcon aria-hidden='true' /> : <PlusIcon aria-hidden='true' />}
 						{questions.length ? "Reply" : "New update"}
@@ -335,7 +335,7 @@ function FamilyUpdate({
 			) : null}
 
 			{draftState ? (
-				<div className='flex shrink-0 flex-col border-t border-border'>
+				<div className='flex shrink-0 flex-col'>
 					{/* Don't send asks why first (FAM-040, BR-07): a reason is required, a note with Other. */}
 					<AnimatePresence initial={false}>
 						{declining ? (

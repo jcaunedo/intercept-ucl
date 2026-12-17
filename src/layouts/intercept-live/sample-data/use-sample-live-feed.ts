@@ -12,6 +12,7 @@ import {
 import { consentText, type DischargeDecision, type DischargePlan, type ReferralOutcome } from "../alert-panel/discharge-plan";
 import type { KeepOrTransferDecision, TransferChoice } from "../alert-panel/keep-or-transfer";
 import type { BundleDecision } from "../alert-panel/sepsis-bundle";
+import { acceptAlertEscalation } from "../escalation/escalation-store";
 import type { CensusPatient } from "../patients/patients-panel";
 import type { InboxItem } from "../inbox/inbox-panel";
 import type { TransitionDecision } from "../patient-details/sections/transition-section";
@@ -137,19 +138,21 @@ function alertActionEntry(
 	targets: EscalationTarget[],
 ): Omit<PatientActivity, "id" | "at"> {
 	const about = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(" · ");
+	// Someone else signed in (Prototype › View as) by name.
+	const by = action.by && action.by.name !== sampleUser.name ? action.by.name : YOU;
 	switch (action.type) {
 		case "acknowledge":
-			return { kind: "alert", title: "Alert acknowledged", detail: alert.title, by: YOU };
+			return { kind: "alert", title: "Alert acknowledged", detail: alert.title, by };
 		case "unacknowledge":
-			return { kind: "alert", title: "Acknowledge taken back", detail: alert.title, by: YOU };
+			return { kind: "alert", title: "Acknowledge taken back", detail: alert.title, by };
 		case "escalate": {
 			const to = targets.find((target) => target.id === action.targetId)?.name ?? action.targetId;
-			return { kind: "alert", title: `Alert escalated to ${to}`, detail: about(alert.title, action.note), by: YOU };
+			return { kind: "alert", title: `Alert escalated to ${to}`, detail: about(alert.title, action.note), by };
 		}
 		case "resolve":
-			return { kind: "alert", title: "Alert resolved", detail: about(alert.title, action.reason, action.note), by: YOU };
+			return { kind: "alert", title: "Alert resolved", detail: about(alert.title, action.reason, action.note), by };
 		case "decline":
-			return { kind: "alert", title: "Marked AI wrong", detail: about(alert.title, action.note), by: YOU };
+			return { kind: "alert", title: "Marked AI wrong", detail: about(alert.title, action.note), by };
 	}
 }
 
@@ -394,6 +397,7 @@ function useSampleLiveFeed() {
 			if (!Object.keys(changes).length) return;
 			setBeats((current) => [...current, { scenario, after: beat.after, alertId: beat.alertId, changes, at }]);
 			setCaption(beat.label);
+			if (beat.acceptsEscalation && beat.alertId) acceptAlertEscalation(beat.alertId);
 			for (const { patientId, ...entry } of changes.log ?? []) addActivity(patientId, entry);
 		},
 		[addActivity],

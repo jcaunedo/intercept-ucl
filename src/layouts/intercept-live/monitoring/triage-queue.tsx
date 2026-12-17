@@ -25,6 +25,7 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { Label } from "@/components/forms/label";
 import { RadioGroup, RadioGroupItem } from "@/components/forms/radio-group";
 import { Textarea } from "@/components/forms/textarea";
+import { accountMenuStatusDotClassName, accountMenuStatusLabels, type AccountMenuStatus } from "@/components/navigation/account-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/navigation/tabs";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import {
@@ -37,6 +38,8 @@ import {
 	useMotionPreference,
 } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+
+import { clinicianRole, useCurrentUser, type CurrentUser } from "../current-user";
 
 // The Monitoring page's triage queue (PRD Monitoring MON-020–MON-023): every active alert on the panel in one list,
 // highest priority first, with the actions that address it. Draft, ahead of Figma: intercept.ds has no queue yet.
@@ -80,7 +83,7 @@ type TriageAlert = {
 	/** An AI agent's alert: what it recommends, and the evidence behind it (PRD MON-023). */
 	recommendation?: string;
 	evidence?: string[];
-	/** A clinician concern (PRD MON-041): why, in their words, what to watch for, and when to look again (ISO 8601). */
+	/** A clinician concern (PRD CNC-020): why, in their words, what to watch for, and when to look again (ISO 8601). */
 	rationale?: string;
 	watch?: string;
 	recheckAt?: string;
@@ -88,9 +91,24 @@ type TriageAlert = {
 	carriedOver?: boolean;
 	/**
 	 * When it was addressed, ISO 8601, and the details: by the signed-in clinician, or by `by` when someone else did it
-	 * (e.g. "Ashley Bell, RN" resolving it at the bedside). `to` is an escalation's target id, `toName` their name.
+	 * (e.g. "Ashley Bell, RN" resolving it at the bedside). `to` is an escalation's target id, `toName` their name,
+	 * `snapshot` the patient's values as it was sent (PRD ESC-012), `requestId` the request its receiver answers (ESC-014).
 	 */
-	addressed?: { at: string; by?: string; to?: string; toName?: string; reason?: string; note?: string };
+	addressed?: {
+		at: string;
+		by?: string;
+		to?: string;
+		toName?: string;
+		reason?: string;
+		note?: string;
+		snapshot?: string[];
+		requestId?: string;
+	};
+	/**
+	 * What was done to it before `status`, oldest first, e.g. an earlier escalation when it was sent again (PRD ESC-011).
+	 * Every step stays on record: the live feed shows each as its own line.
+	 */
+	statusHistory?: { status: TriageAlertStatus; addressed: NonNullable<TriageAlert["addressed"]> }[];
 	/**
 	 * A hospital calling the hub about it (Scenario 2): when the alert is new, it rings as a consult request (AlertToast's
 	 * `consult-request`) instead of toasting as an alert. Answer opens the alert with the call already on.
@@ -113,11 +131,30 @@ type TriageConsultRequest = {
 	ringAfter?: number;
 };
 
-/** Someone an alert can be escalated to (PRD MON-040). */
-type EscalationTarget = { id: string; name: string; description: string };
+/** Someone an alert can be escalated to (PRD ESC-010). */
+type EscalationTarget = {
+	id: string;
+	name: string;
+	description: string;
+	/**
+	 * The Intercept clinician it reaches, who accepts or declines (PRD ESC-014). Without one (a hospital's charge nurse),
+	 * nobody answers it here.
+	 */
+	person?: EscalationPerson;
+	/** Where they are now, as their account menu says (PRD Account menu ACM-020). Without it, none shows. */
+	status?: AccountMenuStatus;
+	/** The roles that can send to it. Without it, every role. */
+	roles?: ReturnType<typeof clinicianRole>[];
+};
 
-/** What the clinician did to an alert. The app sends it to Clinical Alerting, which records who and when. */
-type TriageAlertAction =
+/** Who answers an escalation: their name as they sign in, and what follows it, e.g. "MD". */
+type EscalationPerson = { name: string; credentials?: string };
+
+/**
+ * What the clinician did to an alert, and who they are (`by`), when the shell knows. The app sends it to Clinical
+ * Alerting, which records who and when.
+ */
+type TriageAlertAction = { by?: CurrentUser } & (
 	| { type: "acknowledge" }
 	/** Undoes the clinician's own Acknowledge: the alert is active again (the alert modal's Acknowledged toggle). */
 	| { type: "unacknowledge" }
@@ -127,11 +164,14 @@ type TriageAlertAction =
 			note: string;
 			/** A specialist consult requested in the same click, e.g. the overflow's Neurology, Emergent (PRD Specialty Care Access SCA-014). */
 			consult?: { specialty: string; urgency: string };
-			/** The evidence snapshot (MON-040): the patient's latest values as it was sent, one line each. */
+			/** The evidence snapshot (ESC-012): the patient's latest values as it was sent, one line each. */
 			snapshot?: string[];
+			/** Alerts sent together share one, so their receiver answers once (ESC-014). */
+			requestId?: string;
 	  }
 	| { type: "resolve"; reason: string; note: string }
-	| { type: "decline"; note: string };
+	| { type: "decline"; note: string }
+);
 
 /** The patient details a row shows. */
 type TriageQueuePatient = {
@@ -163,8 +203,32 @@ const sources: Record<TriageAlertSource["kind"], { label: string; icon: LucideIc
 // Why an alert is resolved (PRD MON-022: resolving requires one).
 const resolutionReasons = ["Treated", "Artifact or false alarm", "Expected for this patient", "Duplicate"];
 
+/** Everything done to the alert, oldest first: its history, then its status now. */
+const alertStatusChanges = ({ status, addressed, statusHistory = [] }: TriageAlert) =>
+	status && status !== "active" && addressed ? [...statusHistory, { status, addressed }] : statusHistory;
+
 /** Resolved and declined alerts leave the queue. */
 const isOpenAlert = (alert: TriageAlert) => alert.status !== "resolved" && alert.status !== "declined";
+
+/** "Mark Sullivan, MD". */
+const escalationPersonName = ({ name, credentials }: EscalationPerson) => [name, credentials].filter(Boolean).join(", ");
+
+/**
+ * Who this clinician can send to (PRD ESC-010): the ones their role can, never themselves. Everyone outside the shell,
+ * where nobody is signed in.
+ */
+const escalationTargetsFor = (targets: EscalationTarget[], user: CurrentUser | null) =>
+	user
+		? targets.filter(
+				(target) => target.person?.name !== user.name && (!target.roles || target.roles.includes(clinicianRole(user.role))),
+			)
+		: targets;
+
+/** The one Send to starts on: the first available who doesn't have it already (`except`), else the first who doesn't. */
+const preferredTarget = (targets: EscalationTarget[], except?: string) => {
+	const others = targets.filter((target) => target.id !== except);
+	return others.find((target) => !target.status || target.status === "available") ?? others[0] ?? targets[0];
+};
 
 /** The highest severity among the open alerts, or none when nothing is open (e.g. for the Sidebar's alert dot). */
 const worstOpenSeverity = (alerts: TriageAlert[]): TriageAlertSeverity | undefined =>
@@ -220,30 +284,33 @@ function formatAge(from: string, now: number) {
 
 /**
  * The line that says who did what, and when. With `now`, the time also says how long ago ("1:09 PM · 12 min ago"): the
- * alert modal passes it (Nov 4, 2026, user's call); the queue's rows show the alert's age beside it already.
+ * alert modal passes it (Nov 4, 2026, user's call); the queue's rows show the alert's age beside it already. `you` is the
+ * signed-in clinician's name: what someone else did says who.
  */
-function stateLine(alert: TriageAlert, targets: EscalationTarget[], now?: number | null) {
+function stateLine(alert: TriageAlert, targets: EscalationTarget[], now?: number | null, you?: string) {
 	const when = (iso: string) => {
 		if (now == null) return formatTime(iso);
 		const age = formatAge(iso, now);
 		return `${formatTime(iso)} · ${age === "just now" ? age : `${age} ago`}`;
 	};
 	const at = alert.addressed ? when(alert.addressed.at) : "";
+	const by = alert.addressed?.by && alert.addressed.by !== you ? alert.addressed.by : "you";
 	switch (alert.status) {
 		case "acknowledged":
-			return { icon: CheckIcon, text: `Acknowledged by you · ${at}` };
+			return { icon: CheckIcon, text: `Acknowledged by ${by} · ${at}` };
 		case "escalated": {
-			const to = targets.find((target) => target.id === alert.addressed?.to)?.name ?? alert.addressed?.to;
-			return { icon: ArrowUpRightIcon, text: `Escalated to ${to} by you · ${at}` };
+			const target = targets.find((item) => item.id === alert.addressed?.to);
+			const to = you && target?.person?.name === you ? "you" : (target?.name ?? alert.addressed?.to);
+			return { icon: ArrowUpRightIcon, text: `Escalated to ${to} by ${by} · ${at}` };
 		}
 		case "resolved": {
 			// Who resolved it (the clinician, or `by`), when, and why when there's a reason.
 			if (!alert.addressed) return { icon: CheckCheckIcon, text: "Resolved" };
 			const reason = alert.addressed.reason ? ` · ${alert.addressed.reason}` : "";
-			return { icon: CheckCheckIcon, text: `Resolved by ${alert.addressed.by ?? "you"} · ${at}${reason}` };
+			return { icon: CheckCheckIcon, text: `Resolved by ${by} · ${at}${reason}` };
 		}
 		case "declined":
-			return { icon: Undo2Icon, text: `Marked AI wrong by you · ${at}` };
+			return { icon: Undo2Icon, text: `Marked AI wrong by ${by} · ${at}` };
 		default:
 			return alert.source.kind === "manual"
 				? { icon: UserRoundIcon, text: `Raised by ${alert.source.name} · ${when(alert.firedAt)}` }
@@ -361,7 +428,7 @@ function ResolveForm({
 	);
 }
 
-/** Send to: who an alert or a patient is escalated to (PRD MON-040). The alert's form and the patient's both show it. */
+/** Send to: who an alert or a patient is escalated to (PRD ESC-010). The alert's form and the patient's both show it. */
 function EscalationTargetField({
 	targets,
 	value,
@@ -383,7 +450,15 @@ function EscalationTargetField({
 					<div key={target.id} className='flex items-start gap-2'>
 						<RadioGroupItem id={`${id}-${target.id}`} value={target.id} className='mt-0.5' />
 						<Label htmlFor={`${id}-${target.id}`} className='flex flex-col items-start gap-0'>
-							<span className='font-semibold'>{target.name}</span>
+							<span className='flex flex-wrap items-center gap-x-2'>
+								<span className='font-semibold'>{target.name}</span>
+								{target.status ? (
+									<span className='flex items-center gap-1 text-xs font-normal text-muted-foreground'>
+										<span aria-hidden='true' className={cn("size-2 rounded-full", accountMenuStatusDotClassName[target.status])} />
+										{accountMenuStatusLabels[target.status]}
+									</span>
+								) : null}
+							</span>
 							<span className='text-xs font-normal text-muted-foreground'>{target.description}</span>
 						</Label>
 					</div>
@@ -416,18 +491,41 @@ function ConcernDetails({ alert, className }: { alert: TriageAlert; className?: 
 	);
 }
 
-/** Who to escalate to, and a note. The alert travels with it (PRD MON-040). */
+/** The patient's values as an alert was escalated, one line each (PRD ESC-012). Nothing on an alert that isn't escalated. */
+function EscalationValues({ alert, className }: { alert: TriageAlert; className?: string }) {
+	const id = React.useId();
+	const snapshot = alert.status === "escalated" ? alert.addressed?.snapshot : undefined;
+	if (!snapshot?.length) return null;
+	return (
+		<div className={className}>
+			<p id={id} className='text-muted-foreground'>
+				Values when sent
+			</p>
+			<ul aria-labelledby={id} className='tabular-nums'>
+				{snapshot.map((line) => (
+					<li key={line}>{line}</li>
+				))}
+			</ul>
+		</div>
+	);
+}
+
+/** Who to escalate to, and a note. The alert travels with it (PRD ESC-010). */
 function EscalateForm({
-	targets,
+	targets: everyTarget,
+	sentTo,
 	onAction,
 	onCancel,
 }: {
 	targets: EscalationTarget[];
+	/** Who has it already, when it's being sent again: the form starts on someone else. */
+	sentTo?: string;
 	onAction: (action: TriageAlertAction) => void;
 	onCancel: () => void;
 }) {
 	const id = React.useId();
-	const [targetId, setTargetId] = React.useState(targets[0]?.id);
+	const targets = escalationTargetsFor(everyTarget, useCurrentUser());
+	const [targetId, setTargetId] = React.useState(preferredTarget(targets, sentTo)?.id);
 	const [note, setNote] = React.useState("");
 
 	return (
@@ -483,6 +581,7 @@ function TriageQueueRow({
 	ref?: React.Ref<HTMLLIElement>;
 }) {
 	const { prefersReducedMotion, resolve } = useMotionPreference();
+	const user = useCurrentUser();
 	const [evidenceOpen, setEvidenceOpen] = React.useState(false);
 	const status = alert.status ?? "active";
 	const open = isOpenAlert(alert);
@@ -490,11 +589,11 @@ function TriageQueueRow({
 	const source = sources[alert.source.kind];
 	const SourceIcon = source.icon;
 	const overdue = status === "active" && alert.respondBy && now !== null && now > Date.parse(alert.respondBy);
-	const state = stateLine(alert, targets);
+	const state = stateLine(alert, targets, undefined, user?.name);
 	const formKind = form?.alertId === alert.id ? form.kind : null;
 	const act = (action: TriageAlertAction) => {
 		onFormChange(null);
-		onAction(alert.id, action);
+		onAction(alert.id, user ? { ...action, by: user } : action);
 	};
 	const location = patient ? [patient.unit, patient.bed, patient.hospital].filter(Boolean).join(" · ") : "";
 
@@ -610,6 +709,7 @@ function TriageQueueRow({
 					</span>
 				</p>
 			) : null}
+			<EscalationValues alert={alert} className='-mt-1 pl-4 text-xs text-foreground' />
 
 			{open ? (
 				<>
@@ -626,7 +726,8 @@ function TriageQueueRow({
 									Acknowledge
 								</Button>
 							) : null}
-							{status !== "escalated" && targets.length ? (
+							{/* Still there once it's escalated: it can be sent to someone else (PRD ESC-011). */}
+							{targets.length ? (
 								<Button variant='ghost' size='xs' onClick={() => onFormChange({ alertId: alert.id, kind: "escalate" })}>
 									<ArrowUpRightIcon aria-hidden='true' />
 									Escalate
@@ -642,7 +743,13 @@ function TriageQueueRow({
 						{formKind === "resolve" ? (
 							<ResolveForm key='resolve' alert={alert} onAction={act} onCancel={() => onFormChange(null)} />
 						) : formKind === "escalate" ? (
-							<EscalateForm key='escalate' targets={targets} onAction={act} onCancel={() => onFormChange(null)} />
+							<EscalateForm
+								key='escalate'
+								targets={targets}
+								sentTo={status === "escalated" ? alert.addressed?.to : undefined}
+								onAction={act}
+								onCancel={() => onFormChange(null)}
+							/>
 						) : null}
 					</AnimatePresence>
 				</>
@@ -769,8 +876,14 @@ export {
 	compareTriageAlerts,
 	ConcernDetails,
 	EscalateForm,
+	escalationPersonName,
 	EscalationTargetField,
+	escalationTargetsFor,
+	EscalationValues,
+	NoteField,
+	preferredTarget,
 	ResolveForm,
+	RowForm,
 	severityOrder,
 	stateLine,
 	isOpenAlert,
@@ -778,8 +891,10 @@ export {
 	lastFiredAt,
 	rankTriageAlerts,
 	sortAddressedAlerts,
+	alertStatusChanges,
 	TriageAlertList,
 	TriageQueue,
+	type EscalationPerson,
 	type EscalationTarget,
 	type TriageAlert,
 	type TriageAlertAction,

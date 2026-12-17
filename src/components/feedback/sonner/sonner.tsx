@@ -838,6 +838,8 @@ function Toaster({
 			data-slot='toaster-region'
 			data-hidden={hiddenNow || undefined}
 			inert={hiddenNow}
+			// An open modal turns off the pointer for everything outside it; a kept toast shows over it and must be answered.
+			style={{ pointerEvents: kept ? "auto" : undefined }}
 			initial={false}
 			animate={
 				hiddenNow

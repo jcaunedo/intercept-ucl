@@ -307,7 +307,8 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, records = noRecor
 	const decider = useOrderDecider();
 	const orderItems = useOrderInboxItems(itemsProp, records, decider);
 	// What a colleague handed over, once acknowledged; until then, the handoff itself asks for it, over the list.
-	const incoming = useIncomingHandoffs(useCurrentUser()?.name);
+	const you = useCurrentUser()?.name;
+	const incoming = useIncomingHandoffs(you);
 	const handoffItems = useHandoffInboxItems(incoming);
 	const items = React.useMemo(
 		() => [...consultItems, ...familyItems, ...orderItems, ...handoffItems],
@@ -681,7 +682,7 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, records = noRecor
 													>
 														{due.text}
 													</span>
-												) : row.done?.by ? (
+												) : row.done?.by && row.done.by !== you ? (
 													<span className='truncate text-xs text-muted-foreground'>by {row.done.by}</span>
 												) : null}
 											</div>

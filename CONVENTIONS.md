@@ -87,6 +87,8 @@ Each PRD has its own prefix. The same prefix with a suffix numbers the PRD's oth
 | `COM-` | Clinical communication (`prds/clinical-communication.md`; `CC-` is Cowork's and the Chat composer's, `CCO-` Care coordination's) | Dec 14, 2026 |
 | `SYA-` | System Administration (`prds/system-administration.md`; `SA-` is Cowork's) | Dec 16, 2026 |
 | `CLA-` | Client Administration (`prds/client-administration.md`; `CA-` and `CL-` are Cowork's) | Dec 16, 2026 |
+| `ESC-` | Escalation (`prds/escalation.md`; the numbers it skips were concerns, `CNC-` since the same day, before any sync) | Dec 17, 2026 |
+| `CNC-` | Clinician concerns (`prds/clinician-concerns.md`) | Dec 17, 2026 |
 
 This table is the only list of the repo's prefixes: other docs point here.
 
@@ -195,7 +197,7 @@ Not prototype users: Scheduling Coordinator, Support Coordinator and Operations 
 - **"The clinician"** means any of the three clinical roles. Name the role only where behavior differs.
 - **The Critical Care RN and the bedside nurse are never merged.** They sit on opposite sides of the service (glossary, "Service-deliverer"); never write "the nurse" alone.
 - **Where behavior differs by role**, the PRD says what each role can do and what a role without the permission sees, with Requirements §4 as the baseline: a table of capabilities against roles when more than two roles differ. No PRD owns permissions as a shared rule; a role rule goes in the PRD of the surface it applies to. Ask before creating a shared Roles PRD.
-- **Open role questions** stay with their PRD's open decisions: the default Monitoring view by role (NAV-OD-04, ACM-OD-04), escalation targets by role (MON-OD-08), which work reaches an RN's Inbox (INB-OD-05), commands and suggestions by role (CMP-OD-01, CMP-OD-02).
+- **Open role questions** stay with their PRD's open decisions: the default Monitoring view by role (NAV-OD-04, ACM-OD-04), which work reaches an RN's Inbox (INB-OD-05), commands and suggestions by role (CMP-OD-01, CMP-OD-02).
 
 **Model PRDs:** [prds/inbox.md](prds/inbox.md) §2 "Users and use cases" for users by role; [prds/account-menu.md](prds/account-menu.md) for what changes with the user's role and workspace. No PRD has a capability × role table yet; the first one becomes the model.
 

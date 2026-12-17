@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Oct 28, 2026
 Created by: Julio Caunedo
-Last updated: Dec 16, 2026
-Latest update: The header's **Escalate** and **Raise concern** open their forms, the same as from a patient's card (PDP-092, PDP-093; PRD Monitoring MON-040, MON-041). Why: they were in the menu and opened nothing.
-Recent updates: Earlier on Dec 16, Prepare handoff's note said what's left now that the shift handoff page is built (PDP-110; PRD Shift handoff HND-021). On Dec 15, the page's IDs came to use `PDP-` (were `PD-`, Cowork's Provider Desktop prefix), same numbers, and the features defined in a tab's PRD took that tab's prefix ("ID notes").
+Last updated: Dec 17, 2026
+Latest update: Who each role can escalate to is settled, so PDP-092, PDP-132 and the open decisions point to PRD Escalation ESC-010. An escalation's toast also shows on this page, though other toasts don't (ESC-014).
+Recent updates: Earlier on Dec 17, 2026, Escalate and Raise concern (PDP-092, PDP-093) came to say only what they do on this page, with their forms in the PRDs Escalation and Clinician concerns. On Dec 16, the header's Escalate and Raise concern came to open their forms, and Prepare handoff's note said what's left now that the shift handoff page is built (PDP-110).
 Scope: The Patient details page of Intercept Live (the patient chart, Spec §5.1 "patient detail view") inside the Provider Desktop: header, alerts, physiology, timeline, labs, medications, orders, notes, sepsis, camera, communication, Ask, handoff.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Patient details page, pending clinical and product validation and the Spec §5-DD.1 deep dive.
 -->
@@ -22,7 +22,7 @@ Purpose: Defines proposed page structure, behavior, states and acceptance criter
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 16, 2026
+**Last updated:** December 17, 2026
 
 ---
 
@@ -294,8 +294,8 @@ The interventions that answer "who's on a vent, who's on pressors" at a glance: 
 |---|---|---|
 | **Look in** | Opens the camera in the page panel (PDP-090) | All |
 | **Message** | Opens the patient's thread with the bedside nurse (PDP-091) | All |
-| **Escalate** | Escalation dialog with an evidence snapshot (PDP-092, MON-040) | All; targets vary by role (MON-OD-08) |
-| **Raise concern** | Clinician Intuition Alert form (PDP-093, MON-041) | All |
+| **Escalate** | Escalation dialog with an evidence snapshot (PDP-092, ESC-011) | All; who it can go to depends on the role (ESC-010) |
+| **Raise concern** | Clinician Intuition Alert form (PDP-093, CNC-010) | All |
 | **New note** | Opens Clinical Documentation in context (NTE-071) | Intensivist, APP; ⚠️ **Decision needed:** RN notes in PDP-OD-12 |
 | **More (…)** | Admission note, Share patient link, Open chart in {EMR} (Integrated, where permitted; PDP-OD-01) | Per role and tenant |
 | **Create (+)** | A menu of what can be created for the patient, in this order: New note (NTE-071), New order (Order Entry in context), New task, Request specialist, New referral, Start pathway, Log critical care time, Prepare handoff (PDP-110) | Per role, as each item |
@@ -428,15 +428,11 @@ The patient's threads from Care Coordination (Spec §5.3): bedside nurse, hospit
 
 ### PDP-092 — Escalate
 
-As MON-040: send to the intensivist on call, the bedside team, or start intervention, with the alerts to attach, an evidence snapshot and a note. Targets per role and hospital are MON-OD-08.
-
-- ✅ **Resolved:** the header's Escalate opens the same form as a card's "…" menu, over the page. Start intervention isn't in it yet (MON-040).
+The header's **Escalate**, in "…", opens the same form as a card's "…" menu, over the page. The form, who it goes to and what travels with it: [escalation.md](escalation.md), "ESC-011 — The form".
 
 ### PDP-093 — Raise concern
 
-As MON-041: rationale (required), category, what to watch, recheck time. It joins the alerts at once and carries over at handoff. Severity is MON-OD-13.
-
-- ✅ **Resolved:** the header's Raise concern opens the same form as a card's "…" menu, over the page. The concern is then in the page's Alerts panel and counts in the header's active alerts.
+The header's **Raise concern**, in "…", opens the same form as a card's "…" menu, over the page. Once raised, the concern is in the page's Alerts panel and counts in the header's active alerts. The form and what a concern becomes: [clinician-concerns.md](clinician-concerns.md), "CNC-020 — What it becomes".
 
 ---
 
@@ -531,7 +527,7 @@ Under reduced motion, every one of these is instant or opacity-only. Nothing fla
 |---|---|
 | **PDP-130 Tenant isolation** | The page renders one patient record in one tenant. A patient transferred between hospitals is two records; the page never shows the other hospital's encounter or data (Spec §6.5, Brief ground rule). |
 | **PDP-131 Privileges** | Per-hospital privileges decide whether the page opens and which actions it offers (Spec §5.2). |
-| **PDP-132 Role-based actions** | Order actions for intensivists and APPs only, APP sign-off where required (PDR-062); escalation targets by role (MON-OD-08). |
+| **PDP-132 Role-based actions** | Order actions for intensivists and APPs only, APP sign-off where required (PDR-062); who each role can escalate to (ESC-010). |
 | **PDP-133 Audit** | Opening the page, every section viewed and every action is logged with who and when (Spec §6.8). AI outputs shown are logged with their version. |
 | **PDP-134 Sanctioned integration story** | Nothing on this page may depict screen-operated extraction or overlay fallback paths in material Intercept shows externally (Brief). |
 | **PDP-135 Provenance** | Every value, alert, note and AI output shows its source on demand (Spec §9.1, Principle 6). |
@@ -615,7 +611,8 @@ WCAG 2.1 AA (Spec §9.1, Principle 13; ⚠️ **Decision needed:** 2.1 vs 2.2 is
 | Care Coordination & Telepresence (Spec §5.3) | Camera, messages, presence |
 | Conversational Clinical Data Agent (Spec §8.7) | AI summary and Ask |
 | Audit and Compliance Logging (Spec §6.8) | Access and action audit, "last viewed" |
-| PRD — Patient card, PRD — Monitoring | Identity, acuity, alerts, freshness, monitor conventions, escalation |
+| PRD — Patient card, PRD — Monitoring | Identity, acuity, alerts, freshness, monitor conventions |
+| PRD — Escalation, PRD — Clinician concerns | The Escalate and Raise concern forms |
 | UCL (this repo) | Components in PDP-154 |
 
 ---
@@ -640,7 +637,8 @@ WCAG 2.1 AA (Spec §9.1, Principle 13; ⚠️ **Decision needed:** 2.1 vs 2.2 is
 | PDP-OD-17 | 🙋 Which tab actions write back to the hospital's record, which go as proposals to the bedside team, and which stay Intercept's own, per tenant and integration mode (Integrated or Overlay) (PDP-160). | Product / Integration | Not explored |
 | PDP-OD-18 | 🙋 Who may annotate a value, acknowledge a critical result and reconcile home medications; whether the Critical Care RN can (PDP-162). | Clinical | Not explored |
 | PRD PC-OD-01, PC-OD-02, PC-OD-07, PC-OD-08, PC-OD-09, PC-OD-14, PC-OD-16, PC-OD-17 | Mandatory fields, acuity score, trend windows, respiratory parameters, sepsis states, error copy, code status and safety tags, overall condition. Shared with the Patient card PRD. | See `prds/patient-card.md` §23 | Code status, allergy and isolation as header badges; trends 1 h / 6 h / 24 h |
-| MON-OD-07, MON-OD-08, MON-OD-10, MON-OD-11, MON-OD-13 | 🙋 Camera overlay placement, escalation targets, parameter palette, waveform set, concern severity. Shared with Monitoring. | See `prds/monitoring.md` §15 | As in the Monitoring exploration |
+| MON-OD-07, MON-OD-10, MON-OD-11 | 🙋 Camera overlay placement, parameter palette, waveform set. Shared with Monitoring. | See `prds/monitoring.md` §15 | As in the Monitoring exploration |
+| CNC-OD-01 | 🙋 Concern severity and categories. Shared with Clinician concerns. ✅ **Resolved:** who each role can escalate to ([escalation.md](escalation.md), ESC-010). | See `prds/clinician-concerns.md` §10 | As in the Monitoring exploration |
 
 ---
 

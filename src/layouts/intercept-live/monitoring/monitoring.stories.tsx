@@ -148,8 +148,8 @@ export const UpdateFamilyFromCard: Story = {
 };
 
 /**
- * Raise concern from a card's "…" menu (PRD Monitoring MON-041): why and a category are required, the priority starts at
- * Medium. Once raised, it's an alert from the clinician: the card shows it, its bar opens the alert modal with the
+ * Raise concern from a card's "…" menu (PRD Clinician concerns CNC-020): why and a category are required, and
+ * pressing Raise concern without them says so under each and goes to the first; the priority starts at Medium. Once raised, it's an alert from the clinician: the card shows it, its bar opens the alert modal with the
  * concern in their words, and the Inbox lists it as a Concern.
  */
 export const RaiseConcernFromCard: Story = {
@@ -164,14 +164,21 @@ export const RaiseConcernFromCard: Story = {
 		await userEvent.click(await canvas.findByRole("button", { name: "More actions for Walker, Thomas" }, { timeout: 10000 }));
 		await userEvent.click(await screen.findByRole("menuitem", { name: "Raise concern" }));
 		const dialog = within(await screen.findByRole("dialog", { name: "Raise concern" }));
-		const rationale = dialog.getByRole("textbox", { name: "What concerns you?" });
+		const rationale = dialog.getByRole("textbox", { name: "What concerns you? (required)" });
 		await waitFor(() => expect(rationale).toHaveFocus());
 		const submit = dialog.getByRole("button", { name: "Raise concern" });
-		await expect(submit).toBeDisabled();
+		const category = dialog.getByRole("combobox", { name: "Category (required)" });
 		await expect(dialog.getByRole("radio", { name: "Medium" })).toBeChecked();
+		// With both missing, each says so and focus goes to the first.
+		await userEvent.click(submit);
+		await expect(rationale).toHaveFocus();
+		await expect(rationale).toHaveAccessibleDescription("Write what concerns you.");
+		await expect(category).toHaveAccessibleDescription("Choose a category.");
 		await userEvent.type(rationale, "Quieter than this morning");
-		await expect(submit).toBeDisabled();
-		await userEvent.click(dialog.getByRole("combobox", { name: "Category" }));
+		await expect(dialog.queryByText("Write what concerns you.")).not.toBeInTheDocument();
+		await userEvent.click(submit);
+		await expect(category).toHaveFocus();
+		await userEvent.click(category);
 		await userEvent.click(await screen.findByRole("option", { name: "Neuro" }));
 		await userEvent.type(dialog.getByRole("textbox", { name: "What to watch for (optional)" }), "Mental status");
 		await userEvent.click(submit);
@@ -192,8 +199,9 @@ export const RaiseConcernFromCard: Story = {
 };
 
 /**
- * Escalate from a card's "…" menu (PRD Monitoring MON-040). Thomas Walker has no open alert, so the form asks why and it
- * goes in his log; with an alert, the form attaches it and the alert says who it went to.
+ * Escalate from a card's "…" menu (PRD Escalation ESC-011). Thomas Walker has no open alert, so the form asks why and it
+ * goes in his log; with an alert, the form attaches it and the alert says who it went to. Sent again to someone else,
+ * both escalations stay in the live feed.
  */
 export const EscalateFromCard: Story = {
 	render: (args) => <LiveMonitoring {...args} />,
@@ -214,28 +222,293 @@ export const EscalateFromCard: Story = {
 		};
 		let dialog = await openEscalate("Walker, Thomas");
 		await expect(dialog.queryByRole("checkbox")).not.toBeInTheDocument();
-		await expect(dialog.getByRole("button", { name: "Escalate" })).toBeDisabled();
+		const reason = dialog.getByRole("textbox", { name: "Why are you escalating? (required)" });
+		await userEvent.click(dialog.getByRole("button", { name: "Escalate" }));
+		await expect(reason).toHaveFocus();
+		await expect(reason).toHaveAccessibleDescription("Write why you're escalating.");
 		await userEvent.click(dialog.getByRole("radio", { name: /^Bedside charge nurse/ }));
-		await userEvent.type(dialog.getByRole("textbox", { name: "Why are you escalating?" }), "Family wants an update");
+		await userEvent.type(reason, "Family wants an update");
 		await userEvent.click(dialog.getByRole("button", { name: "Escalate" }));
 		await done("Escalated to Bedside charge nurse");
 
 		dialog = await openEscalate("Miller, Sarah");
+		// Only who an intensivist can send to, never herself, the intensivist on call (ESC-010).
+		await expect(dialog.queryByRole("radio", { name: /^Intensivist on call/ })).not.toBeInTheDocument();
+		await expect(dialog.getByRole("radio", { name: /^Intercept backup intensivist Available/ })).toBeChecked();
 		const alerts = dialog.getAllByRole("checkbox");
 		await expect(alerts[0]).toBeChecked();
 		await expect(dialog.getByRole("heading", { name: "Latest values, sent with it" })).toBeInTheDocument();
 		await userEvent.click(dialog.getByRole("button", { name: "Escalate" }));
-		await done("Escalated to Intensivist on call");
+		await done("Escalated to Intercept backup intensivist");
 		await expect(args.onAlertAction).toHaveBeenCalledWith(expect.any(String), {
+			by: expect.objectContaining({ name: "Joanna Smith" }),
+			requestId: expect.any(String),
 			type: "escalate",
-			targetId: "intensivist",
+			targetId: "intercept-backup",
 			note: "",
 			snapshot: expect.arrayContaining([expect.stringMatching(/^NEWS2: /)]),
 		});
-		// Both are in the live feed: his with why, hers on the alert with who it went to.
+		// Sent again, to someone else: it starts unchecked and says who has it (ESC-011).
+		dialog = await openEscalate("Miller, Sarah");
+		const again = dialog.getAllByRole("checkbox")[0];
+		await expect(again).not.toBeChecked();
+		await expect(dialog.getAllByText(/Already escalated to Intercept backup intensivist/)[0]).toBeInTheDocument();
+		await userEvent.click(again);
+		await userEvent.click(dialog.getByRole("radio", { name: /^Bedside charge nurse/ }));
+		await userEvent.click(dialog.getByRole("button", { name: "Escalate" }));
+		await done("Escalated to Bedside charge nurse");
+		// All are in the live feed: his with why, hers on the alert with who sent it and who to, both times.
 		await userEvent.click(canvas.getByRole("button", { name: /^Live feed/ }));
 		await expect(await canvas.findByText(/^Escalated to Bedside charge nurse: Family wants an update/)).toBeInTheDocument();
-		await expect(canvas.getAllByText("to Intensivist on call")[0]).toBeInTheDocument();
+		const escalatedTo = (name: string) =>
+			canvas.getAllByText(`Joanna Smith to ${name}`).map((detail) => detail.closest("li")?.textContent?.match(/Escalated: .*?(?= ?Joanna Smith to )/)?.[0]);
+		const [resent] = escalatedTo("Bedside charge nurse");
+		await expect(resent).toBeTruthy();
+		await expect(escalatedTo("Intercept backup intensivist")).toContain(resent);
+		// The alert shows the values it was sent with (ESC-012), and sending it on from the alert itself sends them too.
+		await userEvent.click(canvas.getAllByText("Joanna Smith to Bedside charge nurse")[0]);
+		const modal = within(await screen.findByRole("dialog"));
+		await expect(within(await modal.findByRole("list", { name: "Values when sent" })).getByText(/^NEWS2: /)).toBeInTheDocument();
+		await userEvent.click(modal.getByRole("button", { name: "Escalate" }));
+		const buttons = await modal.findAllByRole("button", { name: "Escalate" });
+		await userEvent.click(buttons[buttons.length - 1]);
+		await expect(await modal.findByText(/^Escalated to Intercept backup intensivist by you/)).toBeInTheDocument();
+		await expect(args.onAlertAction).toHaveBeenLastCalledWith(
+			expect.any(String),
+			expect.objectContaining({ targetId: "intercept-backup", snapshot: expect.arrayContaining([expect.stringMatching(/^NEWS2: /)]) }),
+		);
+		await waitFor(() => expect(modal.getAllByRole("list", { name: "Values when sent" })).toHaveLength(1));
+	},
+};
+
+/** Prototype › an item, e.g. "View as Mark Sullivan, next shift". */
+const fromPrototypeMenu = async (item: string) => {
+	await userEvent.click(await screen.findByRole("button", { name: "Prototype" }));
+	await userEvent.click(await screen.findByRole("menuitem", { name: item }));
+};
+
+/** Escalates a patient from their card, as it opens: the alerts attached and the first person picked. */
+const escalateFromCard = async (patient: string, reason?: string) => {
+	await userEvent.click(await screen.findByRole("button", { name: `More actions for ${patient}` }, { timeout: 10000 }));
+	await userEvent.click(await screen.findByRole("menuitem", { name: "Escalate" }));
+	const form = within(await screen.findByRole("dialog", { name: "Escalate" }));
+	if (reason) await userEvent.type(form.getByRole("textbox"), reason);
+	await userEvent.click(form.getByRole("button", { name: "Escalate" }));
+	const sent = within(await screen.findByRole("dialog", { name: /^Escalated to/ }));
+	await expect(sent.getByText("Mark Sullivan, MD has to accept it. You'll be told as soon as they answer.")).toBeInTheDocument();
+	await userEvent.click(sent.getByRole("button", { name: "Done" }));
+	await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+};
+
+const escalationToast = async () => {
+	const toast = await waitFor(() => {
+		const found = screen.getAllByRole("alert").find((item) => item.dataset.severity === "escalation-request");
+		expect(found).toBeTruthy();
+		return found!;
+	});
+	return within(toast);
+};
+/** Opens what was sent. On a collapsed stack of toasts, the first click only spreads it, as on an alert's. */
+const openEscalation = async (patient: string) => {
+	const name = `Open escalation: ${patient}`;
+	await userEvent.click((await escalationToast()).getByRole("button", { name }));
+	await waitFor(async () => {
+		if (screen.queryByRole("dialog")) return;
+		const button = screen.queryByRole("button", { name });
+		if (button) await userEvent.click(button);
+		expect(screen.queryByRole("dialog")).toBeInTheDocument();
+	});
+};
+const noEscalationToast = () =>
+	waitFor(() => expect(document.querySelector("[data-severity='escalation-request']")).not.toBeInTheDocument());
+
+/**
+ * The receiver's side of an escalation (PRD Escalation ESC-014). Joanna Smith sends Sarah Miller's alerts to the backup
+ * intensivist; as Mark Sullivan, the toast opens them, and opening isn't answering: closed, it comes back. Declining asks
+ * why, and Joanna is told and can send it to someone else.
+ */
+export const DeclineEscalation: Story = {
+	render: (args) => <LiveMonitoring {...args} />,
+	beforeEach: () => {
+		resetEscalations();
+		return resetEscalations;
+	},
+	play: async ({ canvas }) => {
+		await escalateFromCard("Miller, Sarah");
+		await fromPrototypeMenu("View as Mark Sullivan, next shift");
+		let toast = await escalationToast();
+		await expect(toast.getByText("Emergent")).toBeInTheDocument();
+		await expect(toast.getByText("Joanna Smith, Intensivist")).toBeInTheDocument();
+		await openEscalation("Miller, Sarah");
+		let modal = within(await screen.findByRole("dialog"));
+		await expect(await modal.findByText(/^Escalated to you by Joanna Smith/)).toBeInTheDocument();
+		await expect(modal.getByText("Waiting for your answer")).toBeInTheDocument();
+		await expect(modal.getByRole("list", { name: "Values when sent" })).toBeInTheDocument();
+		// Accept and Decline in place of the alert's own buttons, and no toast while it's open.
+		await expect(modal.getByRole("button", { name: "Accept" })).toBeInTheDocument();
+		await expect(modal.queryByRole("button", { name: "Resolve" })).not.toBeInTheDocument();
+		await noEscalationToast();
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+		toast = await escalationToast();
+		await userEvent.click(toast.getByRole("button", { name: "Decline" }));
+		modal = within(await screen.findByRole("dialog"));
+		const form = within((await modal.findByRole("group", { name: "Why can't you take it? (required)" })).closest("form")!);
+		await userEvent.click(form.getByRole("button", { name: "Decline" }));
+		await expect(form.getByText("Choose a reason.")).toBeInTheDocument();
+		await userEvent.click(form.getByRole("radio", { name: "With another patient" }));
+		await userEvent.click(form.getByRole("button", { name: "Decline" }));
+		await expect(await modal.findByText(/^You declined: With another patient · /)).toBeInTheDocument();
+		await expect(await modal.findByRole("button", { name: "Resolve" })).toBeInTheDocument();
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+		await fromPrototypeMenu("Back to Joanna Smith");
+		await expect(await screen.findByText("Mark Sullivan, MD declined")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Send to someone else" }));
+		const again = within(await screen.findByRole("dialog", { name: "Escalate" }));
+		await expect(again.getAllByText(/Declined by Mark Sullivan, MD/)[0]).toBeInTheDocument();
+		await expect(again.getAllByRole("checkbox")[0]).toBeChecked();
+		await expect(again.getByRole("radio", { name: /^Bedside charge nurse/ })).toBeChecked();
+		await userEvent.click(again.getByRole("button", { name: "Cancel" }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+		await userEvent.click(canvas.getByRole("button", { name: /^Live feed/ }));
+		await expect(
+			await canvas.findByText("Escalation declined: With another patient · Mark Sullivan, MD"),
+		).toBeInTheDocument();
+	},
+};
+
+/**
+ * An escalation with no alert attached, accepted (PRD Escalation ESC-014): the modal shows the patient and what was sent,
+ * with no call started. The sender is told who has it.
+ */
+export const AcceptEscalationWithNoAlert: Story = {
+	render: (args) => <LiveMonitoring {...args} />,
+	beforeEach: () => {
+		resetEscalations();
+		return resetEscalations;
+	},
+	play: async () => {
+		await escalateFromCard("Walker, Thomas", "Needs a sedation order");
+		await fromPrototypeMenu("View as Mark Sullivan, next shift");
+		const toast = await escalationToast();
+		// Nothing Critical with it: Urgent, so it doesn't ring.
+		await expect(toast.getByText("Urgent")).toBeInTheDocument();
+		await expect(toast.getByText("Needs a sedation order")).toBeInTheDocument();
+		await openEscalation("Walker, Thomas");
+		const modal = within(await screen.findByRole("dialog", { name: /^Walker, Thomas/ }));
+		const sent = within(modal.getByRole("region", { name: /^Escalated to you by Joanna Smith/ }));
+		await expect(sent.getByText("“Needs a sedation order”")).toBeInTheDocument();
+		await expect(sent.getByRole("list", { name: "Values when sent" })).toBeInTheDocument();
+		await expect(modal.queryByRole("complementary", { name: "Video consult" })).not.toBeInTheDocument();
+		await userEvent.click(sent.getByRole("button", { name: "Accept" }));
+		await expect(await sent.findByText(/^You accepted · /)).toBeInTheDocument();
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+		await noEscalationToast();
+		await fromPrototypeMenu("Back to Joanna Smith");
+		await expect(await screen.findByText(/^Mark Sullivan, MD accepted · /)).toBeInTheDocument();
+	},
+};
+
+/** Two waiting: the Emergent one, which rings, stays in front of an Urgent one sent after it. */
+export const EmergentEscalationInFront: Story = {
+	render: (args) => <LiveMonitoring {...args} />,
+	beforeEach: () => {
+		resetEscalations();
+		return resetEscalations;
+	},
+	play: async () => {
+		await escalateFromCard("Miller, Sarah");
+		await escalateFromCard("Walker, Thomas", "Needs a sedation order");
+		await fromPrototypeMenu("View as Mark Sullivan, next shift");
+		await waitFor(() => expect(document.querySelectorAll("[data-severity='escalation-request']")).toHaveLength(2));
+		await waitFor(() =>
+			expect(document.querySelector("[data-sonner-toast][data-front='true']")).toHaveTextContent("Miller, Sarah"),
+		);
+		// Over the other one's modal, the toast still answers, and answering it leaves that modal open.
+		await openEscalation("Miller, Sarah");
+		await waitFor(() => expect(document.querySelectorAll("[data-severity='escalation-request']")).toHaveLength(1));
+		const walker = await escalationToast();
+		await userEvent.click(walker.getByRole("button", { name: "Accept" }));
+		await expect(await screen.findByText("You accepted Walker, Thomas")).toBeInTheDocument();
+		await expect(within(screen.getByRole("dialog")).getByText("Waiting for your answer")).toBeInTheDocument();
+	},
+};
+
+/** A Critical Care RN sends to the intensivist on call, the APP on shift or the charge nurse (PRD Escalation ESC-010). */
+export const EscalateAsNurse: Story = {
+	render: (args) => <LiveMonitoring {...args} user={{ name: "Maria Ruiz", initials: "MR", role: "Critical Care RN", shiftEnds: "" }} />,
+	beforeEach: () => {
+		resetEscalations();
+		return resetEscalations;
+	},
+	play: async ({ canvas }) => {
+		await userEvent.click(await canvas.findByRole("button", { name: "More actions for Miller, Sarah" }, { timeout: 10000 }));
+		await userEvent.click(await screen.findByRole("menuitem", { name: "Escalate" }));
+		const form = within(await screen.findByRole("dialog", { name: "Escalate" }));
+		const options = form.getAllByRole("radio").map((radio) => radio.closest("div")?.textContent);
+		await expect(options).toEqual([
+			expect.stringMatching(/^Intensivist on callAvailable/),
+			expect.stringMatching(/^APP on shiftAvailable/),
+			expect.stringMatching(/^Bedside charge nurse/),
+		]);
+	},
+};
+
+/**
+ * Closing Escalate or Raise concern with text in it asks first (PRD Escalation ESC-003): Keep editing, or Escape, goes
+ * back with the text as it was; Discard closes both and focus returns to the card's "…". With nothing typed it closes at once.
+ */
+export const DiscardUnsentForm: Story = {
+	render: (args) => <LiveMonitoring {...args} />,
+	beforeEach: () => {
+		resetEscalations();
+		return resetEscalations;
+	},
+	play: async ({ canvas, userEvent, args }) => {
+		const menuButton = () => canvas.findByRole("button", { name: "More actions for Walker, Thomas" }, { timeout: 10000 });
+		for (const { item, field, title } of [
+			{ item: "Escalate", field: "Why are you escalating? (required)", title: "Discard this escalation?" },
+			{ item: "Raise concern", field: "What concerns you? (required)", title: "Discard this concern?" },
+		]) {
+			const open = async () => {
+				await userEvent.click(await menuButton());
+				await userEvent.click(await screen.findByRole("menuitem", { name: item }));
+				return within(await screen.findByRole("dialog", { name: item }));
+			};
+			const closed = async () => {
+				await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+				await waitFor(async () => expect(await menuButton()).toHaveFocus());
+			};
+			// Nothing typed: it closes at once.
+			await open();
+			await userEvent.keyboard("{Escape}");
+			await closed();
+
+			let form = await open();
+			await userEvent.type(form.getByRole("textbox", { name: field }), "Not herself today");
+			await userEvent.keyboard("{Escape}");
+			let ask = within(await screen.findByRole("dialog", { name: title }));
+			await waitFor(() => expect(ask.getByRole("button", { name: "Keep editing" })).toHaveFocus());
+			await userEvent.keyboard("{Escape}");
+			form = within(await screen.findByRole("dialog", { name: item }));
+			await expect(form.getByRole("textbox", { name: field })).toHaveValue("Not herself today");
+			await waitFor(() => expect(form.getByRole("textbox", { name: field })).toHaveFocus());
+
+			await userEvent.click(form.getByRole("button", { name: "Cancel" }));
+			ask = within(await screen.findByRole("dialog", { name: title }));
+			await userEvent.click(ask.getByRole("button", { name: "Discard" }));
+			await closed();
+
+			// Opened again, it starts empty.
+			form = await open();
+			await expect(form.getByRole("textbox", { name: field })).toHaveValue("");
+			await userEvent.click(form.getByRole("button", { name: "Close" }));
+			await closed();
+		}
+		await expect(args.onAlertAction).not.toHaveBeenCalled();
 	},
 };
 

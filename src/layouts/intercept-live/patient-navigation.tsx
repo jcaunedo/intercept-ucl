@@ -38,12 +38,13 @@ type PatientNavigation = {
 	/**
 	 * `consult`: with the video consult ringing the bedside (`true`), or already on, a consult request answered
 	 * (`"answered"`). `focus`: opened at a part of its pathway, e.g. the discharge referrals a notice is about (its
-	 * Pathway panel there; without an alert modal, the patient's page's).
+	 * Pathway panel there; without an alert modal, the patient's page's). `escalation`: to answer that escalation request,
+	 * with or without an alert; `declining`, asking why they can't take it (PRD Escalation ESC-014).
 	 */
 	openAlert: (
 		patientId: string,
 		alertId?: string,
-		options?: { consult?: boolean | "answered"; focus?: "discharge" },
+		options?: { consult?: boolean | "answered"; focus?: "discharge"; escalation?: string; declining?: boolean },
 	) => void;
 	/** The patient whose alert is open now (the alert modal), so a toast about it can stay away. */
 	alertPatientId?: string;

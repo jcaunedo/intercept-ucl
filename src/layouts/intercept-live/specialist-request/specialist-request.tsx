@@ -488,7 +488,7 @@ function RequestForm({
 				</fieldset>
 			</div>
 
-			<div className='flex shrink-0 flex-col gap-3 border-t border-border p-4'>
+			<div className='flex shrink-0 flex-col gap-3 p-4'>
 				{urgency === "emergent" && first ? (
 					<p className='text-sm text-muted-foreground'>
 						<span className='font-medium text-foreground'>{nameOf(first)}</span> gets it first;{" "}
@@ -988,7 +988,7 @@ function SentRequest({
 				</AnimatePresence>
 			</div>
 
-			<div className='flex shrink-0 items-center justify-end gap-2 border-t border-border p-4'>
+			<div className='flex shrink-0 items-center justify-end gap-2 p-4'>
 				{status === "matched" && !cancelling ? (
 					<Button variant='ghost' onClick={() => setCancelling(true)}>
 						Cancel request

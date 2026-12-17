@@ -6,8 +6,9 @@ status: proposed — confirm with Albert and Intercept
 <!--
 Created: Dec 16, 2026
 Created by: Julio Caunedo
-Last updated: Dec 16, 2026
-Latest update: Created.
+Last updated: Dec 17, 2026
+Latest update: The settings a hospital makes for escalation and for a clinician's concern (its categories, Spec §5.6) link to the new PRDs Escalation and Clinician concerns, with the response times and criteria an escalation may need (ESC-OD-11, ESC-OD-13) and a concern's review time and events (CNC-OD-03, CNC-OD-04).
+Recent updates: The PRD was created on Dec 16, 2026.
 Scope: Client Administration in Intercept Live: where a hospital's own administrator sets how the platform works at that hospital. Integrations and write-back, clinician access, alert thresholds, the hospital's sepsis protocol, recording consent and the audit trail. Nothing is built; the prototype has only Intercept's side of the workspace.
 Purpose: Turns CA-01 to CA-06 into pages that can be designed, and gives the hospital settings other PRDs rely on one owner, so each one is defined once.
 -->
@@ -21,7 +22,7 @@ Purpose: Turns CA-01 to CA-06 into pages that can be designed, and gives the hos
 **Description:** Where a hospital decides what connects to Intercept, who can see its patients, when Intercept alerts, and which protocol it follows.  
 **Figma:** none. intercept.ds `sidebar` draws only Intercept's side of Administration (NAV-OD-03)  
 **Status:** Draft. Nothing built, the hospital's Sidebar included. Every ⚠️ **Assumption:** and **Decision needed:** below is listed in §13  
-**Last updated:** December 16, 2026
+**Last updated:** December 17, 2026
 
 ---
 
@@ -308,7 +309,9 @@ Other PRDs call these "configurable per hospital". None has a CA- requirement, s
 | Note types and templates | [clinical-documentation.md](clinical-documentation.md); NTE-002; Spec §5.8 |
 | The hospital's order sets | [order-entry.md](order-entry.md) |
 | Who may view, contribute to and authorize a care plan | [care-plan.md](care-plan.md) ("CPL-070 — Who can do what") |
-| Who an alert escalates to | [monitoring.md](monitoring.md) (MON-OD-08) |
+| Who an alert or a patient escalates to | [escalation.md](escalation.md) (ESC-010; whether a hospital can change the list is still to confirm) |
+| When escalating a patient is expected, and how long an escalation waits for an answer | [escalation.md](escalation.md) (ESC-OD-11, ESC-OD-13) |
+| A concern's categories, how soon one is reviewed, and the events it can be confirmed as | [clinician-concerns.md](clinician-concerns.md) (CNC-OD-01, CNC-OD-03, CNC-OD-04) |
 | How long an urgent message waits before it escalates | [clinical-communication.md](clinical-communication.md) (COM-OD-07) |
 | Preferred specialists and agreements | [specialty-care-access.md](specialty-care-access.md) (SCA-028) |
 | Extra limits on an AI agent at this hospital | Spec §8.13 |

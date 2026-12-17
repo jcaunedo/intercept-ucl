@@ -14,8 +14,10 @@ import {
 import { LiveFeed, LiveFeedFilter, type LiveFeedFilterId } from "@/components/data-display/live-feed";
 import { cn } from "@/lib/utils";
 
+import { useCurrentUser } from "../current-user";
+import { newRequestId, requestEscalation } from "../escalation/escalation-store";
 import { useDeclinedFamilyUpdates, useSentFamilyUpdates, type FamilyUpdateHistoryEntry } from "../family-update/family-update-store";
-import type { EscalationTarget, TriageAlert, TriageAlertAction } from "../monitoring/triage-queue";
+import { alertStatusChanges, type EscalationTarget, type TriageAlert, type TriageAlertAction } from "../monitoring/triage-queue";
 import type { PatientRecord } from "../patient-details";
 import { usePatientNavigation } from "../patient-navigation";
 import { PagePanel, SidePanel, sidePanelWidth, useHideToasts } from "../side-panel";
@@ -33,9 +35,10 @@ import { usePatientTones } from "./patient-tones";
 
 const appliedAction = (action: TriageAlertAction, targets: EscalationTarget[]): Pick<TriageAlert, "status" | "addressed"> => {
 	const at = new Date().toISOString();
+	const by = action.by?.name;
 	switch (action.type) {
 		case "acknowledge":
-			return { status: "acknowledged", addressed: { at } };
+			return { status: "acknowledged", addressed: { at, by } };
 		case "unacknowledge":
 			return { status: "active", addressed: undefined };
 		case "escalate":
@@ -43,15 +46,18 @@ const appliedAction = (action: TriageAlertAction, targets: EscalationTarget[]): 
 				status: "escalated",
 				addressed: {
 					at,
+					by,
 					to: action.targetId,
 					toName: targets.find((target) => target.id === action.targetId)?.name,
 					note: action.note || undefined,
+					snapshot: action.snapshot?.length ? action.snapshot : undefined,
+					requestId: action.requestId,
 				},
 			};
 		case "resolve":
-			return { status: "resolved", addressed: { at, reason: action.reason, note: action.note || undefined } };
+			return { status: "resolved", addressed: { at, by, reason: action.reason, note: action.note || undefined } };
 		case "decline":
-			return { status: "declined", addressed: { at, note: action.note || undefined } };
+			return { status: "declined", addressed: { at, by, note: action.note || undefined } };
 	}
 };
 
@@ -59,17 +65,44 @@ const appliedAction = (action: TriageAlertAction, targets: EscalationTarget[]): 
  * The page's alerts with the clinician's queue actions applied, so the prototype responds; an app gets the updated
  * alerts back from its API. Only the clinician's actions are kept here, over whatever alerts come in, so alerts that
  * change from outside (a live feed, the Live story) still flow through. `escalationTargets` name who an escalated alert
- * went to, for the live feed.
+ * went to, for the live feed. What was done before stays in `statusHistory`, except an acknowledgment that was undone.
+ * `snapshotOf` gives the patient's values to an escalation that comes without them, from the alert itself (ESC-012).
  */
 function useAddressedAlerts(
 	alertsProp: TriageAlert[],
 	onAlertAction?: (alertId: string, action: TriageAlertAction) => void,
 	escalationTargets: EscalationTarget[] = [],
+	snapshotOf?: (patientId: string) => string[],
 ) {
-	const [addressed, setAddressed] = React.useState<Record<string, Pick<TriageAlert, "status" | "addressed">>>({});
+	const [addressed, setAddressed] = React.useState<Record<string, Pick<TriageAlert, "status" | "addressed" | "statusHistory">>>({});
 	const alerts = alertsProp.map((alert) => (addressed[alert.id] ? { ...alert, ...addressed[alert.id] } : alert));
-	const handleAlertAction = (alertId: string, action: TriageAlertAction) => {
-		setAddressed((current) => ({ ...current, [alertId]: appliedAction(action, escalationTargets) }));
+	const handleAlertAction = (alertId: string, taken: TriageAlertAction) => {
+		const alert = alertsProp.find((item) => item.id === alertId);
+		const snapshot = taken.type === "escalate" && !taken.snapshot && alert ? snapshotOf?.(alert.patientId) : undefined;
+		const target = taken.type === "escalate" ? escalationTargets.find((item) => item.id === taken.targetId) : undefined;
+		let action: TriageAlertAction = taken.type === "escalate" && snapshot?.length ? { ...taken, snapshot } : taken;
+		// An Intercept clinician is asked to accept it (ESC-014); a hospital's charge nurse isn't yet (ESC-OD-04).
+		const { by } = taken;
+		if (action.type === "escalate" && alert && target?.person && by) {
+			const requestId = action.requestId ?? newRequestId();
+			action = { ...action, requestId };
+			requestEscalation({
+				id: requestId,
+				patientId: alert.patientId,
+				alert,
+				targetId: target.id,
+				to: target.name,
+				person: target.person,
+				note: action.note || undefined,
+				snapshot: action.snapshot ?? [],
+				by,
+			});
+		}
+		setAddressed((current) => {
+			const before = alert && { ...alert, ...current[alertId] };
+			const statusHistory = action.type === "unacknowledge" ? before?.statusHistory : before && alertStatusChanges(before);
+			return { ...current, [alertId]: { ...appliedAction(action, escalationTargets), statusHistory } };
+		});
 		onAlertAction?.(alertId, action);
 	};
 	return { alerts, handleAlertAction };
@@ -206,6 +239,7 @@ function LiveFeedPanel({ open, onOpenChange, alerts, patients, records = [], onO
 	useHideToasts(open);
 	// The app's colors (`patient-tones.tsx`), as on the cards.
 	const tones = usePatientTones(patients);
+	const clinician = useCurrentUser()?.name;
 	// Every family update sent or not sent, each a line of its patient's (PRD Family update FAM-004).
 	const sentFamilyUpdates = useSentFamilyUpdates();
 	const declinedFamilyUpdates = useDeclinedFamilyUpdates();
@@ -229,12 +263,13 @@ function LiveFeedPanel({ open, onOpenChange, alerts, patients, records = [], onO
 					initials: patientInitials(patient),
 					tone: tones.get(patient.id),
 				},
+				clinician,
 				onOpenAlert: navigation ? (alertId) => navigation.openAlert(patient.id, alertId) : undefined,
 				onOpenPatient: onOpenPatient ? () => onOpenPatient(patient.id) : undefined,
 				patientHref: navigation?.patientHref?.(patient.id),
 			});
 		});
-	}, [alerts, patients, records, navigation, onOpenPatient, tones, sentFamilyUpdates, declinedFamilyUpdates]);
+	}, [alerts, patients, records, navigation, onOpenPatient, tones, clinician, sentFamilyUpdates, declinedFamilyUpdates]);
 
 	return (
 		<PagePanel>

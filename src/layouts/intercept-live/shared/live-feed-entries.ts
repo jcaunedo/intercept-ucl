@@ -1,7 +1,7 @@
 import type { LiveFeedEntry, LiveFeedKind, LiveFeedPatient } from "@/components/data-display/live-feed";
 
 import { familyUpdateDeclineReasons, type FamilyUpdateHistoryEntry } from "../family-update/family-update-store";
-import { isOpenAlert, type TriageAlert, type TriageAlertSeverity } from "../monitoring/triage-queue";
+import { alertStatusChanges, isOpenAlert, type TriageAlert, type TriageAlertSeverity } from "../monitoring/triage-queue";
 import { withActivityEvents, type PatientActivity } from "../patient-details/activity";
 import type { PatientTimeline, TimelineEvent } from "../patient-details/sections/timeline-section";
 
@@ -31,6 +31,8 @@ type PatientFeedSource = {
 	familyUpdates?: FamilyUpdateHistoryEntry[];
 	/** Who the lines are about, in everyone's feed. Leave it out on the patient's own page. */
 	patient?: LiveFeedPatient;
+	/** The signed-in clinician's name: who did a step that names no one (`TriageAlert.addressed.by`). */
+	clinician?: string;
 	/** Opens an open alert (its lines). A resolved alert's lines don't open it (Nov 11, 2026, user's call). */
 	onOpenAlert?: (alertId: string) => void;
 	/** What the other lines open, e.g. the patient's page from everyone's feed. */
@@ -45,6 +47,7 @@ function patientFeedEntries({
 	alerts,
 	familyUpdates = [],
 	patient,
+	clinician,
 	onOpenAlert,
 	onOpenPatient,
 	patientHref,
@@ -75,7 +78,7 @@ function patientFeedEntries({
 				id: `${prefix}alert-${alert.id}`,
 				at: alert.firedAt,
 				kind: "alert",
-				// A clinician's concern says who raised it and why, in place of the alert's reason (PRD Monitoring MON-041).
+				// A clinician's concern says who raised it and why, in place of the alert's reason (PRD Clinician concerns CNC-020).
 				title: alert.rationale
 					? `${severityWords[alert.severity]} concern: ${alert.title.replace(/^Concern: /, "")}`
 					: `${severityWords[alert.severity]} alert: ${alert.title}`,
@@ -84,22 +87,24 @@ function patientFeedEntries({
 				patient,
 				onSelect,
 			};
-			const status = alert.status && alert.status !== "active" ? alert.status : undefined;
-			if (!status || !alert.addressed) return [fired];
-			const to = alert.addressed.toName ?? alert.addressed.to;
-			const who = [alert.addressed.by, to ? `to ${to}` : undefined].filter(Boolean).join(" ");
 			return [
 				fired,
-				{
-					id: `${prefix}alert-${alert.id}-${status}`,
-					at: alert.addressed.at,
-					kind: "alert-status",
-					title: `${statusWords[status] ?? status}: ${alert.title}`,
-					detail: [who, alert.addressed.reason ?? alert.addressed.note].filter(Boolean).join(" · ") || undefined,
-					resolved: status === "resolved",
-					patient,
-					onSelect,
-				},
+				// Everything done to it, a line each: escalated again, the first escalation stays (PRD ESC-011).
+				...alertStatusChanges(alert).map(({ status, addressed }, index): LiveFeedEntry => {
+					const to = addressed.toName ?? addressed.to;
+					// "Joanna Smith to Intensivist on call": a log names everyone, the reader included (PRD ESC-013).
+					const who = [addressed.by ?? clinician, to ? `to ${to}` : undefined].filter(Boolean).join(" ");
+					return {
+						id: `${prefix}alert-${alert.id}-${index}-${status}`,
+						at: addressed.at,
+						kind: "alert-status",
+						title: `${statusWords[status] ?? status}: ${alert.title}`,
+						detail: [who, addressed.reason ?? addressed.note].filter(Boolean).join(" · ") || undefined,
+						resolved: status === "resolved",
+						patient,
+						onSelect,
+					};
+				}),
 			];
 		}),
 		// "Family update sent to Karen Hayes", "Joanna Smith · Sent edited"; "Family update not sent: Family already

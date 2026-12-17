@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Button } from "@/components/buttons/button";
 import { exitTransition, motionDistance, overlayVariants, standardTransition, useMotionPreference } from "@/lib/motion";
 import { useReturnFocus } from "@/lib/hooks/use-return-focus";
+import { outsideToasts } from "@/lib/outside-toasts";
 import { cn } from "@/lib/utils";
 
 // A modal panel from an edge of the screen, over the whole app and a scrim (shadcn's Sheet on Radix Dialog). Radix
@@ -110,6 +111,7 @@ function SheetContent({
 	closeLabel = "Close",
 	onOpenAutoFocus,
 	onCloseAutoFocus,
+	onInteractOutside,
 	...props
 }: SheetContentProps) {
 	const returnFocus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus });
@@ -133,7 +135,7 @@ function SheetContent({
 							className='fixed inset-0 z-50 bg-overlay'
 						/>
 					</SheetPrimitive.Overlay>
-					<SheetPrimitive.Content asChild forceMount {...props} {...returnFocus}>
+					<SheetPrimitive.Content asChild forceMount {...props} {...returnFocus} onInteractOutside={outsideToasts(onInteractOutside)}>
 						<motion.div
 							data-slot='sheet-content'
 							data-side={sheetSide}

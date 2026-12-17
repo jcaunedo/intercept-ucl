@@ -329,6 +329,54 @@ export const ConsultRequest: Story = {
 	},
 };
 
+const millerEscalation = {
+	severity: "escalation-request",
+	title: "Escalated to you",
+	escalationUrgency: "emergent",
+	firedAt: new Date(Date.now() - 95_000).toISOString(),
+	requester: { name: "Joanna Smith", role: "Intensivist", initials: "JS", tone: 1 },
+	patientName: "Miller, Sarah",
+	location: "Sidney · MICU · Bed 11",
+	initials: "MS",
+	tone: 4,
+	reason: "Rising lactate and 2 more",
+	reasonLabel: "Alerts",
+} satisfies ToastAlertOptions;
+
+/**
+ * A colleague escalated a patient to the clinician: the call's card, with Decline and Accept. The whole card opens what
+ * was sent, which answers nothing. Emergent rings; Urgent is silent.
+ */
+export const EscalationRequest: Story = {
+	args: { ...millerEscalation, onAnswer: fn(), onDecline: fn(), ringtone: false },
+	render: (args) => (
+		<div className='flex flex-col gap-4'>
+			<AlertToast {...args} />
+			<AlertToast
+				{...args}
+				escalationUrgency='urgent'
+				patientName='Walker, Thomas'
+				initials='WT'
+				reason='Needs a sedation order'
+				reasonLabel='Reason'
+			/>
+		</div>
+	),
+	play: async ({ canvas, args }) => {
+		await expect(canvas.getByText("Emergent")).toBeInTheDocument();
+		await expect(canvas.getByText("Urgent")).toBeInTheDocument();
+		await userEvent.click(canvas.getByRole("button", { name: "Open escalation: Miller, Sarah" }));
+		await expect(args.onOpenAlert).toHaveBeenCalledTimes(1);
+		await expect(args.onAnswer).not.toHaveBeenCalled();
+		await userEvent.click(canvas.getAllByRole("button", { name: "Accept" })[0]);
+		await expect(args.onAnswer).toHaveBeenCalledTimes(1);
+		await userEvent.click(canvas.getAllByRole("button", { name: "Decline" })[0]);
+		await expect(args.onDecline).toHaveBeenCalledTimes(1);
+		// Its buttons answer without opening it.
+		await expect(args.onOpenAlert).toHaveBeenCalledTimes(1);
+	},
+};
+
 // The consult request's Answer, so the story can check it after the Toaster's rules.
 const answerConsult = fn();
 

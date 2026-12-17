@@ -232,6 +232,7 @@ const scenario5Beats: ScenarioBeat[] = [
 		alertId: "live-shaw",
 		delay: 3,
 		label: "Intercept's backup intensivist accepts Shaw's stroke code",
+		acceptsEscalation: true,
 		changes: () => ({
 			details: {
 				"live-shaw": all(
@@ -240,7 +241,7 @@ const scenario5Beats: ScenarioBeat[] = [
 					withStep({ id: "accepted", label: "Accepted by Mark Sullivan, MD", at: clock(3), detail: "Intercept backup intensivist, reviewing the panel and CT" }),
 				),
 			},
-			log: [{ patientId: "p31", kind: "consult", title: "Stroke code accepted by Intercept's backup", detail: "Panel, CT images and NIHSS received", by: mark }],
+			log: [{ patientId: "p31", kind: "consult", title: "Panel, CT images and NIHSS received by Intercept's backup", by: mark }],
 		}),
 	},
 	// The neurology consult, requested in the same click as the overflow (its checkbox) and running alongside the stroke

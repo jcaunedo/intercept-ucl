@@ -722,12 +722,37 @@ const sampleMonitoringAlerts: TriageAlert[] = [
 const sampleBackupTargetId = "intercept-backup";
 
 const sampleEscalationTargets: EscalationTarget[] = [
-	// By role, as the charge nurse: James Turner, named here before, is the hub's APP everywhere else.
-	{ id: "intensivist", name: "Intensivist on call", description: "Tele-ICU, Intercept" },
-	{ id: "bedside", name: "Bedside charge nurse", description: "The patient's unit, through Messages" },
+	// Each Intercept clinician is one Prototype › View as can sign in as, to answer (PRD Escalation ESC-014). Who each role
+	// can send to is ESC-010's list.
+	{
+		id: "intensivist",
+		name: "Intensivist on call",
+		description: "Joanna Smith, MD · Tele-ICU, Intercept",
+		person: { name: "Joanna Smith", credentials: "MD" },
+		status: "available",
+		// For the backup, also an intensivist: another one on shift.
+		roles: ["intensivist", "app", "rn"],
+	},
+	{
+		id: "app",
+		name: "APP on shift",
+		description: "James Turner, APP · Tele-ICU, Intercept",
+		person: { name: "James Turner", credentials: "APP" },
+		status: "available",
+		roles: ["rn"],
+	},
 	// Overflow (Demo Use Cases, Scenario 5, step 3): the hub's backup coverage, Intercept's intensivist on now. The
 	// alert panel's overflow offer escalates to it in one click.
-	{ id: sampleBackupTargetId, name: "Intercept backup intensivist", description: "Mark Sullivan, MD · overflow coverage, Intercept" },
+	{
+		id: sampleBackupTargetId,
+		name: "Intercept backup intensivist",
+		description: "Mark Sullivan, MD · Overflow coverage, Intercept",
+		person: { name: "Mark Sullivan", credentials: "MD" },
+		status: "available",
+		roles: ["intensivist", "app"],
+	},
+	// The hospital's: nobody answers here for them yet (ESC-OD-04), so no person and no status.
+	{ id: "bedside", name: "Bedside charge nurse", description: "The patient's unit, for help at the bedside" },
 ];
 
 /**

@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Nov 6, 2026
 Created by: Julio Caunedo
-Last updated: Dec 14, 2026
-Latest update: family threads left the Messages page (MSG-027): no Family tab, and nothing about a patient's family is here; family updates and the family's messages stay in the patient page's family update panel, and a message from the family comes in to the Inbox (PRD Family update FAM-070, FAM-021). Why: messages with a patient's family aren't clinical, so they're kept apart from the care team's conversations (the user's call).
-Recent updates: Earlier on Dec 14, 2026, family threads briefly joined the Messages page, now reversed; unread came to show outside the thread: a dot on a patient's Messages tab, red when urgent (MSG-026), Care team chat on the brand fill while it has something unread (MSG-011), and a red Sidebar dot (MSG-012). Before that the same day, the patient page's and the alert panel's Messages panels became **Care team chat** (PRD Clinical communication) and a patient's page got a Messages tab.
+Last updated: Dec 17, 2026
+Latest update: Escalating to the bedside charge nurse "through Messages" links to its open decision in the new PRD Escalation (ESC-OD-04).
+Recent updates: On Dec 14, 2026, family threads left the Messages page (MSG-027): family updates and the family's messages stay in the patient page's family update panel and the Inbox, because they aren't clinical (PRD Family update FAM-070, FAM-021). The same day, unread came to show outside the thread (MSG-011, MSG-012, MSG-026), the patient page's and the alert panel's Messages panels became **Care team chat**, and a patient's page got a Messages tab.
 Scope: Messages in Intercept Live: the clinician's conversations with the people at the client hospitals (one per person and patient), bridged through each hospital's messaging, and each patient's thread within them. Covers where it opens (the alert panel, the patient consult, the patient page and its Messages tab), the thread, the composer, unread counts, the filter, bedside photos, and the Sidebar's Messages page. Governs `alert-panel/consult-messages.tsx`, the Messages column in `alert-panel/alert-panel.tsx`, the Messages panel in `patient-details/consult-panels.tsx` and the Messages page in `messages/messages-panel.tsx`.
 Purpose: Messages was built on Nov 5–6, 2026 from decisions recorded only in DESIGN.md and code comments. This PRD sets the product rules in one place and lists what's still open.
 -->
@@ -22,7 +22,7 @@ Purpose: Messages was built on Nov 5–6, 2026 from decisions recorded only in D
 **Audience:** Intensivists, APPs and Critical Care RNs. The bedside nurse and others at the bedside write from their hospital's messaging, with no Intercept screen  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 14, 2026
+**Last updated:** December 17, 2026
 
 ---
 
@@ -72,7 +72,7 @@ Messages is how the Intercept clinician writes to a patient's bedside nurse and 
 3. Design update spec snapshot (`documents/specs/design-update-spec.md`): DU-25 (out of scope here), DU-31 (handoff: unresolved messages); §2 platform rules (provenance, generic source labels).
 4. Simulator specification snapshot (`documents/specs/simulator-specification.md`): §5 Hospital messaging (Should); E7 US7.2 (scripted bedside messages and replies routed per hospital channel). `simulator-requirements.md` SQ-10 (bedside message types and volume).
 5. InterceptLIVE Demo Use Cases (`documents/scenarios/`): Scenario 2 step 2 (still photos of the BiPAP screen and the next ABG, sent as they're taken).
-6. PRD — Patient details (PDP-091, PDP-OD-11), PRD — Bedside camera (CAM-014), PRD — Monitoring (escalation to the bedside charge nurse "through Messages", MON-OD-08), PRD — Chat composer (CMP-OD-06).
+6. PRD — Patient details (PDP-091, PDP-OD-11), PRD — Bedside camera (CAM-014), PRD — Escalation (escalation to the bedside charge nurse "through Messages", ESC-OD-04), PRD — Chat composer (CMP-OD-06).
 7. Intercept Live — Left Nav Spec (`documents/Intercept Live — Left Nav Spec.md`, Nov 14, 2026): Messages in the Clinical sidebar's shift work, "secure chat from every covered hospital, with replies routed back to the right system", with a grey unread count (MSG-012).
 8. DESIGN.md: "Alert panel" › Messages; "AppHeader" (Messages on the patient header; no Messages on Default); "Sidebar" › Unread dot; Patient details › "Video consult and Messages panels". MOTION.md: Unread.
 
@@ -226,7 +226,7 @@ Messages is how the Intercept clinician writes to a patient's bedside nurse and 
 | 🙋 **Filter on the alert panel** | Only the page's panel has the filter. Add it to the column, or keep the alert lean? |
 | ⚠️ **Screen reader wording** | "Messages, 2 new" (alert panel) and "Messages, 3 unread" (app header) say the same thing two ways. Proposal: "unread" everywhere. |
 | 🙋 **Opening on its own** | A new message takes Pathway's place even mid-decision (Scenario 2's resolution). Should it wait while a pathway form is open, or only raise the count then? |
-| 🙋 **Where else Messages opens** | The card's "…" menu, the focus view's "Message bedside team"and escalating to the bedside charge nurse "through Messages" (MON-OD-08) don't open or post to the thread. Which of them should. The care team panel's Message opens the page's Messages for the bedside nurse and New message for everyone else (MSG-025, CTM-021). |
+| 🙋 **Where else Messages opens** | The card's "…" menu, the focus view's "Message bedside team"and escalating to the bedside charge nurse "through Messages" (ESC-OD-04) don't open or post to the thread. Which of them should. The care team panel's Message opens the page's Messages for the bedside nurse and New message for everyone else (MSG-025, CTM-021). |
 | 🙋 **Photos** | A full-size view; photos outside low-bandwidth mode; whether the clinician can ask for one. |
 | ⚠️ **Simulated replies** | The samples' replies stand in for the simulator's scripted messages (US7.2, SQ-10). Move them to the simulator, per hospital channel, before the inbox story needs them. |
 | 🙋 **ID prefix** | `MSG-` and `MSG-AC-` are new repo-local IDs, to confirm with the team. |

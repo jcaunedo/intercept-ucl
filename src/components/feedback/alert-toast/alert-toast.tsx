@@ -2,12 +2,13 @@
 
 import * as React from "react";
 import { motion } from "motion/react";
-import { VideoIcon, VideoOffIcon, XIcon } from "lucide-react";
+import { ArrowUpFromLineIcon, CheckIcon, VideoIcon, VideoOffIcon, XIcon } from "lucide-react";
 
 import { Button } from "@/components/buttons/button";
 import { AiSparkleIcon } from "@/components/icons/ai-sparkle-icon";
 import { PatientCardAlert } from "@/components/cards/patient-census-card";
 import { Avatar, AvatarFallback, AvatarImage, type AvatarFallbackProps } from "@/components/data-display/avatar";
+import { Badge } from "@/components/data-display/badge";
 import { setToastCloseHandler, setToastKept, toast, toastsMuted } from "@/components/feedback/sonner";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { useCurrentSecond } from "@/lib/hooks/use-current-second";
@@ -23,8 +24,9 @@ import { cn } from "@/lib/utils";
 /**
  * The alert's severity, PatientCardAlert's names, or `resolved` once it's resolved. `consult-request`: a hospital calling
  * the hub for a video consult, which rings until it's answered or declined (Figma Severity=Consult request).
+ * `escalation-request`: a colleague escalating a patient to the clinician, who accepts or declines it.
  */
-type AlertToastSeverity = "critical" | "high" | "medium" | "low" | "resolved" | "consult-request";
+type AlertToastSeverity = "critical" | "high" | "medium" | "low" | "resolved" | "consult-request" | "escalation-request";
 
 // PatientCard's alert ring, so a toast and its patient's card look alike.
 const ringClassNames: Record<AlertToastSeverity, string> = {
@@ -35,7 +37,18 @@ const ringClassNames: Record<AlertToastSeverity, string> = {
 	resolved: "border-success bg-success/5",
 	// No ring on a consult request (Nov 5, 2026, user's call): its card renders none.
 	"consult-request": "",
+	"escalation-request": "",
 };
+
+/**
+ * An escalation's urgency, its words and its Badge: the same colors as a specialist consult's. Only `emergent` rings.
+ */
+const escalationUrgencies = {
+	emergent: { label: "Emergent", variant: "red" },
+	urgent: { label: "Urgent", variant: "amber" },
+} as const;
+
+type AlertToastEscalationUrgency = keyof typeof escalationUrgencies;
 
 /** Who's calling for a consult, e.g. Dr. Brian Keller, ED physician, at Alliance ED. */
 type AlertToastRequester = {
@@ -53,6 +66,7 @@ type AlertToastRequester = {
 type AlertToastOwnProps = {
 	/**
 	 * The alert's severity, `resolved`, or `consult-request`: an incoming call, with its own props ("A consult request").
+	 * `escalation-request` takes a consult request's props, with `escalationUrgency` in place of `urgency`.
 	 * @default "critical"
 	 */
 	severity?: AlertToastSeverity;
@@ -109,12 +123,14 @@ type AlertToastOwnProps = {
 	askLabel?: string;
 	/**
 	 * Opens the alert. The whole toast becomes one click target, except its buttons (Open patient, Ask Intercept Live
-	 * and the close button). No icon marks it since Nov 3, 2026; the hover border does. Not on a consult request.
+	 * and the close button). No icon marks it since Nov 3, 2026; the hover border does. Not on a consult request; on an
+	 * escalation request it opens what was sent, and answers nothing.
 	 */
 	onOpenAlert?: () => void;
 	/**
-	 * The click target's name, before the title: "Open alert: Deterioration score crossed threshold".
-	 * @default "Open alert"
+	 * The click target's name, before the title: "Open alert: Deterioration score crossed threshold". On an escalation
+	 * request, before the patient: "Open escalation: Miller, Sarah".
+	 * @default "Open alert", or "Open escalation"
 	 */
 	openAlertLabel?: string;
 	/** Closes the toast; the alert stays in the queue. Without it, there's no close button. A consult request has none. */
@@ -128,11 +144,11 @@ type AlertToastOwnProps = {
 	requester?: AlertToastRequester;
 	/** A consult request: the latest values the platform has, e.g. "pH 7.24 · PaCO₂ 78 · RR 30 · SpO₂ 88% on BiPAP". */
 	latest?: string;
-	/** A consult request: answers the call. */
+	/** A consult request: answers the call. An escalation request: accepts it. */
 	onAnswer?: () => void;
 	/**
 	 * Answer's label. Only with `onAnswer`.
-	 * @default "Answer"
+	 * @default "Answer", or "Accept" on an escalation request
 	 */
 	answerLabel?: string;
 	/**
@@ -146,7 +162,7 @@ type AlertToastOwnProps = {
 	 * @default "Answer on the patient's page"
 	 */
 	answerOnPatientPageLabel?: string;
-	/** A consult request: declines the call. */
+	/** A consult or an escalation request: declines it. */
 	onDecline?: () => void;
 	/**
 	 * Decline's label. Only with `onDecline`.
@@ -160,13 +176,19 @@ type AlertToastOwnProps = {
 	 */
 	ringtone?: boolean;
 	/**
+	 * An escalation request: how urgent it is, in its badge. `emergent` rings as an urgent call does (`high`); `urgent`
+	 * is silent.
+	 * @default "urgent"
+	 */
+	escalationUrgency?: AlertToastEscalationUrgency;
+	/**
 	 * A consult request: how urgent the call is, which sets how fast its ringtone rings: `high` every 0.55 s (its notes at
 	 * double tempo), `medium` every 1.7 s, `low` (default) every 2.5 s.
 	 */
 	urgency?: RingUrgency;
 	/**
 	 * A consult request's labels over the requester ("Incoming call from"), the patient, the reason and the latest values.
-	 * @default "Incoming call from"
+	 * @default "Incoming call from", or "Escalated by" on an escalation request
 	 */
 	requesterLabel?: string;
 	/**
@@ -243,8 +265,10 @@ function CallPerson({
  * live region. `severity="consult-request"` is a hospital calling the hub instead: who's calling, the patient, the
  * reason and the latest values, how long it has rung, and Decline and Answer, on the `neutral` surface. The two don't
  * mix: a consult request ignores `change`, `count`, `onOpen`, `onAsk`, `onOpenAlert` and `onClose`, and an alert
- * ignores the props marked "A consult request". Show it with `toastAlert()`; render it directly only for a static
- * preview. It's only for an alert or a consult call: any other notice (a note saved, a result copied, an error) is a
+ * ignores the props marked "A consult request". `severity="escalation-request"` is the same card for a colleague's
+ * escalation: who sent it, the patient, how urgent it is, how long it has waited, and Decline and Accept; the whole card
+ * opens it with `onOpenAlert`, which doesn't answer it. Show it with `toastAlert()`; render it directly only for a static
+ * preview. It's only for an alert, a consult call or an escalation: any other notice (a note saved, a result copied, an error) is a
  * plain `toast()`, which shares the same Toaster.
  *
  * Figma: [intercept.ds › alert-toast](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1287-345)
@@ -271,31 +295,34 @@ function AlertToast({
 	onAsk,
 	askLabel = "Ask Intercept Live",
 	onOpenAlert,
-	openAlertLabel = "Open alert",
+	openAlertLabel = severity === "escalation-request" ? "Open escalation" : "Open alert",
 	onClose,
 	closeLabel = "Dismiss alert",
 	requester,
 	latest,
 	onAnswer,
-	answerLabel = "Answer",
+	answerLabel = severity === "escalation-request" ? "Accept" : "Answer",
 	onAnswerOnPatientPage,
 	answerOnPatientPageLabel = "Answer on the patient's page",
 	onDecline,
 	declineLabel = "Decline",
 	ringtone = true,
 	urgency = "low",
-	requesterLabel = "Incoming call from",
+	escalationUrgency = "urgent",
+	requesterLabel = severity === "escalation-request" ? "Escalated by" : "Incoming call from",
 	patientLabel = "Patient",
 	reasonLabel = "Reason",
 	latestLabel = "Latest values",
 	...props
 }: AlertToastProps) {
 	const consult = severity === "consult-request";
+	const escalation = severity === "escalation-request";
 	const addressed = addressedProp || severity === "resolved";
 	// A consult request always rings until it's answered or declined (Nov 10, 2026, user's call: "incoming call should
 	// always ring"), muted toasts included (Don't show, or paused by Close all; it was silent then from Nov 4, 2026). Only
 	// `ringtone={false}` silences it, and the browser holds any sound until the user's first click or key on the page.
-	useRingtone(consult && ringtone && !addressed, urgency);
+	const rings = consult || (escalation && escalationUrgency === "emergent");
+	useRingtone(rings && ringtone && !addressed, escalation ? "high" : urgency);
 	const firedTime = firedAt === undefined ? undefined : new Date(firedAt);
 	const hasTime = firedTime !== undefined && !Number.isNaN(firedTime.getTime());
 	// Re-renders on each minute boundary, so "Just now" becomes "1 min ago" while the toast is open. Null on the server.
@@ -324,7 +351,9 @@ function AlertToast({
 		</span>
 	);
 
-	if (consult) {
+	if (consult || escalation) {
+		const AnswerIcon = escalation ? CheckIcon : VideoIcon;
+		const DeclineIcon = escalation ? XIcon : VideoOffIcon;
 		const details = [
 			{ label: reasonLabel, value: reason },
 			{ label: latestLabel, value: latest },
@@ -339,16 +368,39 @@ function AlertToast({
 				role={addressed ? undefined : "alert"}
 				className={cn(
 					"relative isolate flex w-[var(--width,400px)] max-w-full flex-col gap-3 rounded-card bg-neutral p-4 font-sans text-on-foreground shadow-toast",
+					// The card opens it, so it answers to hover as a button does.
+					escalation && onOpenAlert && "transition-colors duration-160 not-in-data-[stack-collapsed=true]:hover:bg-neutral-hover motion-reduce:transition-none",
 					className,
 				)}
 				{...props}
 			>
 				{/* No ring and no tint, as Figma draws it (Nov 5, 2026, user's call): the dark surface already sets the call
 				    apart from the alerts. */}
+				{escalation && onOpenAlert ? (
+					// Under its own buttons (z-2), as an alert's.
+					<button
+						type='button'
+						data-slot='alert-toast-open'
+						data-toast-open=''
+						aria-label={`${openAlertLabel}: ${patientName}`}
+						onClick={onOpenAlert}
+						onPointerDown={(event) => event.stopPropagation()}
+						className='absolute inset-0 z-1 cursor-pointer rounded-card outline-none in-data-[stack-collapsed=true]:cursor-default focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
+					/>
+				) : null}
 				<div className='flex items-center justify-between gap-2'>
 					<p className='flex min-w-0 items-center gap-2 text-sm'>
-						<VideoIcon aria-hidden='true' className='size-4 shrink-0' />
+						{escalation ? (
+							<ArrowUpFromLineIcon aria-hidden='true' className='size-4 shrink-0' />
+						) : (
+							<VideoIcon aria-hidden='true' className='size-4 shrink-0' />
+						)}
 						<span className='truncate'>{title}</span>
+						{escalation ? (
+							<Badge variant={escalationUrgencies[escalationUrgency].variant} size='xxs' className='shrink-0'>
+								{escalationUrgencies[escalationUrgency].label}
+							</Badge>
+						) : null}
 					</p>
 					{hasTime ? <RingingTime since={firedTime} /> : null}
 				</div>
@@ -402,16 +454,16 @@ function AlertToast({
 				</dl>
 
 				{onDecline || onAnswer ? (
-					<div className='flex gap-2'>
+					<div className='relative z-2 flex gap-2'>
 						{onDecline ? (
 							<Button variant='destructive' size='sm' onClick={onDecline} className='flex-1'>
-								<VideoOffIcon aria-hidden='true' />
+								<DeclineIcon aria-hidden='true' />
 								{declineLabel}
 							</Button>
 						) : null}
 						{onAnswer ? (
 							<Button variant='success' size='sm' onClick={onAnswer} className='flex-1'>
-								<VideoIcon aria-hidden='true' />
+								<AnswerIcon aria-hidden='true' />
 								{answerLabel}
 							</Button>
 						) : null}
@@ -563,10 +615,12 @@ const stackedToastClassName = cn(
 
 // Where each kind of toast stacks in the Toaster: the higher in front, the newest first within one. Every alert has the
 // same priority, so the newest alert is in front whatever its severity (Nov 4, 2026, user's call: "the latest always
-// first without taking the severity in consideration"). A consult request, a call ringing, stays in front of them.
+// first without taking the severity in consideration"). What rings, a consult request or an Emergent escalation, stays in
+// front of everything, so a newer one that waits in silence never covers it; an Urgent escalation, in front of the alerts.
 // Sonner's own toasts (`toast()`) have 0, behind every alert.
 const alertToastPriority: Record<AlertToastSeverity, number> = {
-	"consult-request": 2,
+	"consult-request": 3,
+	"escalation-request": 2,
 	critical: 1,
 	high: 1,
 	medium: 1,
@@ -581,7 +635,8 @@ type ToastAlertOptions = AlertToastOwnProps & {
 	 */
 	id?: string | number;
 	/**
-	 * Overrides the duration, in ms: until closed for a Critical, High, Medium or Low alert and a consult request;
+	 * Overrides the duration, in ms: until closed for a Critical, High, Medium or Low alert and a consult or escalation
+	 * request;
 	 * `resolvedToastDuration` for a Resolved alert.
 	 */
 	duration?: number;
@@ -607,7 +662,8 @@ function toastAlert({
 	onDecline,
 	...props
 }: ToastAlertOptions) {
-	const consult = props.severity === "consult-request";
+	// A request waits for an answer: it shows while toasts are muted and stays through Close all and `hidden`.
+	const consult = props.severity === "consult-request" || props.severity === "escalation-request";
 	const interrupts = (consult || (props.severity ?? "critical") === "critical") && !props.addressed;
 	if (toastsMuted() && !consult) return undefined;
 	// Its handlers leave with it, however it goes.
@@ -680,7 +736,10 @@ function toastAlert({
 			dismissible: !interrupts,
 			// The newest alert in front, whatever its severity (Nov 4, 2026, user's call; was the most severe first). An alert
 			// that changes (the same id again) is the newest: it moves to the front too (Nov 4, 2026, user's call).
-			priority: alertToastPriority[props.severity ?? "critical"],
+			priority:
+				props.severity === "escalation-request" && props.escalationUrgency === "emergent"
+					? alertToastPriority["consult-request"]
+					: alertToastPriority[props.severity ?? "critical"],
 			moveToFrontOnUpdate: true,
 			className: stackedToastClassName,
 			onDismiss: forget,
@@ -699,7 +758,9 @@ export {
 	type AlertToastRequester,
 	toastAlert,
 	alertToastDuration,
+	escalationUrgencies,
 	resolvedToastDuration,
+	type AlertToastEscalationUrgency,
 	type AlertToastProps,
 	type AlertToastSeverity,
 	type ToastAlertOptions,

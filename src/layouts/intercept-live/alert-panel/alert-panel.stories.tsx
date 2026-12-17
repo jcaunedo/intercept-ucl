@@ -11,6 +11,7 @@ import {
 	sampleMonitoringAlerts,
 	sampleMonitoringPatients,
 } from "../monitoring/sample-data/sample-monitoring";
+import { alertStatusChanges } from "../monitoring/triage-queue";
 import { sampleLiveScenario } from "../monitoring/sample-data/sample-live-scenario";
 import { samplePatientRecords } from "../patient-details/sample-data/sample-patient-details";
 import { withFlagDetails } from "../shared/flag-details";
@@ -100,6 +101,7 @@ function Demo(props: AlertPanelProps) {
 							...current,
 							status: "escalated",
 							addressed: { at: new Date().toISOString(), to: action.targetId, note: action.note },
+							statusHistory: alertStatusChanges(current),
 						}));
 				}}
 				className='max-h-[calc(100dvh-32px)] min-h-[min(720px,calc(100dvh-32px))]'
@@ -215,7 +217,7 @@ export const Default: Story = {
 
 /**
  * Escalate and Resolve open the triage queue's forms under the buttons: who to send it to and a note, or the
- * resolution and a note. Escape closes an open form.
+ * resolution and a note. Escape closes an open form. Once escalated, Escalate stays: it can be sent to someone else.
  */
 export const EscalateAndResolve: Story = {
 	play: async ({ args, canvas }) => {
@@ -224,6 +226,18 @@ export const EscalateAndResolve: Story = {
 		await expect(escalate).toHaveAttribute("aria-expanded", "true");
 		await userEvent.keyboard("{Escape}");
 		await waitFor(() => expect(escalate).toHaveAttribute("aria-expanded", "false"));
+		// Sent, it says who has it, and Escalate starts on someone else (PRD Escalation ESC-011).
+		const send = async () => {
+			// The form before this one takes a moment to leave, with its own Escalate.
+			await waitFor(() => expect(canvas.getAllByRole("button", { name: "Escalate" })).toHaveLength(1));
+			await userEvent.click(canvas.getByRole("button", { name: "Escalate" }));
+			const buttons = await canvas.findAllByRole("button", { name: "Escalate" });
+			await userEvent.click(buttons[buttons.length - 1]);
+		};
+		await send();
+		await expect(canvas.getByText(/^Escalated to Intensivist on call by you/)).toBeInTheDocument();
+		await send();
+		await expect(await canvas.findByText(/^Escalated to APP on shift by you/)).toBeInTheDocument();
 		// Resolve is back in the row (Nov 10, 2026), on `accent` while its form is open.
 		const resolve = canvas.getByRole("button", { name: "Resolve" });
 		await userEvent.click(resolve);

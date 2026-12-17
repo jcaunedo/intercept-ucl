@@ -59,11 +59,24 @@ import {
 } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
+import { useCurrentUser } from "../current-user";
+import {
+	DeclineEscalationForm,
+	EscalationAnswerButtons,
+	EscalationRequestCard,
+	EscalationStanding,
+	useAskedToAnswer,
+} from "../escalation/escalation-answer";
+import { useEscalationOnScreen, useEscalationRequest } from "../escalation/escalation-store";
+import type { MonitoredPatient } from "../escalation/evidence-snapshot";
 import type { AlertControls, OpenAlert } from "../intercept-live";
 import {
+	alertStatusChanges,
 	compareTriageAlerts,
 	ConcernDetails,
 	EscalateForm,
+	escalationTargetsFor,
+	EscalationValues,
 	isOpenAlert,
 	ResolveForm,
 	stateLine,
@@ -102,6 +115,7 @@ import {
 } from "./consult-messages";
 import { OverflowOffer, type AlertOverflow } from "./overflow";
 import { SpecialistConsultCard, type SpecialistConsult } from "./specialist-consult";
+import { patientInitials } from "../shared/patient-avatar";
 import { usePatientTone } from "../shared/patient-tones";
 import { withSepsisFlag, type SepsisRecord } from "../shared/sepsis-status";
 import { InterpreterPrompt, type ConsultInterpreter } from "./interpreter";
@@ -361,7 +375,7 @@ type AlertPanelDialogProps = {
 	onAction?: (action: TriageAlertAction) => void;
 	/**
 	 * Which lifecycle buttons show. By default, the triage queue's: Acknowledge while the alert is active (then Acknowledged,
-	 * done, once it's acknowledged), Escalate unless it's escalated (and only with `escalationTargets`), and Mark as
+	 * done, once it's acknowledged), Escalate (with `escalationTargets`; an escalated alert can be sent again), and Mark as
 	 * resolved (Decline for AI) while it's open.
 	 */
 	actions?: AlertDetailAction[];
@@ -967,8 +981,11 @@ function useAlertLifecycle({
 	actions: actionsProp,
 	escalationTargets,
 	onAction,
+	defaultDeclining = false,
 }: {
 	alert: TriageAlert;
+	/** Opens asking why the clinician can't take it: Decline pressed in an escalation's toast (PRD Escalation ESC-014). */
+	defaultDeclining?: boolean;
 	actions?: AlertDetailAction[];
 	escalationTargets: EscalationTarget[];
 	onAction?: (action: TriageAlertAction) => void;
@@ -976,12 +993,19 @@ function useAlertLifecycle({
 	const { prefersReducedMotion } = useMotionPreference();
 	const status = alert.status ?? "active";
 	const ai = alert.source.kind === "ai";
+	const user = useCurrentUser();
+	// Escalated to an Intercept clinician, they accept or decline it here, before anything else (PRD Escalation ESC-014).
+	const request = useEscalationRequest(status === "escalated" ? alert.addressed?.requestId : undefined);
+	const asked = useAskedToAnswer(request);
+	useEscalationOnScreen(request?.id);
+	const sentWith = request?.alerts.filter((item) => item.id !== alert.id) ?? [];
 	const shown =
 		actionsProp ??
 		(isOpenAlert(alert)
 			? ([
 					(status === "active" || status === "acknowledged") && "acknowledge",
-					status !== "escalated" && escalationTargets.length && "escalate",
+					// Still there once it's escalated: it can be sent to someone else (PRD ESC-011).
+					escalationTargetsFor(escalationTargets, user).length && "escalate",
 					"resolve",
 					// An AI recommendation is resolved when it was right and it's handled, declined when it was wrong.
 					ai && "decline",
@@ -989,20 +1013,22 @@ function useAlertLifecycle({
 			: []);
 	// Feedback on an AI recommendation isn't a step in the alert's lifecycle, so it's a link on the source line, not a
 	// button in the row (Nov 3, 2026, user's call).
-	const alertActions = (onAction ? shown : []).filter((action) => action !== "decline");
+	const alertActions = (onAction && !asked ? shown : []).filter((action) => action !== "decline");
 	const feedback = Boolean(onAction) && shown.includes("decline");
 	// Escalate, Resolve and Feedback open their form under the buttons, one at a time; sending it closes it.
-	const [form, setForm] = React.useState<"escalate" | "resolve" | "decline" | null>(null);
+	const [form, setForm] = React.useState<"escalate" | "resolve" | "decline" | "decline-escalation" | null>(
+		defaultDeclining && asked ? "decline-escalation" : null,
+	);
 	// Four buttons don't fit at equal widths: each takes its label's width and they share what's left.
 	const crowded = alertActions.length > 3;
 	const act = (action: TriageAlertAction) => {
 		setForm(null);
-		onAction?.(action);
+		onAction?.(user ? { ...action, by: user } : action);
 	};
 	// Who did what, and when, as in the triage queue, plus how long ago ("Acknowledged by you · 1:42 AM · 12 min ago"),
 	// updated each minute.
 	const now = useCurrentMinute();
-	const state = stateLine(alert, escalationTargets, now);
+	const state = stateLine(alert, escalationTargets, now, user?.name);
 
 	return {
 		status,
@@ -1021,33 +1047,49 @@ function useAlertLifecycle({
 					{state ? (
 						<motion.div
 							key={state.text}
-							role='status'
 							variants={prefersReducedMotion ? fadeVariants : revealVariants}
 							initial='initial'
 							animate='animate'
 							exit='exit'
 							className='text-sm text-foreground'
 						>
-							{/* When the line wraps, the icon stays centered on the first line (a box one line tall), as the source's. */}
-							<p className='flex items-start gap-1.5'>
-								<span className='flex h-[1lh] shrink-0 items-center'>
-									<state.icon aria-hidden='true' className='size-3' />
-								</span>
-								<span>{state.text}</span>
-							</p>
-							{/* The note left with the action, under the line and aligned with its words. */}
-							{alert.addressed?.note ? (
-								<p className='pl-4.5'>
-									<span className='text-muted-foreground'>Note: </span>
-									{alert.addressed.note}
+							<div role='status'>
+								{/* When the line wraps, the icon stays centered on the first line (a box one line tall), as the source's. */}
+								<p className='flex items-start gap-1.5'>
+									<span className='flex h-[1lh] shrink-0 items-center'>
+										<state.icon aria-hidden='true' className='size-3' />
+									</span>
+									<span>{state.text}</span>
 								</p>
-							) : null}
+								{/* The note left with the action, under the line and aligned with its words. */}
+								{alert.addressed?.note ? (
+									<p className='pl-4.5'>
+										<span className='text-muted-foreground'>Note: </span>
+										{alert.addressed.note}
+									</p>
+								) : null}
+								{sentWith.length ? (
+									<p className='pl-4.5'>
+										<span className='text-muted-foreground'>Sent with it: </span>
+										{sentWith.map((item) => item.title).join(" · ")}
+									</p>
+								) : null}
+								{request ? <EscalationStanding request={request} /> : null}
+							</div>
+							{/* Outside the status: the values are there to read, not announced with the change. */}
+							<EscalationValues alert={alert} className='pt-1 pl-4.5' />
 						</motion.div>
 					) : null}
 				</AnimatePresence>
 			</>
 		),
-		alertActionsNode: alertActions.length
+		alertActionsNode: request && asked ? (
+			<EscalationAnswerButtons
+				request={request}
+				declining={form === "decline-escalation"}
+				onDecliningChange={(declining) => setForm(declining ? "decline-escalation" : null)}
+			/>
+		) : alertActions.length
 			? alertActions.map((action) => {
 					const { icon: Icon } = actions[action];
 					const { label } = actions[action];
@@ -1127,10 +1169,21 @@ function useAlertLifecycle({
 		) : undefined,
 		formNode: (
 			<AnimatePresence initial={false}>
-				{form === "resolve" || form === "decline" ? (
+				{form === "decline-escalation" ? (
+					// Answered meanwhile (from the toast), there's nothing left to ask.
+					request && asked ? (
+						<DeclineEscalationForm key='decline-escalation' request={request} onClose={() => setForm(null)} />
+					) : null
+				) : form === "resolve" || form === "decline" ? (
 					<ResolveForm key={form} alert={alert} kind={form} onAction={act} onCancel={() => setForm(null)} />
 				) : form === "escalate" ? (
-					<EscalateForm key='escalate' targets={escalationTargets} onAction={act} onCancel={() => setForm(null)} />
+					<EscalateForm
+						key='escalate'
+						targets={escalationTargets}
+						sentTo={status === "escalated" ? alert.addressed?.to : undefined}
+						onAction={act}
+						onCancel={() => setForm(null)}
+					/>
 				) : null}
 			</AnimatePresence>
 		),
@@ -1719,6 +1772,8 @@ type AlertPanelProps = Omit<AlertPanelDialogProps, "open" | "defaultOpen" | "onO
 	defaultPathwayOpen?: boolean;
 	/** Opened at the discharge referrals (a notice's Review referrals): Pathway open, scrolled to them. */
 	focusDischarge?: boolean;
+	/** Opened to decline an escalation (Decline in its toast): the alert asks why. */
+	decliningEscalation?: boolean;
 	/** The heading's element; inside a Dialog, `DialogTitle`. */
 	titleAs?: React.ElementType;
 	/** The description's element; inside a Dialog, `DialogDescription`. */
@@ -1774,6 +1829,7 @@ function AlertPanelContent({
 	onDischargeDecision,
 	onBundleDecision,
 	focusDischarge = false,
+	decliningEscalation = false,
 	// A sepsis bundle opens with the alert, so its hour-1 timer is in view from the start (Scenario 3, step 1); so does a
 	// running protocol, so a nudge about an overdue check opens on the checklist (Scenario 4, step 3).
 	defaultPathwayOpen = focusDischarge ||
@@ -1851,7 +1907,9 @@ function AlertPanelContent({
 		actions: actionsProp,
 		escalationTargets,
 		onAction,
+		defaultDeclining: decliningEscalation,
 	});
+	const user = useCurrentUser();
 	const [messages, sendMessage, nurseTyping] = useConsultMessages(
 		data.messages,
 		data.connection?.photos,
@@ -2030,8 +2088,11 @@ function AlertPanelContent({
 				{data.overflow ? (
 					<OverflowOffer
 						overflow={data.overflow}
+						// When it last went to the backup, even if it was sent to someone else or resolved since: their log stays.
 						sentAt={
-							data.alert.status === "escalated" && data.alert.addressed?.to === data.overflow.targetId ? data.alert.addressed.at : undefined
+							alertStatusChanges(data.alert)
+								.filter(({ status, addressed }) => status === "escalated" && addressed.to === data.overflow?.targetId)
+								.at(-1)?.addressed.at
 						}
 						open={isOpenAlert(data.alert) && data.alert.status !== "escalated"}
 						// One click: the alert escalated to the backup, with why, and the specialist consult with it when checked
@@ -2041,6 +2102,7 @@ function AlertPanelContent({
 								? (requestConsult) => {
 										const consult = requestConsult ? data.overflow!.consult : undefined;
 										onAction({
+											...(user ? { by: user } : {}),
 											type: "escalate",
 											targetId: data.overflow!.targetId,
 											note: "Overflow: the hub intensivist is on another emergency",
@@ -2067,7 +2129,7 @@ function AlertPanelDialog({
 	defaultOpen,
 	onOpenChange,
 	...props
-}: AlertPanelDialogProps & { defaultPathwayOpen?: boolean; focusDischarge?: boolean }) {
+}: AlertPanelDialogProps & { defaultPathwayOpen?: boolean; focusDischarge?: boolean; decliningEscalation?: boolean }) {
 	const escapeRef = React.useRef<(() => boolean) | null>(null);
 	return (
 		<Dialog open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
@@ -2106,7 +2168,9 @@ function AlertPanelDialog({
  * consult and Messages in the header, as on the alert panel, their score, monitor and tags, and the Video consult panel,
  * always open, with the AI Notetaker under the call (already ringing; Cancel, End, then Video consult to call again),
  * and Messages right of it. No Pathway (Nov 10, 2026, user's call): with no alert there's no pathway suggested, and the
- * care plan is on the patient's page. No lifecycle buttons: no alert to act on.
+ * care plan is on the patient's page. No lifecycle buttons: no alert to act on. With `escalation`, an escalation sent
+ * with no alert (PRD Escalation ESC-014): its card under the patient, no call started, and the Video consult panel only
+ * once one is on.
  */
 function PatientConsultDialog(props: React.ComponentProps<typeof PatientConsultDialogContent>) {
 	// The dialog stays mounted once closed (to animate out); it's in the patient's consult session only while open.
@@ -2122,13 +2186,16 @@ function PatientConsultDialogContent({
 	data,
 	open,
 	onOpenChange,
-	defaultConsult = "connecting",
+	escalation,
+	defaultConsult = escalation ? "idle" : "connecting",
 	onConsultChange,
 	onConsultNote,
 	onOpenPatient,
 	onSendMessage,
 }: {
 	data: PatientConsultData;
+	/** The escalation to show and answer, by its request; `declining` opens it asking why. */
+	escalation?: { requestId: string; declining?: boolean };
 	/** @deprecated Ignored since Nov 10, 2026: no Pathway here; the care plan is on the patient's page. */
 	carePlan?: PatientCarePlan;
 	open?: boolean;
@@ -2197,7 +2264,7 @@ function PatientConsultDialogContent({
 					// so the call's button reads End call.
 					headerActions={
 						<TooltipProvider>
-							<ConsultHeaderButton consult={consult} onConsultChange={setConsult} openLabel='End call' />
+							<ConsultHeaderButton consult={consult} onConsultChange={setConsult} openLabel={escalation ? undefined : "End call"} />
 							<HeaderPanelButton
 								open={messagesOpen}
 								label='Care team chat'
@@ -2216,37 +2283,48 @@ function PatientConsultDialogContent({
 					tags={data.tags}
 					onOpenPatient={onOpenPatient}
 					titleAs={DialogTitle}
+					actions={
+						escalation ? (
+							<EscalationRequestCard requestId={escalation.requestId} defaultDeclining={escalation.declining} />
+						) : undefined
+					}
 					panels={[
-						{
-							id: "consult",
-							label: "Video consult",
-							content: (
-								<ConsultPanelContent
-									data={data}
-									live={consult === "live"}
-									tile={
-										<ConsultTile
-											data={data}
-											state={consult}
-											onEnd={() => setConsult("idle")}
-											onStart={() => setConsult("connecting")}
-											onMutedChange={setMicMuted}
-										/>
-									}
-									notetaker={
-										<ConsultNotetaker
-											data={data}
-											live={consult === "live"}
-											muted={micMuted}
-											onApprove={onConsultNote}
-											startable={false}
-											noteSlot={noteSlot}
-										/>
-									}
-								/>
-							),
-							footer: <div ref={setNoteSlot} />,
-						},
+						...(escalation && consult === "idle"
+							? []
+							: [
+									{
+										id: "consult",
+										label: "Video consult",
+										onClose: escalation ? () => setConsult("idle") : undefined,
+										closeLabel: "Close video consult",
+										content: (
+											<ConsultPanelContent
+												data={data}
+												live={consult === "live"}
+												tile={
+													<ConsultTile
+														data={data}
+														state={consult}
+														onEnd={() => setConsult("idle")}
+														onStart={() => setConsult("connecting")}
+														onMutedChange={setMicMuted}
+													/>
+												}
+												notetaker={
+													<ConsultNotetaker
+														data={data}
+														live={consult === "live"}
+														muted={micMuted}
+														onApprove={onConsultNote}
+														startable={false}
+														noteSlot={noteSlot}
+													/>
+												}
+											/>
+										),
+										footer: <div ref={setNoteSlot} />,
+									},
+								]),
 						...(messagesOpen
 							? [
 									{
@@ -2306,6 +2384,23 @@ function pickAlertDetail(details: AlertDetailData[], alerts: TriageAlert[], { pa
 	return details.find((detail) => detail.alert.id === id);
 }
 
+/** What the modal shows of a patient with no consult data: who they are, where, their score and their monitor. */
+const consultOf = (patient?: MonitoredPatient): PatientConsultData | undefined =>
+	patient && {
+		patientId: patient.id,
+		patient: {
+			lastName: patient.lastName,
+			firstName: patient.firstName,
+			initials: patientInitials(patient),
+			hospital: patient.hospital,
+			unit: patient.unit,
+			bed: patient.bed,
+		},
+		acuity: patient.acuity,
+		trajectory: patient.trajectory,
+		monitor: patient.vitals && { vitals: patient.vitals },
+	};
+
 /**
  * The shell's `renderAlert` for a layout (Census, Monitoring): the alert panel (AlertPanelDialog, which replaced the
  * three-column modal on Nov 3, 2026) for the opened alert, with its live state
@@ -2325,8 +2420,14 @@ function alertPanelRenderer({
 	onConsultChange,
 	onConsultNote,
 	records,
+	patientOf,
 }: {
 	details: AlertDetailData[];
+	/**
+	 * A patient by id, for an escalation about one with no alert detail and no consult: the modal shows them from their
+	 * card, so the receiver can always answer.
+	 */
+	patientOf?: (patientId: string) => MonitoredPatient | undefined;
 	/**
 	 * Each patient's video consult without an alert, by patient: a card's Video consult opens it when the patient has no
 	 * active alert (Nov 4, 2026, user's call). Without one, that patient opens their details, as before.
@@ -2374,7 +2475,23 @@ function alertPanelRenderer({
 				);
 			}
 		}
-		const detail = pickAlertDetail(details, alerts, target);
+		// An escalation with no alert, or with one that has no detail: the patient and the escalation (ESC-014).
+		const detail = target.escalation && !target.alertId ? undefined : pickAlertDetail(details, alerts, target);
+		if (!detail && target.escalation) {
+			const consult = consults.find((item) => item.patientId === target.patientId) ?? consultOf(patientOf?.(target.patientId));
+			if (!consult) return null;
+			const [flagged] = withFlagDetails([{ id: consult.patientId, tags: consult.tags }], records);
+			const record = records?.find((item) => item.id === consult.patientId);
+			return (
+				<PatientConsultDialog
+					data={{ ...consult, tags: withSepsisFlag(consult.tags && flagged.tags, record) }}
+					escalation={{ requestId: target.escalation, declining: target.declining }}
+					open={open}
+					onOpenChange={onOpenChange}
+					onOpenPatient={openPatient}
+				/>
+			);
+		}
 		if (!detail) return null;
 		// An alert that left the page's alerts (the feed resolved it) opens as resolved.
 		const alert: TriageAlert = alerts.find((item) => item.id === detail.alert.id) ?? {
@@ -2402,6 +2519,7 @@ function alertPanelRenderer({
 				defaultConsult={target.consult === "answered" ? "live" : target.consult ? "connecting" : "idle"}
 				// A notice's Review referrals opens it at the discharge referrals.
 				focusDischarge={target.focus === "discharge"}
+				decliningEscalation={target.declining}
 				open={open}
 				onOpenChange={onOpenChange}
 				onOpenPatient={openPatient}
