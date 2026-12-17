@@ -17,7 +17,7 @@ Purpose: Defines proposed page structure, behavior, states and acceptance criter
 
 **Product:** Intercept Live — Virtual Care OS  
 **Module:** Provider Desktop (Single Pane of Glass) ★, "patient detail view" (Spec §5.1). Surfaces from Surveillance, Clinical Alerting, Virtual Sepsis, Order Entry, Clinical Documentation and Care Coordination render inside it (Spec §9.1, Principle 11)  
-**Name:** the page is called **Patient details** in the product (PRD Patient card PC-100). (PDP-OD-01, Oct 28, 2026) the UI names the page by the patient ("Census › Miller, Sarah", the `h1`), and actions that open it say **Open patient**. "Chart" means only the hospital's record: its slice shows in this page's sections (Timeline, Labs, Medications, Orders, Notes), and an action that leaves for the EMR may say it ("Open chart in Epic"). "View" stays for display modes (quick views, Monitoring's views, the focus view), so the page is never "Patient view"  
+**Name:** the page is called **Patient details** in the product (PRD Patient card PC-100). (PDP-OD-01, Oct 28, 2026) the UI names the page by the patient ("Census › Miller, Sarah", the `h1`), and actions that open it say **Open patient**. "Chart" means only the hospital's record, since it can imply the EMR of record, which this page isn't in Overlay mode: its slice shows in this page's sections (Timeline, Labs, Medications, Orders, Notes), and an action that leaves for the EMR may say it ("Open chart in Epic"). "View" stays for display modes (quick views, Monitoring's views, the focus view), so the page is never "Patient view"  
 **Surface:** Patient details page  
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
@@ -203,20 +203,20 @@ Every tab is reviewed for its structure, content and interactions, and made **ac
 - **PDP-161 Every action reaches the app.** Each decision goes through the page to the app, survives a reload, shows on the Timeline's events lane and is audited (§17).
 - **PDP-162 By role.** Each action names who can take it, from Requirements §4: the Critical Care RN views, acknowledges, records and messages, but signs no orders; the APP's orders route for co-signature (PDR-062). An action a role can't take isn't shown.
 
-| ID | Tab | Today | Made actionable (proposed) | Status |
-|---|---|---|---|---|
-| PDP-163 | **Overview** | ℹ️ Moved to [patient-details-overview.md](patient-details-overview.md) | | |
-| PDP-164 | **Timeline** | ℹ️ Moved to [patient-details-timeline.md](patient-details-timeline.md) | | |
-| → PDL-165 | **Labs** | ℹ️ Moved to [patient-details-labs.md](patient-details-labs.md) | | |
-| → PDC-166 | **Chart** | ℹ️ Moved to [patient-details-chart.md](patient-details-chart.md) | | |
-| PDP-167 | **Care Plan** | Chips (All, then by status: Met problems list with the others), View history, Review / Open pathway; problems read-only | **Update progress** on each problem: record its status with a note, propose a goal or intervention change ([care-plan.md](care-plan.md) CPL-014). Keep or transfer's checkpoints can be recorded (Passed or Missed, with the value). A bundle or task line can be marked done here | ⚠️ Not built |
-| → PDS-168 | **Sepsis** | ℹ️ Moved to [patient-details-sepsis.md](patient-details-sepsis.md) | | |
-| PDP-169 | **Discharge** | Send to clinic; referrals Send, Skip, Undo skip | **Edit** the primary-care handoff before sending. A follow-up can be **Marked done** or **Rescheduled**. A High readmission risk shows its follow-ups | ⚠️ Not built |
-| PDP-170 | **Medications** | ℹ️ Moved to [patient-details-medications.md](patient-details-medications.md) | | |
-| → PDR-171 | **Orders** | ℹ️ Moved to [patient-details-orders.md](patient-details-orders.md) | | |
-| PDP-172 | **Notes** | New note, Continue writing, Review and sign, Try again, the editor | Save, Sign and Try again reach the app and the EMR write-back (NTE-072); Try again retries for real. A signed note gets **Addendum** | ⚠️ Not built |
-| → PDE-173 | **EMR** | ℹ️ Moved to [patient-details-emr.md](patient-details-emr.md) | | |
-| PDP-174 | **Live Camera** | Look in, End, Talk, presets, overlay, huddle and its scribe | Every action reaches the app (session log, audit). A huddle's "Note drafted" opens the draft in Notes. The people under Who's here can be messaged or called | ⚠️ Not built |
+| ID | Tab | Today | Made actionable (proposed) |
+|---|---|---|---|
+| PDP-163 | **Overview** | ℹ️ Moved to [patient-details-overview.md](patient-details-overview.md) |  |
+| PDP-164 | **Timeline** | ℹ️ Moved to [patient-details-timeline.md](patient-details-timeline.md) |  |
+| → PDL-165 | **Labs** | ℹ️ Moved to [patient-details-labs.md](patient-details-labs.md) |  |
+| → PDC-166 | **Chart** | ℹ️ Moved to [patient-details-chart.md](patient-details-chart.md) |  |
+| PDP-167 | **Care Plan** | Chips (All, then by status: Met problems list with the others), View history, Review / Open pathway; problems read-only | **Update progress** on each problem: record its status with a note, propose a goal or intervention change ([care-plan.md](care-plan.md) CPL-014). Keep or transfer's checkpoints can be recorded (Passed or Missed, with the value). A bundle or task line can be marked done here |
+| → PDS-168 | **Sepsis** | ℹ️ Moved to [patient-details-sepsis.md](patient-details-sepsis.md) |  |
+| PDP-169 | **Discharge** | Send to clinic; referrals Send, Skip, Undo skip | **Edit** the primary-care handoff before sending. A follow-up can be **Marked done** or **Rescheduled**. A High readmission risk shows its follow-ups |
+| PDP-170 | **Medications** | ℹ️ Moved to [patient-details-medications.md](patient-details-medications.md) |  |
+| → PDR-171 | **Orders** | ℹ️ Moved to [patient-details-orders.md](patient-details-orders.md) |  |
+| PDP-172 | **Notes** | New note, Continue writing, Review and sign, Try again, the editor | Save, Sign and Try again reach the app and the EMR write-back (NTE-072); Try again retries for real. A signed note gets **Addendum** |
+| → PDE-173 | **EMR** | ℹ️ Moved to [patient-details-emr.md](patient-details-emr.md) |  |
+| PDP-174 | **Live Camera** | Look in, End, Talk, presets, overlay, huddle and its scribe | Every action reaches the app (session log, audit). A huddle's "Note drafted" opens the draft in Notes. The people under Who's here can be messaged or called |
 
 ### 3.3 Information hierarchy
 
@@ -623,10 +623,8 @@ WCAG 2.1 AA (Spec §9.1, Principle 13; ⚠️ **Decision needed:** 2.1 vs 2.2 is
 
 | ID | Decision | Owner | Exploration proposal |
 |---|---|---|---|
-| PDP-OD-01 | (Oct 28, 2026) "Patient details" is the page; the UI shows the patient's name and says "Open patient". "Chart" is reserved for the hospital's record (shown in the sections, or "Open chart in Epic"), since it can imply the EMR of record, which this page isn't in Overlay mode. "View" stays for display modes. | Product / Clinical | "Patient details" in the breadcrumb and title |
 | PDP-OD-02 | 🙋 Sections as tabs, or one scrolling page with a section index. | Design / Clinical | One page per direction, no tabs |
 | PDP-OD-03 | 🙋 Which surfaces a tenant can make mandatory, and whether that ships in v1. | Product | Not explored |
-| PDP-OD-04 | (Oct 28, 2026, prototype) the global Ask Intercept Live panel, opened from the app header's sparkle. | Product / Design | A: a box on the page; C: @Intercept in the thread |
 | PDP-OD-06 | 🙋 How "last viewed" is recorded per clinician, and whether it comes from the access audit. | Product / Compliance | B: shading since last looked |
 | PDP-OD-07 | 🙋 Which sections ship in v1 (Overview, Timeline, Labs, Medications, Orders, Notes, Sepsis). | Product / Clinical | Overview, timeline, labs, drips, vent, sepsis criteria |
 | PDP-OD-10 | 🙋 The handoff format (I-PASS or Intercept's current sign-out), and where the incoming clinician reads it. | Clinical | A: I-PASS draft |
@@ -638,7 +636,14 @@ WCAG 2.1 AA (Spec §9.1, Principle 13; ⚠️ **Decision needed:** 2.1 vs 2.2 is
 | PDP-OD-18 | 🙋 Who may annotate a value, acknowledge a critical result and reconcile home medications; whether the Critical Care RN can (PDP-162). | Clinical | Not explored |
 | PRD PC-OD-01, PC-OD-02, PC-OD-07, PC-OD-08, PC-OD-09, PC-OD-14, PC-OD-16, PC-OD-17 | Mandatory fields, acuity score, trend windows, respiratory parameters, sepsis states, error copy, code status and safety tags, overall condition. Shared with the Patient card PRD. | See `prds/patient-card.md` §23 | Code status, allergy and isolation as header badges; trends 1 h / 6 h / 24 h |
 | MON-OD-07, MON-OD-10, MON-OD-11 | 🙋 Camera overlay placement, parameter palette, waveform set. Shared with Monitoring. | See `prds/monitoring.md` §15 | As in the Monitoring exploration |
-| CNC-OD-01 | 🙋 Concern severity and categories. Shared with Clinician concerns. ✅ **Resolved:** who each role can escalate to ([escalation.md](escalation.md), ESC-010). | See `prds/clinician-concerns.md` §10 | As in the Monitoring exploration |
+| CNC-OD-01 | 🙋 Concern severity and categories. Shared with Clinician concerns. | See `prds/clinician-concerns.md` §10 | As in the Monitoring exploration |
+
+### Settled
+
+Their rules are in the sections named here; the IDs stay so they're never reused.
+
+- **PDP-OD-01** → **Name**, at the top of this PRD
+- **PDP-OD-04** → PDP-100
 
 ---
 

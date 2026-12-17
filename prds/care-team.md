@@ -208,19 +208,24 @@ A huddle is a video call between Intercept clinicians, as in Slack, Teams or Zoo
 | The patient record's care team (`careTeam`: role, name, initials, photo, color, hospital, presence) | The people and their groups |
 | Presence and Status (Spec §6.12) | Each person's presence; simulated in the prototype (CC-05) |
 | The hospital's schedule | The shift end and the next shift's people |
-| Video consult and Messages | Where the bedside nurse's buttons lead (CTM-021); everyone else's, CTM-OD-06 |
+| Video consult and Messages | Where the bedside nurse's buttons lead (CTM-021); everyone else's too |
 | Video calling between clinicians | The huddle call (CTM-041); simulated in the prototype (the colleague answers on their own, no picture of them) |
 
 ## 10. Open decisions
 
 | ID | Question | Owner | Notes |
 |---|---|---|---|
-| CTM-OD-01 | Opening the panel from the patient page's app header, and where Video call and Message lead: the care team avatars open it (AppHeader `careTeamPanel`); the bedside nurse's Video call and Message open the page's Video consult and Messages (CTM-021) | Product, Design | The rest is CTM-OD-06 |
-| CTM-OD-02 | An Away state in "care-team-member": intercept.ds draws Away (amber dot, amber badge, Message) | Design | Matches code (CTM-020) |
 | CTM-OD-03 | 🙋 How a person's presence (Online, Away, Offline) relates to the Status a clinician sets for themselves (Available, Busy, Away, In camera, On a call; ACM-020): does Busy read Away? In camera Online? | Product | The prototype's records carry presence directly |
 | CTM-OD-04 | 🙋 Whether a team with no one on shift shows as an empty group ("No one on shift") or is left out | Product | Left out (CTM-010) |
 | CTM-OD-05 | 🙋 Whether Intercept's team shows its own shift line and next shift | Product | intercept.ds draws none |
-| CTM-OD-06 | Where Start huddle and Message lead for everyone but the bedside nurse: Message opens New message (MSG-025). Start huddle: the hospital's team's call is a video consult with them, Intercept's a huddle call (CTM-021, CTM-041) | Product | |
 | CTM-OD-07 | 🙋 The team on shift panel's title and description ("Team on shift", "Connect with the Intercept clinicians on shift.") | Product, Design | Assumed (CTM-040) |
-| CTM-OD-08 | Whether Start huddle on a patient's care team (hospital clinicians and Intercept colleagues) opens the same huddle call, about the patient: Intercept colleagues get the huddle call there too; the hospital's team gets a video consult instead (CTM-021) | Product | Whether a huddle started on a patient's page carries the patient: it does (CTM-041, About the patient) |
 | CTM-OD-09 | 🙋 The huddle call's copy and look; intercept.ds has none | Product, Design | Assumed (CTM-041) |
+
+### Settled
+
+Their rules are in the sections named here; the IDs stay so they're never reused.
+
+- **CTM-OD-01** → CTM-001, CTM-021
+- **CTM-OD-02** → CTM-020
+- **CTM-OD-06** → CTM-021, CTM-041
+- **CTM-OD-08** → CTM-021, CTM-041

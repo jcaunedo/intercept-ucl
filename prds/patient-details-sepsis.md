@@ -99,9 +99,9 @@ An open bundle or protocol element can be declined with a rationale; it then rea
 
 From the tab review ([patient-details.md](patient-details.md), "3.2.1 Tab review: what each tab lets the clinician do"):
 
-| ID | Tab | Today | Made actionable (proposed) | Status |
-|---|---|---|---|---|
-| PDS-168 | **Sepsis** | Validate; Reject (reason, exclusion, note); Decline an element; RN view-only | A bundle element can be marked **Done** (with its time). Time zero can be changed, with a reason. **Open in Virtual Sepsis** opens it (it does nothing today). Decisions reach the app (PDP-161) | ⚠️ Not built |
+| ID | Tab | Today | Made actionable (proposed) |
+|---|---|---|---|
+| PDS-168 | **Sepsis** | Validate; Reject (reason, exclusion, note); Decline an element; RN view-only | A bundle element can be marked **Done** (with its time). Time zero can be changed, with a reason. **Open in Virtual Sepsis** opens it (it does nothing today). Decisions reach the app (PDP-161) |
 
 - **Open in Virtual Sepsis** opens the module on this patient (PC-103).
 - ⚠️ **Gap:** intervention prompts before a deadline (e.g. "repeat lactate due"), linked to an order suggestion, with their outcomes (VS-05, VS-06) aren't on the tab. They need the Sepsis Tracker's prompt rules (prompt 30 min before each deadline, Requirements §7.1).
@@ -158,7 +158,6 @@ The Critical Care RN sees the case read-only; in place of Validate and Reject th
 | ID | Question |
 |---|---|
 | PDS-OD-01 | 🙋 Which sepsis states surface here vs. only in Virtual Sepsis, and in which words (PRD PC-OD-09, [patient-card.md](patient-card.md)). |
-| PDS-OD-02 | Only once there's a case; Sepsis risk has no tab ("Reaching the tab"). |
 | PDS-OD-03 | 🙋 Validate and Reject, or the Requirements' **confirm** and **exclude** (VS-03)? |
 | PDS-OD-04 | 🙋 The reject reasons and the SEP-1 exclusions offered: the prototype's four reasons and four exclusions need clinical review; how do the population exclusions applied at screening (VS-02: liver failure, OB, pediatric, oncology) show here? |
 | PDS-OD-05 | 🙋 Who confirms or changes time zero (VS-04 "proposed then confirmed by a reviewer", PDS-168 "changed, with a reason"), and what the tab shows until then. |
@@ -167,6 +166,12 @@ The Critical Care RN sees the case read-only; in place of Validate and Reject th
 | PDS-OD-08 | 🙋 Hour-1 bundle timer, SEP-1 3 h / 6 h deadlines, or both in the demo (Q-15). Today the alert shows the hour-1 timer and this tab the SEP-1 windows. |
 | PDS-OD-09 | 🙋 Who may decline a bundle element: the intensivist and APP only (as built), or the Critical Care RN too? |
 | PDS-OD-10 | 🙋 VS-07's "sepsis panel in the right rail + strip in the patient overview": does the Overview get a sepsis strip, or is this tab enough? |
+
+### Settled
+
+Their rules are in the sections named here; the IDs stay so they're never reused.
+
+- **PDS-OD-02** → Reaching the tab
 
 ## Out of scope
 

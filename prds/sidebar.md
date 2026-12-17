@@ -353,4 +353,9 @@ The width animates between 280 and 64px and the rail's fill follows it; hovering
 | NAV-OD-09 | ⚠️ **Gap:** counts, tags and the nested item, once designed (NAV-042–NAV-044). |
 | NAV-OD-10 | 🙋 280 vs 240px expanded, 32 vs 44px collapsed hit areas (NAV-050). |
 | NAV-OD-11 | 🙋 Which Marketplace side intercept.ds draws, and Contracts & billing / Earnings against SC-09 (NAV-022). |
-| NAV-OD-12 | It shows them now, the Census page as Patients (NAV-020). |
+
+### Settled
+
+Their rules are in the sections named here; the IDs stay so they're never reused.
+
+- **NAV-OD-12** → NAV-020

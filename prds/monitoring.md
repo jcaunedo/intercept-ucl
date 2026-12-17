@@ -159,7 +159,7 @@ Adopted from the design references (§1.3). They apply wherever the page shows l
 | MON-071 | **Numerical hierarchy** | HR, SpO₂, BP and RR are the largest numbers and are immediately readable at a glance; secondary values (temperature, EtCO₂, ventilator and pump values) are smaller. Units are compact and never compete with the number. |
 | MON-072 | **Parameter colors** | Each parameter keeps one color everywhere (number, waveform, label, trend), on every patient and page. Color is never the only signal: the label always names the parameter (PRD PC-160). |
 | MON-073 | **Alarm presentation** | Alarm priority and status are shown separately from parameter colors: severity uses its own treatment (the alert pill, the card's alert ring, a marked numeric), never by recoloring a parameter. Parameter colors avoid the severity hues (critical red, high orange, medium amber, low blue) so a colored number never reads as an alarm. ⚠️ **Decision needed:** the parameter palette (MON-OD-10). |
-| MON-074 | **Device integration** | Values from the bedside monitor, the ventilator and infusion pumps are grouped and labeled by source ("Monitor", "Ventilator", "Pump"), so a ventilator setting is never mistaken for a monitored vital (Spec §9.1 Principle 6; MON-062). |
+| MON-074 | **Device integration** | Values from the bedside monitor, the ventilator and infusion pumps are grouped and labeled by source ("Monitor", "Ventilator", "Pump"), so a ventilator setting is never mistaken for a monitored vital (Spec §9.1 Principle 6; MON-062). ⚠️ **Not built:** a template for the ventilator and one for the pump, and the vendor's own labels from the device profile (SV-13). |
 
 ---
 
@@ -339,6 +339,7 @@ Opening a patient (card or queue row) opens a side sheet over the panel's right 
 | **Actions** | Look in, Message bedside team, Escalate, Raise intuition alert, Open chart |
 
 - The panel stays visible and live behind it; the clinician can step through patients (↑/↓) without closing the sheet.
+- ⚠️ **Not built:** the focus view. The monitor opens in the alert panel and on the patient's page, in Live monitoring; the ventilator has no detail view (SV-06).
 - ⚠️ **Decision needed:** side sheet vs. full page for the focus view (MON-OD-06).
 - ℹ️ Open chart opens the Patient details page (`prds/patient-details.md`). The focus view is for watching one patient while staying on the panel; Patient details is for working on one patient.
 
@@ -534,7 +535,7 @@ The **Exploration proposal** column is what the Oct 27, 2026 exploration (§12.1
 | MON-OD-05 | 🙋 Auto-reorder rules for the panel when alerts change priority. | Clinical / Design | Built (MON-013): re-sorts every 15 to 30 s and at once for a new alert or a resolve, never under the pointer or focus except with Active alerts on (Nov 3, 2026). Still for clinical review. |
 | MON-OD-06 | 🙋 Focus view as a side sheet or a full page. | Design | Side sheet over the triage queue; the panel stays live to its left. |
 | MON-OD-07 | 🙋 Placement of the telemetry overlay on the camera feed. | Design / Clinical | Both, behind a switch: a fixed band, or tags on the devices that follow the camera preset. |
-| MON-OD-08 | Escalation targets. **Retired:** moved to [escalation.md](escalation.md), ESC-OD-01, resolved there. | — | — |
+| MON-OD-08 | Escalation targets. **Retired:** moved to [escalation.md](escalation.md), ESC-OD-01. | — | — |
 | MON-OD-09 | 🙋 Which demo scenarios run on this page. | Product / Project | Deterioration to escalation, hospital feed down and offline. |
 | MON-OD-10 | 🙋 The parameter color palette (one color per parameter, none in the severity hues), validated for contrast in both modes and for color-vision deficiency. | Design / Clinical | UCL's draft monitor palette on the monitor, plus darker inks of the same hues for light surfaces (List, trends). Not yet checked for contrast or color-vision deficiency. |
 | MON-OD-11 | 🙋 The default waveform set and order per bed type (ventilated, cardiac, general ICU), and which ones a clinician can add or hide. | Clinical / Design | One set for every bed: II, Pleth, ABP, Resp. |

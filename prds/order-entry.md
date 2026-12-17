@@ -20,7 +20,7 @@ Purpose: Defines placing an order before it's designed, so the Orders tab, recom
 **Location:** a patient's page: + › **New order** ([patient-details.md](patient-details.md), PDP-014) and the Orders tab; order recommendations wherever they show (the Orders tab, the alert's pathway, the Care plan, the Inbox)  
 **Audience:** Intensivists and APPs place and sign orders; Critical Care RNs read them  
 **Description:** How an Intercept clinician orders for a patient at a hospital they cover: finding the order, checking it, signing it, and seeing it reach the hospital's record.  
-**Source:** built: `src/layouts/intercept-live/patient-details/sections/orders-section.tsx` (active orders, recommendations, suggested order sets, co-signature), `src/layouts/intercept-live/patient-details/order-decisions.ts` (what was decided on each recommendation, and the order it became), `src/layouts/intercept-live/inbox/order-inbox-items.ts` (suggested orders and orders to co-sign in the Inbox), `src/layouts/intercept-live/alert-panel/care-pathway.tsx` (pathway order sets), `src/layouts/intercept-live/sample-data/use-sample-live-feed.ts` (accepted pathway orders joining the active list). Not built: New order, the basket, signing outside a pathway, the allergy check, the lifecycle  
+**Source:** built: `src/layouts/intercept-live/patient-details/sections/orders-section.tsx` (active orders, recommendations, suggested order sets, co-signature), `src/layouts/intercept-live/patient-details/order-decisions.ts` (what was decided on each recommendation, and the order it became), `src/layouts/intercept-live/inbox/order-inbox-items.ts` (suggested orders and orders to co-sign in the Inbox), `src/layouts/intercept-live/alert-panel/care-pathway.tsx` (pathway order sets), `src/layouts/intercept-live/sample-data/use-sample-live-feed.ts` (accepted pathway orders joining the active list). Not built: New order, the basket, signing outside a pathway, the allergy and duplicate checks, the lifecycle  
 **Figma:** none for New order  
 **Status:** Partly built: viewing orders, deciding recommendations and co-signing an APP's are built (PRD Orders); placing an order is not designed  
 **Last updated:** December 16, 2026
@@ -44,16 +44,16 @@ What's built covers the order's life after it exists: the active list, AI and pr
 
 ## 2. Where each requirement lives
 
-| ID | Requirement, in short | Owned by | Today |
-|---|---|---|---|
-| OE-01 | Active orders from the EHR | [patient-details-orders.md](patient-details-orders.md) "PDR-060 — Active orders"; [patient-details-overview.md](patient-details-overview.md) | ✅ Built |
-| OE-02 | Search a catalog; order sets in the patient's context | This PRD, ORE-011, ORE-012; pathways AMM-014, AMM-020 | ⚠️ Order sets only through an alert's pathway, listed in the Orders tab while undecided; no search |
-| OE-03 | AI suggestions with evidence and source; accept, modify, decline with a reason | [patient-details-orders.md](patient-details-orders.md) "PDR-061 — Order recommendations"; AMM-014, AMM-015; CPL-028; SCA-052; INB-023 | ✅ Built in the Orders tab and the Inbox, one record in both; ⚠️ the Inbox has no Modify (INB-023), the Care plan's aren't built (CPL-028) |
-| OE-04 | A basket with dose, route, frequency; sign; written to the EHR; the active list updates | This PRD, ORE-013, ORE-014 | ⚠️ No basket; an accepted recommendation's or pathway's orders join the active list once signed |
-| OE-05 | Allergy check on sign | This PRD, ORE-020 | ⚠️ Not built |
-| OE-06 | Write-back per hospital; where it's off, the order goes another way | PDR-061 (its Constraint); PDR-OD-03; this PRD, ORE-040 | ⚠️ Partly: every sample hospital takes orders back |
-| OE-07 | An APP's supervised orders go to the intensivist to co-sign | [patient-details-orders.md](patient-details-orders.md) "PDR-062 — Scope of practice"; this PRD, ORE-030 | ✅ Built for recommendations, both sides |
-| OE-08 | The order's lifecycle: new, modified, discontinued, PRN to scheduled, past due, not given | This PRD, ORE-050; PDR-171 (acting on an active order) | ⚠️ Not built |
+| ID | Requirement, in short | Owned by |
+|---|---|---|
+| OE-01 | Active orders from the EHR | [patient-details-orders.md](patient-details-orders.md) "PDR-060 — Active orders"; [patient-details-overview.md](patient-details-overview.md) |
+| OE-02 | Search a catalog; order sets in the patient's context | This PRD, ORE-011, ORE-012; pathways AMM-014, AMM-020 |
+| OE-03 | AI suggestions with evidence and source; accept, modify, decline with a reason | [patient-details-orders.md](patient-details-orders.md) "PDR-061 — Order recommendations"; AMM-014, AMM-015; CPL-028; SCA-052; INB-023 |
+| OE-04 | A basket with dose, route, frequency; sign; written to the EHR; the active list updates | This PRD, ORE-013, ORE-014 |
+| OE-05 | Allergy check on sign | This PRD, ORE-020 |
+| OE-06 | Write-back per hospital; where it's off, the order goes another way | PDR-061 (its Constraint); PDR-OD-03; this PRD, ORE-040 |
+| OE-07 | An APP's supervised orders go to the intensivist to co-sign | [patient-details-orders.md](patient-details-orders.md) "PDR-062 — Scope of practice"; this PRD, ORE-030 |
+| OE-08 | The order's lifecycle: new, modified, discontinued, PRN to scheduled, past due, not given | This PRD, ORE-050; PDR-171 (acting on an active order) |
 
 ## 3. The rule every order follows
 
@@ -164,18 +164,18 @@ Acting on an active order (Discontinue, Modify) is [patient-details-orders.md](p
 
 ## 12. Acceptance criteria
 
-| ID | Criterion | Today |
-|---|---|---|
-| ORE-AC-01 | + › New order opens the order panel beside the patient's page; typing "furo" lists Furosemide injection and shows the patient's active furosemide (ORE-010, ORE-011) | ⚠️ Not built |
-| ORE-AC-02 | Picking an order set adds each of its orders to the basket, named with its source, each removable (ORE-012) | ⚠️ Partly: pathways from an alert |
-| ORE-AC-03 | Sign orders with a required field empty names the field and doesn't sign (ORE-013) | ⚠️ Not built |
-| ORE-AC-04 | An order matching an allergy on record stops at signing with Remove order and Sign anyway, which asks for a reason (ORE-020) | ⚠️ Not built |
-| ORE-AC-05 | A duplicate of an active order offers Replace, Keep both or Remove; Replace discontinues the active one (ORE-021) | ⚠️ Not built |
-| ORE-AC-06 | An APP's supervised order reads "Needs co-signature by Joanna Smith" and isn't active until co-signed (ORE-030) | ✅ Passes for a recommendation |
-| ORE-AC-07 | At a hospital needing local sign-off, the order reads "Sent to {name} for signature", then "Signed in {EHR} by {name}", then joins the active list (ORE-030) | ✅ Passes for a pathway's orders and a recommendation |
-| ORE-AC-08 | Signed orders show "{n} orders sent to {EHR}" and join the Orders tab's active list (ORE-014) | ⚠️ Accepted recommendations and pathways only, without the message |
-| ORE-AC-09 | A Critical Care RN has no New order and no Sign (§9) | ⚠️ Not built |
-| ORE-AC-10 | An APP's order is in the supervising intensivist's Inbox as To co-sign; Review opens it in Orders, and once co-signed or declined it's in Done (ORE-030) | ✅ Passes |
+| ID | Criterion |
+|---|---|
+| ORE-AC-01 | + › New order opens the order panel beside the patient's page; typing "furo" lists Furosemide injection and shows the patient's active furosemide (ORE-010, ORE-011) |
+| ORE-AC-02 | Picking an order set adds each of its orders to the basket, named with its source, each removable (ORE-012) |
+| ORE-AC-03 | Sign orders with a required field empty names the field and doesn't sign (ORE-013) |
+| ORE-AC-04 | An order matching an allergy on record stops at signing with Remove order and Sign anyway, which asks for a reason (ORE-020) |
+| ORE-AC-05 | A duplicate of an active order offers Replace, Keep both or Remove; Replace discontinues the active one (ORE-021) |
+| ORE-AC-06 | An APP's supervised order reads "Needs co-signature by Joanna Smith" and isn't active until co-signed (ORE-030) |
+| ORE-AC-07 | At a hospital needing local sign-off, the order reads "Sent to {name} for signature", then "Signed in {EHR} by {name}", then joins the active list (ORE-030) |
+| ORE-AC-08 | Signed orders show "{n} orders sent to {EHR}" and join the Orders tab's active list (ORE-014) |
+| ORE-AC-09 | A Critical Care RN has no New order and no Sign (§9) |
+| ORE-AC-10 | An APP's order is in the supervising intensivist's Inbox as To co-sign; Review opens it in Orders, and once co-signed or declined it's in Done (ORE-030) |
 
 ## 13. Open decisions
 

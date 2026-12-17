@@ -114,7 +114,7 @@ The patient's full bedside monitor: the four-lane `PatientMonitoringCard` view (
 
 - Organ support and fluids share one card, **Oxygen and infusions** (Intercept-Live `252:10474`): the breathing support with its mode, its first two settings and when the last ABG was drawn; each infusion with its rate and its last change ("▲ Up from 0.15 at 2:57 PM"); then intake and output ("Net balance … · weight … over … · charted by … at …") and where it all comes from (DU-18). **View all · n** opens Medications.
 - ⚠️ **Decision needed:** the exact respiratory parameters (PRD PC-OD-08).
-- ⚠️ **Discrepancy:** the card shows two ventilator settings, not the full respiratory group above; set and measured values, plateau pressure, vent-order mismatch evidence and other support (CRRT, ECMO) aren't on it.
+- ⚠️ **Discrepancy:** the card shows two ventilator settings, not the full respiratory group above; set and measured values, ventilator alarms, plateau pressure, vent-order mismatch evidence and other support (CRRT, ECMO) aren't on it. Intake and output shows the net balance and weight, with no hourly urine output (SV-16).
 
 ### Up next
 
@@ -175,7 +175,7 @@ Built (Nov 3, 2026, user's call): the page displays and tracks what was done and
 
 The page-wide rules (act where you read, every action reaches the app, by role: PDP-160 to PDP-162) are in [patient-details.md](patient-details.md), "3.2.1 Tab review: what each tab lets the clinician do".
 
-**PDP-163 — Overview.** ⚠️ Not built.
+**PDP-163 — Overview.**
 
 - **Today:** the brief opens Ask Intercept Live; View all links open Medications, Care Plan and Orders; a key lab tile opens its trend on the Labs tab; the rest is read-only.
 - **Made actionable (proposed):** **Up next**: Mark done, and each item opens what it is (a dose in Medications, a checkpoint in Care Plan, a task in its pathway). A key lab opens its trend on the Labs tab (PDO-025). A Critical one has **Acknowledge**. Oxygen and infusions' View all opens the Timeline's Pump lanes, where the rates are (it opens Medications today). A referral opens Discharge.

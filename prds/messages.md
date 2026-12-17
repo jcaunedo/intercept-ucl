@@ -47,7 +47,7 @@ Messages is how the Intercept clinician writes to a patient's bedside nurse and 
 
 | Experience | What it is | Where it belongs |
 |---|---|---|
-| **Ask Intercept Live** | The AI chat. It asks the agent; Messages goes to people | PRD Chat composer (`prds/chat-composer.md`), whose CMP-OD-06 asks whether a people thread reuses `ChatComposer` |
+| **Ask Intercept Live** | The AI chat. It asks the agent; Messages goes to people | PRD Chat composer (`prds/chat-composer.md`); every Messages thread uses the same message box (MSG-005) |
 | **Family messaging** | A family question in, an AI-drafted reply the clinician accepts, edits or refuses, with an optional video invite | CC-08 and WF-08 (Should, only if chosen as a scenario, D-12); client Slack notes, Idea 1. [family-update.md](family-update.md) ("FAM-021 — A question from the family"). The family's thread shows in Messages (MSG-027); writing the update and its rules stay in [family-update.md](family-update.md) (FAM-070) |
 | **Team chat** (Microsoft Teams) | Talking with other Intercept clinicians | The spec names Teams only as a presence target (Spec §5.3, §6.12) and as today's handoff tool (Spec §3.3), not as a feature. Huddle team has no spec source (PRD Bedside camera §8). ℹ️ Messages to Intercept colleagues go through New message (MSG-025); who takes part in a conversation is in [clinical-communication.md](clinical-communication.md) (§2) |
 | **Group threads** | Threads with the hospitalist, residents and APCs, created by Support Coordinators (Spec §5.3 "Group-chat orchestration"); PDP-091's care team threads | The Messages page (MSG-018), later; the model's answer is [clinical-communication.md](clinical-communication.md) (COM-006, COM-OD-04) |
@@ -214,8 +214,7 @@ Messages is how the Intercept clinician writes to a patient's bedside nurse and 
 
 | Topic | Decision needed |
 |---|---|
-| 🙋 **The Messages page** | A first layout (MSG-018), with a bedside empty state. One conversation per person, the patient as each message's context (MSG-001). Still open: one source of truth for a patient's thread across the page's conversations and the patient (PDP-OD-11; in [clinical-communication.md](clinical-communication.md), COM-011, not built), whether group conversations live there (family threads don't, MSG-027), and its design in intercept.ds. |
-| **Starting a conversation** (MSG-025) | New message: To (anyone in scope) and About (any patient in hospital, or none); a person and patient with a conversation already open it. |
+| 🙋 **The Messages page** (MSG-018) | One source of truth for a patient's thread across the page's conversations and the patient (PDP-OD-11; in [clinical-communication.md](clinical-communication.md), COM-011, not built), whether group conversations live there (family threads don't, MSG-027), and its design in intercept.ds. |
 | 🙋 **One patient per message** | Whether a hospital's messaging tool carries a patient per message or per conversation (Epic attaches one to the conversation). If per conversation, Change starts a new conversation with the same person instead. |
 | ⚠️ **One unread count** | ℹ️ The rule is in [clinical-communication.md](clinical-communication.md) (COM-005). The Sidebar's dot reads a number the shell is given, not the threads. And `unreadMessages` means two things: family messages on the Monitoring card, its Family messages sort and `PanelPatient`, and bedside messages on `PatientRecord` and the patient header. Pick one source per count, and separate names. |
 | 🙋 **Hospital and channel on each message** | CC-01 asks for hospital and channel provenance; the design update spec keeps vendor names off clinical surfaces. Which label shows ("Hospital messaging", "Secure Chat", the hospital's name) is Q-09 (Lisa-Mae). |

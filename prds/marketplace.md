@@ -22,7 +22,7 @@ Purpose: Gives the Marketplace one home. The Sidebar owns its items (NAV-022), S
 **Description:** Where hospitals that need a clinician meet credentialed clinicians who can cover it: a shift, or a specialist consult for one patient.  
 **Source:** `src/layouts/intercept-live/intercept-live.tsx` (`marketplaceGroups`, `workspaceNav`, the Marketplace pages' empty states), `src/layouts/intercept-live/specialist-workspace/specialist-workspace.tsx` (`SpecialistWorkspace`: the independent clinician's Sidebar and Consults)  
 **Figma:** intercept.ds `sidebar` Role=Marketplace (`1001:544`); no Marketplace page is drawn  
-**Status:** Draft. Concept depth in the Spec (full specification deferred to the 2027 build); ships as **Preview** while its Phase 2 scope is confirmed (MKT-OD-01). Built: the switch, Intercept oversight's Sidebar and empty pages, the specialist's Consults. Every ⚠️ **Decision needed:** below is listed in §13  
+**Status:** Draft. Concept depth in the Spec (full specification deferred to the 2027 build); ships as **Preview** while its Phase 2 scope is confirmed (MKT-OD-01). Built: the switch, Intercept oversight's Sidebar and empty pages, the specialist's Consults. Not built: the independent clinician's other pages (empty states), the hospital's side and the Curator's. Every ⚠️ **Decision needed:** below is listed in §13  
 **Last updated:** December 11, 2026
 
 ---
@@ -48,13 +48,13 @@ The workspace has three sides, each with its own Sidebar ([sidebar.md](sidebar.m
 
 ### 1.2 What's in this PRD
 
-| Part | Requirements | Today |
+| Part | Requirements | Here |
 |---|---|---|
-| **The workspace** (who has it, switching, landing, entry points) | Left Nav Spec; NAV-022 | ✅ Built: the switch and landing on Requests (MKT-010) |
-| **Independent clinician's side** | SC-07; §3.10 | ⚠️ Partly built: Consults for a specialist (SCA-033); the other pages are empty states (MKT-020 to MKT-025) |
-| **Hospital's side** | §5.18 | ⚠️ Not built (MKT-030 to MKT-033) |
-| **Intercept oversight** | SC-08; §5.18 | ⚠️ Sidebar and empty pages only (MKT-040 to MKT-042) |
-| **Marketplace Curator** | §5.18; SCA-029 | ⚠️ Not built (MKT-004, MKT-042) |
+| **The workspace** (who has it, switching, landing, entry points) | Left Nav Spec; NAV-022 | MKT-010 to MKT-012 |
+| **Independent clinician's side** | SC-07; §3.10 | MKT-020 to MKT-025 |
+| **Hospital's side** | §5.18 | MKT-030 to MKT-033 |
+| **Intercept oversight** | SC-08; §5.18 | MKT-040 to MKT-042 |
+| **Marketplace Curator** | §5.18; SCA-029 | MKT-004, MKT-042 |
 
 ### 1.3 Out of scope
 

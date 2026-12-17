@@ -42,20 +42,20 @@ The module's promise (Spec §5.4): an Intercept clinician writes a note the same
 
 ## 2. Where each requirement lives
 
-| ID | Requirement, in short | Owned by | Today |
-|---|---|---|---|
-| CD-01 | AI Scribe from a camera session; recording always visible; consent by the hospital's profile | [patient-details-notes.md](patient-details-notes.md) NTE-015, NTE-073; [bedside-camera.md](bedside-camera.md) CAM-008, CAM-008a, CAM-009; [video-consult.md](video-consult.md) VID-011, VID-017 | ⚠️ Partly: the video consult asks whoever is on the call, not by profile (VID-011); no indicator on the room's side (VID-017, CAM-009) |
-| CD-02 | The draft from the transcript and the chart | NTE-007; VID-015 | ⚠️ Partly: the draft isn't built from the transcript (NTE-OD-09) |
-| CD-03 | Edits kept; unverified until reviewed | NTE-007, NTE-016; [patient-details-notes.md](patient-details-notes.md) "6. Statuses" | ✅ Built in the editor; ⚠️ Unverified isn't a list status |
-| CD-04 | Pause or stop in one action; opt-out ends capture | NTE-015; VID-013; CAM-008 | ⚠️ Partly: Stop and Resume; no opt-out apart from Stop |
-| CD-05 | Sign, write back, provenance "AI-drafted, clinician-signed" | NTE-007, NTE-011, NTE-014, NTE-072; VID-016 | ✅ Built from the editor; ⚠️ the video consult's approved note doesn't reach Notes on the patient's page (VID-016) |
-| CD-06 | Save draft | NTE-010 | ✅ Built |
-| CD-07 | Templates, smart phrases; the client's note types | NTE-002, NTE-003, NTE-006; [patient-details-notes.md](patient-details-notes.md) "4.4 The client's templates and the specs" | ✅ The client's five note types, the Attending attestation included; ⚠️ no smart phrases. The spec-only items (overnight events, ICU recommendations by system, H&P) are set aside until the Cowork specs are updated (NTE-OD-01) |
-| CD-08 | Dictation | NTE-006 | ✅ Built |
-| CD-09 | One format, converted per hospital, shown on confirmation | [patient-details-notes.md](patient-details-notes.md) "1.2 One format, converted per hospital", NTE-014, NTE-072 | ⚠️ Partly: "Written to {EHR}" only; no conversion detail |
-| CD-10 | Proposes the critical-care template | NTE-009 | ⚠️ Not built |
-| CD-11 | Addendum; Signed or Addendum; co-sign shown per note | NTE-012, NTE-013 | ✅ Co-sign: an APP's note assigned to an attending, Awaiting attestation, then attested and linked (NTE-013); ✅ Addendum: a signed note's dated entries under it, the note reading Addendum (NTE-012) |
-| BR-10 | Consent and opt-out per encounter | NTE-015; NTE-OD-03 | ⚠️ Partly |
+| ID | Requirement, in short | Owned by |
+|---|---|---|
+| CD-01 | AI Scribe from a camera session; recording always visible; consent by the hospital's profile | [patient-details-notes.md](patient-details-notes.md) NTE-015, NTE-073; [bedside-camera.md](bedside-camera.md) CAM-008, CAM-008a, CAM-009; [video-consult.md](video-consult.md) VID-011, VID-017 |
+| CD-02 | The draft from the transcript and the chart | NTE-007; VID-015 |
+| CD-03 | Edits kept; unverified until reviewed | NTE-007, NTE-016; [patient-details-notes.md](patient-details-notes.md) "6. Statuses" |
+| CD-04 | Pause or stop in one action; opt-out ends capture | NTE-015; VID-013; CAM-008 |
+| CD-05 | Sign, write back, provenance "AI-drafted, clinician-signed" | NTE-007, NTE-011, NTE-014, NTE-072; VID-016 |
+| CD-06 | Save draft | NTE-010 |
+| CD-07 | Templates, smart phrases; the client's note types | NTE-002, NTE-003, NTE-006; [patient-details-notes.md](patient-details-notes.md) "4.4 The client's templates and the specs" |
+| CD-08 | Dictation | NTE-006 |
+| CD-09 | One format, converted per hospital, shown on confirmation | [patient-details-notes.md](patient-details-notes.md) "1.2 One format, converted per hospital", NTE-014, NTE-072 |
+| CD-10 | Proposes the critical-care template | NTE-009 |
+| CD-11 | Addendum; Signed or Addendum; co-sign shown per note | NTE-012, NTE-013 |
+| BR-10 | Consent and opt-out per encounter | NTE-015; NTE-OD-03 |
 
 Design updates: DU-24 partly (the client's five types; statuses draft, signed, written back, failed, Awaiting attestation and Addendum, no Unverified); DU-28 partly (off, consent, listening, paused; no Opted out).
 
@@ -91,10 +91,10 @@ The spec's documentation analytics (note volume, time to sign, template adherenc
 
 The module's acceptance criteria are its PRDs': [patient-details-notes.md](patient-details-notes.md) "8. Acceptance criteria" (NTE-AC-), [video-consult.md](video-consult.md) and [bedside-camera.md](bedside-camera.md). This PRD adds:
 
-| ID | Criterion | Today |
-|---|---|---|
-| CDO-AC-01 | An AI draft from any surface (editor, video consult, huddle, specialist consult) is in Notes as a draft and isn't written to the hospital's record until signed (CDO-001) | ⚠️ Partly: the video consult's approved draft doesn't reach Notes on the patient's page |
-| CDO-AC-02 | Every requirement CD-01 to CD-11 has its owner listed in §2, and each owner's section exists | ✅ |
+| ID | Criterion |
+|---|---|
+| CDO-AC-01 | An AI draft from any surface (editor, video consult, huddle, specialist consult) is in Notes as a draft and isn't written to the hospital's record until signed (CDO-001) |
+| CDO-AC-02 | Every requirement CD-01 to CD-11 has its owner listed in §2, and each owner's section exists |
 
 ## 6. Open decisions
 

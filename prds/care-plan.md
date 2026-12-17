@@ -670,7 +670,7 @@ Each problem shows its most relevant upcoming action as **Up next**, visible whi
 
 **Clinical evidence** links the patient's actual condition to the plan's goals and assessments. It comes from vitals, labs, the chart, devices, clinical assessments, relevant clinical events and verified intervention information.
 
-- Evidence belongs to a problem and a goal, and shows beside the goal it supports.
+- Evidence belongs to a problem and a goal, and shows beside the goal it supports. The medications and notes that matter show here, not as lists of their own.
 - Readings update as new data arrives, each with its time and source.
 - Evidence supports assessments and suggestions; it never overwrites a confirmed progress status.
 - **View evidence** opens what's behind it, where it lives (the Timeline, Labs, the Chart) or in a side panel (CPL-005).
@@ -877,34 +877,39 @@ What the PRD says for each, and what still needs a decision. None of these gets 
 | ID | Question |
 |---|---|
 | CPL-OD-01 | ⚠️ **Gap (Figma):** the tab is drawn (Intercept-Live `440:22439`); a problem's details (its history and orders), the card collapsed, the Summary, keep or transfer and the forms behind Add problem, Add goal, Add intervention and Revise assessment aren't. |
-| CPL-OD-02 | The intensivist and the APP only (CPL-022). |
 | CPL-OD-03 | ⚠️ **Gap:** a pathway reopened after being marked Completed shows in the Timeline, not in its problem's history; the history only knows the latest completion. |
 | CPL-OD-04 | ⚠️ **Assumption:** evaluations name a role ("Bedside nurse", "Charge nurse"), not a person, until the record system's evaluator is known per hospital. |
-| CPL-OD-05 | No; the medications and notes that matter show as the problem's evidence (CPL-027), not as lists of their own. |
 | CPL-OD-06 | 🙋 Whether a status recorded in Intercept is written back to the hospital's plan of care (and in which integration modes), or stays Intercept's own; and what the card shows when the record later says otherwise. Part of §9 "EHR integration". |
 | CPL-OD-07 | 🙋 Who may record progress (the Critical Care RN too, as bedside nurses evaluate the plan today) and who may propose goal and intervention changes. Part of §9 "Clinical authority". |
-| CPL-OD-08 | Met no longer closes the problem or completes its pathways (CPL-016, CPL-022). Who may **resolve** a problem is part of §9 "Clinical authority". |
 | CPL-OD-09 | 🙋 Whether the hub may **add a problem** to the plan (from the Chart's problems, PRD Patient details PDC-166), as a proposal like a goal change. The model has "recommend a problem" and "establish a problem" as separate capabilities (CPL-070). Part of §9 "Clinical authority". |
-| CPL-OD-10 | Recommended replaces Suggested and Needs review, In progress replaces Active, Discontinued is added, and Awaiting co-signature is the state of its orders (§3.4). The alert, the Orders tab, the glossary and the code take them. The build says Recommended and In progress; awaiting co-signature still shows as the pathway's badge (not yet its orders' state), and nothing sets Discontinued yet. |
-| CPL-OD-11 | Yes, by the Orders tab's rule (CPL-028). |
 | CPL-OD-12 | 🙋 How an intervention's status (Planned, Active, On hold, Completed, Discontinued) comes from the orders and administration records behind it. Part of §9 "EHR integration": it depends on what each hospital's record exposes. |
-| CPL-OD-13 | A proposed default, one shared action model (CPL-025), pending clinical validation. |
-| CPL-OD-14 | Their own list; a problem that is also a diagnosis names it, and the Chart's "care plan" column links to it (§3.3). |
-| CPL-OD-15 | A card after Pathways, until UI design (CPL-002). |
-| CPL-OD-16 | Problems, not goals; each action and recommendation once (CPL-010). How soon an action counts as due waits on §9 "Clinical prioritization". |
-| CPL-OD-17 | After Not progressing, before Progressing (CPL-011). |
-| CPL-OD-18 | Every card opens showing its section rows, every section closed (CPL-012). |
-| CPL-OD-19 | In a modal (CPL-013). |
-| CPL-OD-20 | Each is reviewed and decided; nothing ends on its own (CPL-018). Which may be kept, and who decides, wait on §9 "Clinical authority". |
-| CPL-OD-21 | Both, by a clinician's assessment (CPL-018). Recurrence vs new episode waits on §9. |
-| CPL-OD-22 | Always: "No next action documented" (CPL-026). |
-| CPL-OD-23 | One record, shown on the problem and on the Orders tab (CPL-028). |
-| CPL-OD-24 | It leads with the problems, their overall progress and Up next (CPL-040). |
-| CPL-OD-25 | Yes, in To do, as the same action (CPL-025, [inbox.md](inbox.md)). |
-| CPL-OD-26 | No; they stay Intercept's own (CPL-061). |
-| CPL-OD-27 | Yes, they route it; it stays Pending review (CPL-028). |
+| CPL-OD-13 | ⚠️ **Assumption:** bedside tasks, bundle elements, protocol checks and checkpoints share one action model, mapped as in CPL-025, pending clinical validation (§9). |
 | CPL-OD-28 | ⚠️ **Decision needed:** the Pathways section's **Active** group, now that its pathways read In progress. Recommended: name it **In progress** (CPL-023). |
 | CPL-OD-29 | 🙋 Where an action kept after its problem is resolved shows when it isn't associated with another problem; it still counts in **Actions due** (CPL-018). |
+
+### Settled
+
+Their rules are in the sections named here; the IDs stay so they're never reused.
+
+- **CPL-OD-02** → CPL-022
+- **CPL-OD-05** → CPL-027
+- **CPL-OD-08** → CPL-016, CPL-022
+- **CPL-OD-10** → 3.4 Statuses
+- **CPL-OD-11** → CPL-028
+- **CPL-OD-14** → 3.3 Clinical problems and what surrounds them
+- **CPL-OD-15** → CPL-002
+- **CPL-OD-16** → CPL-010
+- **CPL-OD-17** → CPL-011
+- **CPL-OD-18** → CPL-012
+- **CPL-OD-19** → CPL-013
+- **CPL-OD-20** → CPL-018
+- **CPL-OD-21** → CPL-018
+- **CPL-OD-22** → CPL-026
+- **CPL-OD-23** → CPL-028
+- **CPL-OD-24** → CPL-040
+- **CPL-OD-25** → CPL-025
+- **CPL-OD-26** → CPL-061
+- **CPL-OD-27** → CPL-028
 
 ## 9. Validation workstreams
 
@@ -928,7 +933,7 @@ What other PRDs depend on this one. Where a decision here settled, the PRD that 
 | [alert-maximized-modal.md](alert-maximized-modal.md) | The pathway's status words (Recommended, Awaiting co-signature, In progress); accepting a pathway doesn't authorize its orders | It takes the words of §3.4 (CPL-OD-10); Recommended and In progress are built, Awaiting co-signature is still the pathway's badge |
 | [patient-details-orders.md](patient-details-orders.md) | Recommendation outcomes (Elapsed); an order recommendation is also an intervention recommendation; the **Care pathway** class | One record shown in both, care plan recommendations elapse by its rule, and a recommendation can be routed (CPL-028) |
 | [patient-details-overview.md](patient-details-overview.md) | The Care plan card (CPL-040); **Up next** on the Overview and on each problem | The card is this PRD's (CPL-040), now leading with problems; both Up nexts read the same actions and words (CPL-026) |
-| [patient-details-chart.md](patient-details-chart.md) | The problem list's "care plan" column (PDC-AC-06, PDC-OD-07) now has two dimensions: progress and lifecycle | The column links to the care plan problem that names the diagnosis (§3.3). Showing the overall progress, and Resolved once resolved, is still to settle there |
+| [patient-details-chart.md](patient-details-chart.md) | The problem list's "care plan" column (PDC-AC-06, PDC-OD-08) now has two dimensions: progress and lifecycle | The column links to the care plan problem that names the diagnosis (§3.3). Showing the overall progress, and Resolved once resolved, is still to settle there |
 | [patient-details.md](patient-details.md) | PDP-167 (the tab's actions: chips); **Start pathway** in the Create menu | Rewrite PDP-167 once the layout is designed; Start pathway lands under Pathways (CPL-023) |
 | [patient-details-timeline.md](patient-details-timeline.md) | Which care plan events go on the events lane | Decide with CPL-060 |
 | [patient-details-notes.md](patient-details-notes.md) | Clinical updates aren't notes; the A/P draws on the care plan | Kept apart: a clinical update is never written back (CPL-061) |

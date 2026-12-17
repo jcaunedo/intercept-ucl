@@ -56,9 +56,9 @@ The Labs tab's cards name their source "EMR" for the same reason ([patient-detai
 
 ## Acting on what's here
 
-| ID | Tab | Today | Made actionable (proposed) | Status |
-|---|---|---|---|---|
-| PDE-173 | **EMR** | None | **Open chart in {EMR}** where allowed (PDP-014). A failed write-back has **Try again**; a delayed feed **Refresh** | ⚠️ Not built |
+| ID | Tab | Today | Made actionable (proposed) |
+|---|---|---|---|
+| PDE-173 | **EMR** | None | **Open chart in {EMR}** where allowed (PDP-014). A failed write-back has **Try again**; a delayed feed **Refresh** |
 
 - **Open chart in {EMR}** leaves Intercept for the hospital's chart of this patient, in Integrated mode where the hospital permits it ([patient-details.md](patient-details.md), "PDP-014 — Header actions").
 - ⚠️ **Gap:** the tab can show **Open chart in {EMR}**, but the page passes it no action, so it never shows in the prototype ([patient-details.md](patient-details.md), "3.2.1 Tab review: what each tab lets the clinician do").

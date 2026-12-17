@@ -82,7 +82,6 @@ An infusion's **Pump values** opens the Timeline tab, where the pump's rates are
 
 - **Today:** Group filters, search, Pump values (opens the Timeline).
 - **Made actionable (proposed):** Pump values opens that drug's lane. An overdue dose offers **Message the bedside nurse** (pre-filled, PRD Messages). A drip offers **Recommend a change** (an order recommendation in Orders); no direct titration: the pump is the hospital's.
-- **Status:** ⚠️ Not built.
 
 Every action follows the page's rules: it sits on the row it acts on (PDP-160), reaches the app and survives a reload (PDP-161), and is shown only to the roles that can take it (PDP-162).
 

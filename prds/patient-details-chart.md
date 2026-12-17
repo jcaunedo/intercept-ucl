@@ -100,9 +100,9 @@ Report text with study, time and status. ℹ️ Viewing images is out of scope h
 
 ## Acting on what's here
 
-| ID | Tab | Today | Made actionable (proposed) | Status |
-|---|---|---|---|---|
-| PDC-166 | **Chart** | Show or hide an imaging report; open the admission note; open a problem's history; **+** on every card | Home medications get **Reconcile** (continue, hold, change or stop, with a reason) where the record allows; the Continued / Held / Changed / Stopped decision is its result, and Not reconciled what it clears. A problem links to its Care Plan problem, or **Add to care plan** as a proposal ([care-plan.md](care-plan.md) CPL-014) | ⚠️ Reconcile and the Care Plan link not built |
+| ID | Tab | Today | Made actionable (proposed) |
+|---|---|---|---|
+| PDC-166 | **Chart** | Show or hide an imaging report; open the admission note; open a problem's history; **+** on every card | Home medications get **Reconcile** (continue, hold, change or stop, with a reason) where the record allows; the Continued / Held / Changed / Stopped decision is its result, and Not reconciled what it clears. A problem's care plan status links to the Care Plan problem that names it ([care-plan.md](care-plan.md), "3.3 Clinical problems and what surrounds them"), or **Add to care plan** as a proposal ([care-plan.md](care-plan.md) CPL-014) |
 
 **+ on every card** (all but Reason for admission) opens a short form named for the part ("Add allergy": substance, reaction, severity; "Add problem": problem, type, onset, clinical status; "Add code status": the status and who it was discussed with). **Add** puts the entry in the card with an **Added in Intercept** badge; a field the form needs says so ("Add the substance."). The entry stays with the patient while the app is open, across tabs and patients; it's never sent to the EMR.
 
@@ -150,12 +150,18 @@ Report text with study, time and status. ℹ️ Viewing images is out of scope h
 | ID | Question |
 |---|---|
 | PDC-OD-01 | 🙋 Whether what the new parts hold becomes the rule: the stay's line and headline, code status with its order, precautions from the orders and fall risk, functional baseline's three areas, immunizations, implanted devices and condition-specific information (the layout drew them with placeholder text). |
-| PDC-OD-02 | It does, as Family medical history. |
 | PDC-OD-03 | 🙋 Whether the tab's source line names the record "EMR", as the Labs tab does, or the hospital's system; it reads "From the EMR (Meditech)" for now. One line for the whole tab, not one per card. |
 | PDC-OD-06 | 🙋 Which "+" entries would write back to the record once write-back is decided (PDP-OD-17), and who may add each (a code status change needs the attending). |
-| PDC-OD-07 | Whether the care plan status links to its problem on the Care Plan tab (PDC-166): it links. The care plan's problems are their own list, and one that is also a diagnosis on the problem list names it, so its care plan status opens it on the Care Plan tab ([care-plan.md](care-plan.md), "3.3 Clinical problems and what surrounds them"). 🙋 Still open: what "+" on a problem offers (add to the problem list, or **Add to care plan** too), and whether the column also shows Not assessed and Resolved (the care plan's progress and lifecycle). |
+| PDC-OD-07 | 🙋 What **+** on a problem offers: add to the problem list, or **Add to care plan** too (PDC-166). |
+| PDC-OD-08 | 🙋 Whether the problem list's care plan column also shows Not assessed and Resolved, the care plan's progress and lifecycle ([care-plan.md](care-plan.md), "3.4 Statuses"). Split from PDC-OD-07. |
 | PDC-OD-04 | 🙋 What the card is called for a patient who isn't admitted (seen in the emergency department, or in observation): "Reason for admission", "Reason for visit", or the record's own label. |
 | PDC-OD-05 | 🙋 Where the reason for admission comes from and how it stays current: the H&P's one-liner (written once at admission), a hospital course summary the team updates, or one Intercept drafts from the record for a clinician to confirm. The prototype's reads like an updated hospital course ("remains hospitalized for…"). |
+
+### Settled
+
+Their rules are in the sections named here; the IDs stay so they're never reused.
+
+- **PDC-OD-02** → What the tab holds
 
 ## Out of scope
 

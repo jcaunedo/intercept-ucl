@@ -144,7 +144,6 @@ From the tab review ([patient-details.md](patient-details.md), "3.2.1 Tab review
 
 - **Today:** Recommendations: Accept, Modify, Decline and, for an APP's order, Co-sign.
 - **Made actionable (proposed):** An active order gets **Discontinue** and **Modify**, as recommendations for the hospital's sign-off in Overlay mode or as orders where Integrated.
-- **Status:** ⚠️ Not built.
 
 ## Scope of practice
 
@@ -232,7 +231,12 @@ The page's rules apply ([patient-details.md](patient-details.md), "Accessibility
 | PDR-OD-02 | 🙋 When a recommendation elapses, and whether the clinician is told before it does. | — |
 | PDR-OD-03 | 🙋 What the tab says where the hospital doesn't allow write-back: DU-23's "Complete in hospital EHR", or a data-depth notice that keeps within PDR-061's Constraint. | — |
 | PDR-OD-04 | 🙋 Whether an order a pathway replaces is discontinued with it, and who signs that. | — |
-| PDR-OD-05 | ✅ **Resolved:** an APP's order, once the supervising intensivist co-signs it, still needs the hospital physician's signature (PDR-062). | — |
+
+### Settled
+
+Their rules are in the sections named here; the IDs stay so they're never reused.
+
+- **PDR-OD-05** → PDR-062
 
 ## Out of scope
 

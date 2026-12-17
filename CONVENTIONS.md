@@ -107,7 +107,7 @@ These rules keep Cowork's copy valid: an ID it already holds always means the sa
 1. **A new PRD reserves its prefix first:** one that isn't in either list above, with its row in the table, in the same change that creates the PRD.
 2. **A new item takes the next free number** in its list (a PRD may leave gaps to group items: `ACM-010`, `ACM-020`).
 3. **An ID is never renumbered or reused once it's been synced,** even for an item that comes back later. Before its first sync, Cowork doesn't hold it yet, so a prefix can still be renamed (see "Renamed before the first sync" above).
-4. **A dropped item keeps its row:** its text becomes `**Retired:**` and the reason (`| MON-074 | **Retired:** merged into MON-073 |`). Never delete it, and never mark it only by striking it through: cleaning up superseded text removes struck passages, and the ID would go with them.
+4. **A dropped item keeps its row:** its text becomes `**Retired:**` and the reason (`| MON-074 | **Retired:** merged into MON-073 |`). Never delete it, and never mark it only by striking it through: cleaning up superseded text removes struck passages, and the ID would go with them. A settled open decision isn't dropped: its ID moves to the **Settled** list ("Status labels", "Open decisions tables").
 5. **An item that moves to another PRD** gets an ID there that notes the old one ("was PD-AC-07"), and its old row is retired, naming the new ID.
 
 ### Syncing with Cowork
@@ -210,17 +210,31 @@ Every inline prose note that flags a gap, risk, decision, confirmation or fix ge
 - ✅ for anything resolved, decided or confirmed. The tag is always `✅ **Resolved:**`, and only that: no date, no who decided, no requirement ID, no other word (`Decision`, `Built`, `Confirmed in Figma`, `Copy fix`…). The note follows the tag as before; its design rationale, functionality and rules go in that text or in the PRD's sections, never in the tag.
 - ℹ️ for purely informative or framing notes (context, scope, why a note exists), with **no bold label**. If it doesn't flag a problem, a question or a fix, it isn't ⚠️, 🙋 or ✅.
 
-Lists where every line already starts with the same emoji don't need labels. Neither does a table's status column, where the cell is the status itself (`✅ Built`, `✅ Added`, `⚠️ Not built`), nor a heading.
+Lists where every line already starts with the same emoji don't need labels. Neither does a heading.
+
+**A PRD isn't a progress report.** It says what the product does, so no table has a column for build status ("Today", "Status", "Built" with `✅ Built` or `⚠️ Not built` in each row), acceptance criteria included: it goes out of date with every change, and what's built is read from the code.
+
+- **Something the build doesn't do yet** is said once, where its rule is written: `⚠️ **Not built:**` or `⚠️ **Gap:**` and what's missing. What's built gets no mark.
+- **Delivery status by requirement** lives in Cowork's Traceability Matrix; [trace/traceability.csv](trace/traceability.csv) copies its design status.
+- **Columns that aren't build status stay:** a status the product shows, what a screen lets someone do today beside what's proposed, whether the data has a field, whether a rule is confirmed.
 
 **Open decisions tables.** Every row of a PRD's open decisions or open questions table (the rows keyed `-OD-`) starts its text, in the cell after the ID, with its status:
 
 - 🙋, with no label, for a question nobody has answered yet.
 - ⚠️ with its label (`**Gap:**`, `**Risk:**`…) for a row that's a known problem, not a question, e.g. a state Figma doesn't draw yet.
-- `✅ **Resolved:**` once it's settled: strike the question through and write the answer after the tag ("Superseded decisions"). The row stays in the table. In a table with its own answer column (Proposal, Notes), the tag and the answer go in that column, and the question stays as written.
+
+**Once a decision is settled, its row leaves the table,** so the table lists only what someone still has to decide:
+
+1. Write the rule, and the reason to keep it, in the section it belongs to, if it isn't there yet.
+2. Delete the row, and its longer write-up if it has one.
+3. Add its ID to a **Settled** list at the end of the section, with where the rule is now: `- **NAV-OD-12** → NAV-020`. The ID in bold, nothing else: the list holds no answers, so a rule is never written twice. It keeps the ID from being reused, and anything that cites it still leads to the rule.
+4. Settled only in part: the row stays with its ID, reworded to what's still open. When two separate questions are left, the second gets its own row and ID.
+
+A row with no ID, in a table keyed by topic, just leaves once its rule is written.
 
 In a table keyed by topic, with or without an ID, the mark goes before the bold topic, and the topic stands in for ⚠️'s label: `🙋 **Who the consult calls**`, `⚠️ **Triage queue undo**`.
 
-So the table still reads at a glance once some rows are settled, and a row that isn't a question doesn't pass for one.
+So the table reads at a glance, and a row that isn't a question doesn't pass for one.
 
 Examples:
 
@@ -236,9 +250,12 @@ Rows of an open decisions table:
 
 | ID | Question |
 |---|---|
-| PMC-OD-03 | 🙋 Whether the family message icon opens the patient's messages on Monitoring, or is removed from the card. |
+| PMC-OD-04 | 🙋 Whether the card shows respiratory support by type (DU-16) or leaves it to Patient details. |
 | PMC-OD-07 | ⚠️ **Gap:** intercept.ds doesn't draw the condensed monitor or the small size yet. |
-| NAV-OD-12 | ~~When Intercept Live's shell moves to the new Clinical items (NAV-020).~~ ✅ **Resolved:** it shows them now, the Census page as Patients (NAV-020). |
+
+Its Settled list, under the table:
+
+> - **PMC-OD-03** → PMC-050
 
 Each of these tags becomes `✅ **Resolved:**`:
 

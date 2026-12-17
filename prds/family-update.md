@@ -299,22 +299,22 @@ Family updates and messages stay in the patient page's panel, and a message from
 
 ## 14. Acceptance criteria
 
-| ID | Criterion | Today |
-|---|---|---|
-| FAM-AC-01 | Update family on Margaret Hayes's page drafts an update to her designated contact, with its sources; nothing is sent until the clinician picks Send update (FAM-001, FAM-020) | ✅ Built |
-| FAM-AC-02 | The draft is in plain language, under 120 words, with who's writing, how she is, what changed, what's next and the nurses' station number, and no values without their meaning (FAM-031) | ✅ Built (a sample draft for every patient with a contact) |
-| FAM-AC-03 | An edited update is sent as edited and reads "Edited by you"; the outcome records Sent edited (FAM-004, FAM-040) | ✅ Built (kept in the prototype's session, not on the record) |
-| FAM-AC-04 | Don't send asks for a reason, sends nothing, and keeps the draft on the record as Not sent with the reason (FAM-040) | ✅ Built (kept in the prototype's session) |
-| FAM-AC-05 | A patient with no contact on record shows "No family contact on record…" and nothing to send (FAM-010) | ✅ Built |
-| FAM-AC-06 | The family's screen shows only the update, who sent it and when, the call button and Ask a question; never a value, the chart or another patient (FAM-002, FAM-060) | ✅ Built |
-| FAM-AC-07 | A question sent from the family's screen comes in to the Inbox as an unread Family message, whose Reply opens the patient's page with the panel, the message above a drafted reply; sending answers it (FAM-021) | ✅ Built (the draft doesn't answer the question first) |
-| FAM-AC-08 | Each update sent or not sent shows in the patient's Live feed with who and when (FAM-004) | ✅ Built (and in everyone's Live feed) |
-| FAM-AC-12 | With texts failing, Send update shows "Couldn't send the update. Try again.", keeps the draft and reads Try again; once texts go through, Try again sends it (FAM-041) | ✅ Built (Prototype › Texts fail to send) |
-| FAM-AC-13 | The header's Family updates, after Care team chat, opens the panel, is pressed while it's open and closes it; opened after an update was sent, it shows that update, not a new draft (FAM-020) | ✅ Built |
-| FAM-AC-09 | The Overview's and the Chart's Family contact cards show the contact from the record and the latest update's status, and their Update family opens the panel; without a contact they say so, with no Update family (FAM-011) | ✅ Built |
-| FAM-AC-11 | After Send update, New update starts the next draft, and the panel's History lists the update sent ("Sent to Karen Hayes", "Joanna Smith · … · Not opened yet") and every one not sent, newest first; the Messages page shows nothing about the family (FAM-070) | ✅ Built |
-| FAM-AC-10 | The card's "+" adds a contact that shows on both cards marked Added in Intercept, stays while the app is open, is never sent to the EMR, and can receive an update: the panel's To lists each contact, all picked, and the update goes to those picked (FAM-011, FAM-030) | ✅ Built |
-| FAM-AC-14 | With several family members, To opens with all picked and **All n family members** on; clearing it turns Send update off; picking two sends to those two; **Add family member** adds someone who's picked right away and shows on both Family contact cards (FAM-030) | ✅ Built |
+| ID | Criterion |
+|---|---|
+| FAM-AC-01 | Update family on Margaret Hayes's page drafts an update to her designated contact, with its sources; nothing is sent until the clinician picks Send update (FAM-001, FAM-020) |
+| FAM-AC-02 | The draft is in plain language, under 120 words, with who's writing, how she is, what changed, what's next and the nurses' station number, and no values without their meaning (FAM-031) |
+| FAM-AC-03 | An edited update is sent as edited and reads "Edited by you"; the outcome records Sent edited (FAM-004, FAM-040) |
+| FAM-AC-04 | Don't send asks for a reason, sends nothing, and keeps the draft on the record as Not sent with the reason (FAM-040) |
+| FAM-AC-05 | A patient with no contact on record shows "No family contact on record…" and nothing to send (FAM-010) |
+| FAM-AC-06 | The family's screen shows only the update, who sent it and when, the call button and Ask a question; never a value, the chart or another patient (FAM-002, FAM-060) |
+| FAM-AC-07 | A question sent from the family's screen comes in to the Inbox as an unread Family message, whose Reply opens the patient's page with the panel, the message above a drafted reply; sending answers it (FAM-021) |
+| FAM-AC-08 | Each update sent or not sent shows in the patient's Live feed with who and when (FAM-004) |
+| FAM-AC-12 | With texts failing, Send update shows "Couldn't send the update. Try again.", keeps the draft and reads Try again; once texts go through, Try again sends it (FAM-041) |
+| FAM-AC-13 | The header's Family updates, after Care team chat, opens the panel, is pressed while it's open and closes it; opened after an update was sent, it shows that update, not a new draft (FAM-020) |
+| FAM-AC-09 | The Overview's and the Chart's Family contact cards show the contact from the record and the latest update's status, and their Update family opens the panel; without a contact they say so, with no Update family (FAM-011) |
+| FAM-AC-11 | After Send update, New update starts the next draft, and the panel's History lists the update sent ("Sent to Karen Hayes", "Joanna Smith · … · Not opened yet") and every one not sent, newest first; the Messages page shows nothing about the family (FAM-070) |
+| FAM-AC-10 | The card's "+" adds a contact that shows on both cards marked Added in Intercept, stays while the app is open, is never sent to the EMR, and can receive an update: the panel's To lists each contact, all picked, and the update goes to those picked (FAM-011, FAM-030) |
+| FAM-AC-14 | With several family members, To opens with all picked and **All n family members** on; clearing it turns Send update off; picking two sends to those two; **Add family member** adds someone who's picked right away and shows on both Family contact cards (FAM-030) |
 
 ## 15. Open decisions
 
@@ -322,17 +322,22 @@ Family updates and messages stay in the patient page's panel, and a message from
 |---|---|---|---|
 | FAM-OD-01 | 🙋 Whether the family update is in this phase, and in which scenario (D-12). The Design Phase Team Brief doesn't name it, and CC-08 is Should only as the scenarios need it (S\*, D-12). ℹ️ Built for Scenario 1 (Margaret Hayes) on Dec 14, 2026, with drafts for every patient with a contact, to confirm with Intercept | Intercept | Scenario 1, as DU-26 and the requirements' Act 1 say: after the 06:00 resolution |
 | FAM-OD-02 | 🙋 Whether a Critical Care RN can send an update, or only draft it | Clinical | Draft and send, as they already update families by phone |
-| FAM-OD-03 | The designated contact in the sample data: one contact per scenario patient | Product | ~~One contact per scenario patient in the sample data (FAM-010)~~ ✅ **Resolved:** one for most; three for Margaret Hayes and four for James Anderson, to show picking among several (FAM-010); Margaret's daughter is Karen Hayes in every scenario |
 | FAM-OD-04 | 🙋 A contact whose preferred language isn't English: draft in their language, with the English beside it for the clinician, or English only | Clinical, Product | Their language, with the English beside it; the clinician reviews the English |
-| FAM-OD-05 | Where family questions live: in the Inbox, as a Family message, and in the patient page's panel with its History; never in Messages (FAM-021, FAM-070) | Product | |
 | FAM-OD-06 | 🙋 When an unsent draft counts as Left unsent (BR-07's "elapsed") | Product | At the end of the clinician's shift |
 | FAM-OD-07 | 🙋 The draft's voice: the sending clinician in the first person, or the care team | Clinical | The sending clinician (FAM-031) |
 | FAM-OD-08 | 🙋 How long the family's link works | Privacy, Product | Until the patient leaves the hospital (FAM-041) |
 | FAM-OD-09 | 🙋 Whether the video call is in the prototype. ℹ️ Out of this phase for now (FAM-050), to confirm with Intercept: CC-08 lists the video invite as optional, and the family engagement idea is still to place (D-12, CI-15) | Intercept | Not in this phase (FAM-050) |
-| FAM-OD-10 | How the presenter opens the family's phone: Prototype › Family's phone, a switch (FAM-060) | Product | A Prototype menu switch (FAM-060) |
 | FAM-OD-11 | 🙋 The client's other family ideas: a notification when a clinician starts an encounter, and scheduling a follow-up | Intercept, via Carlos | Out of this phase; place with the Dec 5 decision on the three new ideas |
 | FAM-OD-12 | 🙋 The `FAM-` prefix for this PRD's IDs | Team | Keep `FAM-` |
 | FAM-OD-13 | 🙋 Whether a family contact added in Intercept (the Family contact card's "+") can receive a family update, and what consent and verification that needs (FAM-011, FAM-002) | Product, Privacy, Intercept | Yes, picked in the panel's To with the record's contact; consent and verification follow the hospital's process (FAM-002) |
+
+### Settled
+
+Their rules are in the sections named here; the IDs stay so they're never reused.
+
+- **FAM-OD-03** → FAM-010
+- **FAM-OD-05** → FAM-021, FAM-070
+- **FAM-OD-10** → FAM-060
 
 ## 16. Out of scope
 

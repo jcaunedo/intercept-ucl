@@ -348,6 +348,11 @@ Per MOTION.md "AI answers": thinking is a soft opacity pulse; streaming arrives 
 | CMP-OD-03 | 🙋 Where a /handoff draft goes: copied only, or into the handoff page | Product | Depends on PDP-OD-10 (handoff format); the page is built ([shift-handoff.md](shift-handoff.md), HND-020) and drafts each patient itself |
 | CMP-OD-04 | 🙋 What can be attached, where it's stored, and whether the agent reads it | Product / Security | + is shown but does nothing |
 | CMP-OD-05 | 🙋 Microphone (dictation only since Nov 23, 2026, CMP-032): which hospitals allow it, push-to-talk or not | Clinical / Security | Spec §9.5 |
-| CMP-OD-06 | Does the care team thread's composer reuse ChatComposer? Yes, every Messages thread uses it (PRD Messages MSG-005) | Design | Messages go to people, not the agent; voice memos belong to messaging, and ChatComposer has none (CMP-032) |
 | CMP-OD-07 | 🙋 Conversation persistence across sessions and devices, and retention | Product / Compliance | Spec §6.14 |
 | CMP-OD-08 | 🙋 Citations: names only, or links that open the source and its moment on the Timeline | Product / Engineering | PDP-100 asks for links |
+
+### Settled
+
+Their rules are in the sections named here; the IDs stay so they're never reused.
+
+- **CMP-OD-06** → [messages.md](messages.md), MSG-005

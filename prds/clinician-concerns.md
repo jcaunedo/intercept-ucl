@@ -180,15 +180,15 @@ Intensivists, APPs and Critical Care RNs can all raise a concern (Requirements �
 
 ## 8. Acceptance criteria
 
-| ID | Criterion | Today |
-|---|---|---|
-| CNC-AC-01 | Raise concern, from a card's "…" menu or the header of the patient's page, can't be sent without a rationale and a category. Once raised, it's on the card, in the Inbox and in the live feed, and its alert bar opens it with the rationale (was MON-AC-22) | ✅ Built |
-| CNC-AC-02 | A concern raised on one of the clinician's patients is in their shift handoff's open items, with who raised it and why (was MON-AC-23) | ✅ Built |
-| CNC-AC-03 | A concern opens in the alert modal with its rationale, what to watch for and its recheck time, and can be acknowledged, escalated and resolved (CNC-020) | ✅ Built |
-| CNC-AC-04 | Raising a concern doesn't toast for the clinician who raised it, and it never shows Overdue (CNC-020) | ✅ Built |
-| CNC-AC-05 | Cancel, the × and Escape close the form with nothing raised, and focus returns to the "…" button (CNC-002) | ✅ Built |
-| CNC-AC-06 | Closing the form with text in it asks first: Keep editing or Escape goes back with the text as it was, Discard closes it with nothing raised. With nothing typed it closes at once (CNC-002) | ✅ Built |
-| CNC-AC-07 | The rationale and the category say they're required. Pressing Raise concern without them raises nothing, says what's missing under each and moves focus to the first (CNC-010) | ✅ Built |
+| ID | Criterion |
+|---|---|
+| CNC-AC-01 | Raise concern, from a card's "…" menu or the header of the patient's page, can't be sent without a rationale and a category. Once raised, it's on the card, in the Inbox and in the live feed, and its alert bar opens it with the rationale (was MON-AC-22) |
+| CNC-AC-02 | A concern raised on one of the clinician's patients is in their shift handoff's open items, with who raised it and why (was MON-AC-23) |
+| CNC-AC-03 | A concern opens in the alert modal with its rationale, what to watch for and its recheck time, and can be acknowledged, escalated and resolved (CNC-020) |
+| CNC-AC-04 | Raising a concern doesn't toast for the clinician who raised it, and it never shows Overdue (CNC-020) |
+| CNC-AC-05 | Cancel, the × and Escape close the form with nothing raised, and focus returns to the "…" button (CNC-002) |
+| CNC-AC-06 | Closing the form with text in it asks first: Keep editing or Escape goes back with the text as it was, Discard closes it with nothing raised. With nothing typed it closes at once (CNC-002) |
+| CNC-AC-07 | The rationale and the category say they're required. Pressing Raise concern without them raises nothing, says what's missing under each and moves focus to the first (CNC-010) |
 
 ## 9. Dependencies
 
@@ -202,7 +202,7 @@ Intensivists, APPs and Critical Care RNs can all raise a concern (Requirements �
 
 ## 10. Open decisions
 
-Each row has a decision needed and, beside it, the path proposed to settle it, in short. The link opens its full steps in 10.2, with what they're based on and what's left to confirm. When one is approved, its rule moves to the section it belongs to, and its row here is marked ✅, with the answer.
+Each row has a decision needed and, beside it, the path proposed to settle it, in short. The link opens its full steps in 10.2, with what they're based on and what's left to confirm. When one is approved, its rule moves to the section it belongs to, its row leaves the table, and its ID goes to a Settled list at the end of this section.
 
 | ID | Decision needed | Proposed path | Who decides |
 |---|---|---|---|

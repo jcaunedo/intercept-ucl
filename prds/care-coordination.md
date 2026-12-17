@@ -48,11 +48,11 @@ They share one rule (CCO-001): Intercept drafts, a clinician decides, and nothin
 
 ### 1.2 What's in this PRD
 
-| Part | Requirements | Today |
+| Part | Requirements | Its PRD |
 |---|---|---|
-| **Shift handoff** | HO-01, HO-02, HO-03; DU-31 | ✅ Built in the prototype, except the alert when nobody acknowledges it (HND-033); its own PRD, [shift-handoff.md](shift-handoff.md) |
-| **Shared bedside tasks** and the **bedside nurse phone view** | CC-06, CC-07; DU-25 | ⚠️ Partly built; its own PRD, [bedside-tasks.md](bedside-tasks.md) |
-| **Family update** | CC-08, CC-09; DU-26 | ⚠️ Not built; its own PRD, [family-update.md](family-update.md) |
+| **Shift handoff** | HO-01, HO-02, HO-03; DU-31 | [shift-handoff.md](shift-handoff.md) |
+| **Shared bedside tasks** and the **bedside nurse phone view** | CC-06, CC-07; DU-25 | [bedside-tasks.md](bedside-tasks.md) |
+| **Family update** | CC-08, CC-09; DU-26 | [family-update.md](family-update.md) |
 
 ### 1.3 Out of scope
 
@@ -96,7 +96,7 @@ An overdue bedside task and an unacknowledged handoff escalate through Clinical 
 
 ### CCO-003 — It's on the patient's record
 
-Each handoff sent and acknowledged, each task done or cancelled, and each family update sent or declined shows as a line in the patient's Live feed, with who and when (CC-09), as the specialist consult's lines do ([specialty-care-access.md](specialty-care-access.md), SCA-064). ⚠️ **Assumption:** the Live feed is the per-patient audit trail CC-09 asks for; a separate communication log isn't needed in the prototype.
+Each handoff sent and acknowledged, each task done or cancelled, and each family update sent or declined shows as a line in the patient's Live feed, with who and when (CC-09), as the specialist consult's lines do ([specialty-care-access.md](specialty-care-access.md), SCA-064). ⚠️ **Assumption:** the Live feed is the per-patient audit trail CC-09 asks for; a separate communication log isn't needed in the prototype. ⚠️ **Not built:** the bedside tasks' lines.
 
 ## 4. Shift handoff (HO-01 to HO-03, DU-31)
 
@@ -124,9 +124,9 @@ Each part's states are in its PRD.
 
 ## 10. Acceptance criteria
 
-| ID | Criterion | Today |
-|---|---|---|
-| CCO-AC-12 | Each handoff sent and acknowledged, task done and family update sent shows in the patient's Live feed with who and when (CCO-003) | ⚠️ Partly: a handoff (sent, acknowledged) and a family update do |
+| ID | Criterion |
+|---|---|
+| CCO-AC-12 | Each handoff sent and acknowledged, task done and family update sent shows in the patient's Live feed with who and when (CCO-003) |
 
 ℹ️ CCO-AC-05 to CCO-AC-09 (the bedside tasks) moved to [bedside-tasks.md](bedside-tasks.md) as BTK-AC-01 to BTK-AC-05. CCO-AC-01 to CCO-AC-04 (the handoff) moved to [shift-handoff.md](shift-handoff.md) as HND-AC-01 to HND-AC-04. CCO-AC-10 and CCO-AC-11 (the family update) moved to [family-update.md](family-update.md) as FAM-AC-01 and FAM-AC-04.
 

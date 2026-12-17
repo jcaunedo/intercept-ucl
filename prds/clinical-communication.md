@@ -118,26 +118,28 @@ Why: separate types for "chat" and "messages" would split one exchange with one 
 
 ### COM-004 — What a conversation is made of
 
-| Concept | Belongs to | What it is | Today |
-|---|---|---|---|
-| **Conversation** | — | The clinician's messages with one person, about one patient or about none; never two patients ([messages.md](messages.md), MSG-001) | Built on the Messages page and tab |
-| **Message** | A conversation | Text, a photo or a file, from one participant, at one time; never changes once shown (MSG-003) | Built |
-| **Participants** | A conversation | The clinician and the other person; several people in a group conversation (COM-006) | One person only |
-| **Patient** | A conversation | The patient it's about, fixed for its life, or none | Built |
-| **Hospital and organization** | A conversation | The hospital whose team the person belongs to, or Intercept for a colleague; it decides the channel and who may see it (§11) | Built (hospital); organization not modeled |
-| **Channel** | A conversation | How it reaches the person: the hospital's messaging, or Intercept messaging (MSG-019, Q-09) | Built as "Hospital messaging" |
-| **Presence** | A participant | Whether they can be reached now: Online, Away, Offline ([care-team.md](care-team.md), CTM-020) | Built on the care team and the Messages rows |
-| **Category** | A message | What kind of request it is (a lab request, a medication update, a patient-status update), for the operational logging the spec asks for (Spec §5.3) | ⚠️ **Decision needed:** COM-OD-08 |
-| **Urgency** | A message | Urgent or routine (COM-030) | Built per conversation only (MSG-020) |
-| **Lifecycle state** | A message | Sent, delivered, read, acknowledged, answered (COM-020) | Not built |
-| **Acknowledgment request** | A message | Whether the sender asked for an explicit acknowledgment (COM-031) | Not built |
-| **Follow-up** | A message | An answer or an action still owed (COM-033) | Not built |
-| **Escalation** | A message | What happens when an urgent message isn't acknowledged in time (COM-032) | Not built |
-| **Attachment** | A message | A photo or a file (MSG-005, MSG-006) | Built in the thread; not carried to the hospital |
-| **Read state** | The clinician, per conversation | Which messages the clinician has seen (COM-005) | Built, separately per surface |
-| **Draft** | The clinician, per conversation | What they've written and not sent | Built, separately per surface |
-| **Source** | A message | Which hospital system it came through, as the clinician's record of provenance (CC-01) | Not in the data |
-| **Audit entry** | A message and each state change | Who, what, when, for the medical-legal record (CC-09; COM-062) | Not built |
+| Concept | Belongs to | What it is |
+|---|---|---|
+| **Conversation** | — | The clinician's messages with one person, about one patient or about none; never two patients ([messages.md](messages.md), MSG-001) |
+| **Message** | A conversation | Text, a photo or a file, from one participant, at one time; never changes once shown (MSG-003) |
+| **Participants** | A conversation | The clinician and the other person; several people in a group conversation (COM-006) |
+| **Patient** | A conversation | The patient it's about, fixed for its life, or none |
+| **Hospital and organization** | A conversation | The hospital whose team the person belongs to, or Intercept for a colleague; it decides the channel and who may see it (§11) |
+| **Channel** | A conversation | How it reaches the person: the hospital's messaging, or Intercept messaging (MSG-019, Q-09) |
+| **Presence** | A participant | Whether they can be reached now: Online, Away, Offline ([care-team.md](care-team.md), CTM-020) |
+| **Category** | A message | What kind of request it is (a lab request, a medication update, a patient-status update), for the operational logging the spec asks for (Spec §5.3). ⚠️ **Decision needed:** COM-OD-08 |
+| **Urgency** | A message | Urgent or routine (COM-030) |
+| **Lifecycle state** | A message | Sent, delivered, read, acknowledged, answered (COM-020) |
+| **Acknowledgment request** | A message | Whether the sender asked for an explicit acknowledgment (COM-031) |
+| **Follow-up** | A message | An answer or an action still owed (COM-033) |
+| **Escalation** | A message | What happens when an urgent message isn't acknowledged in time (COM-032) |
+| **Attachment** | A message | A photo or a file (MSG-005, MSG-006) |
+| **Read state** | The clinician, per conversation | Which messages the clinician has seen (COM-005) |
+| **Draft** | The clinician, per conversation | What they've written and not sent |
+| **Source** | A message | Which hospital system it came through, as the clinician's record of provenance (CC-01) |
+| **Audit entry** | A message and each state change | Who, what, when, for the medical-legal record (CC-09; COM-062) |
+
+⚠️ **Not built:** a message's lifecycle states (COM-020), acknowledgment requests (COM-031), follow-ups (COM-033), escalation (COM-032), source and audit entry (COM-062). Urgency is the conversation's, not each message's (COM-030), a conversation has one other person (COM-006) and no organization beyond the hospital, and an attachment stays in the thread without reaching the hospital.
 
 ### COM-005 — One unread state
 
@@ -157,15 +159,15 @@ A conversation is unread while it has a message the clinician hasn't seen, where
 
 ## 4. Where it opens
 
-| Way in | Opens | Scope | Today |
-|---|---|---|---|
-| Sidebar › **Messages** | The Messages page | Every conversation in scope | Built (MSG-018) |
-| A patient's page › **Messages** tab | The Messages page narrowed to the patient | The patient's conversations | Built (MSG-026) |
-| A patient's page › app header › **Care team chat** | The header panel, right of the page | The conversation with the patient's bedside nurse (COM-011) | Built, on a sample thread apart from the conversations (MSG-014) |
-| The alert panel › **Care team chat** | The alert panel's column | The same conversation (COM-011) | Built, on the same sample thread (MSG-009) |
-| The care team panel › **Message** on someone | The bedside nurse: Care team chat. Anyone else: their conversation about the patient on the Messages page, or New message to them | One person | Built (CTM-021, MSG-025) |
-| The shift handoff › **Ask {first name}** | New message to the outgoing clinician about the patient | One person | Built ([shift-handoff.md](shift-handoff.md), HND-032) |
-| Sidebar › **Ask Intercept Live**; the header's sparkle | Ask Intercept Live's column, left of the page | The AI, not a person | Built (NAV-030) |
+| Way in | Opens | Scope |
+|---|---|---|
+| Sidebar › **Messages** | The Messages page (MSG-018) | Every conversation in scope |
+| A patient's page › **Messages** tab | The Messages page narrowed to the patient (MSG-026) | The patient's conversations |
+| A patient's page › app header › **Care team chat** | The header panel, right of the page (MSG-014) | The conversation with the patient's bedside nurse (COM-011) |
+| The alert panel › **Care team chat** | The alert panel's column (MSG-009) | The same conversation (COM-011) |
+| The care team panel › **Message** on someone | The bedside nurse: Care team chat. Anyone else: their conversation about the patient on the Messages page, or New message to them (CTM-021, MSG-025) | One person |
+| The shift handoff › **Ask {first name}** | New message to the outgoing clinician about the patient ([shift-handoff.md](shift-handoff.md), HND-032) | One person |
+| Sidebar › **Ask Intercept Live**; the header's sparkle | Ask Intercept Live's column, left of the page (NAV-030) | The AI, not a person |
 
 No new navigation item: Care team chat is the header panel that's already there.
 
@@ -259,7 +261,7 @@ An urgent message that isn't acknowledged doesn't wait in a list: it escalates t
 
 ### COM-034 — An unavailable person
 
-When the person is Away or Offline (their presence, CTM-020), the message box says so before sending ("Kelly Ortiz, RN is offline. Your message waits until they're back.") and the message is still sent. Nothing stops it. For an urgent message to someone unavailable, the line points to who else is on the patient's care team now. ⚠️ **Gap:** presence comes from the hospital's systems only where they expose it (Spec §5.3, Overlay mode); without it, no dot and no line (COM-040).
+When the person is Away or Offline (their presence, CTM-020), the message box says so before sending ("Kelly Ortiz, RN is offline. Your message waits until they're back.") and the message is still sent. Nothing stops it. For an urgent message to someone unavailable, the line points to who else is on the patient's care team now. ⚠️ **Gap:** presence comes from the hospital's systems only where they expose it (Spec §5.3, Overlay mode); without it, no dot and no line (COM-040). ⚠️ **Not built:** the line.
 
 ### COM-035 — Shift change
 
@@ -321,13 +323,15 @@ Ask Intercept Live is the clinician's conversation with Intercept's AI ([chat-co
 
 ### COM-051 — What it may do with communication
 
-| Ask Intercept Live may… | Today |
-|---|---|
-| Summarize the patient's conversations ("What did the bedside tell us overnight?"), citing each message it uses | Not built |
-| List questions still unanswered and urgent messages not acknowledged | Not built |
-| Draft a message to someone, from the patient's chart and the conversation | Built inside the thread: quick requests with instructions are drafted by Intercept, marked as such, for the clinician to review (MSG-005). Not from Ask Intercept Live's column |
-| Suggest who to write to, from the care team and their presence | Not built |
-| Prepare a message from a finding it reports ("Draft a message to Kelly about the lactate") | Not built |
+Ask Intercept Live may:
+
+- Summarize the patient's conversations ("What did the bedside tell us overnight?"), citing each message it uses.
+- List questions still unanswered and urgent messages not acknowledged.
+- Draft a message to someone, from the patient's chart and the conversation.
+- Suggest who to write to, from the care team and their presence.
+- Prepare a message from a finding it reports ("Draft a message to Kelly about the lactate").
+
+⚠️ **Not built:** all of these in Ask Intercept Live's column. Inside a thread, quick requests with instructions are drafted by Intercept, marked as such, for the clinician to review (MSG-005).
 
 ### COM-052 — The clinician sends, or nothing goes
 
@@ -343,18 +347,18 @@ Ask Intercept Live reads only the conversations the clinician can read (§11), a
 
 ## 9. Workflows
 
-| # | Scenario | Way in | Who | What happens | Outcome | Today |
-|---|---|---|---|---|---|---|
-| 1 | Immediate update while reviewing vitals | Sarah Miller's page, Live monitoring › header › Care team chat | The intensivist; Kelly Ortiz, RN (bedside nurse, Online) | The panel opens on Kelly's conversation about Sarah, the bedside nurse's, beside the monitor; /vitals writes "Can you send a new set of vitals?"; Sent, then Delivered and Read where Sidney's messaging reports them; Kelly answers in seconds | The answer is in the same conversation on the Messages tab and page; nothing to read twice | Thread built, on separate data (COM-011) |
-| 2 | Non-urgent specialist review | The patient's Specialist consult request ([specialty-care-access.md](specialty-care-access.md)) | The intensivist; a specialist | The consult is requested, not messaged; questions before or after the session are COM-OD-10 | The consult's own lifecycle carries it | Consult built; messaging the specialist not defined |
-| 3 | Continue a conversation in the workspace | Sidebar › Messages | The intensivist; Kelly Ortiz, RN | The conversation started in Care team chat is in the list, its draft and read state as left | Same conversation, more room | Built for page and tab; not with the panel |
-| 4 | Message someone off shift | The care team panel › Message on a hospitalist shown Offline | The APP | New message to them about the patient; the line says they're offline and the message waits (COM-034) | It's delivered when their tool takes it; the handoff and Inbox don't count it as the clinician's to chase | New message built; the line not built |
-| 5 | Review conversations at handoff | The handoff page | The outgoing and incoming clinicians | The handoff lists each patient's unresolved messages (COM-033); the incoming clinician opens them from it, history intact (COM-035) | Nothing unanswered is lost at shift change | Partly built ([shift-handoff.md](shift-handoff.md)): the handoff lists each patient's unread messages; opening one from it, and COM-033's fuller "unresolved", aren't built |
-| 6 | Urgent message needing acknowledgment | Care team chat on Margaret Hayes | The intensivist; Nicole Bennett, RN (charge nurse) | Sent as urgent, which asks for an acknowledgment; unacknowledged past the hospital's limit, it escalates through Clinical Alerting (COM-032) | Acknowledged, or escalated; both in the audit | Not built; limits undecided (COM-OD-07) |
-| 7 | Summarize the patient's communication | Ask Intercept Live, on Sarah Miller's page | The intensivist; Ask Intercept Live | "What has the bedside told us since midnight?" gets a summary citing each message, and any urgent message not acknowledged | The clinician knows what's open without reading every conversation | Not built (COM-051) |
-| 8 | Intercept drafts, the clinician sends | Ask Intercept Live, or a quick request in the thread | The intensivist; Kelly Ortiz, RN | The draft lands in Kelly's conversation, marked "Drafted by Intercept…"; the clinician edits and sends (COM-052) | Only what the clinician sent reaches Kelly | Built in the thread (MSG-005); not from Ask |
-| 9 | From a conversation to a video consult | Care team chat or the Messages tab, Kelly Ortiz's conversation | The intensivist; Kelly Ortiz, RN | The header's Video consult calls Kelly through the room's camera ([video-consult.md](video-consult.md)); the panel stays beside the call | The call and the conversation sit side by side on the patient's page | Built (the header's Video consult) |
-| 10 | Conversations about several patients | Sidebar › Messages | The intensivist; nurses at three hospitals | One row per person and patient; Unread and Urgent narrow them; each opens with its patient's bar | No message read against the wrong patient (MSG-001) | Built |
+| # | Scenario | Way in | Who | What happens | Outcome |
+|---|---|---|---|---|---|
+| 1 | Immediate update while reviewing vitals | Sarah Miller's page, Live monitoring › header › Care team chat | The intensivist; Kelly Ortiz, RN (bedside nurse, Online) | The panel opens on Kelly's conversation about Sarah, the bedside nurse's, beside the monitor; /vitals writes "Can you send a new set of vitals?"; Sent, then Delivered and Read where Sidney's messaging reports them; Kelly answers in seconds | The answer is in the same conversation on the Messages tab and page; nothing to read twice |
+| 2 | Non-urgent specialist review | The patient's Specialist consult request ([specialty-care-access.md](specialty-care-access.md)) | The intensivist; a specialist | The consult is requested, not messaged; questions before or after the session are COM-OD-10 | The consult's own lifecycle carries it |
+| 3 | Continue a conversation in the workspace | Sidebar › Messages | The intensivist; Kelly Ortiz, RN | The conversation started in Care team chat is in the list, its draft and read state as left | Same conversation, more room |
+| 4 | Message someone off shift | The care team panel › Message on a hospitalist shown Offline | The APP | New message to them about the patient; the line says they're offline and the message waits (COM-034) | It's delivered when their tool takes it; the handoff and Inbox don't count it as the clinician's to chase |
+| 5 | Review conversations at handoff | The handoff page | The outgoing and incoming clinicians | The handoff lists each patient's unresolved messages (COM-033); the incoming clinician opens them from it, history intact (COM-035) | Nothing unanswered is lost at shift change |
+| 6 | Urgent message needing acknowledgment | Care team chat on Margaret Hayes | The intensivist; Nicole Bennett, RN (charge nurse) | Sent as urgent, which asks for an acknowledgment; unacknowledged past the hospital's limit, it escalates through Clinical Alerting (COM-032) | Acknowledged, or escalated; both in the audit |
+| 7 | Summarize the patient's communication | Ask Intercept Live, on Sarah Miller's page | The intensivist; Ask Intercept Live | "What has the bedside told us since midnight?" gets a summary citing each message, and any urgent message not acknowledged | The clinician knows what's open without reading every conversation |
+| 8 | Intercept drafts, the clinician sends | Ask Intercept Live, or a quick request in the thread | The intensivist; Kelly Ortiz, RN | The draft lands in Kelly's conversation, marked "Drafted by Intercept…"; the clinician edits and sends (COM-052) | Only what the clinician sent reaches Kelly |
+| 9 | From a conversation to a video consult | Care team chat or the Messages tab, Kelly Ortiz's conversation | The intensivist; Kelly Ortiz, RN | The header's Video consult calls Kelly through the room's camera ([video-consult.md](video-consult.md)); the panel stays beside the call | The call and the conversation sit side by side on the patient's page |
+| 10 | Conversations about several patients | Sidebar › Messages | The intensivist; nurses at three hospitals | One row per person and patient; Unread and Urgent narrow them; each opens with its patient's bar | No message read against the wrong patient (MSG-001) |
 
 ---
 
@@ -382,7 +386,7 @@ A role without a permission doesn't see the control. The bedside nurse and the h
 | A clinician sees only conversations at the hospitals in their scope, about patients they may see | Requirements §4; Spec §5.3 | Confirmed |
 | A conversation belongs to one hospital's tenant; a conversation with an Intercept colleague belongs to Intercept, as the service-deliverer | Spec §5.3 (tenant scope), §6.11 | ⚠️ **Assumption:** to validate with security |
 | A conversation about a patient is read by its participants and by the clinicians covering the patient, the next shift's included (COM-035) | — | To validate with security |
-| Every message and state change is kept and auditable per patient | CC-09; Spec §5.3, §6.11 "medical-legal record retention" | Confirmed; not built (MSG-021) |
+| Every message and state change is kept and auditable per patient | CC-09; Spec §5.3, §6.11 "medical-legal record retention" | Confirmed (MSG-021) |
 | How long conversations are kept, and whether the hospital's or Intercept's retention rule applies | Spec §6.11 | 🙋 COM-OD-15 |
 | Messages carry protected health information, handled as the rest of the patient's record | Spec §6.8, §6.11 | Confirmed |
 | Ask Intercept Live reads conversations only for the clinician asking, within their access | — | ⚠️ **Decision needed:** COM-OD-15 |
@@ -477,11 +481,8 @@ The surfaces share pieces, not one interaction model: Care team chat stays compa
 
 | ID | Question | Owner | Recommendation |
 |---|---|---|---|
-| COM-OD-01 | Rename the header's and the alert panel's **Messages** to **Care team chat** (COM-016): yes | Product | |
-| COM-OD-02 | What Care team chat shows (COM-011): the conversation with the patient's bedside nurse, from the shared conversations (closes PDP-OD-11). 🙋 Still open: whether it moves to the new bedside nurse's conversation at shift change | Product, Design | Moves to the new nurse's |
-| COM-OD-03 | Who reads a conversation after the clinician's shift (COM-035, §11): the next clinician covering the patient, for a conversation about a patient | Product, Clinical | |
+| COM-OD-02 | 🙋 Whether Care team chat moves to the new bedside nurse's conversation at shift change (COM-011) | Product, Design | Moves to the new nurse's |
 | COM-OD-04 | ⚠️ **Gap:** what each hospital's messaging supports (identity, patient per conversation, history, presence, typing, delivered, read, acknowledgment, priority, attachments, groups), in Integrated and Overlay mode (COM-040, COM-006) | Engineering, Intercept | Survey Epic Secure Chat, Cerner Secure Messaging, TigerConnect first |
-| COM-OD-05 | Who marks a message urgent, and whether every urgent message asks for an acknowledgment (COM-030, COM-031): both the clinician and the hospital's flag; every urgent message asks for one | Clinical | |
 | COM-OD-06 | 🙋 How a hospital's missing states are explained, so "Sent" alone isn't read as "not delivered" (COM-021) | Product, Design | Name it once on the channel line |
 | COM-OD-07 | 🙋 How long an urgent message waits for an acknowledgment, and who it escalates to, per hospital (COM-032; ESC-010) | Clinical, Intercept | Each hospital's policy; no default until validated |
 | COM-OD-08 | 🙋 Whether messages carry a category (lab request, medication update, status update) for operational logging, and who sets it (COM-004; Spec §5.3) | Product, Operations | From the quick request when one is used; none otherwise |
@@ -494,6 +495,14 @@ The surfaces share pieces, not one interaction model: Care team chat stays compa
 | COM-OD-15 | 🙋 Retention of conversations (whose rule applies), and whether Ask Intercept Live may read clinicians' conversations (§11, COM-053) | Compliance, Security | — |
 | COM-OD-17 | 🙋 Whether the header's button opens Care team chat on the patient's Messages tab too, or stays pressed and does nothing there (COM-015) | Product, Design | It opens the panel |
 | COM-OD-16 | 🙋 ID prefix: `COM-`, `COM-AC-` and `COM-OD-` are new repo-local IDs, to confirm with the team | Product | — |
+
+### Settled
+
+Their rules are in the sections named here; the IDs stay so they're never reused.
+
+- **COM-OD-01** → COM-016
+- **COM-OD-03** → COM-035
+- **COM-OD-05** → COM-030, COM-031
 
 ---
 

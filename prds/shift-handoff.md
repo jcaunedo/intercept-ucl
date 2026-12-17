@@ -99,7 +99,7 @@ It's built from the live state when the outgoing clinician opens it, not from th
 
 ✅ **Resolved:** each patient reads in the same five parts, I-PASS's without naming it on screen: how sick they are, a summary, what's still open, what to watch, and what happened this shift. The format stays Clinical's call (HND-OD-02).
 
-⚠️ **Gap:** "unresolved message" is an unread one in the prototype; COM-033's fuller definition isn't applied.
+⚠️ **Gap:** "unresolved message" is an unread one in the prototype; COM-033's fuller definition isn't applied, and a message doesn't open from the handoff. The watchlist items are the concerns raised this shift: there's no watchlist yet (CEN-032 in [patients.md](patients.md)).
 
 ### HND-011 — Only what the incoming clinician may see
 
@@ -258,24 +258,24 @@ Requirements §4 is the baseline. Each role hands off to the next clinician of t
 
 ## 10. Acceptance criteria
 
-| ID | Criterion | Today |
-|---|---|---|
-| HND-AC-01 | Start handoff opens the clinician's handoff: their patients, sickest first, each with open alerts, watchlist, bundles in progress, open tasks and unresolved messages (HND-010) | ✅ Built; watchlist items are the concerns raised from the bedside |
-| HND-AC-02 | The outgoing clinician adds a note to a patient and sends the handoff; "Handoff sent to {name}" shows, and nothing reaches the incoming clinician before (HND-022) | ✅ Built |
-| HND-AC-03 | The incoming clinician gets "Handoff from {name} · n patients", opens it and acknowledges it; each open item is a Handoff item in their Inbox naming who handed it over, and the outgoing clinician is told (HND-030, HND-031) | ✅ Built |
-| HND-AC-04 | A patient the incoming clinician can't open doesn't show in the handoff they receive, and the outgoing clinician is told before sending (HND-011) | ✅ Built |
-| HND-AC-05 | Acknowledge handoff stays disabled, saying how many patients are opened, until each one has been (HND-031) | ✅ Built |
-| HND-AC-06 | A patient transferred out during the shift shows under Left this shift, with where and when, not among the patients (HND-010) | ✅ Built |
-| HND-AC-07 | Signing out without sending sends the handoff as it stands, and the incoming clinician reads that {name} signed out before sending it (HND-023) | ✅ Built |
-| HND-AC-08 | The handoff sent and acknowledged show in each patient's Live feed with who and when (CCO-003) | ✅ Built |
-| HND-AC-09 | The page has no Sidebar; its header has Close, or the page it goes back to when it's open in place, no alert toast shows over it, the address says `page=handoff`, and Ask Intercept Live doesn't open (HND-012) | ✅ Built |
-| HND-AC-10 | After sending, and until it's acknowledged, both clinicians read that the outgoing one is responsible; signing out then asks first (HND-024) | ✅ Built |
-| HND-AC-11 | One patient set to go to another clinician reaches only that clinician, and each acknowledges their own part (HND-025) | ✅ Built |
-| HND-AC-12 | An alert that fires after the handoff was sent shows in it marked New since sent, with "1 new" on the patient's row (HND-034) | ✅ Built |
-| HND-AC-13 | What the incoming clinician writes when acknowledging shows to the outgoing one with the acknowledgment; without it, they can still acknowledge (HND-035) | ✅ Built |
-| HND-AC-14 | A handoff not acknowledged 30 minutes into the shift alerts both clinicians (HND-033) | ⚠️ Not built (HND-OD-05) |
-| HND-AC-15 | Start handoff opens the page in a new tab and the app stays on its page; pressing it again brings that tab to the front, sending there shows in the app, and Close leaves the draft as it was (HND-013) | ✅ Built |
-| HND-AC-16 | Review handoff, in the notice or the Inbox, opens the received handoff in a new tab; Ask {first name} goes to the app's tab with the message open; acknowledging closes the handoff's tab and the app says whose patients they have (HND-013) | ✅ Built |
+| ID | Criterion |
+|---|---|
+| HND-AC-01 | Start handoff opens the clinician's handoff: their patients, sickest first, each with open alerts, watchlist, bundles in progress, open tasks and unresolved messages (HND-010) |
+| HND-AC-02 | The outgoing clinician adds a note to a patient and sends the handoff; "Handoff sent to {name}" shows, and nothing reaches the incoming clinician before (HND-022) |
+| HND-AC-03 | The incoming clinician gets "Handoff from {name} · n patients", opens it and acknowledges it; each open item is a Handoff item in their Inbox naming who handed it over, and the outgoing clinician is told (HND-030, HND-031) |
+| HND-AC-04 | A patient the incoming clinician can't open doesn't show in the handoff they receive, and the outgoing clinician is told before sending (HND-011) |
+| HND-AC-05 | Acknowledge handoff stays disabled, saying how many patients are opened, until each one has been (HND-031) |
+| HND-AC-06 | A patient transferred out during the shift shows under Left this shift, with where and when, not among the patients (HND-010) |
+| HND-AC-07 | Signing out without sending sends the handoff as it stands, and the incoming clinician reads that {name} signed out before sending it (HND-023) |
+| HND-AC-08 | The handoff sent and acknowledged show in each patient's Live feed with who and when (CCO-003) |
+| HND-AC-09 | The page has no Sidebar; its header has Close, or the page it goes back to when it's open in place, no alert toast shows over it, the address says `page=handoff`, and Ask Intercept Live doesn't open (HND-012) |
+| HND-AC-10 | After sending, and until it's acknowledged, both clinicians read that the outgoing one is responsible; signing out then asks first (HND-024) |
+| HND-AC-11 | One patient set to go to another clinician reaches only that clinician, and each acknowledges their own part (HND-025) |
+| HND-AC-12 | An alert that fires after the handoff was sent shows in it marked New since sent, with "1 new" on the patient's row (HND-034) |
+| HND-AC-13 | What the incoming clinician writes when acknowledging shows to the outgoing one with the acknowledgment; without it, they can still acknowledge (HND-035) |
+| HND-AC-14 | A handoff not acknowledged 30 minutes into the shift alerts both clinicians (HND-033) |
+| HND-AC-15 | Start handoff opens the page in a new tab and the app stays on its page; pressing it again brings that tab to the front, sending there shows in the app, and Close leaves the draft as it was (HND-013) |
+| HND-AC-16 | Review handoff, in the notice or the Inbox, opens the received handoff in a new tab; Ask {first name} goes to the app's tab with the message open; acknowledging closes the handoff's tab and the app says whose patients they have (HND-013) |
 
 ## 11. Dependencies
 
@@ -293,15 +293,20 @@ Requirements §4 is the baseline. Each role hands off to the next clinician of t
 
 | ID | Question | Who | Recommendation |
 |---|---|---|---|
-| HND-OD-01 | Where the handoff lives: its own surface (DU-31) or the drafted answer in Ask Intercept Live (counted "Done differently") | Intercept, Product | ~~The handoff panel, with Ask keeping the per-patient draft~~ ✅ **Resolved:** a full page of its own, with Ask keeping the per-patient draft (HND-020) |
 | HND-OD-02 | 🙋 The handoff format: I-PASS or Intercept's current sign-out | Clinical | PDP-OD-10; I-PASS until decided |
 | HND-OD-03 | 🙋 Who receives a handoff: one named clinician, or the next shift's clinician for the same hospitals | Product, Clinical | The next shift's clinician of the same role for the same hospitals, from the schedule, changeable before sending (HND-022) |
 | HND-OD-04 | 🙋 Acknowledge the whole handoff, or each patient | Clinical | The whole handoff, once each patient has been opened (HND-031) |
 | HND-OD-05 | 🙋 When an unacknowledged handoff alerts, and whom | Clinical | 30 min after the shift starts, to both clinicians; who next is Clinical's call (HND-033) |
 | HND-OD-06 | ⚠️ **Assumption:** a handoff left unsent at sign-out goes out as it stands when they sign out, marked so (HND-023) | Clinical, Product | Confirm |
 | HND-OD-07 | 🙋 The `HND-` prefix for this PRD's IDs (`HO-` is Cowork's) | Team | Keep `HND-` |
-| HND-OD-08 | Whether the incoming clinician reviews and acknowledges on the same full page (HND-020) | Product, Design | ✅ **Resolved:** yes, the same full page |
-| HND-OD-09 | Whether the page stands apart: the page has no Sidebar, a header of its own with a way to leave, and keeps the handoff as it was left; ~~alert toasts still show over it, since the clinician is on shift until it ends~~ no toast shows over it (HND-012) | Design, Clinical | ✅ **Resolved:** yes, as described |
 | HND-OD-10 | ⚠️ **Assumption:** the outgoing clinician is responsible until the handoff is acknowledged, even if they sign out first (HND-024) | Clinical | Confirm; and who covers if they sign out anyway |
 | HND-OD-11 | ⚠️ **Assumption:** the receiver's summary is optional when acknowledging (HND-035) | Clinical | Optional; ask whether an Unstable patient requires it |
-| HND-OD-12 | Whether Review handoff, the incoming clinician's, opens in a window of its own too (HND-013) | Product, Design | ~~✅ **Resolved:** yes, so both sides open the same way~~ ✅ **Resolved:** in a new tab, as Start handoff, so both sides open the same way |
+
+### Settled
+
+Their rules are in the sections named here; the IDs stay so they're never reused.
+
+- **HND-OD-01** → HND-020
+- **HND-OD-08** → HND-020
+- **HND-OD-09** → HND-012
+- **HND-OD-12** → HND-013

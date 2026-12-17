@@ -232,9 +232,9 @@ Cultures with source, collection time and status (No growth to date, Preliminary
 
 ## Acting on what's here
 
-| ID | Tab | Today | Made actionable (proposed) | Status |
-|---|---|---|---|---|
-| PDL-165 | **Labs** | Read-only tables | A Critical result has **Acknowledge** (who and when). A test opens its trend (its Timeline lane). A resistant organism offers **Review antibiotics** (Medications filtered to antibiotics, or an order recommendation) | ⚠️ Partly built: a test's trend |
+| ID | Tab | Today | Made actionable (proposed) |
+|---|---|---|---|
+| PDL-165 | **Labs** | Read-only tables | A Critical result has **Acknowledge** (who and when). A test opens its trend (its Timeline lane). A resistant organism offers **Review antibiotics** (Medications filtered to antibiotics, or an order recommendation) |
 
 A key lab tile and a Results row open their test's trend in Lab trends (see "Key labs" and "PDL-040 — Results"); a test's own trend opens there, not on its Timeline lane. Acknowledge and Review antibiotics are still to build.
 
@@ -294,11 +294,16 @@ A key lab tile and a Results row open their test's trend in Lab trends (see "Key
 | ID | Question |
 |---|---|
 | PDL-OD-01 | 🙋 Which tests each kind of problem suggests for Lab trends' first pick (proposed, for clinical review). |
-| PDL-OD-02 | Ten at most. |
 | PDL-OD-03 | 🙋 Where a test's baseline comes from (the patient's documented baseline, an outpatient value, the admission value). |
 | PDL-OD-04 | 🙋 Which clinical events belong on a lab chart. |
-| PDL-OD-05 | 🙋 Whether the prototype's Lab trends details become rules: three tests at first (or the flagged ones) and the picker's counts. The range (24h, then the clinician's last pick) is decided. |
+| PDL-OD-05 | 🙋 Whether the prototype's Lab trends details become rules: three tests at first (or the flagged ones) and the picker's counts. |
 | PDL-OD-06 | 🙋 Whether positive cultures join the key labs automatically (PDL-041). A result row doesn't offer its trend: the tables are read only. |
+
+### Settled
+
+Their rules are in the sections named here; the IDs stay so they're never reused.
+
+- **PDL-OD-02** → The tests
 
 ## Out of scope
 

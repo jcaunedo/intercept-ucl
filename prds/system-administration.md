@@ -46,12 +46,12 @@ It's read only in this phase. The requirements ask for a list, a health view and
 
 ### 1.2 What's in this PRD
 
-| Requirement | Asks for | Priority | Here | Today |
-|---|---|---|---|---|
-| SA-01 | Hospital list with status, EHR and deployment posture (internal view only) | Design, Should | SYA-010, SYA-011 | ⚠️ Not built: empty page |
-| SA-02 | Integration health per hospital, on simulated feeds | Design, Should | SYA-020, SYA-021 | ⚠️ Not built |
-| SA-03 | AI agent registry: regulatory posture, autonomy posture, acceptance rate (synthetic) | Design, Should | SYA-030, SYA-031 | ⚠️ Not built: empty page |
-| SA-04 | Views across hospitals show operational, non-patient data only | Design | SYA-001 | ⚠️ Not built |
+| Requirement | Asks for | Priority | Here |
+|---|---|---|---|
+| SA-01 | Hospital list with status, EHR and deployment posture (internal view only) | Design, Should | SYA-010, SYA-011 |
+| SA-02 | Integration health per hospital, on simulated feeds | Design, Should | SYA-020, SYA-021 |
+| SA-03 | AI agent registry: regulatory posture, autonomy posture, acceptance rate (synthetic) | Design, Should | SYA-030, SYA-031 |
+| SA-04 | Views across hospitals show operational, non-patient data only | Design | SYA-001 |
 
 ### 1.3 Out of scope
 

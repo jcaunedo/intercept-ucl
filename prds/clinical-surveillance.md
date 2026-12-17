@@ -45,28 +45,28 @@ The module's rule, which every screen follows: **a value is never shown as more 
 
 ## 2. Where each requirement lives
 
-| ID | Requirement, in short | Owned by | Today |
-|---|---|---|---|
-| SV-01 | Live vitals and waveforms; the watch list by diagnosis | [patient-monitor.md](patient-monitor.md) PMN-010, PMN-011, PMN-020; [monitoring.md](monitoring.md) MON-014; [monitoring-card.md](monitoring-card.md) PMC-030, PMC-031; [patient-details-overview.md](patient-details-overview.md) PDO-021 | ⚠️ Partly: no Temp, rhythm or EtCO₂ (PDO-021); the watch list by diagnosis is §8 |
-| SV-02 | Ventilator: mode, set vs measured, alarms | [patient-card.md](patient-card.md) PC-050, PC-051; PDO-022; [patient-details-timeline.md](patient-details-timeline.md) PDT-030 | ⚠️ Partly: two settings, no set vs measured, no vent alarms |
-| SV-03 | Pumps: drug, dose, rate, titration | [patient-details-medications.md](patient-details-medications.md) PDM-050; PC-060; PDO-022 | ✅ Built |
-| SV-04 | Trends over 12 h or more, with event markers | [patient-details-timeline.md](patient-details-timeline.md) PDT-030 | ✅ Built; no 4 h window (PDT-OD-02) |
-| SV-05 | Many patients at once, in densities, opening the patient | [monitoring.md](monitoring.md) MON-011, MON-012, MON-015; PMC-022, PMC-060 | ✅ Built |
-| SV-06 | Monitor and ventilator detail, closed with Escape | [monitoring.md](monitoring.md) MON-030; [alert-maximized-modal.md](alert-maximized-modal.md) AMM-010 | ⚠️ Partly: the monitor in the alert panel and Live monitoring; no focus view (MON-OD-06), no ventilator detail |
-| SV-07 | Camera with telemetry over it | [bedside-camera.md](bedside-camera.md) CAM-003; MON-031 | ✅ Built |
-| SV-08 | Source and age on every value; stale marked; missing never zero | [patient-card.md](patient-card.md) PC-090, PC-091, PC-092, PC-126, PC-143; MON-050; [patient-details.md](patient-details.md) PDP-120; PMN-021; PDT-031, PDT-032 | ⚠️ Partly: not on the Monitoring card (PMC-OD-01) or the monitor (PMN-021); a hospital's state is §4 |
-| SV-09 | A named score, its 24 h change and what drives it | PC-030, PC-031, PC-032; PDP-012; PMC-012 | ⚠️ Partly: what drives it shows only in a deterioration alert (PDP-012) |
-| SV-10 | From what they see to acting: open, alert, call the bedside | [escalation.md](escalation.md) ESC-001, ESC-010; [clinician-concerns.md](clinician-concerns.md) CNC-002, CNC-010; AMM-004, AMM-006, AMM-013; CAM-007 | ✅ Built |
-| SV-11 | Census changes (admit, move, discharge) to reconcile | [patients.md](patients.md) CEN-030, CEN-031; PDP-122 | ⚠️ Partly: the status shows; confirming it isn't built |
-| SV-12 | Camera presets | CAM-004 | ✅ Built |
-| SV-13 | One template per device class, the vendor's words from the device profile | MON-072 to MON-074, MON-062; PMN-030 | ⚠️ Partly: one monitor template; no vendor labels, no ventilator or pump template; palette open (MON-OD-10) |
-| SV-14 | Cards don't reorder under the clinician's hand | MON-013 | ✅ Built differently: the order holds while the pointer or focus is on the panel; no "Update" offer (MON-OD-05) |
-| SV-15 | The respiratory view follows the support (invasive, BiPAP, high-flow, oxygen) | PC-050; PDO-022; PMC-OD-04 | ⚠️ Partly: the support is a word; BiPAP shows as a charted tile |
-| SV-16 | Charted intake and output | PDO-022 | ⚠️ Partly: net balance and weight; no hourly urine output |
-| SV-17 | Each infusion beside the response it targets | PDM-050 (⚠️ Gap, PDM-OD-04) | ⚠️ Not built |
-| SV-18 | The same four panels for every diagnosis, ordered by it | This PRD, §8 | ⚠️ Not built; the Overview took another layout |
-| SV-19 | Post-thrombolysis neuro and BP checks | This PRD, §7 | Built in the prototype (Scenario 5); over-target alert and the shared task list still missing |
-| SV-20 | Every value's status against its target | This PRD, §6 | ⚠️ Partly: pieces in each screen, no shared set |
+| ID | Requirement, in short | Owned by |
+|---|---|---|
+| SV-01 | Live vitals and waveforms; the watch list by diagnosis | [patient-monitor.md](patient-monitor.md) PMN-010, PMN-011, PMN-020; [monitoring.md](monitoring.md) MON-014; [monitoring-card.md](monitoring-card.md) PMC-030, PMC-031; [patient-details-overview.md](patient-details-overview.md) PDO-021 |
+| SV-02 | Ventilator: mode, set vs measured, alarms | [patient-card.md](patient-card.md) PC-050, PC-051; PDO-022; [patient-details-timeline.md](patient-details-timeline.md) PDT-030 |
+| SV-03 | Pumps: drug, dose, rate, titration | [patient-details-medications.md](patient-details-medications.md) PDM-050; PC-060; PDO-022 |
+| SV-04 | Trends over 12 h or more, with event markers | [patient-details-timeline.md](patient-details-timeline.md) PDT-030 |
+| SV-05 | Many patients at once, in densities, opening the patient | [monitoring.md](monitoring.md) MON-011, MON-012, MON-015; PMC-022, PMC-060 |
+| SV-06 | Monitor and ventilator detail, closed with Escape | [monitoring.md](monitoring.md) MON-030; [alert-maximized-modal.md](alert-maximized-modal.md) AMM-010 |
+| SV-07 | Camera with telemetry over it | [bedside-camera.md](bedside-camera.md) CAM-003; MON-031 |
+| SV-08 | Source and age on every value; stale marked; missing never zero | [patient-card.md](patient-card.md) PC-090, PC-091, PC-092, PC-126, PC-143; MON-050; [patient-details.md](patient-details.md) PDP-120; PMN-021; PDT-031, PDT-032 |
+| SV-09 | A named score, its 24 h change and what drives it | PC-030, PC-031, PC-032; PDP-012; PMC-012 |
+| SV-10 | From what they see to acting: open, alert, call the bedside | [escalation.md](escalation.md) ESC-001, ESC-010; [clinician-concerns.md](clinician-concerns.md) CNC-002, CNC-010; AMM-004, AMM-006, AMM-013; CAM-007 |
+| SV-11 | Census changes (admit, move, discharge) to reconcile | [patients.md](patients.md) CEN-030, CEN-031; PDP-122 |
+| SV-12 | Camera presets | CAM-004 |
+| SV-13 | One template per device class, the vendor's words from the device profile | MON-072 to MON-074, MON-062; PMN-030 |
+| SV-14 | Cards don't reorder under the clinician's hand | MON-013 |
+| SV-15 | The respiratory view follows the support (invasive, BiPAP, high-flow, oxygen) | PC-050; PDO-022; PMC-OD-04 |
+| SV-16 | Charted intake and output | PDO-022 |
+| SV-17 | Each infusion beside the response it targets | PDM-050 (⚠️ Gap, PDM-OD-04) |
+| SV-18 | The same four panels for every diagnosis, ordered by it | This PRD, §8 |
+| SV-19 | Post-thrombolysis neuro and BP checks | This PRD, §7 |
+| SV-20 | Every value's status against its target | This PRD, §6 |
 
 Design updates: DU-12, DU-13 and DU-15 are done; DU-09, DU-10, DU-14, DU-16 and DU-18 partly; DU-03, DU-06, DU-11, DU-17 and DU-21 not started; DU-19 done differently; DU-32 only inside a video consult.
 
@@ -187,19 +187,19 @@ SV-18 asks for the same four panels for every diagnosis (vital signs, ventilator
 
 ## 11. Acceptance criteria
 
-| ID | Criterion | Today |
-|---|---|---|
-| CSU-AC-01 | When one hospital's feed stops, its group heading on Monitoring reads "Offline since {time}", its patients' values turn Stale, and every other hospital stays live (CSU-010, CSU-011) | ⚠️ Not built |
-| CSU-AC-02 | A delayed hospital's patient page shows "{Hospital}'s data is delayed · last update {time}" (CSU-011) | ⚠️ Not built |
-| CSU-AC-03 | At reduced cadence, the monitor and the Monitoring card show "Vitals every 30 s · updated n s ago", outside a video consult too (CSU-012) | ⚠️ Partly: during a video consult only |
-| CSU-AC-04 | A poor-signal SpO₂ shows with "Possible artifact · poor pleth signal" and is never hidden (CSU-020) | ⚠️ Not built |
-| CSU-AC-05 | A value with a target shows its status in words, the same on the card, the monitor, the Timeline and Labs (CSU-030) | ⚠️ Partly: different marks per screen |
-| CSU-AC-06 | After tenecteplase, Linda Shaw's page lists her neuro and BP checks every 15 min, each Due, Done or Overdue 10 min past due, with "< 180/105" beside the blood pressure (CSU-040) | Built (story Alert panel › Stroke Checks; Scenario 5) |
-| CSU-AC-07 | An overdue check nudges the bedside nurse and alerts the hub (CSU-041) | Built in the prototype: the nudge line, the hub's notice and the log (Scenario 5) |
-| CSU-AC-09 | A check charted at 184/100 shows "Over target · < 180/105" in red and the **BP over target** badge, alerts the bedside nurse and the hub (the check's alert line, the hub's notice with **Open checks**, the log), and the badge clears once a recheck reads under target (CSU-041, CSU-042) | Built in the prototype (story Alert panel › Stroke Checks Over Target; Scenario 5, 03:47) |
-| CSU-AC-10 | Each check in full shows Neuro change, Headache or vomiting and Bleeding, each "None" or the finding in red; a finding shows the **New finding** badge (CSU-040, CSU-041) | Built in the prototype: findings and badge; no scenario charts a finding |
-| CSU-AC-11 | The schedule shows the 24 h imaging antithrombotics wait for, Pending with its due time, then Done with its result (CSU-040) | Built in the prototype: Pending (Linda leaves before 24 h) |
-| CSU-AC-08 | No value ever shows 0 for missing, and a stale value always says Stale (CSU-001) | ⚠️ Partly: not on the Monitoring card or the monitor |
+| ID | Criterion |
+|---|---|
+| CSU-AC-01 | When one hospital's feed stops, its group heading on Monitoring reads "Offline since {time}", its patients' values turn Stale, and every other hospital stays live (CSU-010, CSU-011) |
+| CSU-AC-02 | A delayed hospital's patient page shows "{Hospital}'s data is delayed · last update {time}" (CSU-011) |
+| CSU-AC-03 | At reduced cadence, the monitor and the Monitoring card show "Vitals every 30 s · updated n s ago", outside a video consult too (CSU-012) |
+| CSU-AC-04 | A poor-signal SpO₂ shows with "Possible artifact · poor pleth signal" and is never hidden (CSU-020) |
+| CSU-AC-05 | A value with a target shows its status in words, the same on the card, the monitor, the Timeline and Labs (CSU-030) |
+| CSU-AC-06 | After tenecteplase, Linda Shaw's page lists her neuro and BP checks every 15 min, each Due, Done or Overdue 10 min past due, with "< 180/105" beside the blood pressure (CSU-040) |
+| CSU-AC-07 | An overdue check nudges the bedside nurse and alerts the hub (CSU-041) |
+| CSU-AC-09 | A check charted at 184/100 shows "Over target · < 180/105" in red and the **BP over target** badge, alerts the bedside nurse and the hub (the check's alert line, the hub's notice with **Open checks**, the log), and the badge clears once a recheck reads under target (CSU-041, CSU-042) |
+| CSU-AC-10 | Each check in full shows Neuro change, Headache or vomiting and Bleeding, each "None" or the finding in red; a finding shows the **New finding** badge (CSU-040, CSU-041) |
+| CSU-AC-11 | The schedule shows the 24 h imaging antithrombotics wait for, Pending with its due time, then Done with its result (CSU-040) |
+| CSU-AC-08 | No value ever shows 0 for missing, and a stale value always says Stale (CSU-001) |
 
 ## 12. Open decisions
 

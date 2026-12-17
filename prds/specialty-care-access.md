@@ -118,7 +118,7 @@ Nothing sends itself: every way in ends at the clinician's own click, the reques
 
 | ID | Requirement | Detail | Source |
 |---|---|---|---|
-| SCA-010 | **The request form** | Opens in a panel beside the patient's page, the patient already named, so the chart stays in view while it's written; the app's toasts hide while it's open. Asks, in this order, for the **specialty**, the **question** for the specialist and the **urgency**; the eligible specialists follow (SCA-021), then the consult packet (SCA-013). The question comes right after the specialty, because what the clinician needs answered is decided with the specialty, before how fast and who. No line naming the patient and the hospital on top of the form: the page already names the patient, and each specialist's card says why they can take it at this hospital ("Licensed in Nebraska · Privileged at Chadron Memorial"; SCA-021). | SC-01; DU-27 |
+| SCA-010 | **The request form** | Every way in is labeled **Request specialist**, because "consult request" already names a hospital calling the hub ([glossary.md](glossary.md)). Opens in a panel beside the patient's page, the patient already named, so the chart stays in view while it's written; the app's toasts hide while it's open. Asks, in this order, for the **specialty**, the **question** for the specialist and the **urgency**; the eligible specialists follow (SCA-021), then the consult packet (SCA-013). The question comes right after the specialty, because what the clinician needs answered is decided with the specialty, before how fast and who. No line naming the patient and the hospital on top of the form: the page already names the patient, and each specialist's card says why they can take it at this hospital ("Licensed in Nebraska · Privileged at Chadron Memorial"; SCA-021). | SC-01; DU-27 |
 | SCA-011 | **Specialty** | One specialty per consult. A configurable list, a network setting Intercept changes without a design change, starting with Neurology (tele-stroke), Cardiology, Psychiatry, Infectious disease, Endocrinology and Nephrology (§3.10, §5.18). The form shows only the specialties with at least one eligible specialist for the patient's hospital. ⚠️ **Assumption:** the starting six, to confirm with Intercept (Q-05). | SC-01; Q-05 |
 | SCA-012 | **Urgency** | Three levels: **Emergent** (minutes: a stroke code), **Urgent** (within the hour), **Routine** (today). Urgency sets how the request is routed (SCA-023), how the list is ranked (SCA-025) and the response threshold (SCA-024); the thresholds are proposals for the clinical stakeholders (SCA-OD-13). | SC-01; Proposed |
 | SCA-013 | **The question and the packet** | The question is written in the clinician's words ("Stroke code: NIHSS 9, last known well 02:30, CT no bleed. Thrombolysis going ahead per protocol: anything against it? CTA being read: thrombectomy candidate?"). After the eligible specialists, the **consult packet**: what the specialist will see (SCA-030), each part with a checkbox, all checked by default. Intercept Live drafts the question and picks the packet's parts from the chart (SCA-080); the clinician edits both. The question is required for Urgent and Routine ("Write the question first." until it's written) and optional for Emergent, where the label reads "Optional for Emergent". Without one, the offer, the card, the Overview's row and the specialist's call read "No question: see the consult packet". Why: before accepting, the question is almost all the specialist sees (SCA-031), so it decides whether the consult is in their scope; in an emergency, the specialty, the urgency and the packet say enough, and typing shouldn't hold the request up. **Send request** sends it; nothing is sent before. | SC-01; Proposed |
@@ -140,7 +140,7 @@ Two things happen, kept apart: **ranking** decides how the eligible specialists 
 | SCA-025 | **Ranking** | Context-aware, not one fixed order. First the list is **filtered**: eligibility (SCA-020), and clinical relevance (the subspecialty the question needs, such as vascular neurology for a stroke code). The hospital's service agreements don't filter the list: specialists outside them are listed, at every urgency, after those within them (SCA-029). Then the eligible specialists are **ranked by the consult's urgency**: **Emergent** puts immediate availability and estimated response time first; **Urgent** balances availability, response time and continuity of care; **Routine** puts continuity of care first, then the hospital's preferences, then availability. Across all three, the other signals are previous involvement in this patient's care, familiarity with the hospital, current workload and estimated response time. The ranking is a recommendation: it orders the list and, for Emergent, who is shown first, but never removes an eligible specialist or stops the clinician choosing one. Why: the right specialist for a stroke code at 3 a.m. is the one who can be on video in minutes; for a routine question, it's the one who already knows the patient. | SC-02; Proposed |
 | SCA-026 | **Nobody available** | With no eligible specialist, or none accepting within the threshold (SCA-024), the consult says so ("No neurologist is available for Sidney Regional right now") and offers what's left: try again, change the urgency, or start a transfer (PRD Alert maximized modal, keep or transfer). It never offers an ineligible specialist. For **Emergent**, the escalation starts on its own when the threshold passes, and its progress shows on the consult as it goes. ⚠️ **Assumption:** the escalation steps, to validate with the clinical stakeholders: first the offer widens to eligible specialists who are busy or on call; then the specialty's on-call lead for the network is paged; then the requesting clinician is told, with the transfer offered. | Proposed |
 | SCA-027 | **Why a specialist is where they are** | Each card shows up to three short reasons for its place, the strongest first: "Available now", "Typically responds within 3 min", "Previously consulted on this patient", "Hospital preferred", "Familiar with this hospital" ("Consulted at Sidney Regional 4 times"). The reasons are facts the clinician can check, never a score. | SC-02; Proposed |
-| SCA-028 | **Rules are configurable** | The ranking's filters and signals by urgency, the response thresholds, the Emergent head start and the escalation steps are settings, not fixed in the product: Intercept sets the network's defaults, and a hospital sets its own preferences (its preferred specialists, its agreements) within them. ⚠️ **Assumption:** who sets each, and where (Administration); the defaults in SCA-023, SCA-024 and SCA-026 are proposals for the clinical stakeholders (SCA-OD-08, SCA-OD-13). | Proposed |
+| SCA-028 | **Rules are configurable** | The ranking's filters and signals by urgency, the response thresholds, the Emergent head start and the escalation steps are settings, not fixed in the product: Intercept sets the network's defaults, and a hospital sets its own preferences (its preferred specialists, its agreements) within them. ⚠️ **Assumption:** who sets each, and where (Administration); the defaults in SCA-023, SCA-024 and SCA-026 are proposals for the clinical stakeholders (SCA-OD-13). | Proposed |
 | SCA-029 | **Outside the hospital's agreements** | Treatment comes first; the agreement is processed after. At every urgency, an eligible specialist (SCA-020) outside the hospital's service agreements can take the consult: listed after those within them and marked "Outside Sidney Regional's agreements", picked like any other, and included in an Emergent broadcast. The consult never waits for an agreement or an approval. Once such a specialist accepts, the consult is flagged for the Marketplace Curator, who processes the agreement afterward; the clinician has nothing to do about it. Eligibility itself is never waived: licensed in the state, privileged at the hospital and board-certified, always. Why: the Curator widens a hospital's access to specialists; a contract should never stand between a patient and the specialist they need. ⚠️ **Assumption:** what the Curator does with an agreement they can't process (the consult isn't affected; future consults with that specialist are). | §5.18; Proposed |
 
 ### 4.3 The specialist's side
@@ -309,19 +309,24 @@ Two things happen, kept apart: **ranking** decides how the eligible specialists 
 
 | ID | Topic | Decision needed |
 |---|---|---|
-| SCA-OD-01 | **The demo's consult** | Linda in Scenario 5 (Act 3), tele-stroke neurology, requested by the backup intensivist right after the overflow and running alongside the stroke pathway, with a reassessment after the CTA (§2). |
-| SCA-OD-02 | **Picking or first to accept** | By urgency: first to accept for Emergent, the clinician picks for Urgent and Routine (SCA-023). |
-| SCA-OD-03 | **Ranking** | Context-aware ranking, by urgency, kept apart from routing (SCA-023, SCA-025 to SCA-028). Its values (signals by urgency, hospital policies) are proposals for the clinical stakeholders (SCA-OD-13). |
-| SCA-OD-04 | **Curation** | The Curator widens a hospital's access to specialists and is never a step before a consult: a specialist outside the hospital's agreements can take a consult at any urgency, and the Curator processes the agreement afterward (SCA-029). |
-| SCA-OD-05 | **The specialist's place in the Sidebar** | A **Consults** item, first in the independent clinician's Marketplace Sidebar, for specialists who take consults (SCA-033; PRD Sidebar NAV-022). |
-| SCA-OD-06 | **Family** | The clinician can invite family or a representative into the session by secure link, for that consult only, and send them a plain-language summary they've reviewed; consent follows the hospital's own process (SCA-044). Not in the prototype for now. |
-| SCA-OD-07 | **Specialties** | A configurable list, starting with the six in SCA-011; the starting six still to confirm with Intercept (Q-05). |
-| SCA-OD-08 | **Urgency levels** | Emergent, Urgent and Routine, as SCA-012 defines them; their thresholds stay with SCA-OD-13. |
-| SCA-OD-09 | **ID prefix** | `SCA-`, `SCA-AC-` and `SCA-OD-`, repo-local (`SC-` is Cowork's). |
-| SCA-OD-10 | **One label for the entry** | **Request specialist** everywhere (the Create menu, PRD Sidebar NAV-070), because "consult request" already names a hospital calling the hub (glossary). |
+| SCA-OD-07 | 🙋 **Specialties** | Whether the list starts with the six in SCA-011, to confirm with Intercept (Q-05). |
 | SCA-OD-11 | 🙋 **Clinical validation** | The clinical points in §10, for the clinical advisors. |
-| SCA-OD-12 | **Overflow to a specialist** | The overflow requests the specialist at the same time as the backup intensivist, in one click; the intensivist stays responsible for the alert (SCA-014). |
 | SCA-OD-13 | 🙋 **Ranking, routing and escalation values** | For the clinical stakeholders: the signals by urgency and their order, hospital-specific policies, the response thresholds and Emergent head start, the escalation steps and who they reach, and whether any circumstances allow sending an Emergent consult to one specialist alone (SCA-023, SCA-024, SCA-026, SCA-028). |
+
+### Settled
+
+Their rules are in the sections named here; the IDs stay so they're never reused.
+
+- **SCA-OD-01** → "The demo's consult", in 2. Users and use cases
+- **SCA-OD-02** → SCA-023
+- **SCA-OD-03** → SCA-023, SCA-025 to SCA-028
+- **SCA-OD-04** → SCA-029
+- **SCA-OD-05** → SCA-033
+- **SCA-OD-06** → SCA-044
+- **SCA-OD-08** → SCA-012
+- **SCA-OD-09** → [CONVENTIONS.md](../CONVENTIONS.md), "IDs"
+- **SCA-OD-10** → SCA-010
+- **SCA-OD-12** → SCA-014
 
 ---
 
@@ -357,23 +362,23 @@ Scenario 5's consult rests on these. Each is this draft's reading, for the clini
 
 The consult isn't a page of its own: it shows up inside the flows Intercept Live already has. One piece is new UI, the request form with the ranked list of specialists (SCA-010 to SCA-028), reached from several of them; everything else extends a screen that exists.
 
-| Flow | Where the consult shows | Requirements | Built |
-|---|---|---|---|
-| Alert → overflow ([alert-maximized-modal.md](alert-maximized-modal.md), AMM-028) | **Request neurology, Emergent, at the same time** on the overflow offer, checked; **Send to Intercept backup** sends both in one click | SCA-014 | Yes, Scenario 5 |
-| The alert panel ([alert-maximized-modal.md](alert-maximized-modal.md)) | The **Specialist consult** card under the alert: status, who's responsible, the specialist, the steps, the recommendations with their decisions | SCA-060, SCA-055 | Yes, Scenario 5 |
-| Patient page › **+** (Create) ([patient-details.md](patient-details.md), PDP-014) | **Request specialist** opens the request form, with the ranked list under the urgency | SCA-010 to SCA-029 | Yes: the form, the list, sending and the answers (simulated); the request becomes the consult card once accepted |
-| Patient page › Care team panel ([care-team.md](care-team.md), CTM-022) | **Request specialist** at the bottom of the panel opens the same request form | SCA-010 | Yes |
-| Patient page › Specialist consult panel | **Start video consult** on the card, or the specialist's call: the page's Video consult with the specialist beside the bedside | SCA-040, SCA-041 | Yes, without the specialist's video (initials only) |
-| Patient page › Overview ([patient-details.md](patient-details.md)) | The **Specialist consult** card leads the cards while there's a consult; a row opens the full card in the Specialist consult panel | SCA-060 | Yes |
-| A video consult or Look in ([video-consult.md](video-consult.md), [bedside-camera.md](bedside-camera.md)) | The call's **Request specialist**; the specialist joins the same call as a third person | SCA-040 to SCA-045 | No |
-| An alert or care pathway under way | **Request specialist** at any point, with the alert and the pathway in the packet; nothing pauses | SCA-016 | No (only the overflow path) |
-| Ask Intercept Live | "Get neurology on Linda" fills in the request form for the clinician to review and send | §3 | No |
-| A consult order in the hospital's EHR | The consult is created on its own, already Requested | SCA-015 | Yes: Prototype › EHR consult order for this patient, then Change or Cancel the order |
-| Toasts | "Cardiology recommendation 1 delivered" when one comes back, **Review** opening Orders | SCA-051 | Yes, for a request sent from the page |
-| Inbox ([inbox.md](inbox.md)) | An item for each recommendation, a **Specialist consult** item, **Review** opening Orders | SCA-051 | Yes, for a request sent from the page |
-| Patient page › Orders ([patient-details-orders.md](patient-details-orders.md)) | Each recommended order and monitoring step as a suggestion: Accept, Modify or Decline | SCA-052 | Yes, for a request sent from the page; in Scenario 5 the decisions are scripted and show on the card |
-| Patient page › Notes ([patient-details-notes.md](patient-details-notes.md)) | The signed Specialist consult note | SCA-053 | Yes, for a request sent from the page |
-| Patient page › Specialist consult panel | **Decide in Orders** while suggestions wait, **Close consult** once all are decided | SCA-052, SCA-054 | Yes, for a request sent from the page |
-| Patient page › Timeline and Live feed ([patient-details-timeline.md](patient-details-timeline.md)) | Every step as a line: requested, accepted, joined, each recommendation, closed; the consult card from its line | SCA-064, SCA-060 | Yes: Scenario 5's lines; a page or EHR-ordered consult's steps on the Timeline and in the Live feed, each opening its card |
-| Handoff and outcomes | "1 specialist consult" in the handoff; "Time to neurologist" in the outcomes | §10 (timing targets) | Yes, Scenario 5 |
-| Marketplace workspace, the specialist's side ([sidebar.md](sidebar.md), NAV-022) | **Consults**: offers waiting, consults under way, writing a recommendation | SCA-030 to SCA-033, SCA-050 | Yes, from Prototype › View as the specialist; no imaging review |
+| Flow | Where the consult shows | Requirements |
+|---|---|---|
+| Alert → overflow ([alert-maximized-modal.md](alert-maximized-modal.md), AMM-028) | **Request neurology, Emergent, at the same time** on the overflow offer, checked; **Send to Intercept backup** sends both in one click | SCA-014 |
+| The alert panel ([alert-maximized-modal.md](alert-maximized-modal.md)) | The **Specialist consult** card under the alert: status, who's responsible, the specialist, the steps, the recommendations with their decisions | SCA-060, SCA-055 |
+| Patient page › **+** (Create) ([patient-details.md](patient-details.md), PDP-014) | **Request specialist** opens the request form, with the ranked list under the urgency | SCA-010 to SCA-029 |
+| Patient page › Care team panel ([care-team.md](care-team.md), CTM-022) | **Request specialist** at the bottom of the panel opens the same request form | SCA-010 |
+| Patient page › Specialist consult panel | **Start video consult** on the card, or the specialist's call: the page's Video consult with the specialist beside the bedside | SCA-040, SCA-041 |
+| Patient page › Overview ([patient-details.md](patient-details.md)) | The **Specialist consult** card leads the cards while there's a consult; a row opens the full card in the Specialist consult panel | SCA-060 |
+| A video consult or Look in ([video-consult.md](video-consult.md), [bedside-camera.md](bedside-camera.md)) | The call's **Request specialist**; the specialist joins the same call as a third person | SCA-040 to SCA-045 |
+| An alert or care pathway under way | **Request specialist** at any point, with the alert and the pathway in the packet; nothing pauses | SCA-016 |
+| Ask Intercept Live | "Get neurology on Linda" fills in the request form for the clinician to review and send | §3 |
+| A consult order in the hospital's EHR | The consult is created on its own, already Requested | SCA-015 |
+| Toasts | "Cardiology recommendation 1 delivered" when one comes back, **Review** opening Orders | SCA-051 |
+| Inbox ([inbox.md](inbox.md)) | An item for each recommendation, a **Specialist consult** item, **Review** opening Orders | SCA-051 |
+| Patient page › Orders ([patient-details-orders.md](patient-details-orders.md)) | Each recommended order and monitoring step as a suggestion: Accept, Modify or Decline | SCA-052 |
+| Patient page › Notes ([patient-details-notes.md](patient-details-notes.md)) | The signed Specialist consult note | SCA-053 |
+| Patient page › Specialist consult panel | **Decide in Orders** while suggestions wait, **Close consult** once all are decided | SCA-052, SCA-054 |
+| Patient page › Timeline and Live feed ([patient-details-timeline.md](patient-details-timeline.md)) | Every step as a line: requested, accepted, joined, each recommendation, closed; the consult card from its line | SCA-064, SCA-060 |
+| Handoff and outcomes | "1 specialist consult" in the handoff; "Time to neurologist" in the outcomes | §10 (timing targets) |
+| Marketplace workspace, the specialist's side ([sidebar.md](sidebar.md), NAV-022) | **Consults**: offers waiting, consults under way, writing a recommendation | SCA-030 to SCA-033, SCA-050 |

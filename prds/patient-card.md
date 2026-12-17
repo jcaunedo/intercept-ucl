@@ -1582,24 +1582,24 @@ The prototype must not be represented as production-ready clinical software.
 
 | ID | Decision | Owner |
 |---|---|---|
-| PC-OD-01 | Confirm the mandatory fields for compact and expanded variants. | Product / Clinical |
-| PC-OD-02 | Select approved acuity scoring methodology. The prototype uses NEWS2-style (Oct 30, 2026, DU-14) until this is approved. | Clinical |
-| PC-OD-03 | Define clinical severity labels and threshold mappings. | Clinical |
-| PC-OD-04 | Approve the patient census status model. | Product / Clinical |
-| PC-OD-05 | Finalize the alert severity taxonomy and prioritization rules. | Clinical / Product |
-| PC-OD-06 | Define permitted observation freshness intervals. | Clinical / Engineering |
-| PC-OD-07 | Confirm observation trend calculations and displayed time horizons. | Clinical / Product |
-| PC-OD-08 | Confirm the exact respiratory parameters shown in expanded cards. | Clinical |
-| PC-OD-09 | Define which sepsis states surface on the Patient card. | Clinical / Product |
-| PC-OD-10 | Finalize the card's action model and navigation destinations. | Product / Design |
-| PC-OD-11 | Determine clinical-priority sorting versus fixed census ordering. | Clinical / Product |
-| PC-OD-12 | Establish supported density variants and responsive behavior. | Design |
-| PC-OD-13 | Confirm which prototype scenarios exercise Patient card states. | Product / Project |
-| PC-OD-14 | Define precise data-source provenance and error-state copy. | Product / Engineering |
-| PC-OD-15 | Approve alert category and source (§15.1 A), the Snoozed status and Overdue response targets (§15.1 S). | Clinical / Product |
-| PC-OD-16 | Add safety tags, code status, transfer pending and deceased to the data model (§15.1 P). | Clinical / Product |
-| PC-OD-18 | The score questions for the client in PC-030 "To clarify with the client": which score, scale 2, the on-screen name (no "acuity"), bands, contributing factors, 4 h ranking, the threshold alert, which other scores, who chooses the card's score, scores on the details page (with proposed answers). | Client / Clinical / Product |
-| PC-OD-17 | Decide whether the card shows an overall condition (Stable / Unstable / Guarded), who sets it and with what vocabulary. Until decided, the card shows the acuity score only (PC-031). To discuss with the client. | Clinical / Product / Client |
+| PC-OD-01 | 🙋 Confirm the mandatory fields for compact and expanded variants. | Product / Clinical |
+| PC-OD-02 | 🙋 Select approved acuity scoring methodology. The prototype uses NEWS2-style (Oct 30, 2026, DU-14) until this is approved. | Clinical |
+| PC-OD-03 | 🙋 Define clinical severity labels and threshold mappings. | Clinical |
+| PC-OD-04 | 🙋 Approve the patient census status model. | Product / Clinical |
+| PC-OD-05 | 🙋 Finalize the alert severity taxonomy and prioritization rules. | Clinical / Product |
+| PC-OD-06 | 🙋 Define permitted observation freshness intervals. | Clinical / Engineering |
+| PC-OD-07 | 🙋 Confirm observation trend calculations and displayed time horizons. | Clinical / Product |
+| PC-OD-08 | 🙋 Confirm the exact respiratory parameters shown in expanded cards. | Clinical |
+| PC-OD-09 | 🙋 Define which sepsis states surface on the Patient card. | Clinical / Product |
+| PC-OD-10 | 🙋 Finalize the card's action model and navigation destinations. | Product / Design |
+| PC-OD-11 | 🙋 Determine clinical-priority sorting versus fixed census ordering. | Clinical / Product |
+| PC-OD-12 | 🙋 Establish supported density variants and responsive behavior. | Design |
+| PC-OD-13 | 🙋 Confirm which prototype scenarios exercise Patient card states. | Product / Project |
+| PC-OD-14 | 🙋 Define precise data-source provenance and error-state copy. | Product / Engineering |
+| PC-OD-15 | 🙋 Approve alert category and source (§15.1 A), the Snoozed status and Overdue response targets (§15.1 S). | Clinical / Product |
+| PC-OD-16 | 🙋 Add safety tags, code status, transfer pending and deceased to the data model (§15.1 P). | Clinical / Product |
+| PC-OD-18 | 🙋 The score questions for the client in PC-030 "To clarify with the client": which score, scale 2, the on-screen name (no "acuity"), bands, contributing factors, 4 h ranking, the threshold alert, which other scores, who chooses the card's score, scores on the details page (with proposed answers). | Client / Clinical / Product |
+| PC-OD-17 | 🙋 Decide whether the card shows an overall condition (Stable / Unstable / Guarded), who sets it and with what vocabulary. Until decided, the card shows the acuity score only (PC-031). To discuss with the client. | Clinical / Product / Client |
 
 ---
 

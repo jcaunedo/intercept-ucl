@@ -96,6 +96,7 @@ While the crosshair is on, Previous's head shows its time with how long ago it i
 - Windows **15 m · 30 m · 1 h · 6 h · 12 h · 24 h**, opening on 12 h (built).
 - Finer windows for the ICU, **15 min · 30 min · 1 h**, before the others: **15 min · 30 min · 1 h · 6 h · 12 h · 24 h**, to follow a fast change minute by minute (a pressor titration, a desaturation, a rhythm change). They show when the lanes have minute-level monitor data, as an ICU patient's do; without it the row starts at 6 h. Hour ticks become 5 min ticks (15 and 30 min) and 10 min ticks (1 h); the table alternative lists every minute, 2 min and 5 min; the crosshair's arrow keys step a minute. 12 h stays the default. Built, with 5 min columns for 15 and 30 min and 10 min columns for 1 h; the table lists every minute (15 min) or every 5 min (30 min, 1 h).
 - ⚠️ **Not built:** the windows show for every patient; hiding them without minute-level data waits on PDT-OD-02.
+- ⚠️ **Not built:** a 4 h window, which SV-04 asks for.
 - ⚠️ **Gap:** the prototype's monitor lanes have a reading about every 10 minutes, too coarse for 15 min; the fine windows need the monitor's minute (or finer) data. 🙋 **Open question:** PDT-OD-02.
 
 ## Scrolling through time
@@ -134,7 +135,7 @@ Any point opens its value, unit, observation time, ingestion time and source ("M
 
 The page-wide rules (act where you read, every action reaches the app, by role: PDP-160 to PDP-162) are in [patient-details.md](patient-details.md), "3.2.1 Tab review: what each tab lets the clinician do".
 
-**PDP-164 — Timeline.** ⚠️ Partly built.
+**PDP-164 — Timeline.**
 
 - **Today:** table view, the window, the crosshair, filters; an open alert's bell opens the alert.
 - **Made actionable (proposed):** an event marker opens what it is (the note, order or pathway; an open alert's bell opens the alert, built). A lane's value opens its provenance (PDT-032). An out-of-limit stretch can be **annotated** ("Artifact", "Repositioned", free text), marked on the lane and in the table. Finer windows and the Previous / Now columns: built.
@@ -187,12 +188,17 @@ The page's rules are in [patient-details.md](patient-details.md), "18. Accessibi
 
 | ID | Question |
 |---|---|
-| PDT-OD-01 | Where the Timeline's latest values sit: B, as Previous and Now columns (built). Mockups on Intercept-Live › Timeline ([A](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=310-7329), [B](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=310-7992)). Owner: Design / Clinical. (was PD-OD-15) |
 | PDT-OD-02 | 🙋 The finer windows (15 min, 30 min, 1 h): for ICU patients only, or any patient with minute-level monitor data; and the data resolution the monitor feed gives. Owner: Clinical / Integration. (was PD-OD-16) |
-| PDT-OD-03 | Where the Timeline's Previous and Now sit, right or left of the plot: both, with a toggle in the filter bar; right by default, the pick kept as the clinician's preference ([Figma](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=376-9069)). Owner: Design / Clinical. [Option 2](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=316-16920). (was PD-OD-19) |
 
 - 🙋 The blood glucose target range per patient (70–180 mg/dL for everyone in the prototype; insulin protocols often target 140–180).
 - 🙋 Who may annotate a value (PDP-OD-18, page-wide, in [patient-details.md](patient-details.md), "22. Open decisions").
+
+### Settled
+
+Their rules are in the sections named here; the IDs stay so they're never reused.
+
+- **PDT-OD-01** → Previous and Now (was PD-OD-15)
+- **PDT-OD-03** → Previous and Now (was PD-OD-19)
 
 ## Out of scope
 

@@ -81,7 +81,7 @@ Each is an exploration in its scenario's alert panel, shown nowhere else:
 
 All three share the rules this PRD keeps: the hub reads the list and doesn't check tasks off, and a task open 10 minutes past its time is Overdue. The stroke checks reuse the DKA checklist's status glyphs, words and nudge line, so a check reads the same in every protocol.
 
-Missing: one shared list on the patient's page, the phone view, New task, and one set of words for all three.
+Missing: one shared list on the patient's page, the phone view, New task, cancelling a task when its order stops (BTK-021), an overdue task's alert to the hub outside the stroke checks (BTK-023), a task's line in the Live feed (CCO-003), and one set of words for all three.
 
 ## 4. A task
 
@@ -199,16 +199,16 @@ The statuses' words follow BTK-OD-01.
 
 ## 11. Acceptance criteria
 
-| ID | Criterion | Today |
-|---|---|---|
-| BTK-AC-01 | A task left open 10 minutes past its due time reads Overdue, with the word, on the hub's list (BTK-023) | ✅ Passes in Scenarios 3, 4 and 5's alert panels |
-| BTK-AC-02 | A task marked done on the bedside nurse's phone shows on the hub's list with who, when and the result, without a reload (BTK-022) | ⚠️ Not built |
-| BTK-AC-03 | An overdue task shows a nudge on the phone and alerts the hub's Critical Care RN (BTK-023) | ⚠️ Partly: the protocol checks show the nudge line; no phone, no alert |
-| BTK-AC-04 | The hub has no way to mark a bedside task done (BTK-022) | ✅ Passes |
-| BTK-AC-05 | A patient's bedside tasks show in the care plan's Actions and the Overview's Up next, with the same status as the alert panel (BTK-030) | ⚠️ Partly: the stroke checks' next check is in Up next (CSU-041) |
-| BTK-AC-06 | Discontinuing an order cancels its open task, saying why (BTK-021) | ⚠️ Not built |
-| BTK-AC-07 | New task adds a task to the patient's list with its due time (BTK-024) | ⚠️ Not built |
-| BTK-AC-08 | Each task done or cancelled shows in the patient's Live feed with who and when (CCO-003) | ⚠️ Not built |
+| ID | Criterion |
+|---|---|
+| BTK-AC-01 | A task left open 10 minutes past its due time reads Overdue, with the word, on the hub's list (BTK-023) |
+| BTK-AC-02 | A task marked done on the bedside nurse's phone shows on the hub's list with who, when and the result, without a reload (BTK-022) |
+| BTK-AC-03 | An overdue task shows a nudge on the phone and alerts the hub's Critical Care RN (BTK-023) |
+| BTK-AC-04 | The hub has no way to mark a bedside task done (BTK-022) |
+| BTK-AC-05 | A patient's bedside tasks show in the care plan's Actions and the Overview's Up next, with the same status as the alert panel (BTK-030) |
+| BTK-AC-06 | Discontinuing an order cancels its open task, saying why (BTK-021) |
+| BTK-AC-07 | New task adds a task to the patient's list with its due time (BTK-024) |
+| BTK-AC-08 | Each task done or cancelled shows in the patient's Live feed with who and when (CCO-003) |
 
 ## 12. Open decisions
 

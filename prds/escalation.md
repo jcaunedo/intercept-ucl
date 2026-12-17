@@ -7,7 +7,7 @@ status: proposed — confirm with Carlos
 Created: Dec 17, 2026
 Created by: Julio Caunedo
 Last updated: Dec 17, 2026
-Latest update: The receiver now answers an escalation (ESC-014): it arrives as a toast that stays until they accept, or decline with a reason, and the sender is told at once. Send to lists only who the clinician's role can send to, with each one's status (ESC-010). Both are built (ESC-OD-01 resolved). Why: "Escalated" only meant sent, and neither side knew whether anyone had the patient.
+Latest update: The receiver now answers an escalation (ESC-014): it arrives as a toast that stays until they accept, or decline with a reason, and the sender is told at once. Send to lists only who the clinician's role can send to, with each one's status (ESC-010). Both are built. Why: "Escalated" only meant sent, and neither side knew whether anyone had the patient.
 Recent updates: Earlier on Dec 17, 2026, closing the form with text in it started asking first (ESC-003), and the form says what's missing instead of disabling **Escalate** (ESC-011). It was also checked against current standards (1.3), and each decision left has a proposed path (10).
 Scope: Escalate in Intercept Live's Clinical workspace: when and why a clinician does it, where it opens, its form, what travels with it, what happens once it's sent, and who can do it. Built in the prototype as `EscalationDialogs`; an alert's own Escalate is the alert modal's.
 Purpose: Gives escalating one home. It was spread over the PRDs Monitoring, Patient details, Monitoring card and Alert maximized modal, with its open decisions in Monitoring's, though it belongs to no one page.
@@ -145,13 +145,13 @@ A clinician escalates so that the patient gets the right person sooner, and that
 
 An escalation has worked when **someone who can act has the patient, and acts**. Sending it is only the first step:
 
-| Step | What's expected | Today |
-|---|---|---|
-| **1. Sent** | The alert says who it went to, and the live feed keeps it (ESC-013) | ✅ Built |
-| **2. Received** | The receiver is told at once, wherever they are, and opens the patient with what the sender saw | ✅ Built, for someone who's signed in (ESC-014). Not for the charge nurse (ESC-OD-04) |
-| **3. Taken** | The receiver says they have it, or that they can't, and the sender sees which. If they can't, or don't answer, the sender sends it to someone else | ✅ Built (ESC-014), except when no one answers: how long the sender waits is ESC-OD-13 |
-| **4. Acted on** | The receiver does what was needed: an order, a change of treatment, someone at the bedside, a transfer | Each in its own place, not linked to the escalation |
-| **5. Closed** | Someone resolves the alert, with the reason. With no alert attached, nothing closes it | ✅ Built for alerts |
+| Step | What's expected |
+|---|---|
+| **1. Sent** | The alert says who it went to, and the live feed keeps it (ESC-013) |
+| **2. Received** | The receiver is told at once, wherever they are, and opens the patient with what the sender saw |
+| **3. Taken** | The receiver says they have it, or that they can't, and the sender sees which. If they can't, or don't answer, the sender sends it to someone else |
+| **4. Acted on** | The receiver does what was needed: an order, a change of treatment, someone at the bedside, a transfer. Each is done in its own place, not linked to the escalation |
+| **5. Closed** | Someone resolves the alert, with the reason. With no alert attached, nothing closes it |
 
 **What escalating doesn't do:**
 
@@ -172,11 +172,13 @@ An escalation has worked when **someone who can act has the patient, and acts**.
 
 *Was MON-040.* Three paths:
 
-| Path | What travels with it | Today |
-|---|---|---|
-| **To an intensivist** | The patient, the alerts attached, the latest values, the note | ✅ Built: **Intensivist on call** and **Intercept backup intensivist** |
-| **To the bedside team** | The same, through Care Coordination (Spec §5.3) | ⚠️ Partly: **Bedside charge nurse** can be picked, but nothing is posted to Messages (ESC-OD-04) |
-| **To intervention** | Opens Order Entry or Documentation with the patient and alert in context (Spec §5.2) | ⚠️ Not built: it waits for what order entry covers in this phase ([order-entry.md](order-entry.md), ORE-OD-01; ESC-OD-03) |
+| Path | What travels with it |
+|---|---|
+| **To an intensivist** | The patient, the alerts attached, the latest values, the note |
+| **To the bedside team** | The same, through Care Coordination (Spec §5.3) |
+| **To intervention** | Opens Order Entry or Documentation with the patient and alert in context (Spec §5.2) |
+
+⚠️ **Not built:** picking the bedside charge nurse posts nothing to Messages yet (ESC-OD-04), and the path to intervention waits for what order entry covers in this phase ([order-entry.md](order-entry.md), ORE-OD-01; ESC-OD-03).
 
 ✅ **Resolved:** each clinician sees only who their role can send to, in this order, and never themselves:
 
@@ -189,7 +191,7 @@ An escalation has worked when **someone who can act has the patient, and acts**.
 - ✅ **Resolved:** each person shows their name and their status, in the words of the account menu ([account-menu.md](account-menu.md), "ACM-020 — Status"), e.g. "Available" or "Busy". The first one available is picked, and anyone can still be chosen: a status may be out of date, and an emergency can interrupt a busy colleague. The charge nurse has no status, because the hospital's staff don't set one in Intercept.
 - Every place that escalates offers the same list, under **Send to**.
 - With no one set up, the form says "No one to escalate to is set up for this hospital" and can't be sent. An alert doesn't offer **Escalate** when there's no one the clinician can send it to.
-- ⚠️ **Decision needed:** clinicians have to confirm the list for each role, and whether a hospital can change it.
+- ⚠️ **Decision needed:** clinicians have to confirm the list for each role, and whether a hospital can change it (ESC-OD-01).
 
 ### ESC-011 — The form
 
@@ -269,7 +271,7 @@ Every escalation of an alert carries the snapshot, from the patient's form, the 
 **What's left**
 
 - ⚠️ **Gap:** the bedside charge nurse can't answer, because nothing reaches them yet (ESC-OD-04). Escalating to them still only means sent.
-- ⚠️ **Decision needed:** how someone who isn't signed in is reached, by phone or pager (Spec §6.10). Today the toast waits until they sign in.
+- ⚠️ **Decision needed:** how someone who isn't signed in is reached, by phone or pager (Spec §6.10; ESC-OD-18). Today the toast waits until they sign in.
 - Who's responsible until someone accepts is ESC-OD-12. What happens when no one answers is ESC-OD-13.
 
 ## 5. Who can do what
@@ -314,23 +316,23 @@ Requirements §4 is the baseline.
 
 ## 8. Acceptance criteria
 
-| ID | Criterion | Today |
-|---|---|---|
-| ESC-AC-03 | Escalate, from a card's "…" menu or the header of the patient's page, attaches the patient's open alerts, and each one sent says who it went to. With none attached it needs a reason, and the live feed shows it (was MON-AC-24) | ✅ Built |
-| ESC-AC-04 | An alert already escalated says to whom and starts unchecked (ESC-011) | ✅ Built |
-| ESC-AC-05 | Latest values shows the score, vitals, drips and respiratory support the patient has, and no line for one they don't (ESC-012) | ✅ Built |
-| ESC-AC-06 | An alert escalated from the patient's form stays open, and shows Escalated on Monitoring, the patient's page and the alert modal (ESC-013) | ✅ Built |
-| ESC-AC-09 | Cancel, the × and Escape close the form with nothing sent, and focus returns to the "…" button (ESC-003) | ✅ Built |
-| ESC-AC-10 | The receiver and the sender can both read the values sent with an escalation (ESC-012) | ⚠️ Partly: on an escalated alert, as Values when sent; not with no alert attached (ESC-OD-05) |
-| ESC-AC-11 | Send to lists only the people the clinician's role may escalate to, never the clinician themselves, each with their status, and starts on the first one available (ESC-010) | ✅ Built |
-| ESC-AC-12 | An alert already escalated can be sent to someone else, from the patient's form, the alert modal or the Alerts panel. It then says it went to them, and the live feed keeps both escalations, each with who sent it and who to (ESC-011, ESC-013) | ✅ Built |
-| ESC-AC-13 | An escalation is sent only when a clinician sends it: no score, severity or alert does it for them (ESC-005) | ✅ Built |
-| ESC-AC-14 | The receiver is told at once and opens the patient with what was sent; the sender sees whether they've taken it (ESC-014) | ✅ Built, except for the charge nurse (ESC-OD-04) and anyone not signed in |
-| ESC-AC-15 | Closing the form with text in the note or reason asks first: Keep editing or Escape goes back with the text as it was, Discard closes it with nothing sent. With nothing typed it closes at once (ESC-003) | ✅ Built |
-| ESC-AC-16 | With no alert attached, the label says the reason is required. Pressing Escalate without one sends nothing, says what's missing under the field and moves focus there (ESC-011) | ✅ Built |
-| ESC-AC-17 | Opening an escalation doesn't answer it: closed without an answer, its toast comes back, and an Emergent one rings again (ESC-014) | ✅ Built |
-| ESC-AC-18 | Declining needs a reason. The sender then sees who declined, why and when, and can send it to someone else with the same alerts and note (ESC-014) | ✅ Built |
-| ESC-AC-19 | An escalation's toast shows with toasts muted, after Close all, on a patient's page and over an open alert, and can be answered there (ESC-014) | ✅ Built |
+| ID | Criterion |
+|---|---|
+| ESC-AC-03 | Escalate, from a card's "…" menu or the header of the patient's page, attaches the patient's open alerts, and each one sent says who it went to. With none attached it needs a reason, and the live feed shows it (was MON-AC-24) |
+| ESC-AC-04 | An alert already escalated says to whom and starts unchecked (ESC-011) |
+| ESC-AC-05 | Latest values shows the score, vitals, drips and respiratory support the patient has, and no line for one they don't (ESC-012) |
+| ESC-AC-06 | An alert escalated from the patient's form stays open, and shows Escalated on Monitoring, the patient's page and the alert modal (ESC-013) |
+| ESC-AC-09 | Cancel, the × and Escape close the form with nothing sent, and focus returns to the "…" button (ESC-003) |
+| ESC-AC-10 | The receiver and the sender can both read the values sent with an escalation (ESC-012) |
+| ESC-AC-11 | Send to lists only the people the clinician's role may escalate to, never the clinician themselves, each with their status, and starts on the first one available (ESC-010) |
+| ESC-AC-12 | An alert already escalated can be sent to someone else, from the patient's form, the alert modal or the Alerts panel. It then says it went to them, and the live feed keeps both escalations, each with who sent it and who to (ESC-011, ESC-013) |
+| ESC-AC-13 | An escalation is sent only when a clinician sends it: no score, severity or alert does it for them (ESC-005) |
+| ESC-AC-14 | The receiver is told at once and opens the patient with what was sent; the sender sees whether they've taken it (ESC-014) |
+| ESC-AC-15 | Closing the form with text in the note or reason asks first: Keep editing or Escape goes back with the text as it was, Discard closes it with nothing sent. With nothing typed it closes at once (ESC-003) |
+| ESC-AC-16 | With no alert attached, the label says the reason is required. Pressing Escalate without one sends nothing, says what's missing under the field and moves focus there (ESC-011) |
+| ESC-AC-17 | Opening an escalation doesn't answer it: closed without an answer, its toast comes back, and an Emergent one rings again (ESC-014) |
+| ESC-AC-18 | Declining needs a reason. The sender then sees who declined, why and when, and can send it to someone else with the same alerts and note (ESC-014) |
+| ESC-AC-19 | An escalation's toast shows with toasts muted, after Close all, on a patient's page and over an open alert, and can be answered there (ESC-014) |
 
 ## 9. Dependencies
 
@@ -346,16 +348,14 @@ Requirements §4 is the baseline.
 
 ## 10. Open decisions
 
-Each row has a decision needed and, beside it, the path proposed to settle it, in short. The link opens its full steps in 10.2, with what they're based on and what's left to confirm. When one is approved, its rule moves to the section it belongs to, and its row here is marked ✅, with the answer.
+Each row has a decision needed and, beside it, the path proposed to settle it, in short. The link opens its full steps in 10.2, with what they're based on and what's left to confirm. When one is approved, its rule moves to the section it belongs to, its row leaves the table, and its ID goes to 10.3.
 
 | ID | Decision needed | Proposed path | Who decides |
 |---|---|---|---|
-| ESC-OD-01 | Who each role can escalate to, per hospital, and whether the receiver has to confirm they have it (was MON-OD-08) | ✅ **Resolved:** yes, they accept, or decline with a reason, and the sender is told at once (ESC-014). Each role sees only who it can send to, with their status (ESC-010). Still to confirm: the list for each role and whether a hospital can change it, and how someone who isn't signed in is reached | Clinical, Product |
+| ESC-OD-01 | 🙋 Whether ESC-010's list of who each role can escalate to is right, and whether a hospital can change it (was MON-OD-08) | Keep the list as built, for clinicians to confirm. Nothing proposed yet on a hospital changing it | Clinical, Product |
 | ESC-OD-03 | 🙋 What Start intervention opens, and for whom | A new order where the hospital allows orders to be written back; an order recommendation elsewhere. For the intensivist and the APP, never the Critical Care RN. It waits for ORE-OD-01. → [Start intervention](#start-intervention-esc-od-03) | Product, Clinical |
 | ESC-OD-04 | 🙋 Whether escalating to the charge nurse posts to Messages, calls, or both | An urgent message in the patient's conversation that asks for an acknowledgment. When it's Emergent, the form also offers to call at once. → [Reaching the charge nurse](#reaching-the-charge-nurse-esc-od-04) | Product, Clinical |
-| ESC-OD-05 | ⚠️ **Gap:** where an escalation with no alert attached shows its evidence snapshot (ESC-012). ~~Where an escalated alert does.~~ ✅ **Resolved:** on the alert, under the note | Its line in the live feed opens to show what was asked, the note and the values when sent, and says where it stands. → [An escalation with no alert](#an-escalation-with-no-alert-esc-od-05) | Design, Product |
-| ESC-OD-07 | Whether closing the form with text in it asks first. Raise concern follows it | ✅ **Resolved:** yes, only when there's text: **Keep editing** or **Discard** (ESC-003) | Design |
-| ESC-OD-08 | Whether an escalated alert can be sent again to someone else (ESC-011) | ✅ **Resolved:** yes, everywhere Escalate is: the patient's form, the alert modal and the Alerts panel. The alert shows the latest receiver, and every escalation stays in the live feed | Clinical, Product |
+| ESC-OD-05 | ⚠️ **Gap:** where an escalation with no alert attached shows its evidence snapshot (ESC-012) | Its line in the live feed opens to show what was asked, the note and the values when sent, and says where it stands. → [An escalation with no alert](#an-escalation-with-no-alert-esc-od-05) | Design, Product |
 | ESC-OD-10 | 🙋 What the form does offline, when sending fails or during planned downtime. Raise concern follows it | The form stays open with its text, says "Not sent", and offers **Retry** and the unit's phone number. It's never sent later by itself. → [When it can't be sent](#when-it-cant-be-sent-esc-od-10) | Product, Design |
 | ESC-OD-11 | 🙋 Whether ESC-005's situations are the right ones, including when to go past the bedside nurse to the charge nurse, and whether a hospital's policy can say when escalating is expected | Keep the five situations as the general guide. Where a hospital has written criteria, Intercept offers Escalate when a patient meets one. The clinician still decides. → [When a hospital expects it](#when-a-hospital-expects-it-esc-od-11) | Clinical |
 | ESC-OD-12 | 🙋 Who is responsible for the patient between sending an escalation and someone taking it, and whether an escalation with no alert attached needs closing (ESC-007) | The sender, until someone accepts. Accepting covers what was asked, not the whole patient unless that was the request. With no alert, it closes when the receiver marks it done. → [Who's responsible, and when it's closed](#whos-responsible-and-when-its-closed-esc-od-12) | Clinical, Product |
@@ -363,11 +363,11 @@ Each row has a decision needed and, beside it, the path proposed to settle it, i
 | ESC-OD-14 | 🙋 Whether the form asks what the sender needs and how urgent it is, and which levels there are (ESC-011) | Both. One of four requests: take over, an order, a decision on treatment, or go to the bedside. Two levels: Emergent or Urgent. → [What's needed, and how urgent](#whats-needed-and-how-urgent-esc-od-14) | Clinical, Design |
 | ESC-OD-15 | 🙋 Whether the snapshot includes code status and goals of care (ESC-012) | Code status, yes, as the first line, and "unknown" said outright. Goals of care later, as a link to the note. It needs PC-OD-16 first. → [Code status and goals of care](#code-status-and-goals-of-care-esc-od-15) | Clinical, Product |
 | ESC-OD-16 | 🙋 What's measured about escalations, and who sees it (ESC-007) | Keep the time of every step from the start. Report later, by hospital and unit, never to rank people. → [What's measured](#whats-measured-esc-od-16) | Clinical, Product |
-| ESC-OD-17 | How the form says the reason is required, and what's missing while it can't be sent (§7). Raise concern follows it | ✅ **Resolved:** "(required)" in the label. The send button stays enabled, and pressing it with the reason missing says so under the field and moves focus there (ESC-011) | Design |
+| ESC-OD-18 | 🙋 How someone who isn't signed in is reached, by phone or pager (Spec §6.10) (ESC-014). Split from ESC-OD-01 | Nothing proposed yet. Today the toast waits until they sign in | Clinical, Product |
 
 ### 10.1 How they fit together
 
-**The whole path, if the rest is approved:** the receiver's answer is (ESC-OD-01). What's needed, how urgent, who's responsible and the time to answer aren't yet.
+**The whole path, if the rest is approved:** the receiver's answer is (ESC-014). What's needed, how urgent, who's responsible and the time to answer aren't yet.
 
 1. The clinician picks who, what they need and how urgent it is, and sends it with the alerts and the values.
 2. The receiver is told at once, and answers **Accept** or **Decline**. Until then the sender is responsible.
@@ -377,8 +377,8 @@ Each row has a decision needed and, beside it, the path proposed to settle it, i
 
 **The order to settle them:**
 
-1. **With a clinical lead, together, because each depends on the others:** ESC-OD-12, ESC-OD-13, ESC-OD-14, and what's left to confirm of ESC-OD-01.
-2. **With Clinical and Product, next:** ESC-OD-04, ESC-OD-11, ESC-OD-15.
+1. **With a clinical lead, together, because each depends on the others:** ESC-OD-01, ESC-OD-12, ESC-OD-13, ESC-OD-14.
+2. **With Clinical and Product, next:** ESC-OD-04, ESC-OD-11, ESC-OD-15, ESC-OD-18.
 3. **Design can settle these without waiting, with Product's confirmation:** ESC-OD-05, ESC-OD-10.
 4. **Later:** ESC-OD-16, once there are answers to measure, and ESC-OD-03, once ORE-OD-01 is settled.
 
@@ -417,7 +417,7 @@ Each row has a decision needed and, beside it, the path proposed to settle it, i
 
 #### An escalation with no alert (ESC-OD-05)
 
-⚠️ **Gap:** where an escalation with no alert attached shows its evidence snapshot (ESC-012). ~~Where an escalated alert does.~~ ✅ **Resolved:** on the alert, under the note  
+⚠️ **Gap:** where an escalation with no alert attached shows its evidence snapshot (ESC-012).  
 **Who decides:** Design, Product
 
 **Proposed path (recommended):**
@@ -543,3 +543,11 @@ Each row has a decision needed and, beside it, the path proposed to settle it, i
 
 **Based on:** SAFER (response times and unacknowledged messages tracked) and AACN (outcomes measured).  
 **To confirm:** who sees it. Clinical Analytics is deferred in this phase (Spec §5.11), so only step 1 is needed now. The rest needs ESC-OD-13 first.
+
+### 10.3 Settled
+
+Their rules are in the sections named here; the IDs stay so they're never reused.
+
+- **ESC-OD-07** → ESC-003
+- **ESC-OD-08** → ESC-011, ESC-013
+- **ESC-OD-17** → ESC-011
