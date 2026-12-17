@@ -3,14 +3,14 @@ import * as React from "react";
 import { currentHandoffs, receiveHandoffs, subscribeHandoffs, type ShiftHandoff } from "./shift-handoff-store";
 import type { ShiftHandoffData } from "./shift-handoff-data";
 
-// Start handoff and Review handoff open the handoff page in a window of its own (PRD Shift handoff HND-013), so the app
-// stays up beside it: one window per handoff, the clinician's own and each one they received. Every window is the same app
-// with the same clinician, so what one does shows in the others: the draft, what's sent and acknowledged, the patients as
+// Start handoff and Review handoff open the handoff page in a new tab (PRD Shift handoff HND-013), so the app stays as it
+// was in its own: one tab per handoff, the clinician's own and each one they received. Every tab (a `Window` here) is the
+// same app with the same clinician, so what one does shows in the others: the draft, what's sent and acknowledged, the patients as
 // they stand, and signing out. Mock: they talk to each other directly (`postMessage`), through the app's window; in the
 // app they all read the API, and this file goes.
 
 const source = "intercept-live-handoff";
-/** One window per handoff: the clinician's own, or (`from`) one they received. */
+/** The tab's name, one per handoff: the clinician's own, or (`from`) one they received. */
 const windowNameOf = (clinician: string, from?: string) => `${source}:${clinician}:${from ?? ""}`;
 /** How long a received handoff's window waits for the app to send it, before it shows what it has. */
 const syncTimeout = 3000;
@@ -26,15 +26,9 @@ type HandoffWindowMessage =
 	| { kind: "acknowledged"; clinician: string; from: string; count: number }
 	| { kind: "ask"; clinician: string; from: string; patientId: string };
 
-/** Room for the page's column and its header, as tall as the screen. */
-const windowFeatures = () => {
-	const width = Math.min(1280, window.screen.availWidth);
-	return `popup,width=${width},height=${window.screen.availHeight},left=${window.screen.availWidth - width},top=0`;
-};
-
 /**
- * The handoff's window, from both sides. In the app: `open` opens it, or brings it to the front when it's already open,
- * and says whether it could (a blocked popup can't). In the handoff's window (`isHandoffWindow`): `shift` is what the
+ * The handoff's tab, from both sides. In the app: `open` opens it, or brings it to the front when it's already open,
+ * and says whether it could (the browser may block it). In the handoff's tab (`isHandoffWindow`): `shift` is what the
  * app sent, `synced` says the app has sent everything, `close` goes back to the app, and `acknowledged` and `ask` hand
  * over to it what it does next. `signedOut` tells the other windows.
  */
@@ -135,7 +129,8 @@ function useHandoffWindow({
 			current.focus();
 			return true;
 		}
-		const next = window.open(href, name, windowFeatures());
+		// No features: with a size, the browser opens a separate window instead of a tab.
+		const next = window.open(href, name);
 		if (next) opened.current.set(name, next);
 		else opened.current.delete(name);
 		next?.focus();

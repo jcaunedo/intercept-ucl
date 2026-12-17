@@ -156,7 +156,7 @@ const handoffPage = "handoff";
  * which writes each move back to the URL without adding history entries. Pages go by their Sidebar name, lowercased
  * ("monitoring", "patients"); a patient by id. Unknown values are ignored. Pages renamed on Nov 16, 2026 still open
  * from old links: "census" opens Patients and "alert queue" opens Inbox. "handoff" opens the clinician's own shift
- * handoff, or with `from` the one that clinician sent them, in the window the app opened for it (one they received isn't
+ * handoff, or with `from` the one that clinician sent them, in the tab the app opened for it (one they received isn't
  * kept through a reload of the app, like everything the prototype's store holds: the link then opens their own).
  */
 function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { page?: InterceptLivePage; patient?: OpenPatient } = {}) {
@@ -234,7 +234,7 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 	);
 	// A place's address for InterceptLive's links (Cmd/Ctrl+click opens it in a new tab): the address people see (Storybook
 	// UI's, else the story frame's), with only the page and the patient, so the new tab opens there with nothing else open.
-	// The handoff opens in a window of its own (PRD Shift handoff HND-013), which shows the story alone, never Storybook's UI.
+	// The handoff opens in a tab of its own (PRD Shift handoff HND-013), which shows the story alone, never Storybook's UI.
 	const locationHref = React.useCallback(
 		({
 			page,

@@ -175,7 +175,7 @@ function acknowledgeHandoff(fromName: string, recipientName: string, readBack?: 
 	}));
 }
 
-/** The handoffs as they are, and the ones another window of the app sent (`handoff-window.ts`). */
+/** The handoffs as they are, and the ones another tab of the app sent (`handoff-window.ts`). */
 const currentHandoffs = () => handoffs;
 const receiveHandoffs = (next: Handoffs) => commit(next);
 

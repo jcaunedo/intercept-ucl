@@ -547,10 +547,10 @@ export const ShareableLinkHandoff: Story = {
 };
 
 /**
- * Start handoff opens the handoff in a window of its own (PRD Shift handoff HND-013), and Monitoring stays as it was.
- * Pressed again, it brings that window to the front. When the browser blocks it, the handoff opens in place.
+ * Start handoff opens the handoff in a new tab (PRD Shift handoff HND-013), and Monitoring stays as it was.
+ * Pressed again, it brings that tab to the front. When the browser blocks it, the handoff opens in place.
  */
-export const HandoffWindow: Story = {
+export const HandoffTab: Story = {
 	beforeEach: () => clearPrototypeLocation({ onlyInTests: true }),
 	render: (args) => <LiveMonitoring {...args} />,
 	play: async ({ canvas, userEvent }) => {
@@ -561,6 +561,8 @@ export const HandoffWindow: Story = {
 			await userEvent.click(start);
 			await expect(open).toHaveBeenCalledTimes(1);
 			await expect(new URL(String(open.mock.calls[0][0])).searchParams.get("page")).toBe("handoff");
+			// No window features: with them, it's a separate window instead of a tab.
+			await expect(open.mock.calls[0][2]).toBeUndefined();
 			await expect(canvas.queryByRole("main", { name: "Shift handoff" })).not.toBeInTheDocument();
 			await expect(addressParam("page")).toBe("monitoring");
 			await userEvent.click(start);
@@ -578,16 +580,16 @@ export const HandoffWindow: Story = {
 };
 
 /**
- * Review handoff opens the handoff the clinician received in a window of its own too (PRD Shift handoff HND-013), its
+ * Review handoff opens the handoff the clinician received in a new tab too (PRD Shift handoff HND-013), its
  * sender in the address, and the notice goes. What they do there comes back here: acknowledging says they have the
  * patients.
  */
-export const ReviewHandoffWindow: Story = {
+export const ReviewHandoffTab: Story = {
 	beforeEach: () => clearPrototypeLocation({ onlyInTests: true }),
 	render: (args) => <LiveMonitoring {...args} />,
 	play: async ({ canvas, userEvent }) => {
-		const popup = { closed: false, focus: fn(), postMessage: fn() };
-		const open = spyOn(window, "open").mockReturnValue(popup as unknown as Window);
+		const tab = { closed: false, focus: fn(), postMessage: fn() };
+		const open = spyOn(window, "open").mockReturnValue(tab as unknown as Window);
 		try {
 			await canvas.findByRole("button", { name: "Start handoff" }, { timeout: 10000 });
 			const mark = sampleShiftHandoff.nextShift[0];

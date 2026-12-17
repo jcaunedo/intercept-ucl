@@ -577,8 +577,8 @@ type InterceptLiveProps = {
 	 * pages' patient cards and rows (and the census list, and the live feed's patient lines) are links, so Cmd/Ctrl+click,
 	 * a middle-click or "Open in new tab" open them in a new tab while a plain click still moves in place. The prototype
 	 * builds it from the story's address (`usePrototypeLocation`). With `handoff`, the shift handoff's page over `page`
-	 * (`handoffFrom`: the one received from that clinician): Start handoff and Review handoff open it in a window of its
-	 * own, and in place without an address.
+	 * (`handoffFrom`: the one received from that clinician): Start handoff and Review handoff open it in a new
+	 * tab, and in place without an address.
 	 */
 	locationHref?: (location: {
 		page: InterceptLivePage;
@@ -817,8 +817,7 @@ function InterceptLive({
 	);
 	const { theme, toggleTheme } = useDocumentTheme();
 	const [signedOut, setSignedOut] = React.useState(false);
-	// Start handoff and Review handoff open the page in a window of its own (PRD Shift handoff HND-013). This may be that
-	// window: it then hands off the app's patients as they stand there, as the clinician and in the theme the app shows.
+	// Start handoff and Review handoff open the page in a new tab (PRD Shift handoff HND-013). This may be that tab: it then hands off the app's patients as they stand there, as the clinician and in the theme the app shows.
 	const handoffWindow = useHandoffWindow({
 		opensHandoff: Boolean(defaultHandoff),
 		shift: { clinician: user.name, theme, data: ownShiftHandoff },
@@ -888,7 +887,7 @@ function InterceptLive({
 	const [handoffView, setHandoffView] = React.useState<HandoffView | null>(() =>
 		defaultHandoff ? (defaultHandoff === true ? {} : { from: defaultHandoff.from }) : null,
 	);
-	// The received handoff last opened in its own window: its notice has nothing left to say here.
+	// The received handoff last opened in its own tab: its notice has nothing left to say here.
 	const [reviewedInWindow, setReviewedInWindow] = React.useState<string>();
 	const ownHandoff = useShiftHandoff(user.name);
 	const incomingHandoffs = useIncomingHandoffs(user.name);
@@ -1549,8 +1548,8 @@ function InterceptLive({
 		setOpenPatient(null);
 		setHandoffView({ from });
 	};
-	// In a window of its own, so the app stays up beside it (HND-013); in place when it's already here, when the app has no
-	// addresses, or when the browser blocks the window.
+	// In a new tab, so the app stays as it was (HND-013); in place when it's already here, when the app has no addresses, or
+	// when the browser blocks the tab.
 	const openHandoffPage = (from?: string) => {
 		const href =
 			handoffView || handoffWindow.isHandoffWindow ? undefined : locationHref?.({ page, handoff: true, handoffFrom: from });
@@ -1558,8 +1557,8 @@ function InterceptLive({
 		else if (from) setReviewedInWindow(from);
 	};
 	const startHandoff = () => openHandoffPage();
-	// The app's part once a received handoff is acknowledged, and Ask {first name}: here, whichever window they were
-	// pressed in, so the handoff's own window never turns into a second app.
+	// The app's part once a received handoff is acknowledged, and Ask {first name}: here, whichever tab they were
+	// pressed in, so the handoff's own tab never turns into a second app.
 	const toastTakenOver = (from: string, count: number) =>
 		toast.success(`You have ${from}'s ${count === 1 ? "patient" : "patients"}`, {
 			description: "What's still open is in your Inbox.",
@@ -1890,7 +1889,7 @@ function InterceptLive({
 							{/* The shift handoff: full page, no Sidebar (PRD Shift handoff HND-012). It stays mounted under a patient opened
 							    from it, so Back finds it as it was. */}
 							{handoffView?.from && handoffWindow.isHandoffWindow && !handoffWindow.synced ? (
-								// Its own window, before the app has sent the handoff: never the clinician's own in its place.
+								// Its own tab, before the app has sent the handoff: never the clinician's own in its place.
 								<div aria-busy='true' className='fixed inset-0 z-30 bg-background' />
 							) : handoffView && shiftHandoff ? (
 								<div className={cn("fixed inset-0 z-30", (!handoffOnScreen || viewedSpecialist) && "invisible")}>

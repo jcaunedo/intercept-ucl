@@ -118,7 +118,7 @@ type ShiftHandoffPageProps = {
 	nextShift: HandoffRecipient[];
 	/** "Day shift, Wed, Dec 16 · ends 8:00 PM". */
 	shift?: string;
-	/** The page the header's back button names: "Monitoring". Leave it out in a window of its own: the button reads Close. */
+	/** The page the header's back button names: "Monitoring". Leave it out in a tab of its own: the button reads Close. */
 	backTo?: string;
 	onBack: () => void;
 	onOpenPatient?: (patientId: string) => void;
