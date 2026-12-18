@@ -44,7 +44,7 @@ import type { KeepOrTransferDecision } from "../alert-panel/keep-or-transfer";
 import type { BundleDecision } from "../alert-panel/sepsis-bundle";
 import {
 	ConsultMessages,
-	useConsultMessages,
+	useCareTeamChat,
 	useNewIncoming,
 	useUnreadMessages,
 	type ConsultMessage,
@@ -442,18 +442,16 @@ function PatientConsultPanels({
 	const [noteSlot, setNoteSlot] = React.useState<HTMLDivElement | null>(null);
 	// The call's microphone, so the notetaker stops transcribing the clinician while they're muted.
 	const [micMuted, setMicMuted] = React.useState(false);
-	const [messages, sendMessage, nurseTyping] = useConsultMessages(
-		data.messages,
-		data.connection?.photos,
-		onSendMessage,
-		data.scriptedReplies,
-	);
-	if (useNewIncoming(messages) && !messagesOpen) {
+	// Care team chat: the conversation with the bedside nurse, the same one the Messages tab and page show (PRD Clinical
+	// communication COM-011), in the layout's shared conversations.
+	const chat = useCareTeamChat(data, onSendMessage);
+	const { messages, send: sendMessage, typing: nurseTyping } = chat;
+	if (useNewIncoming(chat.arrivals) && !messagesOpen) {
 		setFocusMessages(false);
 		setMessagesOpen(true);
 		setPathwayOpen(false);
 	}
-	const unread = useUnreadMessages(messages, messagesOpen);
+	const unread = useUnreadMessages(chat.arrivals, messagesOpen, chat.seen);
 	const [filter, setFilter] = React.useState<MessagesFilterState>(noFilter);
 	const nurse = threadWith(data.bedside);
 

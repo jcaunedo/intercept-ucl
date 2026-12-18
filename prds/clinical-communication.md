@@ -7,8 +7,8 @@ status: proposed — confirm with Carlos
 Created: Dec 14, 2026
 Created by: Julio Caunedo
 Last updated: Dec 17, 2026
-Latest update: Escalating a patient, and who it goes to, link to the new PRD Escalation (COM-032, COM-OD-07).
-Recent updates: On Dec 16, 2026, the shift handoff page was built, so its **Ask {first name}** and its list of unread messages are no longer only specified (COM-033, COM-035). On Dec 14, the PRD was created: one human communication system with two ways to use it (Care team chat beside the patient, Messages as the workspace), on one conversation model and apart from Ask Intercept Live.
+Latest update: Care team chat, on the patient page and in the alert panel, now shows the bedside nurse's conversation from the Messages page's conversations: a message sent or read in one is sent or read in all (COM-001, COM-011). Why: two copies of the same thread let the clinician answer one and miss the other.
+Recent updates: Earlier on Dec 17, 2026, escalating a patient, and who it goes to, came to link to the new PRD Escalation (COM-032, COM-OD-07). On Dec 16, the shift handoff page was built, so its **Ask {first name}** and its list of unread messages are no longer only specified (COM-033, COM-035). On Dec 14, the PRD was created: one human communication system with two ways to use it (Care team chat beside the patient, Messages as the workspace), on one conversation model and apart from Ask Intercept Live.
 Scope: Human communication in Intercept Live's Clinical workspace, across every surface that shows it: the Messages page, the patient's Messages tab, the patient page's header panel (Care team chat), the alert panel's Messages column, and the places that start a message (care team panel, shift handoff). Its integration with Ask Intercept Live, the Video consult and the hospital's messaging. The rules each surface shows stay in its own PRD (Messages, Care team, Chat composer, Video consult, Patient details).
 Purpose: The single home for the communication model: what a conversation is everywhere, how its states behave, what's urgent and who must answer, and which PRD owns what, so the surfaces stop diverging and the open decisions are settled before the next build.
 -->
@@ -93,7 +93,7 @@ The family isn't a participant here: what reaches them is the family update ([fa
 
 Every surface that shows a conversation shows the same one: the Messages page, the patient's Messages tab, the header panel and the alert panel's column. A message sent from any of them is in all of them; a conversation read in one is read in all; an unsent draft follows the conversation, not the screen.
 
-Why: the bedside nurse sees one conversation in their hospital's tool. If Intercept kept a second copy per screen, the clinician could answer one copy and miss a message in the other, and the unread counts would disagree. They already do: the header panel's sample thread and the tab's conversations show different messages and unread counts (MSG-026).
+Why: the bedside nurse sees one conversation in their hospital's tool. If Intercept kept a second copy per screen, the clinician could answer one copy and miss a message in the other, and the unread counts would disagree.
 
 ### COM-002 — Two ways to use it
 
@@ -149,7 +149,7 @@ A conversation is unread while it has a message the clinician hasn't seen, where
 - The header button's count and the alert panel's: the patient's unread messages, across the patient's conversations (MSG-011).
 - The Messages page's Unread tab: the conversations unread (MSG-018).
 
-⚠️ **Discrepancy:** today the header panel and the alert panel count a separate sample thread, ([messages.md](messages.md) §8, "One unread count"). ℹ️ The Monitoring card no longer shows family messages (PRD Monitoring card PMC-050).
+⚠️ **Not built:** the header button and the alert panel count only the bedside nurse's conversation, not the patient's other conversations ([messages.md](messages.md) §8, "One unread count"). ℹ️ The Monitoring card no longer shows family messages (PRD Monitoring card PMC-050).
 
 ### COM-006 — Group conversations
 
@@ -177,7 +177,7 @@ Whichever way the clinician opens a conversation, it's the same one, at the same
 
 ### COM-011 — Care team chat: the bedside nurse's conversation beside the page
 
-Care team chat shows one conversation: the clinician's conversation with the patient's bedside nurse (the record's care team names them, MSG-002), taken from the same conversations as the patient's Messages tab and the Messages page, not a thread of its own. So it has the same messages, draft, read state and urgency as the tab's conversation with that nurse. ⚠️ **Not built:** the panel still shows a sample thread of its own (MSG-014).
+Care team chat shows one conversation: the clinician's conversation with the patient's bedside nurse (the record's care team names them, MSG-002), taken from the same conversations as the patient's Messages tab and the Messages page, not a thread of its own. So it has the same messages, draft, read state and urgency as the tab's conversation with that nurse.
 
 - With no conversation with the bedside nurse yet, the panel shows an empty thread (MSG-004) and the first message sent starts the conversation, about the patient.
 - Everyone else on the care team, the hospital's and Intercept's, is reached from the care team panel's **Message** (the Messages page's conversation with them, or New message) and read on the Messages tab.
@@ -413,8 +413,6 @@ The surfaces share pieces, not one interaction model: Care team chat stays compa
 | Empty | `EmptyState` | Messages page and tab | Loading, can't reach the hospital (COM-042) |
 | The side panel | The patient page's panel place | Video consult, Messages, Pathway | — |
 
-⚠️ **Gap:** two thread implementations exist: the alert panel and header panel's (`ConsultMessages`, a sample thread per patient) and the Messages page's (`MessagesPanel`, per conversation). COM-001 needs one, on the conversations.
-
 ---
 
 ## 13. States
@@ -445,14 +443,13 @@ The surfaces share pieces, not one interaction model: Care team chat stays compa
 
 ℹ️ For the build that follows the decisions in §17; nothing here changes code now.
 
-1. **One conversation source for every surface:** the header panel and the alert panel's column show the bedside nurse's conversation from the Messages page's data, retiring the separate sample thread (`ConsultMessages`, `sampleBedsideThread`) and its own unread count (COM-001, COM-005, COM-011).
-2. **Care team chat:** the panel on the bedside nurse's conversation, with Open in Messages (COM-011). The buttons and panels are already renamed (COM-016).
-3. **Message lifecycle in the data and the thread:** `sentAt` plus states, Not sent with Retry (COM-020 to COM-022); `ChatMessage` gains a state line.
-4. **Urgency per message and acknowledgment:** in the data, the composer and the thread, the hospital's priority carried in (COM-030, COM-031); `MessageConversation.urgent` derives from its messages.
-5. **Shift change:** conversations about a patient follow the patient's coverage (COM-035).
-6. **One unread count:** the Sidebar dot, header counts and Unread tab from one read state; family messages get their own name (COM-005).
-7. **Ask Intercept Live:** a summary and a draft that lands in a conversation (COM-051, COM-052).
-8. **Stories:** Messages (Not sent, Awaiting acknowledgment, Offline person), Patient details (Care team chat on the bedside nurse's conversation, Open in Messages), the alert panel's column on the conversations.
+1. **Care team chat:** Open in Messages in the panel's header (COM-011).
+2. **Message lifecycle in the data and the thread:** `sentAt` plus states, Not sent with Retry (COM-020 to COM-022); `ChatMessage` gains a state line.
+3. **Urgency per message and acknowledgment:** in the data, the composer and the thread, the hospital's priority carried in (COM-030, COM-031); `MessageConversation.urgent` derives from its messages.
+4. **Shift change:** conversations about a patient follow the patient's coverage (COM-035).
+5. **One unread count:** the Sidebar dot, header counts and Unread tab from one read state; family messages get their own name (COM-005).
+6. **Ask Intercept Live:** a summary and a draft that lands in a conversation (COM-051, COM-052).
+7. **Stories:** Messages (Not sent, Awaiting acknowledgment, Offline person), Patient details (Care team chat on the bedside nurse's conversation, Open in Messages), the alert panel's column on the conversations.
 
 ---
 

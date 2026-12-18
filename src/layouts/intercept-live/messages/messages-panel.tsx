@@ -48,6 +48,7 @@ import {
 } from "../alert-panel/consult-messages";
 import { ConsultSessionScope } from "../alert-panel/consult-session";
 import { NewMessage, type NewMessageDraft, type NewMessagePatient, type NewMessagePerson } from "./new-message";
+import { useSharedConversations, useStartedConversations } from "./shared-conversations";
 import type { PatientRecord } from "../patient-details";
 import { formatElapsed, latest } from "../patient-details/section-parts";
 import {
@@ -156,6 +157,8 @@ type MessagesPanelProps = {
 	patientId?: string;
 };
 
+const noSubscribe = () => () => {};
+
 /** How many messages are still unread: each conversation's count, unless it's been read. */
 const unreadMessageCount = (conversations: readonly MessageConversation[], readIds: ReadonlySet<string>) =>
 	conversations.reduce((total, conversation) => total + (readIds.has(conversation.id) ? 0 : (conversation.unread ?? 0)), 0);
@@ -224,23 +227,42 @@ function MessagesPanel({
 	const [pickedHospitals, setPickedHospitals] = React.useState<string[]>([]);
 	// Conversations the clinician started this visit (New message, MSG-025), on top of the app's until it lists them.
 	const [started, setStarted] = React.useState<MessageConversation[]>([]);
+	// And the ones Care team chat started with a bedside nurse (PRD Clinical communication COM-011), in the layout's shared
+	// conversations.
+	const startedElsewhere = useStartedConversations();
 	const all = React.useMemo(
 		() =>
-			[...started.filter((item) => !conversations.some((conversation) => conversation.id === item.id)), ...conversations].filter(
-				(conversation) => !scoped || conversation.patient?.id === patientId,
-			),
-		[started, conversations, scoped, patientId],
+			[...started, ...startedElsewhere]
+				.filter(
+					(item, index, list) =>
+						!conversations.some((conversation) => conversation.id === item.id) &&
+						list.findIndex((other) => other.id === item.id) === index,
+				)
+				.concat(conversations)
+				.filter((conversation) => !scoped || conversation.patient?.id === patientId),
+		[started, startedElsewhere, conversations, scoped, patientId],
 	);
 	// The last message the clinician sent in each conversation this visit: the list moves the conversation to the top and
 	// previews it, as an inbox does.
 	const [sentHere, setSentHere] = React.useState<Record<string, ConsultMessage>>({});
+	// What was sent and came back on other surfaces (Care team chat) this session, in the layout's shared conversations.
+	const shared = useSharedConversations();
+	const storeVersion = React.useSyncExternalStore(
+		shared ? shared.store.subscribe : noSubscribe,
+		() => (shared ? all.map((conversation) => shared.store.messages(conversation.id).length).join() : ""),
+		() => "",
+	);
 	const lastOf = React.useCallback(
 		(conversation: MessageConversation) => {
-			const last = lastMessage(conversation);
-			const sent = sentHere[conversation.id];
-			return sent && (!last || Date.parse(sent.sentAt) >= Date.parse(last.sentAt)) ? sent : last;
+			const candidates = [lastMessage(conversation), sentHere[conversation.id], shared?.store.messages(conversation.id).at(-1)?.message];
+			return candidates.reduce<ConsultMessage | undefined>(
+				(latest, message) => (message && (!latest || Date.parse(message.sentAt) >= Date.parse(latest.sentAt)) ? message : latest),
+				undefined,
+			);
 		},
-		[sentHere],
+		// `storeVersion`: a message added on another surface moves its conversation up.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+		[sentHere, shared, storeVersion],
 	);
 	const sendMessage = (conversationId: string, text: string, patientId?: string) => {
 		setSentHere((current) => ({
@@ -984,11 +1006,13 @@ function ConversationView({
 	onPendingSent?: () => void;
 }) {
 	const about = conversation.patient;
+	// Kept with the conversation in the layout's shared conversations, so Care team chat has what's sent here (COM-001).
 	const [messages, send, typing] = useConsultMessages(
 		conversation.messages,
 		[],
 		onSendMessage ? (text, patientId) => onSendMessage(conversation.id, text, patientId) : undefined,
 		conversation.replies,
+		conversation.id,
 	);
 	const sentPending = React.useRef(false);
 	React.useEffect(() => {

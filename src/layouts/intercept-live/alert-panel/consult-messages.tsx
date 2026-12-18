@@ -28,6 +28,13 @@ import {
 	type QuickRequest,
 } from "../shared/quick-requests";
 import { useSessionState } from "./consult-session";
+import {
+	bedsideConversationId,
+	bedsideConversationOf,
+	useSharedConversations,
+	useStoredMessages,
+} from "../messages/shared-conversations";
+import type { MessageConversation } from "../messages/messages-panel";
 import { BedsidePhotoImage, type BedsidePhoto } from "./low-bandwidth";
 
 // The video consult's messages with the bedside nurse (Nov 5, 2026, user's call; intercept.ds `alert-modal` ›
@@ -121,16 +128,30 @@ const replyTypedMs = 2400;
  * changes once it's shown. `replies` simulates the bedside answering (Nov 5, 2026, user's call: "Simulate messages
  * interaction"; simulator US7.2): each message the clinician sends gets the next one, the nurse typing first, until
  * they run out. The app leaves it out: its replies come in `incoming`.
+ *
+ * With `conversationId`, inside the layout's shared conversations (`SharedConversationsProvider`), what's sent and what
+ * comes back is kept with the conversation, so every surface that shows it has it (PRD Clinical communication COM-001):
+ * the Messages page and tab, Care team chat. Otherwise it's kept in the patient's consult session. The fourth value,
+ * `arrivals`, is the thread less the replies to messages sent from another surface while this one is on screen: what
+ * should open a closed thread on its own and count as unread here (the clinician read them where they sent from).
  */
 function useConsultMessages(
 	incoming: readonly ConsultMessage[] = [],
 	photos: readonly BedsidePhoto[] = [],
 	onSend?: (text: string, patientId?: string) => void,
 	replies: ConsultReplies = [],
+	conversationId?: string,
 ) {
 	// The clinician's messages and the replies, in the patient's consult session: the thread goes on where the patient is
-	// shown next (the patient's page).
-	const [local, setLocal] = useSessionState<ConsultMessage[]>("messages", []);
+	// shown next (the patient's page). The conversation's, when it's shared.
+	const [sessionLocal, setSessionLocal] = useSessionState<ConsultMessage[]>("messages", []);
+	const shared = useSharedConversations();
+	const stored = useStoredMessages(conversationId);
+	const [origin] = React.useState(() => Symbol("thread"));
+	const [mountedAt] = React.useState(() => Date.now());
+	const local = React.useMemo(() => (stored ? stored.map((item) => item.message) : sessionLocal), [stored, sessionLocal]);
+	const target = React.useRef({ store: shared?.store, conversationId });
+	target.current = { store: stored ? shared?.store : undefined, conversationId };
 	const [typing, setTyping] = React.useState(false);
 	const nextReply = React.useRef(0);
 	const pending = React.useRef(0);
@@ -138,12 +159,24 @@ function useConsultMessages(
 	React.useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), []);
 	const repliesRef = React.useRef(replies);
 	repliesRef.current = replies;
-	const add = React.useCallback((message: Omit<ConsultMessage, "id" | "sentAt">) => {
-		setLocal((current) => [
-			...current,
-			{ ...message, id: `local-${current.length}`, sentAt: new Date().toISOString() },
-		]);
-	}, []);
+	const add = React.useCallback(
+		(message: Omit<ConsultMessage, "id" | "sentAt">) => {
+			const { store, conversationId: id } = target.current;
+			if (store && id) {
+				store.add(
+					id,
+					{ ...message, id: `local-${id}-${store.messages(id).length}`, sentAt: new Date().toISOString() },
+					origin,
+				);
+				return;
+			}
+			setSessionLocal((current) => [
+				...current,
+				{ ...message, id: `local-${current.length}`, sentAt: new Date().toISOString() },
+			]);
+		},
+		[origin, setSessionLocal],
+	);
 	const send = React.useCallback(
 		// `patientId`: the patient the message is about (the Messages page); the reply is about the same one.
 		(text: string, patientId?: string, attachment?: ConsultAttachment) => {
@@ -170,7 +203,89 @@ function useConsultMessages(
 	const messages = [...incoming, ...photos.map(photoMessage), ...local].sort(
 		(a, b) => Date.parse(a.sentAt) - Date.parse(b.sentAt),
 	);
-	return [messages, send, typing] as const;
+	// Replies to what was sent from another surface while this one was on screen.
+	const elsewhere = new Set(
+		(stored ?? [])
+			.filter(
+				(item) => item.origin !== origin && item.message.from === "bedside" && Date.parse(item.message.sentAt) >= mountedAt,
+			)
+			.map((item) => item.message.id),
+	);
+	const arrivals = elsewhere.size ? messages.filter((message) => !elsewhere.has(message.id)) : messages;
+	return [messages, send, typing, arrivals] as const;
+}
+
+/** Where Care team chat's thread comes from: the patient, their bedside nurse, and the consult's own thread. */
+type CareTeamChatSource = {
+	patientId: string;
+	bedside?: { name: string; initials: string; src?: string; tone?: MessageConversation["with"]["tone"]; presence?: MessageConversation["with"]["presence"] };
+	messages?: readonly ConsultMessage[];
+	connection?: { photos?: readonly BedsidePhoto[] };
+	scriptedReplies?: ConsultReplies;
+};
+
+/**
+ * Care team chat's thread (PRD Clinical communication COM-011), on the patient page and in the alert panel: inside the
+ * layout's shared conversations, the clinician's conversation with the patient's bedside nurse about the patient, the
+ * same one the Messages page and the patient's Messages tab show (COM-001): its messages, what's sent from any of them
+ * and what's read. With no conversation with the nurse yet, an empty one, and the first message sent starts it (listed
+ * on the Messages page and tab from then on). Outside the provider, the consult's own thread, as before.
+ *
+ * Returns the thread as `useConsultMessages` does, and `seen` for `useUnreadMessages`: the conversation's unread count
+ * and whether it's been read elsewhere, and marking it read.
+ */
+function useCareTeamChat(source: CareTeamChatSource, onSend?: (text: string) => void) {
+	const shared = useSharedConversations();
+	const nurse = source.bedside;
+	const found = shared && nurse ? bedsideConversationOf(shared.conversations, source.patientId, nurse.name) : undefined;
+	const id = found?.id ?? (shared && nurse ? bedsideConversationId(source.patientId, nurse.name) : undefined);
+	// The conversation to start with the nurse if there's none: about the patient, at their hospital.
+	const start = () => {
+		if (found || !shared || !nurse || !id) return;
+		const sibling = shared.conversations.find((item) => item.patient?.id === source.patientId);
+		const patient = sibling?.patient ?? shared.patients?.find((item) => item.id === source.patientId);
+		const hospital = shared.hospitals?.find((item) => item.id === patient?.hospitalId || item.name === patient?.hospital);
+		shared.store.start({
+			id,
+			with: {
+				name: nurse.name,
+				credential: "RN",
+				role: "Bedside nurse",
+				initials: nurse.initials,
+				photo: nurse.src,
+				tone: nurse.tone,
+				presence: nurse.presence,
+			},
+			hospitalId: sibling?.hospitalId ?? patient?.hospitalId ?? hospital?.id ?? "",
+			hospital: sibling?.hospital ?? hospital?.name ?? patient?.hospital ?? "",
+			channel: "Hospital messaging",
+			patient,
+			messages: [],
+			replies: source.scriptedReplies,
+		});
+	};
+	const [messages, send, typing, arrivals] = useConsultMessages(
+		found ? found.messages : shared && nurse ? [] : source.messages,
+		found || (shared && nurse) ? [] : source.connection?.photos,
+		(text) => {
+			if (shared && id) {
+				start();
+				shared.onSendMessage?.(id, text, source.patientId);
+			}
+			onSend?.(text);
+		},
+		found?.replies ?? source.scriptedReplies,
+		id,
+	);
+	const onRead = shared?.onRead;
+	const seen = id && shared
+		? {
+				unread: found && !shared.readIds.has(id) ? (found.unread ?? 0) : 0,
+				read: shared.readIds.has(id),
+				onRead: () => onRead?.(id),
+			}
+		: undefined;
+	return { messages, send, typing, arrivals, seen };
 }
 
 /**
@@ -191,13 +306,35 @@ function useNewIncoming(messages: readonly ConsultMessage[]) {
  * until it first opens. Zero while it's open. The Messages buttons show it (Nov 5, 2026, user's call). A message arriving
  * while the alert is open opens the column (`useNewIncoming`), so this counts the ones that came while it wasn't.
  */
-function useUnreadMessages(messages: readonly ConsultMessage[], open: boolean) {
+function useUnreadMessages(
+	messages: readonly ConsultMessage[],
+	open: boolean,
+	/**
+	 * A shared conversation's read state (`useCareTeamChat`): how many of its messages the clinician hasn't read when the
+	 * thread first shows, whether it was read on another surface (then nothing is counted until something new arrives),
+	 * and marking it read, which opening the thread does.
+	 */
+	seen?: { unread: number; read: boolean; onRead: () => void },
+) {
 	const count = messages.filter((message) => message.from === "bedside").length;
 	// What was read goes with the consult session, so the patient's page doesn't count it again.
-	const [sharedRead, setSharedRead] = useSessionState("messagesRead", 0);
+	const [sharedRead, setSharedRead] = useSessionState("messagesRead", seen ? count - seen.unread : 0);
 	const [read, setRead] = React.useState(sharedRead);
 	if (open && read !== count) setRead(count);
+	// Read on another surface (the Messages tab) while this thread was closed: nothing left to count here.
+	const readElsewhere = seen?.read ?? false;
+	const [wasReadElsewhere, setWasReadElsewhere] = React.useState(readElsewhere);
+	if (readElsewhere !== wasReadElsewhere) {
+		setWasReadElsewhere(readElsewhere);
+		if (readElsewhere && read !== count) setRead(count);
+	}
 	React.useEffect(() => setSharedRead(read), [read, setSharedRead]);
+	// Opening the thread reads the conversation everywhere.
+	const markRead = React.useRef(seen?.onRead);
+	markRead.current = seen?.onRead;
+	React.useEffect(() => {
+		if (open) markRead.current?.();
+	}, [open, count]);
 	return open ? 0 : Math.max(0, count - read);
 }
 
@@ -650,9 +787,12 @@ export {
 	ConsultField,
 	ConsultMessages,
 	ConsultMessagesButton,
+	photoMessage,
+	useCareTeamChat,
 	useConsultMessages,
 	useNewIncoming,
 	useUnreadMessages,
+	type CareTeamChatSource,
 	type ConsultAttachment,
 	type ConsultFile,
 	type ConsultMessage,

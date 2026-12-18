@@ -107,7 +107,7 @@ import { DischargePlanPanel, type DischargeDecision, type DischargePlan } from "
 import {
 	ConsultField,
 	ConsultMessages,
-	useConsultMessages,
+	useCareTeamChat,
 	useNewIncoming,
 	useUnreadMessages,
 	type ConsultMessage,
@@ -1910,19 +1910,17 @@ function AlertPanelContent({
 		defaultDeclining: decliningEscalation,
 	});
 	const user = useCurrentUser();
-	const [messages, sendMessage, nurseTyping] = useConsultMessages(
-		data.messages,
-		data.connection?.photos,
-		onSendMessage,
-		data.scriptedReplies,
-	);
+	// Care team chat's column: the conversation with the bedside nurse, as on the patient page and in Messages (PRD
+	// Clinical communication COM-011).
+	const chat = useCareTeamChat({ ...data, patientId: data.alert.patientId }, onSendMessage);
+	const { messages, send: sendMessage, typing: nurseTyping } = chat;
 	// Only a new message from the bedside opens the column on its own, in Pathway's place and without moving focus; the
 	// connection dropping doesn't (Nov 5, 2026, user's call). The Messages buttons count what came while the alert wasn't open.
-	if (useNewIncoming(messages) && !messagesOpen) {
+	if (useNewIncoming(chat.arrivals) && !messagesOpen) {
 		setFocusMessages(false);
 		setSidePanel("messages");
 	}
-	const unread = useUnreadMessages(messages, messagesOpen);
+	const unread = useUnreadMessages(chat.arrivals, messagesOpen, chat.seen);
 	const pathwayEscape = React.useRef<(() => boolean) | null>(null);
 	if (escapeRef) escapeRef.current = () => lifecycle.escape() || Boolean(pathwayOpen && pathwayEscape.current?.());
 	// The pathway's column takes focus as it opens, so the keyboard lands there too.
@@ -2224,18 +2222,14 @@ function PatientConsultDialogContent({
 		setFocusMessages(true);
 		setMessagesOpen((current) => !current);
 	};
-	const [messages, sendMessage, nurseTyping] = useConsultMessages(
-		data.messages,
-		data.connection?.photos,
-		onSendMessage,
-		data.scriptedReplies,
-	);
+	const chat = useCareTeamChat(data, onSendMessage);
+	const { messages, send: sendMessage, typing: nurseTyping } = chat;
 	// A new message from the bedside opens the column, and the buttons count the ones not yet seen, as on the alert panel.
-	if (useNewIncoming(messages) && !messagesOpen) {
+	if (useNewIncoming(chat.arrivals) && !messagesOpen) {
 		setFocusMessages(false);
 		setMessagesOpen(true);
 	}
-	const unread = useUnreadMessages(messages, messagesOpen);
+	const unread = useUnreadMessages(chat.arrivals, messagesOpen, chat.seen);
 	const { patient } = data;
 	const toneOf = usePatientTone();
 	const connectionMonitor = useConnectionMonitor(data.monitor, data.connection);

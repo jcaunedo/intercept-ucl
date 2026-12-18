@@ -698,8 +698,9 @@ export const Scenario1HeartFailure: Story = {
 		);
 		// Under the call, the AI Notetaker, started on its own: it asks Kayla before it captures the consultation.
 		await expect(await consult.findByText("Waiting for approval")).toBeInTheDocument();
-		// Messages open too, so her page picks them up.
-		await userEvent.click(consult.getByRole("button", { name: "Care team chat" }));
+		// Messages open too, so her page picks them up. They're her conversation with Kayla, as on the Messages page, so
+		// its unread message counts here too.
+		await userEvent.click(consult.getByRole("button", { name: /^Care team chat(, \d+ new)?$/ }));
 		// The header's and the panel's × (Nov 10, 2026).
 		await expect(await consult.findAllByRole("button", { name: "Close care team chat" })).toHaveLength(2);
 		// Her name leaves the modal for her page; the toasts stay hidden there too.

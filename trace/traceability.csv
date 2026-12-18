@@ -130,3 +130,4 @@ CA-03,prds/client-administration.md,CLA-050;CLA-051,Not met (proposed),"Alert th
 CA-04,prds/client-administration.md,CLA-060,Not met (proposed),"The hospital's sepsis steps apart from SEP-1. Spec only (Dec 16, 2026)"
 CA-05,prds/client-administration.md,CLA-070,Not met (proposed),"Recording consent profile. Spec only (Dec 16, 2026)"
 CA-06,prds/client-administration.md,CLA-080,Not met (proposed),"Audit trail viewer. Spec only (Dec 16, 2026)"
+CC-01,src/layouts/intercept-live/messages/shared-conversations.tsx;src/layouts/intercept-live/messages/bedside-conversations.ts;src/layouts/intercept-live/alert-panel/consult-messages.tsx,COM-001;COM-005;COM-011;MSG-013;MSG-014,Partial,"Care team chat (patient page, alert panel) on the bedside nurse's conversation from the Messages conversations, sent and read in step with the Messages page and tab (Dec 17, 2026); the header count covers only the nurse's conversation; Open in Messages not built"

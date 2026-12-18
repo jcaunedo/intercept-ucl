@@ -25,6 +25,8 @@ import { PatientTonesProvider, usePatientToneStore } from "../shared/patient-ton
 import type { TransitionDecision } from "../patient-details/sections/transition-section";
 import { seedFamilyQuestions, type FamilyQuestion } from "../family-update/family-update-store";
 import { MessagesPanel, hasUrgentUnread, unreadMessageCount, type MessagesPanelProps } from "../messages/messages-panel";
+import { withBedsideConversations } from "../messages/bedside-conversations";
+import { SharedConversationsProvider } from "../messages/shared-conversations";
 import { SchedulePanel, type SchedulePanelProps } from "../schedule/schedule-panel";
 import { InterceptLive, type InterceptLivePage, type InterceptLiveProps, type OpenPatient } from "../intercept-live";
 import {
@@ -173,7 +175,7 @@ function Monitoring({
 	onConsultNote,
 	notices,
 	schedule,
-	messages,
+	messages: messagesProp,
 	inbox,
 	analytics,
 	sepsisCompliance,
@@ -198,6 +200,21 @@ function Monitoring({
 		snapshotOf(censusPatients, patients, patientRecords),
 	);
 	const alertDetails = withConcernDetails(alertDetailsProp, alerts, patientConsults);
+	// One conversation system (PRD Clinical communication COM-001): each patient's thread with their bedside nurse is a
+	// conversation like any other, so Care team chat, the patient's Messages tab and the Messages page show the same one.
+	const messages = React.useMemo(
+		() =>
+			messagesProp && {
+				...messagesProp,
+				conversations: withBedsideConversations(messagesProp.conversations, {
+					consults: patientConsults,
+					alertDetails,
+					patients: censusPatients,
+					hospitals,
+				}),
+			},
+		[messagesProp, patientConsults, alertDetails, censusPatients, hospitals],
+	);
 	// Closing a Resolved toast resets that patient's Monitoring card to no alert.
 	const { closedResolutions, closeResolved } = useClosedResolutions();
 	// Each flag opens what it means and what's behind it now, from the patient's record.
@@ -267,185 +284,194 @@ function Monitoring({
 
 	return (
 		<PatientTonesProvider value={toneStore}>
-			<InterceptLive
-				{...shell}
-				shiftHandoff={handoff}
-				// The specialist's side of a consult, from the Prototype menu (PRD Specialty Care Access §4.3).
-				specialistWorkspace={
-					shell.specialistWorkspace ??
-					(specialistRequests?.specialistNetwork ? { network: specialistRequests.specialistNetwork } : undefined)
-				}
-				// With the conversations, the Sidebar's dot counts what's still unread in them; without, the app's number.
-				unreadMessages={messages ? unreadMessageCount(messages.conversations, readConversations) : shell.unreadMessages}
-				urgentMessages={messages ? hasUrgentUnread(messages.conversations, readConversations) : shell.urgentMessages}
-				// For the flags whose popover leads to an alert's pathway (Fall risk's fall prevention pathway).
-				alerts={alerts}
-				// The Sidebar's Monitoring shows the worst open alert, flashing, from any page.
-				navAlerts={shell.navAlerts ?? { Monitoring: worstOpenSeverity(alerts) }}
-				defaultPage={defaultPage}
-				defaultPatient={defaultPatient}
-				renderAlert={
-					alertDetails
-						? alertPanelRenderer({
-								details: alertDetails,
-								consults: patientConsults,
-								records: patientRecords,
-								alerts,
-								escalationTargets,
-								patientOf: (id) => findPatient(censusPatients ?? [], patients, id),
-								onAlertAction: handleAlertAction,
-								onPathwayDecision,
-								onTransferDecision,
-								onDischargeDecision,
-								onBundleDecision,
-								onConsultChange,
-								onConsultNote,
-							})
-						: shell.renderAlert
-				}
-				renderPatientDetails={(patientId, stepper) =>
-					patientDetailsView(patientId, stepper, {
-						tones: toneStore.tones,
-						patients: flaggedCensusPatients,
-						monitoringPatients: flaggedPatients,
-						records: patientRecords,
-						alerts,
-						escalationTargets,
-						onAlertAction: handleAlertAction,
-						onAction: onPatientDetailsAction,
-						onDischargeDecision,
-						onTransitionDecision,
-						consults: patientConsults,
-						...specialistRequests,
-						...familyUpdates,
-						// The alerts' pathways, on the patient's page too (its Pathway panel and Care plan).
-						alertDetails,
-						onPathwayDecision,
-						onTransferDecision,
-						onBundleDecision,
-						// The Messages page's conversations, so the patient's Messages tab shows theirs, read as on the page.
-						messages: messages
-							? {
-									hospitals,
-									patientRecords,
-									patients: censusPatients,
-									...messages,
-									readIds: readConversations,
-									onRead: readConversation,
-								}
-							: undefined,
-					})
-				}
-				pages={{
-					Monitoring: (
-						<MonitoringPanel
-							records={patientRecords}
-							hospitals={hospitals}
-							patients={monitoringCards}
-							alerts={alerts}
-							escalationTargets={escalationTargets}
-							onOpenPatient={onOpenPatient}
-							onAlertAction={handleAlertAction}
-							liveFeed={liveFeed}
-							onOpenLiveFeed={onOpenLiveFeed}
-							groupedView={groupedView}
-							closedResolutions={closedResolutions}
-							offersFamilyUpdate={Boolean(familyUpdates?.familyContacts)}
-						/>
-					),
-					// The protocols tracking the patients, each opening its page (PRD Sidebar NAV-044). Virtual Sepsis is the
-					// only one in v1, listed even with no one on it.
-					Protocols: (
-						<ProtocolsPanel
-							protocols={[
-								{
-									id: "virtual-sepsis",
-									name: "Virtual Sepsis",
-									description: "Patients with sepsis: at risk on screening, suspected and being evaluated, and confirmed through the bundle",
-									patients: sepsis.cards.length,
-									alerts: sepsis.alerts.filter(isOpenAlert).length,
-									page: "Virtual Sepsis",
-								},
-							]}
-						/>
-					),
-					"Virtual Sepsis": sepsis.cards.length ? (
-						<MonitoringPanel
-							records={patientRecords}
-							hospitals={sepsis.hospitals}
-							patients={sepsis.cards}
-							parent={sepsisPage}
-							overview={sepsisOverview}
-							// Ranked as Monitoring's Sepsis chip ranks them: who needs a sepsis action first (PRD Virtual Sepsis).
-							sepsisOrder
-							alerts={sepsis.alerts}
-							escalationTargets={escalationTargets}
-							onOpenPatient={onOpenPatient}
-							onAlertAction={handleAlertAction}
-							liveFeed={liveFeed}
-							onOpenLiveFeed={onOpenLiveFeed}
-							groupedView={groupedView}
-							closedResolutions={closedResolutions}
-							offersFamilyUpdate={Boolean(familyUpdates?.familyContacts)}
-						/>
-					) : sepsisOverview ? (
-						<NoSepsisPatients parent={sepsisPage}>{sepsisOverview()}</NoSepsisPatients>
-					) : undefined,
-					Schedule: schedule ? <SchedulePanel hospitals={hospitals} {...schedule} /> : undefined,
-					Messages: messages ? (
-						<MessagesPanel
-							hospitals={hospitals}
-							patientRecords={patientRecords}
-							patients={censusPatients}
-							{...messages}
-							readIds={readConversations}
-							onRead={readConversation}
-						/>
-					) : undefined,
-					// The same alerts as Monitoring's, so acknowledging one in the Inbox acknowledges it everywhere.
-					Analytics: analytics ? <AnalyticsPanel {...analytics} /> : undefined,
-					Inbox: inbox ? (
-						<InboxPanel
-							{...inbox}
-							alerts={alerts}
-							patients={[...(censusPatients ?? []), ...patients]}
-							records={patientRecords}
-							onAlertAction={handleAlertAction}
-						/>
-					) : undefined,
-					Patients: flaggedCensusPatients ? (
-						<PatientsPanel
-							records={patientRecords}
-							hospitals={hospitals}
-							patients={flaggedCensusPatients}
-							onOpenPatient={onOpenPatient}
-						/>
-					) : undefined,
-				}}
+			<SharedConversationsProvider
+				conversations={messages?.conversations}
+				readIds={readConversations}
+				onRead={readConversation}
+				onSendMessage={messages?.onSendMessage}
+				patients={censusPatients}
+				hospitals={hospitals}
 			>
-				{/* Raise concern and Escalate, from a card's "…" menu or the patient page's header. */}
-				<EscalationDialogs
-					patients={censusPatients}
-					monitoringPatients={patients}
-					records={patientRecords}
+				<InterceptLive
+					{...shell}
+					shiftHandoff={handoff}
+					// The specialist's side of a consult, from the Prototype menu (PRD Specialty Care Access §4.3).
+					specialistWorkspace={
+						shell.specialistWorkspace ??
+						(specialistRequests?.specialistNetwork ? { network: specialistRequests.specialistNetwork } : undefined)
+					}
+					// With the conversations, the Sidebar's dot counts what's still unread in them; without, the app's number.
+					unreadMessages={messages ? unreadMessageCount(messages.conversations, readConversations) : shell.unreadMessages}
+					urgentMessages={messages ? hasUrgentUnread(messages.conversations, readConversations) : shell.urgentMessages}
+					// For the flags whose popover leads to an alert's pathway (Fall risk's fall prevention pathway).
 					alerts={alerts}
-					escalationTargets={escalationTargets}
-					onAlertAction={handleAlertAction}
-					onRaiseConcern={onRaiseConcern}
-					onEscalatePatient={onEscalatePatient}
-				/>
-				{/* An escalation sent to the clinician, and the answer to one they sent (PRD Escalation ESC-014). */}
-				<EscalationNotices alerts={alerts} patients={everyPatient} />
-				{/* The feed's alerts, so the clinician's own actions (a concern they raise too) don't toast. */}
-				<AlertToasts
-					alerts={alertsProp}
-					patients={patients}
-					onCloseResolved={closeResolved}
-					notices={notices}
-					// A discharged patient has left Monitoring; a notice about them names them from the directory (Scenario 6).
-					noticePatients={censusPatients}
-				/>
-			</InterceptLive>
+					// The Sidebar's Monitoring shows the worst open alert, flashing, from any page.
+					navAlerts={shell.navAlerts ?? { Monitoring: worstOpenSeverity(alerts) }}
+					defaultPage={defaultPage}
+					defaultPatient={defaultPatient}
+					renderAlert={
+						alertDetails
+							? alertPanelRenderer({
+									details: alertDetails,
+									consults: patientConsults,
+									records: patientRecords,
+									alerts,
+									escalationTargets,
+									patientOf: (id) => findPatient(censusPatients ?? [], patients, id),
+									onAlertAction: handleAlertAction,
+									onPathwayDecision,
+									onTransferDecision,
+									onDischargeDecision,
+									onBundleDecision,
+									onConsultChange,
+									onConsultNote,
+								})
+							: shell.renderAlert
+					}
+					renderPatientDetails={(patientId, stepper) =>
+						patientDetailsView(patientId, stepper, {
+							tones: toneStore.tones,
+							patients: flaggedCensusPatients,
+							monitoringPatients: flaggedPatients,
+							records: patientRecords,
+							alerts,
+							escalationTargets,
+							onAlertAction: handleAlertAction,
+							onAction: onPatientDetailsAction,
+							onDischargeDecision,
+							onTransitionDecision,
+							consults: patientConsults,
+							...specialistRequests,
+							...familyUpdates,
+							// The alerts' pathways, on the patient's page too (its Pathway panel and Care plan).
+							alertDetails,
+							onPathwayDecision,
+							onTransferDecision,
+							onBundleDecision,
+							// The Messages page's conversations, so the patient's Messages tab shows theirs, read as on the page.
+							messages: messages
+								? {
+										hospitals,
+										patientRecords,
+										patients: censusPatients,
+										...messages,
+										readIds: readConversations,
+										onRead: readConversation,
+									}
+								: undefined,
+						})
+					}
+					pages={{
+						Monitoring: (
+							<MonitoringPanel
+								records={patientRecords}
+								hospitals={hospitals}
+								patients={monitoringCards}
+								alerts={alerts}
+								escalationTargets={escalationTargets}
+								onOpenPatient={onOpenPatient}
+								onAlertAction={handleAlertAction}
+								liveFeed={liveFeed}
+								onOpenLiveFeed={onOpenLiveFeed}
+								groupedView={groupedView}
+								closedResolutions={closedResolutions}
+								offersFamilyUpdate={Boolean(familyUpdates?.familyContacts)}
+							/>
+						),
+						// The protocols tracking the patients, each opening its page (PRD Sidebar NAV-044). Virtual Sepsis is the
+						// only one in v1, listed even with no one on it.
+						Protocols: (
+							<ProtocolsPanel
+								protocols={[
+									{
+										id: "virtual-sepsis",
+										name: "Virtual Sepsis",
+										description: "Patients with sepsis: at risk on screening, suspected and being evaluated, and confirmed through the bundle",
+										patients: sepsis.cards.length,
+										alerts: sepsis.alerts.filter(isOpenAlert).length,
+										page: "Virtual Sepsis",
+									},
+								]}
+							/>
+						),
+						"Virtual Sepsis": sepsis.cards.length ? (
+							<MonitoringPanel
+								records={patientRecords}
+								hospitals={sepsis.hospitals}
+								patients={sepsis.cards}
+								parent={sepsisPage}
+								overview={sepsisOverview}
+								// Ranked as Monitoring's Sepsis chip ranks them: who needs a sepsis action first (PRD Virtual Sepsis).
+								sepsisOrder
+								alerts={sepsis.alerts}
+								escalationTargets={escalationTargets}
+								onOpenPatient={onOpenPatient}
+								onAlertAction={handleAlertAction}
+								liveFeed={liveFeed}
+								onOpenLiveFeed={onOpenLiveFeed}
+								groupedView={groupedView}
+								closedResolutions={closedResolutions}
+								offersFamilyUpdate={Boolean(familyUpdates?.familyContacts)}
+							/>
+						) : sepsisOverview ? (
+							<NoSepsisPatients parent={sepsisPage}>{sepsisOverview()}</NoSepsisPatients>
+						) : undefined,
+						Schedule: schedule ? <SchedulePanel hospitals={hospitals} {...schedule} /> : undefined,
+						Messages: messages ? (
+							<MessagesPanel
+								hospitals={hospitals}
+								patientRecords={patientRecords}
+								patients={censusPatients}
+								{...messages}
+								readIds={readConversations}
+								onRead={readConversation}
+							/>
+						) : undefined,
+						// The same alerts as Monitoring's, so acknowledging one in the Inbox acknowledges it everywhere.
+						Analytics: analytics ? <AnalyticsPanel {...analytics} /> : undefined,
+						Inbox: inbox ? (
+							<InboxPanel
+								{...inbox}
+								alerts={alerts}
+								patients={[...(censusPatients ?? []), ...patients]}
+								records={patientRecords}
+								onAlertAction={handleAlertAction}
+							/>
+						) : undefined,
+						Patients: flaggedCensusPatients ? (
+							<PatientsPanel
+								records={patientRecords}
+								hospitals={hospitals}
+								patients={flaggedCensusPatients}
+								onOpenPatient={onOpenPatient}
+							/>
+						) : undefined,
+					}}
+				>
+					{/* Raise concern and Escalate, from a card's "…" menu or the patient page's header. */}
+					<EscalationDialogs
+						patients={censusPatients}
+						monitoringPatients={patients}
+						records={patientRecords}
+						alerts={alerts}
+						escalationTargets={escalationTargets}
+						onAlertAction={handleAlertAction}
+						onRaiseConcern={onRaiseConcern}
+						onEscalatePatient={onEscalatePatient}
+					/>
+					{/* An escalation sent to the clinician, and the answer to one they sent (PRD Escalation ESC-014). */}
+					<EscalationNotices alerts={alerts} patients={everyPatient} />
+					{/* The feed's alerts, so the clinician's own actions (a concern they raise too) don't toast. */}
+					<AlertToasts
+						alerts={alertsProp}
+						patients={patients}
+						onCloseResolved={closeResolved}
+						notices={notices}
+						// A discharged patient has left Monitoring; a notice about them names them from the directory (Scenario 6).
+						noticePatients={censusPatients}
+					/>
+				</InterceptLive>
+			</SharedConversationsProvider>
 		</PatientTonesProvider>
 	);
 }
