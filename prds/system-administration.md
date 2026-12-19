@@ -6,8 +6,9 @@ status: proposed — confirm with Albert and Intercept
 <!--
 Created: Dec 16, 2026
 Created by: Julio Caunedo
-Last updated: Dec 16, 2026
-Latest update: Created.
+Last updated: Dec 19, 2026
+Latest update: System Administration is deferred to a later phase, while this phase works on the Clinical workspace (§1); that settles how deep the prototype goes (SYA-OD-01). Why: agreed with Intercept's clinicians in the December client meeting.
+Recent updates: The PRD was created on Dec 16, 2026.
 Scope: System Administration in Intercept Live: what Intercept's own System Administrator sees and does in the Administration workspace. The hospital list, each hospital's integration health and the AI agent registry. Built today: the workspace switch and the Sidebar, with empty pages.
 Purpose: Turns SA-01 to SA-04 into pages that can be designed, and keeps Intercept's side of Administration apart from the hospital's (PRD Client Administration): different users, different reach, different Sidebar.
 -->
@@ -21,8 +22,8 @@ Purpose: Turns SA-01 to SA-04 into pages that can be designed, and keeps Interce
 **Description:** Where Intercept sees which hospitals run on the platform, whether their data is arriving, and what each AI agent is allowed to do.  
 **Source:** `src/layouts/intercept-live/intercept-live.tsx` (`administrationGroups`, the pages' empty states)  
 **Figma:** intercept.ds `sidebar` Role=Administration (`1001:544`); no Administration page is drawn  
-**Status:** Draft. Nothing built beyond the Sidebar and empty pages. Every ⚠️ **Assumption:** and **Decision needed:** below is listed in §11  
-**Last updated:** December 16, 2026
+**Status:** Draft, deferred to a later phase (§1). Nothing built beyond the Sidebar and empty pages. Every ⚠️ **Assumption:** and **Decision needed:** below is listed in §11  
+**Last updated:** December 19, 2026
 
 ---
 
@@ -35,6 +36,8 @@ Intercept runs one platform for many hospitals. The System Administrator needs t
 3. **What may each AI agent do, and do clinicians accept what it suggests?** (System, SYA-030)
 
 It's read only in this phase. The requirements ask for a list, a health view and a registry (SA-01 to SA-03), not for controls, and a hospital's settings belong to the hospital.
+
+✅ **Resolved:** deferred to a later phase. This phase works on the Clinical workspace; the Sidebar and its empty pages stay as they are, and nothing more is built until then. This PRD stays as the definition for when the work is picked up (December client meeting).
 
 ℹ️ Related specs: a hospital's own settings (write-back, access, thresholds, sepsis protocol, consent) are in [client-administration.md](client-administration.md); the Sidebar's items in [sidebar.md](sidebar.md) ("NAV-021 — Administration items"); the workspace switch in [account-menu.md](account-menu.md) ("ACM-010 — Workspace switcher"); what a clinician sees when a hospital's feed drops in [clinical-surveillance.md](clinical-surveillance.md) ("CSU-010 — Three states per hospital").
 
@@ -110,7 +113,7 @@ A hospital's state and a feed's state use the words clinicians already read, so 
 
 ### SYA-005 — The workspace and its pages
 
-The System Administrator has Administration and Marketplace, and lands on Administration's first page ([sidebar.md](sidebar.md), "NAV-010 — Workspaces"). Of the Sidebar's six items, this phase designs two: **Hospitals** and **System**, which is tagged **Intercept only**. A hospital's staff never see this Sidebar.
+The System Administrator has Administration and Marketplace, and lands on Administration's first page ([sidebar.md](sidebar.md), "NAV-010 — Workspaces"). Of the Sidebar's six items, this PRD defines two, for the later phase (§1): **Hospitals** and **System**, which is tagged **Intercept only**. A hospital's staff never see this Sidebar.
 
 ⚠️ **Decision needed (SYA-OD-02):** the workspace lands on **Operations**, whose module is deferred, so the first thing an administrator sees is an empty page. Recommended: land on **Hospitals** until Operations is designed.
 
@@ -270,7 +273,6 @@ How often clinicians take what an agent suggests, across the network, over the l
 
 | ID | Question | Owner | Affects |
 |---|---|---|---|
-| SYA-OD-01 | 🙋 How deep the prototype goes: designed screens only, or working on sample data (Requirements Q-07). Recommended: Hospitals and a hospital's page working, System designed. | Albert | Everything |
 | SYA-OD-02 | ⚠️ **Decision needed:** where the workspace lands while Operations is deferred. Recommended: Hospitals. | Product | SYA-005, NAV-010 |
 | SYA-OD-03 | ⚠️ **Decision needed:** what the deferred modules' pages say. Recommended: "Not shown in this phase". | Product | SYA-005 |
 | SYA-OD-04 | ⚠️ **Assumption:** a hospital's statuses are Active, Setting up and Suspended. | Intercept | SYA-010 |
@@ -281,6 +283,12 @@ How often clinicians take what an agent suggests, across the network, over the l
 | SYA-OD-09 | 🙋 Whether the two revenue agents are listed (Q-10 asks whether those items appear only in an investor version). Recommended: leave them out until Q-10 is answered. | Albert | SYA-030 |
 | SYA-OD-10 | ⚠️ **Decision needed:** the agents' names here: the spec's working names, or what clinicians see. Recommended: what clinicians see. | Product | SYA-030 |
 | SYA-OD-11 | ⚠️ **Assumption:** how acceptance is counted (30 days, elapsed apart, modified counts as taken, network-wide). | Clinical, Intercept | SYA-031 |
+
+### Settled
+
+Their rules are in the sections named here; the IDs stay so they're never reused.
+
+- **SYA-OD-01** → 1. Overview
 
 ## 12. Dependencies
 

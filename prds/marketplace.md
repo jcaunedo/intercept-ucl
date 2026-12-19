@@ -6,9 +6,9 @@ status: proposed — confirm with Albert and Intercept
 <!--
 Created: Dec 11, 2026
 Created by: Julio Caunedo
-Last updated: Dec 11, 2026
-Latest update: Contracts & billing's empty state now reads "Not shown in this phase" / "Contracts and billing will appear here once the Marketplace launches.", as Earnings does (MKT-003). Why: its old copy promised rates and invoices, which SC-09 keeps out of this phase.
-Recent updates: Created earlier on Dec 11, 2026: the workspace's three sides, what each page does, the rules they share, the Marketplace Curator, a capability × role table and the open decisions.
+Last updated: Dec 19, 2026
+Latest update: the Marketplace is explored now and the prototype grows toward it, in two stages: first inside one health system in one state, then nationally once licensing allows (§1.4). Added the use case of a specialist at another of the system's hospitals, and two open questions: a health system's own marketplace (MKT-OD-14) and cross-state licensing (MKT-OD-15). Why: Intercept's clinicians decided it in the December client meeting; they see it as a selling point for hospitals that want only the technology.
+Recent updates: On Dec 11, 2026, Contracts & billing's empty state was changed to say it isn't part of this phase, as Earnings does (MKT-003). The PRD was created the same day: the workspace's three sides, what each page does, the rules they share, the Marketplace Curator, a capability × role table and the open decisions.
 Scope: The Marketplace workspace in Intercept Live: its three sides (the independent clinician, the hospital requesting coverage, Intercept oversight), what each page is for, its two transaction types (shift coverage and specialist consults), the Marketplace Curator, the rules every page follows, and what stays out until the 2027 Marketplace build. Built today: the workspace switch, Intercept oversight's Sidebar with empty pages, and the specialist's Consults (`specialist-workspace/`).
 Purpose: Gives the Marketplace one home. The Sidebar owns its items (NAV-022), Specialty Care Access owns the consult, Schedule owns Open shifts inside Clinical; this PRD owns what the workspace does and the rules its pages share, so they're settled before the pages are designed.
 -->
@@ -23,7 +23,7 @@ Purpose: Gives the Marketplace one home. The Sidebar owns its items (NAV-022), S
 **Source:** `src/layouts/intercept-live/intercept-live.tsx` (`marketplaceGroups`, `workspaceNav`, the Marketplace pages' empty states), `src/layouts/intercept-live/specialist-workspace/specialist-workspace.tsx` (`SpecialistWorkspace`: the independent clinician's Sidebar and Consults)  
 **Figma:** intercept.ds `sidebar` Role=Marketplace (`1001:544`); no Marketplace page is drawn  
 **Status:** Draft. Concept depth in the Spec (full specification deferred to the 2027 build); ships as **Preview** while its Phase 2 scope is confirmed (MKT-OD-01). Built: the switch, Intercept oversight's Sidebar and empty pages, the specialist's Consults. Not built: the independent clinician's other pages (empty states), the hospital's side and the Curator's. Every ⚠️ **Decision needed:** below is listed in §13  
-**Last updated:** December 11, 2026
+**Last updated:** December 19, 2026
 
 ---
 
@@ -45,6 +45,7 @@ The workspace has three sides, each with its own Sidebar ([sidebar.md](sidebar.m
 1. System Specification (`documents/Intercept Live - Virtual Care OS - System Specifications.md`): §5.18 Marketplace (two transaction types, the Marketplace Curators, encounter-scoped patient-side participants, take-rate accounting and settlement), §3.10 Independent Clinician, §6.7 Eligibility Rules Engine, §6.24 Billing, §7.35 Stripe Connect, §9.2 (three workspaces).
 2. Requirements specification snapshot (`documents/specs/requirements-specification.md`): SC-07 (the specialist's own consult view), SC-08 (network view, read only), SC-09 (no pricing, booking, take rate or settlement shown; DEC-03).
 3. Left Nav Spec (`documents/Intercept Live — Left Nav Spec.md`): the Marketplace workspace's sides, items and landing pages; "Preview" while its Phase 2 scope is confirmed; ⌘K's scope in Marketplace; the Marketplace's entry points in Clinical.
+4. Client meeting, December 2026 (`documents/meetings/Physician Marketplace Development.md`): the Marketplace explored now, its two stages, a specialist from another of the health system's hospitals, cross-state licensing.
 
 ### 1.2 What's in this PRD
 
@@ -55,6 +56,7 @@ The workspace has three sides, each with its own Sidebar ([sidebar.md](sidebar.m
 | **Hospital's side** | §5.18 | MKT-030 to MKT-033 |
 | **Intercept oversight** | SC-08; §5.18 | MKT-040 to MKT-042 |
 | **Marketplace Curator** | §5.18; SCA-029 | MKT-004, MKT-042 |
+| **How it rolls out** (its two stages) | Client meeting, December 2026 | §1.4 |
 
 ### 1.3 Out of scope
 
@@ -67,6 +69,21 @@ The workspace has three sides, each with its own Sidebar ([sidebar.md](sidebar.m
 | Self-registration, KYC, tax forms, payout setup | The 2027 Marketplace build (§3.10, §7.35) |
 | Disputes, quality assurance, supply-demand balancing, liquidity monitoring | The 2027 Marketplace build (§5.18) |
 | Patient-side participants in a consult (consent, the family joining) | [specialty-care-access.md](specialty-care-access.md) (SCA-044) |
+
+### 1.4 How it rolls out
+
+✅ **Resolved:** the Marketplace is explored now, ahead of the 2027 build, and the prototype grows toward it. Intercept's clinicians see it as a selling point for hospitals that want the technology without Intercept's clinical services: "Uber for physicians", where an eligible specialist takes a request as a driver takes the next fare (SCA-023).
+
+It comes in two stages, set by licensing law rather than by the product:
+
+1. **Inside one health system, in one state (the next one to two years).** A health system's own marketplace: its hospitals in one state, its clinicians credentialed by the system and licensed in that state. A hospital without a specialty reaches the system's specialist at another of its hospitals, hundreds of miles away, instead of sending the patient outside the system. E.g. Integris (16 hospitals in Oklahoma) or Cleveland Clinic (eight hospitals in Ohio).
+2. **National (about five years out).** Open across states once one national license lets a physician practice anywhere in the US. The platform is ready when the law follows.
+
+ℹ️ The first stage fits MKT-002 as it stands: every clinician is licensed in the patient's state and privileged at the hospital.
+
+🙋 **Open question:** whether a health system's marketplace is limited to its own hospitals and clinicians in the first stage, and how it joins the wider network later (MKT-OD-14).
+
+🙋 **Open question:** whether any state lets an out-of-state physician consult without its license (a second opinion, a telemedicine permit, an exception for underserved areas). If so, MKT-002 would need an exception; until then it holds (MKT-OD-15).
 
 ## 2. Users and use cases
 
@@ -85,6 +102,7 @@ The workspace has three sides, each with its own Sidebar ([sidebar.md](sidebar.m
 | Use case | Who | What happens |
 |---|---|---|
 | **Answer an Emergent consult** | Specialist | Consults rings; they accept and the consult opens (SCA-031). Built |
+| **Reach a specialist elsewhere in the system** | Clinician at one of a health system's hospitals | A hand injury in an ED with no hand surgeon: a hand surgeon at another of the system's hospitals accepts the request, looks at the X-ray on video and says whether the patient needs the nearest hospital now, or a splint and a follow-up next week (§1.4, SCA-023) |
 | **Pick up a weekend shift** | Independent clinician | Open shifts lists a Saturday night at Sidney Regional; they take it and it moves to My bookings (MKT-021) |
 | **Cover a gap** | Hospital | Posts a coverage request for a Sunday-night Critical Care RN; Requests shows it Open until someone books it (MKT-030, MKT-031) |
 | **Watch the network** | Intercept oversight | Requests shows every open request and consult, and how long each has waited (MKT-040) |
@@ -308,7 +326,7 @@ The consults taken by a specialist outside the hospital's service agreements, wa
 
 | ID | Question | Owner | Affects |
 |---|---|---|---|
-| MKT-OD-01 | 🙋 Whether the Marketplace is in Phase 2 scope: ships as Preview, or stays hidden (NAV-OD-01). | Intercept | The whole workspace |
+| MKT-OD-01 | 🙋 Whether the Marketplace ships in Phase 2 as Preview, or stays hidden (NAV-OD-01). ℹ️ It's explored now and the prototype grows toward it (§1.4). | Intercept | The whole workspace |
 | MKT-OD-02 | ⚠️ **Decision needed:** where Agreements to process lives and who sees it. Recommended: a view of Requests for the Intercept-side Curator. | Product, Intercept | MKT-042 |
 | MKT-OD-03 | ⚠️ **Decision needed:** keep Earnings and Contracts & billing as "not shown in this phase" pages, or hide them until 2027. Recommended: keep them (NAV-022's ⚠️ **Risk:**). Both pages' copy already says they're not part of this phase (MKT-003). | Intercept | MKT-003 |
 | MKT-OD-04 | ⚠️ **Decision needed:** whether a Client-side Curator approves an independent clinician before they book shifts at the hospital. Recommended: once per clinician and hospital, never per shift. | Intercept, hospitals | MKT-004, MKT-032 |
@@ -321,3 +339,5 @@ The consults taken by a specialist outside the hospital's service agreements, wa
 | MKT-OD-11 | 🙋 Which side intercept.ds Role=Marketplace draws, and whether the hospital side lists Open shifts (NAV-OD-11). | Design, Intercept | MKT-011, MKT-033 |
 | MKT-OD-12 | 🙋 Taking a shift: instant booking or a request the hospital approves; one answer with Schedule (SCH-OD-04). | Product, Operations | MKT-021 |
 | MKT-OD-13 | 🙋 Whether a consult from Request specialist is called a request in Marketplace › Requests, beside coverage requests (glossary conflict 11). | Product | MKT-001, MKT-031 |
+| MKT-OD-14 | 🙋 Whether a health system's marketplace is limited to its own hospitals and clinicians in the first stage, and how it joins the wider network later. | Intercept | §1.4, MKT-002, MKT-004 |
+| MKT-OD-15 | 🙋 Whether any state lets an out-of-state physician consult without its license (a second opinion, a telemedicine permit, an exception for underserved areas). Intercept's clinicians are looking into it; none is verified. | Intercept (Diego Reino, Israel Villanueva) | MKT-002, SCA-020 |

@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 11, 2026
 Created by: Julio Caunedo
-Last updated: Dec 16, 2026
-Latest update: each family contact's avatar color is chosen among the patient's contacts, so no two share one and they look as different as possible (FAM-011). Why: with a color from the name alone, relatives could get the same color or two alike, which made them hard to tell apart.
-Recent updates: On Dec 15, 2026, the panel's To became a dropdown with each person's avatar (FAM-030), everyone picked to start, so the clinician picks or adds who gets the update without leaving the panel. The hospital's record can hold several family contacts (FAM-010), and a reply starts with whoever asked (FAM-021). The family update was also set as in this phase only as the scenarios need it, to confirm with Intercept (FAM-OD-01).
+Last updated: Dec 19, 2026
+Latest update: the draft is written in the family contact's preferred language (FAM-031); whether the clinician reviews it with the English beside it stays open (FAM-OD-04). The video call records the client's ask: the family joins rounds from a text message link, timed with the rounds (FAM-050, FAM-OD-09). Why: Intercept's clinicians asked for both in the December client meeting.
+Recent updates: On Dec 16, 2026, each family contact's avatar color was chosen among the patient's contacts, so no two look alike (FAM-011). On Dec 15, the panel's To became a dropdown with each person's avatar (FAM-030), the record could hold several family contacts (FAM-010), and a reply started with whoever asked (FAM-021).
 Scope: The family update in Intercept Live's Clinical workspace: a plain-language update to a patient's designated family contact, drafted by Intercept Live, that a clinician sends as drafted, edits or doesn't send; the reply to a question from the family; the family's link; the video call is defined, out of this phase. Built: the panel, with a draft for every patient who has a family contact and the patient's History, the family's message in the Inbox, the Live feed lines, Couldn't send, and the family's phone; out of this phase: the video call (FAM-OD-09).
 Purpose: Defines the family update before it's designed, so the draft, the clinician's decision and what reaches the family follow one rule, and the open decisions are settled first.
 -->
@@ -23,7 +23,7 @@ Purpose: Defines the family update before it's designed, so the draft, the clini
 **Source:** `src/layouts/intercept-live/family-update/` (`family-recipients.tsx`: `FamilyRecipients`, the To dropdown; `family-update.tsx`: `FamilyUpdate`, the panel's body, and `FamilyPhone`, the family's screen; `family-update-store.ts`), `patient-details/consult-panels.tsx` (`PatientFamilyUpdatePanel`), the Family contact cards (`FamilyContactCard` in `patient-details/patient-overview.tsx`, `ChartFamilyContactCard` in `patient-details/sections/chart-section.tsx`), the Create menu in `patient-details/patient-details.tsx`, the Inbox's Family messages (`inbox/family-inbox-items.ts`, `inbox/inbox-panel.tsx`); sample data `family-update/sample-data/sample-family-updates.ts` and `sample-data/sample-family-contacts.ts`. Also `shared/quick-requests.tsx` (/family, a message to the bedside nurse)  
 **Figma:** none for the screens; the family message icon is intercept.ds `message-family` (`1865:18694`), UCL's `MessageFamilyIcon`  
 **Status:** In this phase only as the scenarios need it, to confirm with Intercept (FAM-OD-01). Built, with a draft for every patient with a family contact and the family's message (FAM-021), Margaret Hayes (Scenario 1) the demo's, pending Intercept's validation and FAM-OD-01; the video call (FAM-050) defined, out of this phase, to confirm with Intercept (FAM-OD-09)  
-**Last updated:** December 16, 2026
+**Last updated:** December 19, 2026
 
 ---
 
@@ -41,6 +41,7 @@ The rule that holds it together: **nothing reaches the family that a clinician h
 2. Design update spec (`documents/specs/design-update-spec.md`): DU-26 (new component: family update; the family's phone screen can be a mock; Scenario 1).
 3. Client notes (`documents/slack-notes-from-client.md`), Idea 1, "Enhancing Family Engagement": a notification to the designated contact when the clinician starts an encounter, a video update that can loop in the bedside RN, and scheduling a follow-up; consent, authorized-contact verification and notification preferences.
 4. System Specification §5.3 and §5.18 (patient-side participants are encounter-scoped).
+5. Client meeting, December 2026 (`documents/meetings/Physician Marketplace Development.md`): the family joining rounds by video from a text message link; the update in plain language and in the family's own language.
 
 ## 2. Users and use cases
 
@@ -84,7 +85,7 @@ Each update records its outcome, as every suggestion does (BR-07): **Sent as dra
 The designated contact comes from the hospital's record: their name, how they're related, their mobile number and their preferred language. ~~One designated contact per patient in the record.~~ ✅ **Resolved:** the record can hold several family contacts, the designated one first; updates can go to any of them. Others can be added in Intercept (FAM-011). The draft panel shows them at the top, in To (FAM-030).
 
 - **No contact on record:** **Update family** stays in the menu, and the panel says "No family contact on record. Add one on the patient's Overview or Chart, or in {hospital}'s record, to send updates." with nothing to send. Intercept Live doesn't edit the record's contact; one added in Intercept can receive updates (FAM-011).
-- **Preferred language not English:** see FAM-OD-04.
+- **Preferred language not English:** the draft is in their language (FAM-031); whether the clinician sees the English beside it is FAM-OD-04.
 
 Each scenario patient's contact, following what their scenario already says about the family (FAM-OD-03). The rest of the census has one too, following each chart's social history (the wife a patient lives with, the daughter who is their healthcare proxy), except three kept for the No contact state: Michael Wilson and Keith Norman, who live alone, and Thomas Walker, whose record names nobody. James Anderson has four, all his children: Mark (son, who he lives with, the designated contact), Laura (daughter), Peter (son) and Beth (daughter).
 
@@ -180,7 +181,7 @@ Example, Margaret Hayes, Scenario 1, 06:10:
 
 ℹ️ The prototype's draft for Margaret Hayes follows her record as Scenario 1 plays, so it never says what her chart doesn't: before the alert, holding but needing more oxygen (up from 2 to 4 L, NEWS2 up from 4 to 5), as her record's brief says; then a harder time breathing during it (the team deciding on treatment), and the example above once she's kept at Chadron (06:00).
 
-Every patient with a family contact has a draft, written from their record's brief so it never says what the chart doesn't. A scenario patient's draft follows their scenario's stages as Margaret's does (Dale Reynolds, Rosa Medina, Tyler Kessler, Walter Pierce, Linda Shaw). The draft names the signed-in clinician as who's writing ("Dr. Joanna Smith, the critical care doctor" for an intensivist) and gives the patient's hospital's nurses' station. It leaves out what the family may not know or that isn't theirs to hear: why a patient ran short of a medicine (Tyler Kessler's insulin, Linda Shaw's apixaban), a mental health diagnosis, a discharge date (Harold Jacobs "ready for home", no day). For a patient transferred out (Linda Shaw), the closing says the receiving hospital will update them from there. ⚠️ **Gap:** Lucía Ortega's husband reads Spanish best; his draft is in English until FAM-OD-04 is settled.
+Every patient with a family contact has a draft, written from their record's brief so it never says what the chart doesn't. A scenario patient's draft follows their scenario's stages as Margaret's does (Dale Reynolds, Rosa Medina, Tyler Kessler, Walter Pierce, Linda Shaw). The draft names the signed-in clinician as who's writing ("Dr. Joanna Smith, the critical care doctor" for an intensivist) and gives the patient's hospital's nurses' station. It leaves out what the family may not know or that isn't theirs to hear: why a patient ran short of a medicine (Tyler Kessler's insulin, Linda Shaw's apixaban), a mental health diagnosis, a discharge date (Harold Jacobs "ready for home", no day). For a patient transferred out (Linda Shaw), the closing says the receiving hospital will update them from there. ✅ **Resolved:** the draft is written in the family contact's preferred language, as the hospital's record gives it, in the same plain words; the client asked for it in the December meeting. ⚠️ **Not built:** Lucía Ortega's husband reads Spanish best, and his draft is still in English. 🙋 **Open question:** whether the clinician reviews the draft with the English beside it (FAM-OD-04).
 
 ### FAM-032 — What Intercept Live never does in a draft
 
@@ -217,6 +218,8 @@ The update goes to the contact's mobile number as a text message with a secure l
 ### FAM-050 — Invite to a video call
 
 With **Invite to a video call** on, the update ends with **Join video call** on the family's screen. When the family joins, the clinician gets "Karen Hayes is waiting to join" and starts the call from the patient's page; the video consult opens with the family's tile beside the bedside camera ([video-consult.md](video-consult.md)). **Ask the bedside nurse to join** notifies the bedside nurse's phone (the Family update row of [bedside-camera.md](bedside-camera.md)). The AI Notetaker asks for the family's approval like anyone else on the call, as in a specialist consult (SCA-044). ⚠️ **Gap:** the notetaker doesn't ask the patient or family yet ([video-consult.md](video-consult.md), VID-011).
+
+ℹ️ Intercept's clinicians asked for this in the December client meeting, timed with rounds: the bedside team knows when the remote physician rounds, the family gets a text message link then, and one tap puts them on the call with the patient, the bedside nurse and the physician, in place of a phone held up in the room. Intercept already sends doctors a link like this through Seba.
 
 Out of this phase (FAM-OD-09): the update, the family's messages and the history show the flow. This section stays as the definition for a later phase; nothing in it is built.
 
@@ -308,11 +311,11 @@ Family updates and messages stay in the patient page's panel, and a message from
 |---|---|---|---|
 | FAM-OD-01 | 🙋 Whether the family update is in this phase, and in which scenario (D-12). The Design Phase Team Brief doesn't name it, and CC-08 is Should only as the scenarios need it (S\*, D-12). ℹ️ Built for Scenario 1 (Margaret Hayes) on Dec 14, 2026, with drafts for every patient with a contact, to confirm with Intercept | Intercept | Scenario 1, as DU-26 and the requirements' Act 1 say: after the 06:00 resolution |
 | FAM-OD-02 | 🙋 Whether a Critical Care RN can send an update, or only draft it | Clinical | Draft and send, as they already update families by phone |
-| FAM-OD-04 | 🙋 A contact whose preferred language isn't English: draft in their language, with the English beside it for the clinician, or English only | Clinical, Product | Their language, with the English beside it; the clinician reviews the English |
+| FAM-OD-04 | 🙋 A contact whose preferred language isn't English: whether the clinician reviews the draft with the English beside it. ℹ️ The draft is in their language (FAM-031) | Clinical, Product | The English beside it; the clinician reviews the English |
 | FAM-OD-06 | 🙋 When an unsent draft counts as Left unsent (BR-07's "elapsed") | Product | At the end of the clinician's shift |
 | FAM-OD-07 | 🙋 The draft's voice: the sending clinician in the first person, or the care team | Clinical | The sending clinician (FAM-031) |
 | FAM-OD-08 | 🙋 How long the family's link works | Privacy, Product | Until the patient leaves the hospital (FAM-041) |
-| FAM-OD-09 | 🙋 Whether the video call is in the prototype. ℹ️ Out of this phase for now (FAM-050), to confirm with Intercept: CC-08 lists the video invite as optional, and the family engagement idea is still to place (D-12, CI-15) | Intercept | Not in this phase (FAM-050) |
+| FAM-OD-09 | 🙋 Whether the video call is in the prototype. ℹ️ Out of this phase for now (FAM-050), to confirm with Intercept: CC-08 lists the video invite as optional, and the family engagement idea is still to place (D-12, CI-15). ℹ️ In the December client meeting Intercept's clinicians asked for the family to join rounds this way (FAM-050) | Intercept | Not in this phase (FAM-050) |
 | FAM-OD-11 | 🙋 The client's other family ideas: a notification when a clinician starts an encounter, and scheduling a follow-up | Intercept, via Carlos | Out of this phase; place with the Dec 5 decision on the three new ideas |
 | FAM-OD-12 | 🙋 The `FAM-` prefix for this PRD's IDs | Team | Keep `FAM-` |
 | FAM-OD-13 | 🙋 Whether a family contact added in Intercept (the Family contact card's "+") can receive a family update, and what consent and verification that needs (FAM-011, FAM-002) | Product, Privacy, Intercept | Yes, picked in the panel's To with the record's contact; consent and verification follow the hospital's process (FAM-002) |

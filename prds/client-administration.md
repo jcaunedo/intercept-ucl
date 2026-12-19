@@ -6,9 +6,9 @@ status: proposed — confirm with Albert and Intercept
 <!--
 Created: Dec 16, 2026
 Created by: Julio Caunedo
-Last updated: Dec 17, 2026
-Latest update: The settings a hospital makes for escalation and for a clinician's concern (its categories, Spec §5.6) link to the new PRDs Escalation and Clinician concerns, with the response times and criteria an escalation may need (ESC-OD-11, ESC-OD-13) and a concern's review time and events (CNC-OD-03, CNC-OD-04).
-Recent updates: The PRD was created on Dec 16, 2026.
+Last updated: Dec 19, 2026
+Latest update: Client Administration is deferred to a later phase, while this phase works on the Clinical workspace (§1); that settles how deep the prototype goes (CLA-OD-01). Why: agreed with Intercept's clinicians in the December client meeting.
+Recent updates: On Dec 17, 2026, the settings a hospital makes for escalation and for a clinician's concern were linked to the new PRDs Escalation and Clinician concerns (ESC-OD-11, ESC-OD-13, CNC-OD-03, CNC-OD-04). The PRD was created on Dec 16, 2026.
 Scope: Client Administration in Intercept Live: where a hospital's own administrator sets how the platform works at that hospital. Integrations and write-back, clinician access, alert thresholds, the hospital's sepsis protocol, recording consent and the audit trail. Nothing is built; the prototype has only Intercept's side of the workspace.
 Purpose: Turns CA-01 to CA-06 into pages that can be designed, and gives the hospital settings other PRDs rely on one owner, so each one is defined once.
 -->
@@ -21,8 +21,8 @@ Purpose: Turns CA-01 to CA-06 into pages that can be designed, and gives the hos
 **Audience:** The Client Administrator (Spec §3.8), who sets up their own hospital, and the Client Manager (§3.9), who sees the same pages and changes nothing  
 **Description:** Where a hospital decides what connects to Intercept, who can see its patients, when Intercept alerts, and which protocol it follows.  
 **Figma:** none. intercept.ds `sidebar` draws only Intercept's side of Administration (NAV-OD-03)  
-**Status:** Draft. Nothing built, the hospital's Sidebar included. Every ⚠️ **Assumption:** and **Decision needed:** below is listed in §13  
-**Last updated:** December 17, 2026
+**Status:** Draft, deferred to a later phase (§1). Nothing built, the hospital's Sidebar included. Every ⚠️ **Assumption:** and **Decision needed:** below is listed in §13  
+**Last updated:** December 19, 2026
 
 ---
 
@@ -31,6 +31,8 @@ Purpose: Turns CA-01 to CA-06 into pages that can be designed, and gives the hos
 Each client hospital works its own way: its protocols, its rules on recording, how far it lets Intercept write into its record. Intercept follows its clients' protocols and has no separate practice (BR-15), so these are the hospital's settings, changed by the hospital.
 
 What matters most is the link between a setting and a clinician's screen. When the administrator at Sidney Regional turns off order write-back, the intensivist signing an order for a Sidney patient reads **Send to the hospital team** instead. That's the workflow to show end to end (WF-10).
+
+✅ **Resolved:** deferred to a later phase. This phase works on the Clinical workspace; nothing here is built until then, and the prototype keeps only Intercept's side of the workspace. This PRD stays as the definition for when the work is picked up (December client meeting).
 
 ℹ️ Related specs: Intercept's side of the workspace is in [system-administration.md](system-administration.md); the Sidebar's items in [sidebar.md](sidebar.md) ("NAV-021 — Administration items"); the workspace switch in [account-menu.md](account-menu.md) ("ACM-010 — Workspace switcher"). What each setting changes for the clinician belongs to the PRD of that screen, linked in each section.
 
@@ -383,7 +385,6 @@ The Client Manager sees each setting as text, not a disabled control, and one li
 
 | ID | Question | Owner | Affects |
 |---|---|---|---|
-| CLA-OD-01 | 🙋 How deep the prototype goes (Requirements Q-07). Recommended: order write-back and one sepsis step working end to end (WF-10), the rest designed. | Albert | Everything |
 | CLA-OD-02 | ⚠️ **Decision needed:** how the prototype becomes the hospital's administrator. Recommended: Prototype › Signed in as. | Product | CLA-010 |
 | CLA-OD-03 | ⚠️ **Assumption:** a change applies to new work only; what's under way keeps the setting it started with. | Clinical | CLA-002 |
 | CLA-OD-04 | ⚠️ **Assumption:** thresholds need a named authorizer too, stated by the administrator. Whether the leader has to approve in the app. | Clinical, Intercept | CLA-003 |
@@ -401,6 +402,12 @@ The Client Manager sees each setting as text, not a disabled control, and one li
 | CLA-OD-16 | ⚠️ **Decision needed:** exporting the audit trail. Recommended: not in this phase. | Product | CLA-080 |
 | CLA-OD-17 | 🙋 Which of CLA-090's settings this phase needs. Recommended: none. | Albert, Carlos | CLA-090 |
 | CLA-OD-18 | 🙋 Whether a feed that falls behind alerts Intercept's team, or only shows in System Administration. | Operations | §11.2 |
+
+### Settled
+
+Their rules are in the sections named here; the IDs stay so they're never reused.
+
+- **CLA-OD-01** → 1. Overview
 
 ## 14. Dependencies
 
