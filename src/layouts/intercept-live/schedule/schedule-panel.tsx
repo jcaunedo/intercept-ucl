@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/buttons/button";
 import { Checkbox } from "@/components/forms/checkbox";
 import { Counter } from "@/components/data-display/counter";
+import { toast } from "@/components/feedback/sonner";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -61,8 +62,16 @@ type SchedulePanelProps = {
 	defaultTab?: ScheduleTab;
 	/** The day the calendar opens on, as an ISO date; today by default. */
 	defaultDate?: string;
-	/** Request swap, Give away, Cancel request (time off) or Request this shift (open), from a shift's details. */
+	/**
+	 * Request swap, Give away, Cancel request (time off) or Book this shift (open; `pick-up`), from a shift's details.
+	 */
 	onShiftAction?: (shiftId: string, action: ScheduleShiftAction) => void;
+	/**
+	 * Policy requires the coordinator to approve each open shift taken (PRD Schedule SCH-070). Off by default: an
+	 * eligible clinician books an open shift at once and it moves to My shifts. On: Request this shift, then "Requested,
+	 * waiting for approval".
+	 */
+	bookingApproval?: boolean;
 	/** New request's items. Without it, no New request button. */
 	onNewRequest?: (kind: ScheduleRequestKind) => void;
 };
@@ -114,7 +123,7 @@ function periodKey(view: ScheduleView, date: Date) {
  * Intercept Live's Schedule page (Left Nav Spec: "the clinician's own shifts across hospitals, plus an Open shifts
  * tab"; System Specification §5.15): a calendar of the clinician's shifts (Month, Week, Day), with a rail to jump to a
  * day and filter by shift type and hospital. A shift opens its details, where the clinician asks for a swap, gives it
- * away or, on Open shifts, asks to take one. PRD Schedule.
+ * away or, on Open shifts, books one (or asks for it, where policy requires approval). PRD Schedule.
  */
 function SchedulePanel({
 	shifts,
@@ -125,6 +134,7 @@ function SchedulePanel({
 	defaultDate,
 	onShiftAction,
 	onNewRequest,
+	bookingApproval = false,
 }: SchedulePanelProps) {
 	const { prefersReducedMotion } = useMotionPreference();
 	const [today] = React.useState(() => startOfDay(new Date()));
@@ -139,17 +149,26 @@ function SchedulePanel({
 	const [statuses, setStatuses] = React.useState<Record<string, ScheduleShiftStatus>>({});
 	const [cancelled, setCancelled] = React.useState<ReadonlySet<string>>(new Set());
 	const [requested, setRequested] = React.useState<ReadonlySet<string>>(new Set());
+	// Open shifts the clinician booked: theirs at once, so they move from Open shifts to My shifts.
+	const [booked, setBooked] = React.useState<ReadonlySet<string>>(new Set());
 
 	const mine = React.useMemo(
 		() =>
-			shifts
+			[
+				...shifts,
+				...openShifts.filter((shift) => booked.has(shift.id)).map((shift) => ({ ...shift, status: "published" as const })),
+			]
 				.filter((shift) => !cancelled.has(shift.id))
 				.map((shift) => parseShift({ ...shift, status: statuses[shift.id] ?? shift.status })),
-		[shifts, statuses, cancelled],
+		[shifts, openShifts, booked, statuses, cancelled],
 	);
 	const open = React.useMemo(
-		() => openShifts.map((shift) => parseShift(shift, true)).filter((shift) => shift.endDate >= today),
-		[openShifts, today],
+		() =>
+			openShifts
+				.filter((shift) => !booked.has(shift.id))
+				.map((shift) => parseShift(shift, true))
+				.filter((shift) => shift.endDate >= today),
+		[openShifts, booked, today],
 	);
 	const openCount = open.filter((shift) => !requested.has(shift.id)).length;
 
@@ -175,7 +194,11 @@ function SchedulePanel({
 	};
 
 	const handleAction = (shift: ParsedShift, action: ScheduleShiftAction) => {
-		if (action === "pick-up") setRequested((ids) => new Set(ids).add(shift.id));
+		if (action === "pick-up" && bookingApproval) setRequested((ids) => new Set(ids).add(shift.id));
+		else if (action === "pick-up") {
+			setBooked((ids) => new Set(ids).add(shift.id));
+			toast.success("Shift booked", { description: "It's in My shifts now." });
+		}
 		else if (action === "cancel") setCancelled((ids) => new Set(ids).add(shift.id));
 		else setStatuses((current) => ({ ...current, [shift.id]: action === "swap" ? "swap-requested" : "offered" }));
 		onShiftAction?.(shift.id, action);
@@ -189,7 +212,7 @@ function SchedulePanel({
 	};
 
 	const zone = timeZoneName();
-	const viewProps = { shifts: visible, hospitals, requestedIds: requested, onAction: handleAction, today };
+	const viewProps = { shifts: visible, hospitals, requestedIds: requested, bookingApproval, onAction: handleAction, today };
 
 	return (
 		<>

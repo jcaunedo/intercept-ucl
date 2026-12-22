@@ -218,14 +218,19 @@ function shiftLabel(shift: ParsedShift) {
 type ShiftDetailsProps = {
 	shift: ParsedShift;
 	hospitals: PanelHospital[];
-	/** Open shifts the clinician asked for, waiting on the coordinator. */
+	/** Open shifts the clinician asked for, waiting on the coordinator (only with `bookingApproval`). */
 	requested?: boolean;
+	/**
+	 * Policy requires the coordinator to approve each open shift taken (PRD Schedule SCH-070): Request this shift, then
+	 * "Requested, waiting for approval". Without it, Book this shift books it at once.
+	 */
+	bookingApproval?: boolean;
 	onAction?: (shift: ParsedShift, action: ScheduleShiftAction) => void;
 	children: React.ReactElement;
 };
 
 /** A shift's chip or block, which opens its details in a Popover: when, where, the call queues, and what can be done. */
-function ShiftDetails({ shift, hospitals, requested, onAction, children }: ShiftDetailsProps) {
+function ShiftDetails({ shift, hospitals, requested, bookingApproval, onAction, children }: ShiftDetailsProps) {
 	const [open, setOpen] = React.useState(false);
 	const kind = shiftKinds[shift.kind];
 	const Icon = kind.icon;
@@ -244,7 +249,7 @@ function ShiftDetails({ shift, hospitals, requested, onAction, children }: Shift
 		if (shift.open) {
 			actions = (
 				<Button size='sm' className='w-full' disabled={requested} onClick={() => act("pick-up")}>
-					{requested ? "Requested, waiting for approval" : "Request this shift"}
+					{bookingApproval ? (requested ? "Requested, waiting for approval" : "Request this shift") : "Book this shift"}
 				</Button>
 			);
 		} else if (shift.kind === "time-off") {
@@ -353,6 +358,8 @@ type ViewProps = {
 	shifts: ParsedShift[];
 	hospitals: PanelHospital[];
 	requestedIds: ReadonlySet<string>;
+	/** Policy requires approving each open shift taken (ShiftDetails' `bookingApproval`). */
+	bookingApproval?: boolean;
 	onAction?: (shift: ParsedShift, action: ScheduleShiftAction) => void;
 	today: Date;
 };
@@ -366,6 +373,7 @@ function MonthView({
 	shifts,
 	hospitals,
 	requestedIds,
+	bookingApproval,
 	onAction,
 	today,
 	onOpenDay,
@@ -415,6 +423,7 @@ function MonthView({
 									shift={shift}
 									hospitals={hospitals}
 									requested={requestedIds.has(shift.id)}
+									bookingApproval={bookingApproval}
 									onAction={onAction}
 								>
 									<ShiftChip shift={shift} />
@@ -449,7 +458,15 @@ const FIRST_HOUR_IN_VIEW = 6;
  * Days as columns on a 24-hour grid (a week, or one day), each shift a block from its start to its end. A night shift
  * runs into the next day's column. Time off sits in the all-day row above the hours.
  */
-function TimeGridView({ days, shifts, hospitals, requestedIds, onAction, today }: ViewProps & { days: Date[] }) {
+function TimeGridView({
+	days,
+	shifts,
+	hospitals,
+	requestedIds,
+	bookingApproval,
+	onAction,
+	today,
+}: ViewProps & { days: Date[] }) {
 	const scrollRef = React.useRef<HTMLDivElement>(null);
 	const now = useCurrentMinute();
 
@@ -498,6 +515,7 @@ function TimeGridView({ days, shifts, hospitals, requestedIds, onAction, today }
 									shift={shift}
 									hospitals={hospitals}
 									requested={requestedIds.has(shift.id)}
+									bookingApproval={bookingApproval}
 									onAction={onAction}
 								>
 									<ShiftChip shift={shift} />
@@ -546,6 +564,7 @@ function TimeGridView({ days, shifts, hospitals, requestedIds, onAction, today }
 												shift={shift}
 												hospitals={hospitals}
 												requested={requestedIds.has(shift.id)}
+												bookingApproval={bookingApproval}
 												onAction={onAction}
 											>
 												<button

@@ -1,5 +1,6 @@
 import * as React from "react";
-import { CheckIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/data-display/avatar";
@@ -8,6 +9,7 @@ import { Detail } from "@/components/data-display/detail";
 import { NoData } from "@/components/feedback/no-data";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/overlays/dialog";
 import { Typography } from "@/components/typography/typography";
+import { expandVariants, fadeVariants, useExpandClip, useMotionPreference } from "@/lib/motion";
 import { formatRelativeDate } from "@/lib/relative-date";
 
 import {
@@ -153,32 +155,86 @@ function EligibleClinician({
 	);
 }
 
-/** An open shift's eligible clinicians, each with Send offer (PRD Marketplace MKT-044). */
+/**
+ * An open shift's matching (PRD Marketplace MKT-044): how many clinicians are eligible and how many of them are
+ * available, and the offers sent, by default. Someone authorized to (`canReview`) opens the clinicians themselves with
+ * Review clinicians, each with Send offer.
+ */
 function ShiftMatching({
 	request,
+	canReview,
 	onSendOffer,
 }: {
 	request: CoverageRequest;
+	canReview: boolean;
 	onSendOffer: (request: CoverageRequest, clinician: RequestClinician) => void;
 }) {
 	const eligible = request.eligible ?? [];
+	const available = eligible.filter((clinician) => !clinician.conflict).length;
+	const offered = new Set(request.offers?.map((offer) => offer.clinicianId)).size;
 	const sentAt = (id: string) => request.offers?.filter((offer) => offer.clinicianId === id).at(-1)?.at;
+	const [reviewing, setReviewing] = React.useState(false);
+	const listId = React.useId();
+	const { prefersReducedMotion } = useMotionPreference();
+	const clip = useExpandClip();
+
 	return (
-		<Section title='Eligible clinicians' count={eligible.length}>
-			<p className='text-sm text-muted-foreground'>
-				They see this shift in Open shifts. Send offer asks one of them directly; they book it as any other shift.
-			</p>
+		<Section title='Eligible clinicians'>
 			{eligible.length ? (
-				<ul className='flex flex-col divide-y divide-border border-y border-border'>
-					{eligible.map((clinician) => (
-						<EligibleClinician
-							key={clinician.id}
-							clinician={clinician}
-							sentAt={sentAt(clinician.id)}
-							onSendOffer={() => onSendOffer(request, clinician)}
-						/>
-					))}
-				</ul>
+				<>
+					<dl className='grid grid-cols-3 gap-x-6 gap-y-4'>
+						<Detail label='Eligible'>{eligible.length}</Detail>
+						<Detail label='Available'>{available}</Detail>
+						<Detail label='Offers sent'>{offered}</Detail>
+					</dl>
+					<p className='text-sm text-muted-foreground'>
+						They see this shift in Open shifts and book it at once, unless the hospital’s policy asks to approve each
+						booking.{canReview ? " Send offer asks one of them directly." : ""}
+					</p>
+					{canReview ? (
+						<>
+							<div>
+								<Button
+									variant='outline'
+									size='sm'
+									aria-expanded={reviewing}
+									aria-controls={listId}
+									onClick={() => setReviewing((open) => !open)}
+								>
+									{reviewing ? "Hide clinicians" : "Review clinicians"}
+									{reviewing ? <ChevronUpIcon data-icon='inline-end' /> : <ChevronDownIcon data-icon='inline-end' />}
+								</Button>
+							</div>
+							<AnimatePresence initial={false}>
+								{reviewing ? (
+									<motion.div
+										key='clinicians'
+										{...clip}
+										variants={prefersReducedMotion ? fadeVariants : expandVariants}
+										initial='initial'
+										animate='animate'
+										exit='exit'
+									>
+										<ul
+											id={listId}
+											aria-label='Eligible clinicians'
+											className='flex flex-col divide-y divide-border border-y border-border'
+										>
+											{eligible.map((clinician) => (
+												<EligibleClinician
+													key={clinician.id}
+													clinician={clinician}
+													sentAt={sentAt(clinician.id)}
+													onSendOffer={() => onSendOffer(request, clinician)}
+												/>
+											))}
+										</ul>
+									</motion.div>
+								) : null}
+							</AnimatePresence>
+						</>
+					) : null}
+				</>
 			) : (
 				<NoData>Nobody in the network is eligible for this shift yet</NoData>
 			)}
@@ -270,17 +326,38 @@ type RequestDetailsDialogProps = {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	onSendOffer: (request: CoverageRequest, clinician: RequestClinician) => void;
+	/**
+	 * Whether the person may open an open shift's eligible clinicians and send them offers (PRD Marketplace MKT-044).
+	 * Without it, the counts alone. Intercept oversight may.
+	 */
+	canReviewClinicians?: boolean;
 };
 
 /**
  * A request's details in a modal, for Intercept oversight: the discipline and unit as its title with the status, then
  * the request's particulars (type, hospital, when, posted, who it's assigned to); then Matching: an open shift's
- * eligible clinicians, each with Send offer, or a consult's offers, read only; then Activity, its history newest first.
+ * eligible and available counts, with its clinicians and Send offer behind Review clinicians for someone authorized, or
+ * a consult's offers, read only; then Activity, its history newest first.
  */
-function RequestDetailsDialog({ request, hospitalName, open, onOpenChange, onSendOffer }: RequestDetailsDialogProps) {
+function RequestDetailsDialog({
+	request,
+	hospitalName,
+	open,
+	onOpenChange,
+	onSendOffer,
+	canReviewClinicians = false,
+}: RequestDetailsDialogProps) {
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className='w-[720px]' closeLabel='Close request details'>
+			<DialogContent
+				className='w-[720px]'
+				closeLabel='Close request details'
+				// The modal itself takes focus, not its first tab stop: that's the status badge, whose tooltip would open.
+				onOpenAutoFocus={(event) => {
+					event.preventDefault();
+					(event.target as HTMLElement | null)?.focus({ preventScroll: true });
+				}}
+			>
 				{request ? (
 					<>
 						<DialogHeader className='pr-16'>
@@ -318,7 +395,12 @@ function RequestDetailsDialog({ request, hospitalName, open, onOpenChange, onSen
 
 							{request.kind === "coverage" ? (
 								isOpenShift(request) ? (
-									<ShiftMatching request={request} onSendOffer={onSendOffer} />
+									<ShiftMatching
+										key={request.id}
+										request={request}
+										canReview={canReviewClinicians}
+										onSendOffer={onSendOffer}
+									/>
 								) : null
 							) : (
 								<ConsultMatching request={request} />

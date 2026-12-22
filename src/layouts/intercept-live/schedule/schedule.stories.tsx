@@ -87,14 +87,36 @@ export const Day: Story = {
 };
 
 /**
- * Open shifts: only those the clinician is eligible for, dashed. Request this shift sends it to the coordinator; the
- * shift then reads Requested and leaves the tab's count.
+ * Open shifts: only those the clinician is eligible for, dashed. Book this shift books it at once: it leaves Open shifts
+ * (one fewer in the tab's count) and is in My shifts.
  */
 export const OpenShifts: Story = {
 	args: { schedule: { ...meta.args.schedule, defaultTab: "open", defaultView: "week" } },
 	play: async ({ canvas, userEvent, args }) => {
-		await expect(await canvas.findByRole("tab", { name: /^Open shifts/, selected: true })).toBeVisible();
+		const tab = await canvas.findByRole("tab", { name: /^Open shifts/, selected: true });
+		await expect(tab).toBeVisible();
+		const before = Number(tab.getAttribute("aria-label")?.match(/(\d+) you can take/)?.[1]);
 		// Week by week until an open shift is on screen.
+		let block = canvas.queryAllByRole("button", { name: /Open shift$/ })[0];
+		for (let week = 0; !block && week < 5; week++) {
+			await userEvent.click(canvas.getByRole("button", { name: "Next week" }));
+			block = canvas.queryAllByRole("button", { name: /Open shift$/ })[0];
+		}
+		await userEvent.click(block!);
+		await userEvent.click(await screen.findByRole("button", { name: "Book this shift" }));
+		await waitFor(() => expect(args.schedule?.onShiftAction).toHaveBeenCalledWith(expect.any(String), "pick-up"));
+		await expect(tab).toHaveAttribute("aria-label", `Open shifts, ${before - 1} you can take`);
+	},
+};
+
+/**
+ * Where policy requires the coordinator to approve each open shift taken (`bookingApproval`): Request this shift, then
+ * the shift reads "Requested, waiting for approval" and leaves the tab's count.
+ */
+export const OpenShiftsWithApproval: Story = {
+	args: { schedule: { ...meta.args.schedule, defaultTab: "open", defaultView: "week", bookingApproval: true } },
+	play: async ({ canvas, userEvent, args }) => {
+		await expect(await canvas.findByRole("tab", { name: /^Open shifts/, selected: true })).toBeVisible();
 		let block = canvas.queryAllByRole("button", { name: /Open shift$/ })[0];
 		for (let week = 0; !block && week < 5; week++) {
 			await userEvent.click(canvas.getByRole("button", { name: "Next week" }));

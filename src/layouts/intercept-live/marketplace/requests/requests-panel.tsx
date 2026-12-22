@@ -529,6 +529,8 @@ function RequestsPanel({ hospitals, requests: givenRequests, onSendOffer, curren
 				open={openId !== null}
 				onOpenChange={(open) => setOpenId(open ? shownId : null)}
 				onSendOffer={sendOffer}
+				// Intercept oversight may open a shift's eligible clinicians and offer it to one (PRD Marketplace MKT-044).
+				canReviewClinicians
 			/>
 		</div>
 	);

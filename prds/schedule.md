@@ -7,8 +7,8 @@ status: proposed — confirm with Intercept
 Created: Nov 17, 2026
 Created by: Julio Caunedo
 Last updated: Dec 22, 2026
-Latest update: Training and Meeting are proposed as event types for Phase 2, to confirm with Intercept (SCH-030, SCH-OD-09). Why: Schedule could become the clinician's whole working calendar, not only their shifts.
-Recent updates: On Dec 14, 2026, the PRD's notes were reworded for readability, with no change to what Schedule does. On Nov 19, its open decisions were clarified, the Open shifts questions included (SCH-OD-04).
+Latest update: An eligible clinician books an open shift at once (**Book this shift**), and it moves to My shifts; the coordinator approves only where policy explicitly requires it (SCH-070, SCH-OD-04). Why: no redundant approvals for eligible clinicians, the same answer as the Marketplace's (MKT-OD-12).
+Recent updates: Earlier on Dec 22, 2026, Training and Meeting were proposed as event types for Phase 2, to confirm with Intercept (SCH-030, SCH-OD-09). On Dec 14, the PRD's notes were reworded for readability, with no change to what Schedule does.
 Scope: Intercept Live's Schedule page in the Clinical workspace (src/layouts/intercept-live/schedule/: SchedulePanel, its calendar views and its sample data): what it shows, its tabs and views, shift types and statuses, the shift details and their actions, Open shifts and New request. Sources: documents/Intercept Live — Left Nav Spec.md (Schedule, Open shifts), the System Specification §5.15 Scheduling & Coverage and §3.4 Scheduling Coordinator, PRD Sidebar NAV-020.
 Purpose: Records what the first Schedule layout does, so the team can confirm or change it, and lists what's still open.
 -->
@@ -39,7 +39,7 @@ It's the clinician's view of the schedule. The Scheduling Coordinator builds and
 |---|---|
 | **One schedule across hospitals** | Every shift in one calendar, whatever hospitals it covers; one shift often covers several (Spec §5.15 "multi-client coverage per shift"). |
 | **Know the next shift at a glance** | Today marked, the month's shifts and hours in view, each shift's hours, hospitals and call queues one click away. |
-| **Change it without email** | Ask for a swap, give a shift away, ask for time off or take an open shift from the page; the coordinator approves. |
+| **Change it without email** | Ask for a swap, give a shift away or ask for time off from the page, which the coordinator approves; book an open shift at once. |
 | **Only what the clinician can take** | Open shifts lists only shifts they're eligible for (licensed, privileged, credentials current; Spec §6.7). |
 | **Accessible** | Every shift is a button with its full description; views and filters work by keyboard; a shift's type is a word and an icon, never color alone. |
 
@@ -68,7 +68,7 @@ It's the clinician's view of the schedule. The Scheduling Coordinator builds and
 | **What's next** | Joanna opens Schedule: today is marked, today's day shift ends at 8 PM, three nights start Sunday. |
 | **Swap a night** | She opens Monday's night shift and asks for a swap; it reads "Swap requested" until a colleague takes it and the coordinator approves. |
 | **Time off** | New request › Time off for a conference; it shows as "Pending approval" until approved. |
-| **Pick up a shift** | On Open shifts she finds a night at Sidney Regional on a day off and requests it; it reads "Requested, waiting for approval" and leaves the tab's count. |
+| **Pick up a shift** | On Open shifts she finds a night at Sidney Regional on a day off and books it: it leaves Open shifts and is in My shifts at once. |
 
 ## 3. Anatomy
 
@@ -157,7 +157,7 @@ Shown in the details, by shift, never on a shift that's over:
 | Own shift, swap requested or given away | None |
 | Time off, pending approval | **Cancel request** |
 | Time off, approved | None |
-| Open shift | **Request this shift**; once requested, "Requested, waiting for approval", disabled |
+| Open shift | **Book this shift**: booked at once, it moves to My shifts ("Shift booked" confirms it). Where policy requires approval: ~~always~~ **Request this shift**, then "Requested, waiting for approval", disabled |
 
 Each action closes the details and changes the shift's status at once (SCH-031); the request goes to the coordinator (`onShiftAction`). Cancel request removes the time off from the calendar.
 
@@ -173,7 +173,7 @@ A button at the toolbar's right with three requests: **Time off**, **Shift swap*
 
 The Open shifts tab shows only open shifts the clinician is eligible for: licensed in the state, privileged at the hospital, credentials current (Left Nav Spec, Spec §6.7); anything they can't take never appears. A line under the toolbar says so. Open shifts are dashed, without a fill, and named "Open night shift". Only shifts still to come; with none, "No open shifts you can take right now."
 
-- ⚠️ **Decision needed:** is requesting a shift a request the coordinator approves (today), or does an eligible clinician book it at once (self-scheduling, Spec §5.15) (SCH-OD-04)?
+- An eligible clinician books an open shift at once (self-scheduling, Spec §5.15): it leaves Open shifts and is in My shifts. A separate approval by the coordinator stays only where policy explicitly requires it: then **Request this shift**, and the shift reads "Requested, waiting for approval" until approved. ✅ **Resolved:** ~~a request the coordinator approves~~ instant booking, with no redundant approval for an eligible clinician; approval only where policy requires it, the same answer as the Marketplace's (PRD Marketplace MKT-021, MKT-OD-12).
 - ⚠️ **Decision needed:** should open shifts that clash with the clinician's own shifts or rest rules be hidden, or shown with a warning (SCH-OD-04)?
 
 ### SCH-080 — Where it opens
@@ -205,7 +205,7 @@ The Clinical Sidebar's **Schedule** (NAV-020). A shared link opens it with `?pag
 | SCH-AC-02 | A shift's chip opens its details with its hours, hospitals and call queues; a future own shift offers Request swap and Give away; a past one offers nothing (SCH-050, SCH-051). |
 | SCH-AC-03 | Request swap closes the details and the shift reads Swap requested, with ⇄ on its chip (SCH-031, SCH-051). |
 | SCH-AC-04 | Week shows a night shift in both its days' columns and time off in the All day row (SCH-022). |
-| SCH-AC-05 | Open shifts shows only open shifts; requesting one makes it read "Requested, waiting for approval" and lowers the tab's count (SCH-070). |
+| SCH-AC-05 | Open shifts shows only open shifts; booking one moves it to My shifts at once and lowers the tab's count. Where policy requires approval, requesting one makes it read "Requested, waiting for approval" and lowers the tab's count (SCH-070). |
 | SCH-AC-06 | Unchecking a shift type or hospital in the rail hides those shifts in every view (SCH-040). |
 | SCH-AC-07 | New request lists Time off, Shift swap and Availability (SCH-060). |
 
@@ -216,7 +216,7 @@ The Clinical Sidebar's **Schedule** (NAV-020). A shared link opens it with `?pag
 | SCH-OD-01 | ⚠️ **Gap:** Schedule's design in intercept.ds | Design | The layout follows a calendar app pattern; nothing is drawn yet |
 | SCH-OD-02 | 🙋 Swap and give-away: with whom, when it reaches Open shifts and the Marketplace, how a taken shift shows | Product, Operations | SCH-031, SCH-051 |
 | SCH-OD-03 | 🙋 Time zones: the clinician's only, or each hospital's local time too | Product | Spec §5.15; SCH-011 |
-| SCH-OD-04 | 🙋 Open shifts: request (coordinator approves) or instant booking; clashes with own shifts and rest rules | Product, Operations | Spec §5.15 self-scheduling; SCH-070 |
+| SCH-OD-04 | Open shifts: ~~request (coordinator approves) or instant booking~~ ✅ **Resolved:** instant booking; approval only where policy requires it (SCH-070). 🙋 Still open: clashes with own shifts and rest rules | Product, Operations | Spec §5.15 self-scheduling; SCH-070 |
 | SCH-OD-05 | 🙋 Intercept's real shift types, hours and rotation | Intercept (CMO, Operations Lead) | Today's sample is a 14-day rotation of 12 h days, nights and backup call |
 | SCH-OD-06 | 🙋 The forms for Time off, Shift swap and Availability | Product, Design | SCH-060 |
 | SCH-OD-07 | 🙋 Should Schedule show the shift's handoff (PD-12) or the coverage team on each shift? | Product | Not in the first layout |

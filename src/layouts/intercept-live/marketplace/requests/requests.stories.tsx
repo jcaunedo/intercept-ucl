@@ -91,9 +91,9 @@ export const OpenShifts: Story = {
 };
 
 /**
- * A row opens the request's details in a modal: Bridgeport's open shift lists its eligible clinicians. Margaret Simmons
- * was already offered it, Brian Walsh is booked elsewhere that day, and Send offer asks Kevin Marsh, which the history
- * records at once.
+ * A row opens the request's details in a modal: Bridgeport's open shift shows its counts first (4 eligible, 3 available,
+ * 1 offer sent); Review clinicians lists them. Margaret Simmons was already offered it, Brian Walsh is booked elsewhere
+ * that day, and Send offer asks Kevin Marsh, which the history records at once.
  */
 export const RequestDetails: Story = {
 	play: async ({ canvas, userEvent }) => {
@@ -102,7 +102,14 @@ export const RequestDetails: Story = {
 		const body = within(document.body);
 		const dialog = within(await body.findByRole("dialog", { name: "Intensivist · ICU" }));
 		await expect(dialog.getByText("Shift coverage · Bridgeport Valley")).toBeInTheDocument();
-		await expect(dialog.getByRole("heading", { name: "Eligible clinicians · 4" })).toBeInTheDocument();
+		// The counts by default: 4 eligible, 3 of them available (Brian Walsh is booked elsewhere), 1 offer sent.
+		await expect(dialog.getByRole("heading", { name: "Eligible clinicians" })).toBeInTheDocument();
+		const counts = dialog.getAllByRole("definition").map((cell) => cell.textContent);
+		await expect(counts.slice(-3)).toEqual(["4", "3", "1"]);
+		await expect(dialog.queryByRole("button", { name: /^Send offer/ })).not.toBeInTheDocument();
+
+		await userEvent.click(dialog.getByRole("button", { name: "Review clinicians" }));
+		await expect(dialog.getByRole("button", { name: "Hide clinicians" })).toHaveAttribute("aria-expanded", "true");
 		await expect(dialog.getByText(/Offer sent ·/)).toBeInTheDocument();
 		await expect(dialog.getByText("Booked at Alliance Community that day")).toBeInTheDocument();
 
@@ -110,6 +117,7 @@ export const RequestDetails: Story = {
 		await expect(dialog.queryByRole("button", { name: "Send offer to Kevin Marsh, MD" })).not.toBeInTheDocument();
 		await expect(dialog.getByText("Offer sent to Kevin Marsh, MD")).toBeInTheDocument();
 		await expect(dialog.getAllByText(/Offer sent ·/)).toHaveLength(2);
+		await expect(dialog.getAllByRole("definition").map((cell) => cell.textContent).slice(-3)).toEqual(["4", "3", "2"]);
 
 		await userEvent.keyboard("{Escape}");
 		// It fades out before it leaves the page.
