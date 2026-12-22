@@ -1,7 +1,13 @@
 import * as React from "react";
 import { PlayIcon } from "lucide-react";
 
-import type { InterceptLivePage, OpenPatient, PrototypeShortcut } from "../intercept-live";
+import {
+	interceptLiveWorkspaces,
+	type InterceptLivePage,
+	type InterceptLiveWorkspace,
+	type OpenPatient,
+	type PrototypeShortcut,
+} from "../intercept-live";
 import { locationStateKeys, parseLocationList, type LocationState } from "../location-state";
 import { resetEscalations } from "../escalation/escalation-store";
 import { resetOrderDecisions } from "../patient-details/order-decisions";
@@ -94,7 +100,7 @@ function resetPrototype() {
 /* Shareable links                                                            */
 /* -------------------------------------------------------------------------- */
 
-// The page and the open patient, in the address: `?page=census&patient=p15`. Read once when the prototype opens, and
+// The workspace, the page and the open patient, in the address: `?page=census&patient=p15`. Read once when the prototype opens, and
 // kept in step as the user moves, so a copied link opens the same place (Nov 2, 2026, user's call). `alert` (a patient
 // id) opens that patient's alert modal over it, and `consult=1` with its video consult calling, as its Video consult
 // button does (Nov 5, 2026, user's call): `?page=monitoring&alert=p1&consult=1`. Since Nov 11, 2026 (user's call), the
@@ -102,8 +108,10 @@ function resetPrototype() {
 // video,messages`, `&alert=p1&alertPanels=video,pathway`, `&side=chat`, `&feed=1`, `&filters=1`. `consult=1` is still
 // read (older links) but no longer written: `alertPanels=video` says it. The shift handoff's page is `page=handoff`
 // (Dec 16, 2026, user's call), with the page under it, where its Back goes, in `back` when it isn't the story's own:
-// `?page=handoff&back=patients`. A handoff the clinician received adds `from`, who sent it.
-const locationParams = ["page", "back", "from", "patient", "alert", "consult", ...locationStateKeys] as const;
+// `?page=handoff&back=patients`. A handoff the clinician received adds `from`, who sent it. The workspace on screen
+// (the account menu's) comes first (Dec 21, 2026, user's call): `?workspace=marketplace&page=requests`. A Sidebar page
+// opens in its own workspace whatever the link says; `workspace` decides only for a page outside the sidebars (Profile).
+const locationParams = ["workspace", "page", "back", "from", "patient", "alert", "consult", ...locationStateKeys] as const;
 
 /**
  * Clears the prototype's place from the story frame's address (not Storybook UI's): the page, patient, alert, tab,
@@ -164,6 +172,8 @@ const handoffPage = "handoff";
 function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { page?: InterceptLivePage; patient?: OpenPatient } = {}) {
 	const [initial] = React.useState(() => {
 		const handoff = readParam("page")?.toLowerCase() === handoffPage;
+		const workspaceName = readParam("workspace")?.toLowerCase();
+		const workspace = interceptLiveWorkspaces.find((name) => name.toLowerCase() === workspaceName);
 		const requested = readParam(handoff ? "back" : "page")?.toLowerCase();
 		const pageName = requested ? (renamedPages[requested] ?? requested) : undefined;
 		const page = pages.find((name) => name.toLowerCase() === pageName);
@@ -178,6 +188,7 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 		}
 		const call = consult === "1" || consult === "true" || parseLocationList(state.alertPanels).includes("video");
 		return {
+			workspace,
 			page: page ?? fallback.page,
 			patient: patient ? { id: patient } : fallback.patient,
 			alert: alert ? { patientId: alert, consult: call || undefined } : undefined,
@@ -188,6 +199,7 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 	const fallbackPage = fallback.page;
 	const onLocationChange = React.useCallback(
 		({
+			workspace,
 			page,
 			patientId,
 			alert,
@@ -195,6 +207,7 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 			handoffFrom,
 			state,
 		}: {
+			workspace: InterceptLiveWorkspace;
 			page: InterceptLivePage;
 			patientId?: string;
 			alert?: { patientId: string; consult?: boolean };
@@ -211,21 +224,18 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 				alertPanels: alert ? state.alertPanels : undefined,
 			};
 			for (const target of storyWindows()) {
+				// Written afresh in one order each time (workspace, page, patient, alert, then the rest), after the story's own.
 				const url = new URL(target.location.href);
+				for (const name of locationParams) url.searchParams.delete(name);
+				url.searchParams.set("workspace", workspace.toLowerCase());
 				url.searchParams.set("page", handoff ? handoffPage : page.toLowerCase());
 				if (handoff && page !== fallbackPage) url.searchParams.set("back", page.toLowerCase());
-				else url.searchParams.delete("back");
 				if (handoffFrom) url.searchParams.set("from", handoffFrom);
-				else url.searchParams.delete("from");
 				if (patientId) url.searchParams.set("patient", patientId);
-				else url.searchParams.delete("patient");
 				if (alert) url.searchParams.set("alert", alert.patientId);
-				else url.searchParams.delete("alert");
-				url.searchParams.delete("consult");
 				for (const key of locationStateKeys) {
 					const value = shown[key];
 					if (value) url.searchParams.set(key, value);
-					else url.searchParams.delete(key);
 				}
 				// Commas read better unescaped (`panels=video,messages`); both forms parse the same.
 				const href = url.href.replace(/%2C/g, ",");
@@ -239,11 +249,13 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 	// The handoff opens in a tab of its own (PRD Shift handoff HND-013), which shows the story alone, never Storybook's UI.
 	const locationHref = React.useCallback(
 		({
+			workspace,
 			page,
 			patientId,
 			handoff,
 			handoffFrom,
 		}: {
+			workspace: InterceptLiveWorkspace;
 			page: InterceptLivePage;
 			patientId?: string;
 			handoff?: boolean;
@@ -252,6 +264,7 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 			const windows = storyWindows();
 			const url = new URL(windows[handoff ? 0 : windows.length - 1].location.href);
 			for (const name of locationParams) url.searchParams.delete(name);
+			url.searchParams.set("workspace", workspace.toLowerCase());
 			url.searchParams.set("page", handoff ? handoffPage : page.toLowerCase());
 			if (handoff && page !== fallbackPage) url.searchParams.set("back", page.toLowerCase());
 			if (handoffFrom) url.searchParams.set("from", handoffFrom);
@@ -261,6 +274,7 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 		[fallbackPage],
 	);
 	return {
+		defaultWorkspace: initial.workspace,
 		defaultPage: initial.page,
 		defaultPatient: initial.patient,
 		defaultAlert: initial.alert,

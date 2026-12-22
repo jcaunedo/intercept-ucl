@@ -1576,6 +1576,7 @@ function LiveMonitoring(props: MonitoringProps) {
 				// Prototype › View as the hub's APP, whose supervised orders wait for a co-signature, or the night intensivist,
 				// who gets the handoff.
 				clinicianViews={sampleClinicianViews}
+				defaultWorkspace={location.defaultWorkspace}
 				defaultPage={location.defaultPage}
 				defaultPatient={location.defaultPatient}
 				defaultAlert={location.defaultAlert}

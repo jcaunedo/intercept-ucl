@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 16, 2026
 Created by: Julio Caunedo
-Last updated: Dec 16, 2026
-Latest update: Start handoff opens the handoff page in a new tab, not Ask Intercept Live, and is also a button in the app header (ACM-031), and signing out says who gets an unsent handoff, or who hasn't acknowledged a sent one (ACM-060). Why: the handoff is built on a page of its own, and a chat panel read as one more question, not as the end of the shift.
-Recent updates: On Dec 11, 2026, Start handoff's Gap came to link to the new PRD Shift handoff, which defines the page it opens.
+Last updated: Dec 21, 2026
+Latest update: The address names the workspace on screen before the page (ACM-010), so a link to Marketplace or Administration says so and opens there. Why: the address showed only the page, so it didn't show which workspace was open.
+Recent updates: On Dec 16, 2026, Start handoff came to open the handoff page in a new tab and became a button in the app header too (ACM-031), and signing out came to say who gets an unsent handoff or hasn't acknowledged a sent one (ACM-060). On Dec 11, Start handoff's Gap came to link to the new PRD Shift handoff.
 Scope: The account menu the user's name opens in the app header (UCL AccountMenu, AppHeader `accountMenu`): who's signed in, the workspace switcher, status, the shift and its handoff, preferences, profile, keyboard shortcuts and sign out. Sources: documents/Intercept Live — Left Nav Spec.md (workspaces, switcher, "Status and user"), the System Specification §5.1, §6.12, §6.21, and the Requirements Specification.
 Purpose: Records what the menu holds and why, the decision to move the workspace switcher into it, and what's still open.
 -->
@@ -21,7 +21,7 @@ Purpose: Records what the menu holds and why, the decision to move the workspace
 **Audience:** Every signed-in user. Intensivists, APPs and Critical Care RNs use it in the Clinical workspace; users with more than one workspace (an Operations Lead covering APP shifts, a CMO or CNO with admin rights, an Independent Clinician, Client and System Administrators) also switch workspaces with it  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** December 16, 2026
+**Last updated:** December 21, 2026
 
 ---
 
@@ -106,6 +106,7 @@ The workspaces the user has, each with its one line, and a check on the current 
 
 - Shown only with two workspaces or more: people with one never see it (Left Nav Spec).
 - The switcher is in the account menu, not at the top of the Sidebar as the Left Nav Spec draws it. The Sidebar starts at Ask Intercept Live for everyone (PRD Sidebar NAV-011).
+- The address names the workspace on screen, before the page (`?workspace=marketplace&page=requests`), so a reload or a shared link opens the same workspace. A Sidebar page always opens in its own workspace; the address's workspace decides only for a page outside the sidebars (Profile). ✅ **Resolved:** switching workspace updates the address with it.
 - The prototype gives the user all three workspaces, so the switcher shows in demos (Requirements Specification §4 allows a role switcher in the prototype). An app passes the user's own (`workspaces`).
 - ⚠️ **Gap:** the Marketplace and Administration pages are empty states in the prototype, and the Marketplace shown is Intercept's oversight side (Requests, Open shifts, Clinician network · Contracts & billing), not the hospital's or the independent clinician's (PRD Sidebar NAV-022).
 - ⚠️ **Gap:** switching doesn't change what Ask Intercept Live can see yet (Left Nav Spec: the clinical data agent in Clinical, the operational one elsewhere), and search isn't built.

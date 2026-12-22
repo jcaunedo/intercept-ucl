@@ -511,6 +511,11 @@ type InterceptLiveProps = {
 	 */
 	workspaces?: InterceptLiveWorkspace[];
 	/**
+	 * The workspace on screen from the start when `defaultPage` is outside the sidebars (Profile), e.g. from a shared
+	 * link; a Sidebar page always opens in its own workspace. Clinical by default.
+	 */
+	defaultWorkspace?: InterceptLiveWorkspace;
+	/**
 	 * The shift the user is on (hospitals, call queues), for the account menu's My shift and the header's and menu's Start handoff; its end is
 	 * `shiftEndsAt`'s countdown. Without it, the user is off shift: no My shift, and Sign out doesn't ask to hand off.
 	 */
@@ -583,11 +588,15 @@ type InterceptLiveProps = {
 	 */
 	locationHref?: (location: {
 		page: InterceptLivePage;
+		/** The workspace the page opens in: its own, or the one on screen for a page outside the sidebars (Profile). */
+		workspace: InterceptLiveWorkspace;
 		patientId?: string;
 		handoff?: boolean;
 		handoffFrom?: string;
 	}) => string | undefined;
 	onLocationChange?: (location: {
+		/** The workspace on screen (the account menu's), whose Sidebar shows. */
+		workspace: InterceptLiveWorkspace;
 		page: InterceptLivePage;
 		patientId?: string;
 		/** The alert open over it (the alert modal), if any, and whether it was opened with its video consult calling. */
@@ -789,6 +798,7 @@ function InterceptLive({
 	team: teamOnShift,
 	onTeamAction,
 	workspaces = allWorkspaces,
+	defaultWorkspace,
 	shift,
 	unreadMessages,
 	urgentMessages = false,
@@ -802,7 +812,7 @@ function InterceptLive({
 	defaultHandoff = false,
 	defaultLocationState,
 	onLocationChange,
-	locationHref,
+	locationHref: locationHrefIn,
 	askIntercept,
 	draftQuickRequest,
 	savedQuickRequests,
@@ -873,11 +883,21 @@ function InterceptLive({
 	const [page, setPage] = React.useState<InterceptLivePage>(defaultPage);
 	// The workspace on screen: the one the page belongs to, kept on a page outside the sidebars (Profile). Switching it
 	// in the account menu lands on its first page (PRD Account menu ACM-010).
-	const [workspace, setWorkspace] = React.useState<InterceptLiveWorkspace>(() => workspaceOf(defaultPage) ?? "Clinical");
+	const [workspace, setWorkspace] = React.useState<InterceptLiveWorkspace>(
+		() => workspaceOf(defaultPage) ?? defaultWorkspace ?? "Clinical",
+	);
 	React.useEffect(() => {
 		const pageWorkspace = workspaceOf(page);
 		if (pageWorkspace) setWorkspace(pageWorkspace);
 	}, [page]);
+	// A place's address, with the workspace it opens in: the page's own, else (Profile) the one on screen.
+	const locationHref = React.useMemo(
+		() =>
+			locationHrefIn &&
+			((location: Omit<Parameters<typeof locationHrefIn>[0], "workspace">) =>
+				locationHrefIn({ ...location, workspace: workspaceOf(location.page) ?? workspace })),
+		[locationHrefIn, workspace],
+	);
 	// The account menu's settings (PRD Account menu): the user's status, how Monitoring opens, and whether alerts ping.
 	const [status, setStatus] = React.useState<AccountMenuStatus>("available");
 	const [monitorView, setMonitorView] = React.useState<MonitorView>("full");
@@ -1320,6 +1340,7 @@ function InterceptLive({
 	const locationState = JSON.stringify({ ...reportedLocation, side: shownSide });
 	React.useEffect(() => {
 		onLocationChangeRef.current?.({
+			workspace,
 			page,
 			patientId: openPatientId ?? undefined,
 			alert: alertPatientId ? { patientId: alertPatientId, consult: alertConsult || undefined } : undefined,
@@ -1327,7 +1348,7 @@ function InterceptLive({
 			handoffFrom,
 			state: JSON.parse(locationState) as LocationState,
 		});
-	}, [page, openPatientId, alertPatientId, alertConsult, handoffOpen, handoffFrom, locationState]);
+	}, [workspace, page, openPatientId, alertPatientId, alertConsult, handoffOpen, handoffFrom, locationState]);
 	// Each patient whose details open, from a page or stepped to, for the pages' Recently viewed sort.
 	const [viewedAt, setViewedAt] = React.useState<Record<string, string>>({});
 	React.useEffect(() => {
@@ -2056,10 +2077,12 @@ function InterceptLive({
 export {
 	InterceptLive,
 	interceptLivePages,
+	allWorkspaces as interceptLiveWorkspaces,
 	type AlertControls,
 	type ClinicianView,
 	type InterceptLivePage,
 	type InterceptLiveProps,
+	type InterceptLiveWorkspace,
 	type OpenAlert,
 	type OpenPatient,
 	type PatientDetailsView,
