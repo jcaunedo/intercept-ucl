@@ -398,7 +398,9 @@ export { CircleUserSolidIcon } from "@/components/icons/circle-user-solid-icon";
 // Columns aligned left or right: two bars in a rounded square (intercept.ds, custom).
 export { ColumnsLeftAlignedIcon } from "@/components/icons/columns-left-aligned-icon";
 export { ColumnsRightAlignedIcon } from "@/components/icons/columns-right-aligned-icon";
+export { BriefcaseBusinessSolidIcon } from "@/components/icons/briefcase-business-solid-icon";
 export { EyeSolidIcon } from "@/components/icons/eye-solid-icon";
+export { FileTextSolidIcon } from "@/components/icons/file-text-solid-icon";
 export { HeartCrackSolidIcon } from "@/components/icons/heart-crack-solid-icon";
 export { HomeSolidIcon } from "@/components/icons/home-solid-icon";
 export { InboxSolidIcon } from "@/components/icons/inbox-solid-icon";
@@ -420,6 +422,7 @@ export { SquareActivitySolidIcon } from "@/components/icons/square-activity-soli
 // ChatComposer's Stop: a filled rounded square (intercept.ds, custom).
 export { SquareFilledIcon } from "@/components/icons/square-filled-icon";
 export { TriangleAlertSolidIcon } from "@/components/icons/triangle-alert-solid-icon";
+export { UsersSolidIcon } from "@/components/icons/users-solid-icon";
 // Unread: a filled circle with an incoming arrow (intercept.ds, custom).
 export { UnreadIcon } from "@/components/icons/unread-icon";
 export { PanelRightAltIcon } from "@/components/icons/panel-right-alt-icon";

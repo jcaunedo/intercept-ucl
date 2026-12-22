@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { Expand } from "../alert-panel/care-pathway";
 import { LogStep } from "../alert-panel/overflow";
 import { ConsultQuestion, consultStatusWords, type SpecialistConsultUrgency } from "../alert-panel/specialist-consult";
+import { StatusBadgeTooltip } from "../shared/status-badge-tooltip";
 import {
 	availabilityWords,
 	broadcastTo,
@@ -837,9 +838,13 @@ function SentRequest({
 						<span>
 							{request.specialty} · {urgencies.find((item) => item.id === request.urgency)?.label}
 						</span>
-						<Badge variant={words.variant} size='xs' className='ml-auto'>
-							{words.label}
-						</Badge>
+						<span className='ml-auto inline-flex'>
+							<StatusBadgeTooltip lines={[words.meaning]}>
+								<Badge variant={words.variant} size='xs'>
+									{words.label}
+								</Badge>
+							</StatusBadgeTooltip>
+						</span>
 					</div>
 					<h3 className='text-lg font-semibold text-foreground'>{title}</h3>
 					{status === "matched" ? (

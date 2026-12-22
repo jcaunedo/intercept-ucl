@@ -1,0 +1,298 @@
+import * as React from "react";
+
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/data-display/avatar";
+import { Badge, type BadgeProps } from "@/components/data-display/badge";
+import { CircleAlertFilledIcon } from "@/components/icons/circle-alert-filled-icon";
+import { TriangleAlertSolidIcon } from "@/components/icons/triangle-alert-solid-icon";
+import { formatRelativeDate } from "@/lib/relative-date";
+import { cn } from "@/lib/utils";
+
+import {
+	consultStatusWords,
+	type SpecialistConsultStatus,
+	type SpecialistConsultUrgency,
+} from "../../alert-panel/specialist-consult";
+import { StatusBadgeTooltip } from "../../shared/status-badge-tooltip";
+
+// Marketplace › Requests' shared pieces (PRD Marketplace MKT-040): the request's data shapes, its words, and the cells
+// the table and the request's details both show, so a status, a shift's hours or a clinician read the same in both.
+/* -------------------------------------------------------------------------- */
+/* Data shapes (the app's API fills these)                                    */
+/* -------------------------------------------------------------------------- */
+
+/** A hospital in the network, for the tabs and the Hospital column. */
+type RequestsHospital = { id: string; name: string };
+
+/**
+ * A coverage request's status (⚠️ PRD Marketplace MKT-OD-09, an assumption): Open (posted, nobody booked), Awaiting
+ * approval (a clinician asked, the hospital hasn't approved; only when the hospital approves each booking, MKT-OD-12),
+ * Booked, Completed (the shift happened), Unfilled (its start passed with nobody booked), Cancelled.
+ */
+type CoverageRequestStatus = "open" | "awaiting" | "booked" | "completed" | "unfilled" | "cancelled";
+
+/** Who took the request: the clinician booked on the shift, or the specialist who accepted the consult. */
+type RequestAssignee = {
+	/** "Kevin Marsh, MD". */
+	name: string;
+	/** "Critical Care Physician". */
+	role: string;
+	initials: string;
+	photo?: string;
+	tone?: React.ComponentProps<typeof AvatarFallback>["tone"];
+};
+
+/** One step in a request's history (PRD Marketplace MKT-043): "Posted by Bridgeport Valley", "Offer sent to …". */
+type RequestActivity = {
+	id: string;
+	/** When it happened (ISO 8601). */
+	at: string;
+	/** What happened, "Booked by Kevin Marsh, MD". */
+	text: string;
+	/** Who did it or why, muted under it: "By Ryan Cooper, Operations Lead", "In another consult". */
+	detail?: string;
+};
+
+type RequestBase = {
+	id: string;
+	hospitalId: string;
+	/** When the hospital posted the request, or the consult was sent (ISO 8601). */
+	postedAt: string;
+	assignee?: RequestAssignee;
+	/** Its history, in any order: the details show it newest first (PRD Marketplace MKT-043). */
+	activity?: RequestActivity[];
+};
+
+/**
+ * A clinician eligible for a shift (PRD Marketplace MKT-002): licensed in the hospital's state, privileged there,
+ * credentials current. Only eligible clinicians are ever listed.
+ */
+type RequestClinician = RequestAssignee & {
+	id: string;
+	/** Why they're eligible, in words: "Licensed in Nebraska", "Privileged at Bridgeport Valley". */
+	credentials: string[];
+	/** The shifts they've worked at this hospital. */
+	shiftsHere?: number;
+	/** Why they can't take this one, though eligible: "Booked at Alliance Community that day". No Send offer then. */
+	conflict?: string;
+};
+
+/** A shift offered to one clinician by Intercept oversight (PRD Marketplace MKT-044). */
+type ShiftOffer = {
+	clinicianId: string;
+	/** When it was sent (ISO 8601). */
+	at: string;
+	/** "Ryan Cooper, Operations Lead". */
+	by?: string;
+};
+
+/** Where a consult's offer to one specialist stands (PRD Specialty Care Access SCA-023, SCA-024). */
+type ConsultOfferStatus = "offered" | "accepted" | "declined" | "withdrawn";
+
+/** A consult offered to one specialist: who, where it stands and since when; read only here. */
+type ConsultOffer = {
+	specialist: RequestAssignee & { id: string };
+	status: ConsultOfferStatus;
+	/** When it reached this status (ISO 8601). */
+	at: string;
+	/** A decline's reason: "In another consult". */
+	reason?: string;
+};
+
+/** A hospital's request to cover a shift (PRD Marketplace MKT-030). */
+type CoverageRequest = RequestBase & {
+	kind: "coverage";
+	/** "Intensivist", "Critical Care RN", "APP". */
+	role: string;
+	/** "ICU", "Step-down", "ED". */
+	unit: string;
+	/** The shift's start and end (ISO 8601). */
+	start: string;
+	end: string;
+	/** The hospital's time zone (IANA), so the shift reads in its own hours: "7:00 AM – 7:00 PM MT". */
+	timeZone: string;
+	status: CoverageRequestStatus;
+	/** Who could take it, for the details' Matching while it's open (PRD Marketplace MKT-044). */
+	eligible?: RequestClinician[];
+	/** The offers Intercept oversight already sent. */
+	offers?: ShiftOffer[];
+};
+
+/** A specialist consult, listed as a request (PRD Marketplace MKT-OD-13; its statuses are Specialty Care Access's). */
+type ConsultRequest = RequestBase & {
+	kind: "consult";
+	/** "Neurology". */
+	specialty: string;
+	/** The patient's unit, where the specialist is needed: "ED", "ICU". */
+	unit?: string;
+	urgency: SpecialistConsultUrgency;
+	status: SpecialistConsultStatus;
+	/** Taken by a specialist outside the hospital's service agreements, its agreement not yet processed (MKT-042). */
+	agreementToProcess?: boolean;
+	/** Who it was offered to, and where each offer stands (PRD Marketplace MKT-044, read only). */
+	offers?: ConsultOffer[];
+};
+
+type MarketplaceRequest = CoverageRequest | ConsultRequest;
+
+/* -------------------------------------------------------------------------- */
+/* Words and rules                                                            */
+/* -------------------------------------------------------------------------- */
+
+/** Each coverage status's word, tone and meaning (PRD Marketplace MKT-031; the meaning shows in the badge's tooltip). */
+const coverageStatusWords: Record<CoverageRequestStatus, { label: string; variant: BadgeProps["variant"]; meaning: string }> = {
+	open: { label: "Open", variant: "yellow", meaning: "Posted and waiting for coverage. No clinician has booked it yet." },
+	awaiting: {
+		label: "Awaiting approval",
+		variant: "amber",
+		meaning: "A clinician asked to take this shift. The hospital hasn't approved it yet.",
+	},
+	booked: { label: "Booked", variant: "blue", meaning: "A clinician booked this shift. Coverage is secured." },
+	completed: { label: "Completed", variant: "green", meaning: "The shift took place." },
+	unfilled: { label: "Unfilled", variant: "red", meaning: "The shift started with nobody booked." },
+	cancelled: { label: "Cancelled", variant: "secondary", meaning: "The request was cancelled. It no longer needs coverage." },
+};
+
+const kindWords: Record<MarketplaceRequest["kind"], string> = {
+	coverage: "Shift coverage",
+	consult: "Specialist consult",
+};
+
+/**
+ * Waiting to be fulfilled: nobody has taken it yet, and it can still be taken: a shift Open or Awaiting approval, a
+ * consult Requested or Matched. The Waiting chip shows these (PRD Marketplace MKT-040). Not the Unfilled status (a shift
+ * that started with nobody booked), which is past waiting.
+ */
+const isWaiting = (request: MarketplaceRequest) =>
+	request.kind === "coverage"
+		? request.status === "open" || request.status === "awaiting"
+		: request.status === "requested" || request.status === "matched";
+
+/**
+ * An open shift: a shift coverage request still Open whose start is ahead, the one record a clinician sees in Open
+ * shifts (PRD Marketplace MKT-005). The Open shifts chip shows these, and only these can be offered (MKT-044). Booked,
+ * cancelled or started unfilled, it's no longer one, and stays in Requests.
+ */
+const isOpenShift = (request: MarketplaceRequest): request is CoverageRequest =>
+	request.kind === "coverage" && request.status === "open" && new Date(request.start).getTime() > Date.now();
+
+/** The expertise needed: a shift's role ("Intensivist"), a consult's specialty ("Neurology"). */
+const requestDiscipline = (request: MarketplaceRequest) => (request.kind === "coverage" ? request.role : request.specialty);
+
+/* -------------------------------------------------------------------------- */
+/* Cells, shared by the table and the request's details                       */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A cell's two lines, 6px apart: the value in `foreground` over its detail in `muted-foreground` (When's date over its
+ * hours, Discipline over its unit). One line without a detail.
+ */
+function CellLines({ children, detail }: { children: React.ReactNode; detail?: React.ReactNode }) {
+	return (
+		<div className='flex flex-col gap-1.5 leading-4'>
+			<span className='truncate'>{children}</span>
+			{detail ? <span className='truncate font-normal text-muted-foreground'>{detail}</span> : null}
+		</div>
+	);
+}
+
+/** "Sun, Dec 27" over "7:00 AM – 7:00 PM MT", in the hospital's own time zone. */
+function ShiftWhen({ request }: { request: CoverageRequest }) {
+	const { timeZone } = request;
+	const day = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone });
+	const hour = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone });
+	const zone =
+		new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "shortGeneric" })
+			.formatToParts(new Date(request.start))
+			.find((part) => part.type === "timeZoneName")?.value ?? "";
+	return (
+		<CellLines detail={`${hour.format(new Date(request.start))} – ${hour.format(new Date(request.end))} ${zone}`}>
+			{day.format(new Date(request.start))}
+		</CellLines>
+	);
+}
+
+/** The discipline over its unit ("Intensivist" over "ICU"), styled as When's hours; one line for a consult with no unit. */
+function RequestDiscipline({ request }: { request: MarketplaceRequest }) {
+	return <CellLines detail={request.unit}>{requestDiscipline(request)}</CellLines>;
+}
+
+/** A consult's urgency: Emergent and Urgent with their solid mark, Routine as a word. */
+function ConsultUrgency({ urgency }: { urgency: SpecialistConsultUrgency }) {
+	if (urgency === "routine") return <>Routine</>;
+	const Icon = urgency === "emergent" ? CircleAlertFilledIcon : TriangleAlertSolidIcon;
+	return (
+		<span className='flex items-center gap-1'>
+			<Icon aria-hidden='true' className={cn("size-4 shrink-0", urgency === "emergent" ? "text-destructive" : "text-warning")} />
+			{urgency === "emergent" ? "Emergent" : "Urgent"}
+		</span>
+	);
+}
+
+function RequestStatus({ request }: { request: MarketplaceRequest }) {
+	const words = request.kind === "coverage" ? coverageStatusWords[request.status] : consultStatusWords[request.status];
+	return (
+		<StatusBadgeTooltip lines={[words.meaning]}>
+			<Badge variant={words.variant} size='xs'>
+				{words.label}
+			</Badge>
+		</StatusBadgeTooltip>
+	);
+}
+
+function Assignee({ assignee }: { assignee?: RequestAssignee }) {
+	if (!assignee)
+		return (
+			<span className='text-muted-foreground'>
+				<span aria-hidden='true'>—</span>
+				<span className='sr-only'>Nobody yet</span>
+			</span>
+		);
+	return (
+		<div className='flex min-w-0 items-center gap-2'>
+			<Avatar size='md' aria-hidden='true' className='shrink-0'>
+				{assignee.photo ? <AvatarImage src={assignee.photo} alt='' /> : null}
+				<AvatarFallback tone={assignee.tone}>{assignee.initials}</AvatarFallback>
+			</Avatar>
+			<div className='flex min-w-0 flex-col gap-1 leading-4'>
+				<span className='truncate font-semibold'>{assignee.name}</span>
+				<span className='truncate text-muted-foreground'>{assignee.role}</span>
+			</div>
+		</div>
+	);
+}
+
+/** When it was posted, relative ("4 days ago"), the exact time in its tooltip; the page re-renders it each minute. */
+function Posted({ at }: { at: string }) {
+	const { label, title } = formatRelativeDate(at);
+	return (
+		<span className='text-muted-foreground' title={title}>
+			{label}
+		</span>
+	);
+}
+
+export {
+	Assignee,
+	CellLines,
+	ConsultUrgency,
+	coverageStatusWords,
+	isOpenShift,
+	isWaiting,
+	kindWords,
+	Posted,
+	RequestDiscipline,
+	requestDiscipline,
+	RequestStatus,
+	ShiftWhen,
+	type ConsultOffer,
+	type ConsultOfferStatus,
+	type ConsultRequest,
+	type CoverageRequest,
+	type CoverageRequestStatus,
+	type MarketplaceRequest,
+	type RequestActivity,
+	type RequestAssignee,
+	type RequestClinician,
+	type RequestsHospital,
+	type ShiftOffer,
+};

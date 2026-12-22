@@ -1,9 +1,9 @@
 import * as React from "react";
 import {
 	BookOpenTextIcon,
+	BriefcaseBusinessIcon,
 	BuildingIcon,
 	CalendarCheckIcon,
-	CalendarClockIcon,
 	CalendarIcon,
 	ChartColumnIcon,
 	CircleUserIcon,
@@ -13,7 +13,6 @@ import {
 	InboxIcon,
 	LifeBuoyIcon,
 	ListCheckIcon,
-	type LucideIcon,
 	MenuIcon,
 	MessageCircleTextIcon,
 	RadarIcon,
@@ -22,12 +21,15 @@ import {
 	SparklesIcon,
 	SquareActivityIcon,
 	StethoscopeIcon,
+	type LucideIcon,
 	Undo2Icon,
-	UserSearchIcon,
 	UsersIcon,
 } from "lucide-react";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
 
+import { BriefcaseBusinessSolidIcon } from "@/components/icons/briefcase-business-solid-icon";
+import { FileTextSolidIcon } from "@/components/icons/file-text-solid-icon";
+import { UsersSolidIcon } from "@/components/icons/users-solid-icon";
 import { CalendarSolidIcon } from "@/components/icons/calendar-solid-icon";
 import { ChartColumnSolidIcon } from "@/components/icons/chart-column-solid-icon";
 import { CircleUserSolidIcon } from "@/components/icons/circle-user-solid-icon";
@@ -166,15 +168,15 @@ const clinicalGroups: SidebarNavItem[][] = [
 	],
 ];
 
-// Intercept's Marketplace sidebar, the oversight side (intercept.ds `sidebar` Role=Marketplace; PRD Sidebar NAV-022).
+// Intercept's Marketplace sidebar, the oversight side (intercept.ds `sidebar` Role=Marketplace; PRD Sidebar NAV-022). No
+// Open shifts: on this side they're Requests' Open shifts quick view, the same records (PRD Marketplace MKT-041).
 const marketplaceGroups: SidebarNavItem[][] = [
 	askGroup,
 	[
-		{ icon: UserSearchIcon, label: "Requests", navigateTo: "Requests" },
-		{ icon: CalendarClockIcon, label: "Open shifts", navigateTo: "Open shifts" },
-		{ icon: UsersIcon, label: "Clinician network", navigateTo: "Clinician network" },
+		{ icon: BriefcaseBusinessIcon, activeIcon: BriefcaseBusinessSolidIcon, label: "Requests", navigateTo: "Requests" },
+		{ icon: UsersIcon, activeIcon: UsersSolidIcon, label: "Clinician network", navigateTo: "Clinician network" },
 	],
-	[{ icon: FileTextIcon, label: "Contracts & billing", navigateTo: "Contracts & billing" }],
+	[{ icon: FileTextIcon, activeIcon: FileTextSolidIcon, label: "Contracts & billing", navigateTo: "Contracts & billing" }],
 ];
 
 // Intercept's Administration sidebar (intercept.ds `sidebar` Role=Administration; PRD Sidebar NAV-021).
@@ -277,7 +279,6 @@ const emptyPages = {
 		title: "No coverage requests",
 		description: "Hospitals' requests for specialists and shift coverage will appear here.",
 	},
-	"Open shifts": { title: "No open shifts", description: "Shifts hospitals need covered will appear here." },
 	"Clinician network": {
 		title: "No clinicians yet",
 		description: "Clinicians who take Marketplace shifts will appear here, with their credentials.",
@@ -367,27 +368,20 @@ function useDocumentTheme() {
 
 /**
  * The sticky header, with a subtle shadow while the page scrolls under it, fading with the padding (same 300ms and
- * curve as standardTransition). `hidden` slides it up out of view on the same curve (a patient's page, scrolling down);
- * instant under reduced motion. On a patient's page the shadow belongs to the stuck Patient Header instead, so pass
- * `shadow: false` there (Nov 25, 2026, user's call).
+ * curve as standardTransition; instant under reduced motion).
  */
-const headerClassName = (compact: boolean, { hidden = false, shadow = true }: { hidden?: boolean; shadow?: boolean } = {}) =>
+const headerClassName = (compact: boolean) =>
 	cn(
-		"sticky top-0 z-20 bg-background transition-[translate,box-shadow] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none",
-		compact && shadow ? "shadow-sm" : "shadow-none",
-		hidden && "-translate-y-full",
+		"sticky top-0 z-20 bg-background transition-[box-shadow] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none",
+		compact ? "shadow-sm" : "shadow-none",
 	);
 
 /**
- * On a patient's page, past this much scroll, scrolling down hides the app header; above it the header always shows.
- * The header's own height (60px), so it never slides away while any of it is still in its place.
+ * A patient's page's app header (PRD Patient details PDP-016, Dec 22, 2026, user's call): not sticky, so it scrolls
+ * away with the page and back in with it, moving exactly with the scroll, and the Patient Header row sticks at the very
+ * top. `relative z-20` keeps it over the page's raised layers where they meet.
  */
-const appHeaderHideAfter = 60;
-/**
- * How far the page has to scroll up before the app header comes back. Not 0: when the header compacts (60 → 52px), the
- * browser's scroll anchoring moves the page up those 8px, which isn't the user scrolling up.
- */
-const appHeaderShowAfterUp = 12;
+const patientHeaderClassName = "relative z-20 bg-background";
 
 /* -------------------------------------------------------------------------- */
 /* Intercept Live shell                                                       */
@@ -1271,39 +1265,17 @@ function InterceptLive({
 	const pageScroll = React.useRef(0);
 	const openPatientId = openPatient?.id ?? null;
 	const patientWasOpen = React.useRef(openPatientId !== null);
-	// On a patient's page the app header slides away while the page scrolls down and comes back as soon as it scrolls up,
-	// whatever the position (PRD Patient details PDP-016, Nov 25, 2026, user's call); near the top it always shows. The
-	// Patient Header sticks in its place meanwhile (`appHeaderHidden` in the navigation context).
-	const [headerScrollHidden, setHeaderScrollHidden] = React.useState(false);
-	const lastScrollY = React.useRef(0);
-	const scrolledUp = React.useRef(0);
-	const appHeaderHidden = openPatientId !== null && headerScrollHidden;
+	// On a patient's page the app header scrolls with the page (`patientHeaderClassName`; PRD Patient details PDP-016,
+	// Dec 22, 2026, user's call): it moves out as the page scrolls down and back in as it reaches the top, exactly with
+	// the scroll, with nothing of its own to animate.
 	useMotionValueEvent(scrollY, "change", (y) => {
 		setHeaderCompact(y > 0);
-		const last = lastScrollY.current;
-		lastScrollY.current = y;
-		// A move the browser made, not the user (Nov 30, 2026, user's report: the header flickered after a filter changed
-		// the page): when the page gets shorter (the Patient Header minimizing, a filter emptying a table), the browser pulls
-		// the scroll position up to its new end. Counted as a scroll up, that brought the app header back, which grew the
-		// Patient Header, and so on. A move up that lands exactly at the end is that clamp (the user scrolling up from the end
-		// moves away from it), so it leaves the app header as it is.
-		const canvas = canvasRef.current;
-		const atEnd = canvas ? y >= canvas.scrollHeight - canvas.clientHeight - 1 : false;
-		if (y < last && atEnd) {
-			if (!patientWasOpen.current) pageScroll.current = y;
-			return;
-		}
-		scrolledUp.current = y < last ? scrolledUp.current + (last - y) : 0;
-		if (y <= appHeaderHideAfter) setHeaderScrollHidden(false);
-		else if (y > last) setHeaderScrollHidden(true);
-		else if (scrolledUp.current >= appHeaderShowAfterUp) setHeaderScrollHidden(false);
 		if (!patientWasOpen.current) pageScroll.current = y;
 	});
 	React.useLayoutEffect(() => {
 		const canvas = canvasRef.current;
 		if (!canvas) return;
-		// Each patient's page, and the page on Back, start with the app header in view.
-		setHeaderScrollHidden(false);
+		// Each patient's page, and the page on Back, start at their top or where the page was left.
 		if (openPatientId !== null) canvas.scrollTop = 0;
 		else if (patientWasOpen.current) canvas.scrollTop = pageScroll.current;
 		patientWasOpen.current = openPatientId !== null;
@@ -1452,8 +1424,6 @@ function InterceptLive({
 			openHandoff: shiftHandoff ? (from) => openHandoffPage(from) : undefined,
 			alertPatientId,
 			compact: headerCompact,
-			appHeaderHidden,
-			revealAppHeader: () => setHeaderScrollHidden(false),
 			patientOpen: openPatientId !== null,
 			viewedAt,
 			patientHref: locationHref ? (patientId) => locationHref({ page, patientId }) : undefined,
@@ -1465,7 +1435,6 @@ function InterceptLive({
 			renderAlert,
 			reportPageList,
 			headerCompact,
-			appHeaderHidden,
 			openPatientId,
 			viewedAt,
 			setChatOpen,
@@ -1859,12 +1828,10 @@ function InterceptLive({
 														}
 													: undefined
 											}
-											compact={headerCompact}
+											// Never compact here: it scrolls with the page, and a height change would move the page under it.
 											theme={theme}
 											onToggleTheme={toggleTheme}
-											// Slid away while the page scrolls down; Tab into it brings it back, so focus is never off screen.
-											onFocusCapture={() => setHeaderScrollHidden(false)}
-											className={headerClassName(headerCompact, { hidden: appHeaderHidden, shadow: false })}
+											className={patientHeaderClassName}
 										/>
 									) : (
 										<AppHeader
@@ -2053,6 +2020,9 @@ function InterceptLive({
 										patientView ||
 										// Nothing interrupts the handoff (PRD Shift handoff HND-012); they come back on leaving it.
 										handoffOnScreen ||
+										// The Marketplace isn't clinical work: patients' alert toasts wait, and come back in Clinical
+										// (PRD Marketplace MKT-007).
+										workspace === "Marketplace" ||
 										panelsHidingToasts > 0 ||
 										(huddle && !huddle.minimized) ||
 										viewedSpecialist,

@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Oct 28, 2026
 Created by: Julio Caunedo
-Last updated: Dec 17, 2026
-Latest update: PDP-OD-11 is settled: a conversation about a patient is the same one on this page and in Messages (PRD Clinical communication COM-001, COM-011). Why: with two copies, a clinician could answer one and miss a message in the other. Also on Dec 17, who each role can escalate to was settled in PRD Escalation (ESC-010), and an escalation's toast shows on this page, though other toasts don't (ESC-014).
-Recent updates: Earlier on Dec 17, 2026, Escalate and Raise concern (PDP-092, PDP-093) came to say only what they do on this page, with their forms in the PRDs Escalation and Clinician concerns. On Dec 16, the header's Escalate and Raise concern came to open their forms, and Prepare handoff's note said what's left now that the shift handoff page is built (PDP-110).
+Last updated: Dec 22, 2026
+Latest update: PDP-016: on a patient's page the app header scrolls with the page, moving exactly with the scroll and back only near the top; the Patient header minimizes the moment the page scrolls past where it sticks, in a quick crossfade that never stops half-way, the content following it up with no gap. Why: the timed slide and the size animation felt late and choppy on scroll.
+Recent updates: On Dec 17, 2026, PDP-OD-11 was settled: a conversation about a patient is the same one on this page and in Messages (COM-001, COM-011), who each role can escalate to was settled in PRD Escalation (ESC-010), and an escalation's toast shows on this page (ESC-014). Escalate and Raise concern (PDP-092, PDP-093) came to say only what they do here, with their forms in their own PRDs.
 Scope: The Patient details page of Intercept Live (the patient chart, Spec §5.1 "patient detail view") inside the Provider Desktop: header, alerts, physiology, timeline, labs, medications, orders, notes, sepsis, camera, communication, Ask, handoff.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Patient details page, pending clinical and product validation and the Spec §5-DD.1 deep dive.
 -->
@@ -22,7 +22,7 @@ Purpose: Defines proposed page structure, behavior, states and acceptance criter
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 17, 2026
+**Last updated:** December 22, 2026
 
 ---
 
@@ -339,21 +339,20 @@ The app header keeps its breadcrumb ("Census › Miller, Sarah"); it never shows
 
 The Patient header and the tabs under it are one row that sticks to the top of the page:
 
-1. **Scrolling down** (the content moving up), the app header slides up out of view, and the Patient header, with the tabs under it, scrolls up to the top of the screen and sticks there. As it sticks, the Patient header **minimizes**: a smaller photo, name and identifiers line, no flags, and the score, clinical status and alerts without their labels ("NEWS2: 17 High").
-2. **Scrolling up**, from anywhere on the page, the app header slides back in at the top and the row sticks right under it, and the Patient header grows back to its full size: it's minimized only while the app header is out of view.
-3. **Scrolling down again**, step 1 happens again. Each change of direction shows or hides the app header; the tabs never leave.
-4. **Back at the top of the page**, the Patient header grows back to its full size, flags and labels included.
+1. **Scrolling down** (the content moving up), the app header scrolls away with the page, and the Patient header, with the tabs under it, scrolls up to the top of the screen and sticks there. As soon as the page scrolls on, the Patient header **minimizes**: a smaller photo, name and identifiers line, no flags, and the score, clinical status and alerts without their labels ("NEWS2: 17 High").
+2. **Scrolling up** partway, nothing changes: the app header stays out of view and the row stays at the top, minimized. The tabs never leave.
+3. **Back near the top of the page**, the app header scrolls back in with the page, the row under it, and the Patient header grows back to its full size, flags and labels included.
 
-- Near the top of the page (within the app header's height) the app header always shows.
-- The app header and the row move together, on the same short slide. The Patient header's minimize and grow animate in place (sizes shrinking, the flags and labels closing, "NEWS2:" sliding in front of the score), quicker than the slide (about a sixth of a second), so the header has settled while the page is still moving; under reduced motion everything switches at once.
-- On a page too short to scroll past the header's change, the Patient header stays full size, so it never flickers between the two.
+✅ **Resolved:** on a patient's page the app header isn't sticky: it scrolls with the page, so it moves exactly as far as the page does, with no delay, and it's back only near the top. A scroll up elsewhere on the page doesn't bring it back.
+
+- The app header and the row move with the scroll itself, never on a timed slide. The Patient header minimizes the moment the page scrolls past where the row sticks: a quick crossfade (about a sixth of a second) into the minimized header, the tabs moving up under it, and back the moment the page is back where the row sticks. It never stops half-way. The content follows the header up as it gets shorter, with no gap under the tabs. On a page with too little to scroll past, the header stays full size, so it never flickers between the two. Under reduced motion it switches at once.
 - While stuck, the row has a soft shadow along the tabs' bottom rule, so the page reads as scrolling under it. At the top of the page, no shadow.
-- Tabbing into the hidden app header brings it back, so focus is never off screen. The minimized header's flags are out of reach (they're not shown).
+- Tabbing into the app header scrolls the page back to it, so focus is never off screen. The minimized header's flags are out of reach (they're not shown).
 - What sticks under the row (the Notes list beside a note, a note's header) moves with it, and a section scrolled to lands below it.
-- The app header hides while the page scrolls down and comes back as soon as it scrolls up; the Patient header sticks at the top, under the app header while it shows, with the shadow the app header has on other pages and a bottom rule. So the patient's name, identifiers, flags, score and alerts stay on screen while the clinician scrolls (PDP-010), and the app header is one scroll up away.
+- The app header scrolls away with the page and back near the top; the Patient header sticks at the very top once the app header is gone, with the shadow the app header has on other pages and a bottom rule. So the patient's name, identifiers, flags, score and alerts stay on screen while the clinician scrolls (PDP-010). Switching tab (which brings the page to the top) or tabbing into the app header brings it back from anywhere.
 - The tabs stay sticky under the Patient header and never slide away, so switching tab is one click away while reading.
 - Another tab always starts at its top. Switching tab while the page is scrolled brings the page back to the top at once, the app header and the full Patient header with it, so the new tab shows from its start rather than at the old tab's scroll position. A tab's content starts right under the header, so the top is where it starts.
-- Once stuck with the app header out of view, the Patient header minimizes (intercept.ds `patient-header` Minimized) and grows back when the app header returns or at the top of the page, with a smooth transition between the two. It's never minimized under the app header and its breadcrumb. The minimized header keeps the name, sex and age, MRN, account, location, score with its change, clinical status and the alerts button; it drops the flags and the column labels.
+- Once stuck with the app header out of view, the Patient header minimizes (intercept.ds `patient-header` Minimized) and grows back when the page scrolls back to where it stuck. It's never minimized under the app header and its breadcrumb. The minimized header keeps the name, sex and age, MRN, account, location, score with its change, clinical status and the alerts button; it drops the flags and the column labels.
 - ⚠️ **Gap:** the flags (PDP-011's safety badges: code status, allergies, isolation) aren't on screen while the page is scrolled, since the minimized header doesn't show them. Confirm with the clinical team that a scroll to the top is acceptable for them, or ask the designer for a compact flag row.
 
 - The app header doesn't swap in the patient on scroll; it shows the breadcrumb at all times. intercept.ds app-header dropped its OnScroll variant and keeps only Default and Patient Context, which draws the breadcrumb again. The name stays on screen through the breadcrumb, which is enough while scrolled (PDP-010).

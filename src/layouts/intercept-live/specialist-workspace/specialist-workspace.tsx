@@ -47,6 +47,7 @@ import {
 	type SpecialistConsultUrgency,
 } from "../alert-panel/specialist-consult";
 import { LiveDot } from "../shared/call-parts";
+import { StatusBadgeTooltip } from "../shared/status-badge-tooltip";
 import { pageConsultStatus, pageSpecialistConsult } from "../specialist-request/page-consult";
 import { emergentHeadStart, type NetworkSpecialist, type SpecialistNetwork } from "../specialist-request/specialist-ranking";
 import {
@@ -610,9 +611,11 @@ function ConsultView({ entry, network, specialist }: { entry: SpecialistConsultE
 					<Typography as='h2' id={`${item.id}-title`} size='xl' weight='semibold'>
 						{item.patient?.name ?? "Patient"}
 					</Typography>
-					<Badge variant={consultStatusWords[consult.status].variant} size='sm'>
-						{consultStatusWords[consult.status].label}
-					</Badge>
+					<StatusBadgeTooltip lines={[consultStatusWords[consult.status].meaning]}>
+						<Badge variant={consultStatusWords[consult.status].variant} size='sm'>
+							{consultStatusWords[consult.status].label}
+						</Badge>
+					</StatusBadgeTooltip>
 				</div>
 				<p className='text-sm text-muted-foreground'>
 					{item.request.specialty} consult · {consultUrgencyWords[item.request.urgency]} · {item.patient?.hospital}

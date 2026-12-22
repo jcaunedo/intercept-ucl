@@ -1076,85 +1076,116 @@ const patientName = (patient: Pick<PatientDetailsPatient, "lastName" | "firstNam
  * in the patient's consult session (`consult-session.tsx`), so its panels, its Care plan and the alert panel share the
  * call, the thread and the pathway.
  */
-// The app header's height on a patient's page, at the top of the page and once it has scrolled (AppHeader's 12px / 8px
-// padding): where the Patient Header sticks while the app header shows.
-const appHeaderHeight = { default: 60, compact: 52 } as const;
 
 /**
- * How much the page must be able to scroll past where the Patient Header sticks for it to minimize: two of its height
- * changes (Default → Minimized is 60px shorter without tags). On a page shorter than that, minimizing would leave too
- * little to scroll, pulling the header back out of its sticky place and growing it again, over and over. Measured from
- * the sticking point, not the top (Nov 30, 2026): a filter that shortens the page could leave room from the top but
- * not past the header.
- */
-const minimizeScrollRoom = 120;
-
-/**
- * How far above its sticking point the page must scroll back for a minimized Patient Header to grow again: the height it
- * gave up (Default → Minimized, 60px). Without it, small moves at the sticking point (a trackpad near the end of a short
- * page) un-stuck and re-stuck it on every move, flicking between the two (Nov 30, 2026, user's report).
- */
-const minimizeRelease = 60;
-
-/**
- * The Patient Header and the tabs on scroll (PRD Patient details PDP-016, Nov 25 and Nov 30, 2026, user's calls). The
- * Patient Header and the tabs under it stick to the top of the canvas as one row: right under the app header while it
- * shows, at the very top once the app header has slid away (scrolling down), moving between the two with it. The tabs
- * never leave. Once stuck **and** the app header has slid away, the Patient Header minimizes (`minimized`; intercept.ds
- * `patient-header` Minimized; Nov 30, 2026, user's call: never while the app header and its breadcrumb show), and grows
- * back when the app header comes back or at the top of the page. Gives the page's CSS variables, so what sticks under the row (the Notes list, a note's
- * header) and the sections' scroll margins follow: `--patient-header-top` (where the row sticks),
- * `--patient-sticky-bottom` (its bottom, where what sticks under it goes) and `--patient-sticky-height` (its height,
- * measured: it wraps on narrow screens and changes as the header minimizes, for scroll margins). `stuck` is true once the
- * page has scrolled the row to its sticky place, for the shadow.
+ * The Patient Header and the tabs on scroll (PRD Patient details PDP-016). The Patient Header and the tabs under it stick
+ * to the very top of the canvas as one row, once the app header (which scrolls with the page here) has gone above them.
+ * The tabs never leave. A pixel past sticking, the Patient Header minimizes (intercept.ds `patient-header` Minimized),
+ * and it grows back when the page is back at the sticking point.
+ *
+ * **A crossfade on the compositor (Dec 22, 2026, user's calls: the timed size animation was "choppy" on scroll; a
+ * scroll-linked crossfade could rest half-way, the full header faded and its tags cut, which the user didn't want; "trigger
+ * the transition as soon as the header's top moves 1px up").** Both variants are rendered, the minimized one over the
+ * full one. The first pixel the page scrolls past the sticking point sets `--patient-minimize` to 1 (0 again back at the
+ * sticking point), and CSS transitions only opacity, a clip and a translate, on the standard curve at
+ * `motionDuration.fast` (160ms): the full header fades out as the minimized one fades in, the header's area is clipped
+ * from the bottom by the height the header gives up (`--patient-minimize-distance`, the full header's height less the
+ * minimized one's), and the tabs move up by the same. The row's own height shrinks by that much on the same 160ms
+ * (`--patient-row-height`, the full header and the tabs), so the content under it moves up with the header (Dec 22,
+ * 2026, user's call: no empty band under the minimized header). It minimizes only with room to scroll past twice that,
+ * so the page getting shorter can't flip it back. The variables are set straight from the scroll and a
+ * ResizeObserver, never through React state; React only hears when the row sticks (the shadow) and which variant shows
+ * (the other is `inert` and hidden from screen readers). Instant under reduced motion.
+ *
+ * Gives the page's CSS variables, so what sticks under the row (the Notes list, a note's header) and the sections' scroll
+ * margins follow: `--patient-header-top` (where the row sticks), `--patient-sticky-bottom` (the bottom of what shows of
+ * it, where what sticks under it goes) and `--patient-sticky-height` (that height).
  */
 function useStickyPatientHeader() {
-	const navigation = usePatientNavigation();
-	const hidden = navigation?.appHeaderHidden ?? false;
-	const top = hidden ? 0 : navigation?.compact ? appHeaderHeight.compact : appHeaderHeight.default;
+	// The app header scrolls with the page (it isn't sticky here), so the row sticks at the very top.
+	const top = 0;
 	const stickyRef = React.useRef<HTMLDivElement>(null);
 	// A 0px marker where the row sits in the flow: once it's above the sticky line, the row is stuck.
 	const markerRef = React.useRef<HTMLDivElement>(null);
-	const [height, setHeight] = React.useState(0);
+	// The page (`<main>`), which carries the variables for what sticks under the row; the full and the minimized header.
+	const rootRef = React.useRef<HTMLElement>(null);
+	const fullRef = React.useRef<HTMLDivElement>(null);
+	const minimizedRef = React.useRef<HTMLDivElement>(null);
+	const tabsRef = React.useRef<HTMLDivElement>(null);
 	const [stuck, setStuck] = React.useState(false);
 	const [minimized, setMinimized] = React.useState(false);
-
-	React.useLayoutEffect(() => {
-		const sticky = stickyRef.current;
-		if (!sticky) return;
-		const measure = () => setHeight(sticky.offsetHeight);
-		const observer = new ResizeObserver(measure);
-		observer.observe(sticky);
-		measure();
-		return () => observer.disconnect();
+	// The minimized header mounts in idle time once the page is up (or on the first scroll, if that comes first), so
+	// neither opening the page nor scrolling pays for rendering it, and stays.
+	const [scrolled, setScrolled] = React.useState(false);
+	React.useEffect(() => {
+		const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 200));
+		const cancel = window.cancelIdleCallback ?? window.clearTimeout;
+		const handle = idle(() => setScrolled(true), { timeout: 1000 });
+		return () => cancel(handle);
 	}, []);
+	const update = React.useRef(() => {});
 
 	React.useLayoutEffect(() => {
 		const marker = markerRef.current;
-		if (!marker) return;
+		const row = stickyRef.current;
+		if (!marker || !row) return;
 		const scroller = scrollContainerOf(marker);
 		const page = scroller === document.documentElement;
-		const measure = () => {
+		let last = "";
+		let progress = 0;
+		const apply = () => {
+			const full = fullRef.current?.offsetHeight ?? 0;
+			const small = minimizedRef.current?.offsetHeight ?? full;
+			const tabs = tabsRef.current?.offsetHeight ?? 0;
+			const distance = Math.max(0, full - small);
 			const viewTop = page ? 0 : scroller.getBoundingClientRect().top;
-			const scrolled = page ? window.scrollY : scroller.scrollTop;
-			const nowStuck = scrolled > 0 && marker.getBoundingClientRect().top - viewTop < top;
-			const maxScroll = page ? document.documentElement.scrollHeight - window.innerHeight : scroller.scrollHeight - scroller.clientHeight;
+			const scrollTop = page ? window.scrollY : scroller.scrollTop;
 			// Where the row sticks, as a scroll position: the marker's place in the page, less the sticky line.
-			const stickAt = marker.getBoundingClientRect().top - viewTop + scrolled - top;
-			const room = maxScroll - stickAt;
-			setStuck(nowStuck);
-			// Only while the app header is hidden (it slides away scrolling down): with it showing, the header stays full size.
-			// It minimizes once stuck with room to scroll past, and stays minimized until the page is back more than the height
-			// it gave up above where it stuck, so neither the room it gives back nor small moves undo it.
-			setMinimized((was) =>
-				hidden && scrolled > 0 && (was ? scrolled > stickAt - minimizeRelease : nowStuck && room > minimizeScrollRoom),
-			);
+			const stickAt = marker.getBoundingClientRect().top - viewTop + scrollTop - top;
+			const past = scrollTop - stickAt;
+			const maxScroll = page ? document.documentElement.scrollHeight - window.innerHeight : scroller.scrollHeight - scroller.clientHeight;
+			// Minimized from the first pixel past the sticking point, the switch itself a short transition in CSS; full again
+			// back at the sticking point. The row shrinks with the header, so the page gets shorter by `distance`: it minimizes
+			// only with room to scroll past twice that (measured at full size), so the browser pulling the scroll position up
+			// at the end of a short page can't bring it back to the sticking point and flip it back and forth.
+			if (distance <= 0 || past < 1) progress = 0;
+			else if (progress === 0 && maxScroll - stickAt > distance * 2) progress = 1;
+			const shown = Math.round(full + tabs - distance * progress);
+			const key = `${progress}|${distance}|${shown}|${full + tabs}`;
+			if (key !== last) {
+				last = key;
+				row.style.setProperty("--patient-minimize", `${progress}`);
+				row.style.setProperty("--patient-minimize-distance", `${distance}px`);
+				row.style.setProperty("--patient-row-height", `${full + tabs}px`);
+				rootRef.current?.style.setProperty("--patient-sticky-height", `${shown}px`);
+				rootRef.current?.style.setProperty("--patient-sticky-bottom", `${top + shown}px`);
+			}
+			setStuck(scrollTop > 0 && past >= 0);
+			setMinimized(progress === 1);
+			if (scrollTop > 0) setScrolled(true);
 		};
-		measure();
+		update.current = apply;
+		apply();
+		const observer = new ResizeObserver(apply);
+		if (fullRef.current) observer.observe(fullRef.current);
+		if (tabsRef.current) observer.observe(tabsRef.current);
 		const target = page ? window : scroller;
-		target.addEventListener("scroll", measure, { passive: true });
-		return () => target.removeEventListener("scroll", measure);
-	}, [top, hidden]);
+		target.addEventListener("scroll", apply, { passive: true });
+		return () => {
+			observer.disconnect();
+			target.removeEventListener("scroll", apply);
+		};
+	}, [top]);
+
+	// Measure the minimized header once it's mounted.
+	React.useLayoutEffect(() => {
+		const element = minimizedRef.current;
+		if (!element) return;
+		update.current();
+		const observer = new ResizeObserver(() => update.current());
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [scrolled]);
 
 	// Back to the top of the page, where a tab's content starts under the header. The header and the tabs stick from the
 	// top of the page, so a tab's content starts only an app header's height down: any lower place to stop would be the
@@ -1167,12 +1198,8 @@ function useStickyPatientHeader() {
 		else scroller.scrollTo({ top: 0, behavior: "instant" });
 	}, []);
 
-	const style = {
-		"--patient-header-top": `${top}px`,
-		"--patient-sticky-bottom": `${top + height}px`,
-		"--patient-sticky-height": `${height}px`,
-	} as React.CSSProperties;
-	return { stickyRef, markerRef, stuck, minimized, style, scrollToContentStart };
+	const style = { "--patient-header-top": `${top}px` } as React.CSSProperties;
+	return { stickyRef, markerRef, rootRef, fullRef, minimizedRef, tabsRef, stuck, minimized, mountMinimized: scrolled, style, scrollToContentStart };
 }
 
 function PatientDetails(props: PatientDetailsProps) {
@@ -1474,6 +1501,9 @@ function PatientDetailsContent({
 	}, [patient]);
 
 	const stickyHeader = useStickyPatientHeader();
+	// One array while the patient and record stay the same: the tag rows re-measure (a forced layout) whenever their tags
+	// change, and the page re-renders on every live update.
+	const headerTags = React.useMemo(() => patientBadges(patient, record), [patient, record]);
 	// Another tab starts at its top (Dec 10, 2026, user's call): opened while the page is scrolled down, it shows from its
 	// start, not at the old tab's scroll position. Before paint, so the new tab never shows scrolled.
 	const { scrollToContentStart } = stickyHeader;
@@ -1490,7 +1520,7 @@ function PatientDetailsContent({
 		<TagsPopoverActionsProvider resolve={fallPathwayInPlace}>
 		{/* No scroll anchoring: the sticky row shrinking as the Patient Header minimizes would otherwise scroll the page
 		    back by as much, unsticking it and growing it again; the content glides up under it instead. */}
-		<main data-patient-id={patient.id} className='flex flex-1 flex-col [overflow-anchor:none]' style={stickyHeader.style}>
+		<main ref={stickyHeader.rootRef} data-patient-id={patient.id} className='flex flex-1 flex-col [overflow-anchor:none]' style={stickyHeader.style}>
 			<p aria-live='polite' className='sr-only'>
 				{announcement}
 			</p>
@@ -1550,50 +1580,99 @@ function PatientDetailsContent({
 				className='flex flex-1 flex-col gap-0'
 			>
 				{/* The Patient Header (16px below the app header: its own padding, intercept.ds `patient-header` `1746:4050`) and
-				    the tabs under it stick to the top of the canvas as one row (`useStickyPatientHeader`; PRD PDP-016, Nov 25
-				    and Nov 30, 2026, user's calls): under the app header, or at the very top while the app header has slid away,
-				    moving with it on the app header's curve (300ms, standardTransition's; instant under reduced motion). The
-				    tabs stay. Once stuck, the Patient Header minimizes, animating in place (Motion, in PatientHeader), and the
-				    row takes the shadow the app header has elsewhere. Inside Tabs, so it can stick for the whole page beside the
-				    tab panels. Above the page's own raised layers (z-15), under the app header (z-20). */}
+				    the tabs under it stick to the very top of the canvas as one row (`useStickyPatientHeader`; PRD PDP-016), once
+				    the app header, which scrolls with the page here, has gone above them. The tabs stay. A pixel past that, the
+				    full header crossfades into the minimized one (160ms), the header's area clipped and the tabs moving up by the
+				    height it gives up, and the row shrinking by the same so the content follows. Inside Tabs, so it can stick for the whole page beside the tab panels.
+				    Above the page's own raised layers (z-15), under the app header (z-20). */}
 				<div ref={stickyHeader.markerRef} aria-hidden='true' />
 				<div
 					ref={stickyHeader.stickyRef}
-					className={cn(
-						"sticky top-(--patient-header-top) z-15 bg-background transition-[top,box-shadow] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none",
-						stickyHeader.stuck ? "shadow-sm" : "shadow-none",
-					)}
+					className='pointer-events-none sticky top-(--patient-header-top) z-15 h-[calc(var(--patient-row-height,auto)-var(--patient-minimize,0)*var(--patient-minimize-distance,0px))] transition-[height] duration-160 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none'
 				>
-					<PatientHeader
-						variant={stickyHeader.minimized ? "minimized" : "default"}
-						lastName={patient.lastName}
-						firstName={patient.firstName}
-						photo={record?.photo}
-						initials={patientInitials(patient)}
-						tone={tone ?? avatarTone(patient.id)}
-						mrn={patient.mrn}
-						sex={patient.sex}
-						age={patient.age}
-						hospital={patient.hospital}
-						unit={patient.unit}
-						room={patient.room}
-						bed={patient.bed}
-						account={record?.account}
-						icuStay={record?.icuStay}
-						admittedAt={record?.admittedAt}
-						tags={patientBadges(patient, record)}
-						acuity={patient.acuity}
-						trajectory={patient.trajectory}
-						alert={alertPill(alerts)}
-						alertCounts={alertCountsBySeverity(alerts)}
-						clinicalStatus={record?.clinicalStatus}
-						recentAlerts={recentAlertCount([...alerts, ...leftAlerts, ...(record?.alertHistory ?? [])])}
-						onViewAlerts={() => setAlertsOpen((open) => !open)}
-						alertsOpen={alertsOpen}
-					/>
+					<div className='pointer-events-auto relative bg-background transition-[clip-path] duration-160 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none [clip-path:inset(0_0_calc(var(--patient-minimize,0)*var(--patient-minimize-distance,0px))_0)]'>
+						<div
+							ref={stickyHeader.fullRef}
+							className='transition-opacity duration-160 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none'
+							style={{ opacity: "calc(1 - var(--patient-minimize, 0))" }}
+							inert={stickyHeader.minimized}
+							aria-hidden={stickyHeader.minimized || undefined}
+						>
+							<PatientHeader
+								variant='default'
+								lastName={patient.lastName}
+								firstName={patient.firstName}
+								photo={record?.photo}
+								initials={patientInitials(patient)}
+								tone={tone ?? avatarTone(patient.id)}
+								mrn={patient.mrn}
+								sex={patient.sex}
+								age={patient.age}
+								hospital={patient.hospital}
+								unit={patient.unit}
+								room={patient.room}
+								bed={patient.bed}
+								account={record?.account}
+								icuStay={record?.icuStay}
+								admittedAt={record?.admittedAt}
+								tags={headerTags}
+								acuity={patient.acuity}
+								trajectory={patient.trajectory}
+								alert={alertPill(alerts)}
+								alertCounts={alertCountsBySeverity(alerts)}
+								clinicalStatus={record?.clinicalStatus}
+								recentAlerts={recentAlertCount([...alerts, ...leftAlerts, ...(record?.alertHistory ?? [])])}
+								onViewAlerts={() => setAlertsOpen((open) => !open)}
+								alertsOpen={alertsOpen}
+							/>
+						</div>
+						{stickyHeader.mountMinimized ? (
+							<div
+								ref={stickyHeader.minimizedRef}
+								className='absolute inset-x-0 top-0 transition-opacity duration-160 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none'
+								style={{ opacity: "var(--patient-minimize, 0)" }}
+								inert={!stickyHeader.minimized}
+								aria-hidden={!stickyHeader.minimized || undefined}
+							>
+								<PatientHeader
+									variant='minimized'
+									lastName={patient.lastName}
+									firstName={patient.firstName}
+									photo={record?.photo}
+									initials={patientInitials(patient)}
+									tone={tone ?? avatarTone(patient.id)}
+									mrn={patient.mrn}
+									sex={patient.sex}
+									age={patient.age}
+									hospital={patient.hospital}
+									unit={patient.unit}
+									room={patient.room}
+									bed={patient.bed}
+									account={record?.account}
+									icuStay={record?.icuStay}
+									admittedAt={record?.admittedAt}
+									tags={headerTags}
+									acuity={patient.acuity}
+									trajectory={patient.trajectory}
+									alert={alertPill(alerts)}
+									alertCounts={alertCountsBySeverity(alerts)}
+									clinicalStatus={record?.clinicalStatus}
+									recentAlerts={recentAlertCount([...alerts, ...leftAlerts, ...(record?.alertHistory ?? [])])}
+									onViewAlerts={() => setAlertsOpen((open) => !open)}
+									alertsOpen={alertsOpen}
+								/>
+							</div>
+						) : null}
+					</div>
 					{/* The tabs, then the patient's Live feed at the right end, as on Monitoring: the newest line, a chevron, the
 					    panel it opens (Nov 11, 2026, user's call: it left the Patient Header). */}
-					<div className='flex items-center justify-between gap-4 border-y border-border px-4'>
+					<div
+						ref={stickyHeader.tabsRef}
+						className={cn(
+							"pointer-events-auto relative flex translate-y-[calc(var(--patient-minimize,0)*var(--patient-minimize-distance,0px)*-1)] items-center justify-between gap-4 border-y border-border bg-background px-4 transition-[translate,box-shadow] duration-160 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none",
+							stickyHeader.stuck ? "shadow-sm" : "shadow-none",
+						)}
+					>
 						<TabsList variant='line' size='lg' aria-label='Patient sections'>
 							<TabsTrigger value='overview'>Overview</TabsTrigger>
 							{sections.map((item) =>

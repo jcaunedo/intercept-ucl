@@ -7,8 +7,8 @@ status: proposed — confirm with Intercept
 Created: Nov 16, 2026
 Created by: Julio Caunedo
 Last updated: Dec 22, 2026
-Latest update: Which workspaces each role has, where it lands and who sees the switcher moved to the new PRD Roles (ROL-020); §2 links to it. Why: one home for the roles, so the Sidebar, the account menu and the Marketplace stop each keeping their own copy.
-Recent updates: On Dec 16, 2026, the start-of-shift briefing over Monitoring was dropped, since the shift handoff's own page does that job (NAV-070), and NAV-021 came to link the Administration pages to their PRDs. On Dec 15, the Protocols criterion became NAV-AC-09. On Dec 14, Messages' dot turned red while an unread conversation is urgent (NAV-041).
+Latest update: The Marketplace's **Clinician network** and **Contracts & billing** show solid icons when current (intercept.ds `users-solid`, `file-text-solid`), as Requests does with its briefcase, so every item of the hospital's and Intercept oversight's Marketplace Sidebars marks the current page the same way.
+Recent updates: Earlier on Dec 22, 2026, neither the hospital side nor Intercept oversight's Marketplace Sidebar lists Open shifts any more (NAV-022): each finds them with Requests' Open shifts quick filter, and which side Role=Marketplace draws stays open (NAV-OD-11). The same day, which workspaces each role has, where it lands and who sees the switcher moved to the new PRD Roles (ROL-020).
 Scope: The left navigation (UCL Sidebar): its three workspaces (Clinical, Administration, Marketplace), the items each one shows, the workspace switcher, Ask Intercept Live's place in it, and the rail's states. Source: documents/Intercept Live — Left Nav Spec.md and intercept.ds `sidebar` (1001:544).
 Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, records where the design follows it and where it doesn't yet, and lists what's still open.
 -->
@@ -160,18 +160,20 @@ Two sides, clinicians who supply coverage and hospitals who need it, each with i
 
 | Side | Items, in order | Lands on |
 |---|---|---|
-| **Hospital requesting coverage** | **New coverage request** button at the top, then Requests, Open shifts, Clinician network · Contracts & billing | Requests |
+| **Hospital requesting coverage** | **New coverage request** button at the top, then Requests, Clinician network · Contracts & billing | Requests |
 | **Independent clinician** (§3.10) | Consults (specialists who take consults only), Open shifts, My bookings, Schedule · Credentials, Earnings | Consults for specialists who take consults; Open shifts otherwise |
-| **Intercept oversight** | Requests, Open shifts, Clinician network · Contracts & billing | Requests |
+| **Intercept oversight** | Requests, Clinician network · Contracts & billing | Requests |
 
 - **Requests:** the coverage requests the hospital posted, and their status; for Intercept, every request in the network (glossary "Request (Marketplace)").
-- **Open shifts:** only shifts the clinician is eligible for: licensed in that state, privileged at that hospital, credentials current (§6.7). Anything they can't take never appears.
+- **Open shifts:** only shifts the clinician is eligible for: licensed in that state, privileged at that hospital, credentials current (§6.7). Anything they can't take never appears. A page on the clinician's side only: the hospital and Intercept oversight find open shifts with their Requests' **Open shifts** filter (PRD Marketplace MKT-031, MKT-041).
+
+✅ **Resolved:** neither Intercept oversight's Sidebar nor the hospital's has **Open shifts**: an open shift is a coverage request still open to book, the same record Requests lists, so it's a quick filter there, not a second item. Old links to oversight's Open shifts open Requests on that filter. For the hospital side this follows the Left Nav Spec, which never listed it.
 - **New coverage request** is a primary button rather than an item, because it's an action, not a place.
 - **Consults:** a specialist's consult offers and consults under way, first because an Emergent offer has to be one click away (PRD Specialty Care Access, SCA-033). Its own item, not part of My bookings: a consult lasts minutes, a booking a shift. Built for a specialist who takes consults (`specialist-workspace/specialist-workspace.tsx`): Consults lands first and carries the Sidebar's alert dot, Critical (red, flashing) while an Emergent offer waits and Unread (blue) for any other offer; Open shifts, My bookings, Schedule, Credentials and Earnings open empty states. The footer keeps Documentation, Support and Prototype.
 
-ℹ️ intercept.ds Role=Marketplace draws the hospital side: Requests, Open shifts, Clinician network · Contracts & billing. The spec's hospital side has no Open shifts; Intercept oversight's does.
+ℹ️ intercept.ds Role=Marketplace draws Requests, Open shifts, Clinician network · Contracts & billing, with no New coverage request button: the Left Nav Spec's list for Intercept oversight, though DESIGN.md and earlier notes read it as the hospital side. Neither side lists Open shifts now (MKT-031, MKT-041), so the variant needs it removed whichever side it is. The prototype shows Intercept oversight's side from it, without Open shifts.
 
-⚠️ **Decision needed:** which side Role=Marketplace is, and whether the hospital side lists Open shifts.
+⚠️ **Decision needed:** which side Role=Marketplace is (NAV-OD-11). ~~And whether the hospital side lists Open shifts.~~ ✅ **Resolved:** it doesn't.
 
 ℹ️ What each Marketplace page does, the rules they share and the Marketplace Curator are in PRD Marketplace ([marketplace.md](marketplace.md)); this section keeps the items.
 
@@ -205,11 +207,11 @@ One item at a time is the current page: a semibold `foreground` label and the it
 
 - While a patient's page is open, no item is current; the page underneath comes back current on Back (DESIGN.md "Sidebar").
 - Each page's item is a link to that page's address: a click opens the page here, and Cmd/Ctrl+click opens it in a new tab and moves to that tab (a middle-click or the browser's "Open in new tab" open it too, behind). The page here doesn't change. Ask Intercept Live and the Prototype menu stay buttons.
-- Items with no solid icon keep their outline icon when current: Messages, Protocols, every Marketplace and Administration item, and the footer. Inbox and Schedule show their solid icons when current (archielabs.ds `inbox-solid`, `calendar-solid`), and Ask Intercept Live has one too (`sparkles-solid`), shown while its column is open, as Ask is never the current page (NAV-030). Messages' icon is a speech bubble with lines of text (intercept.ds `message-circle-text`), which has no solid version, so it stays outlined when current.
+- Items with no solid icon keep their outline icon when current: Messages, Protocols, every Administration item, every item of the independent clinician's Sidebar (Consults, Open shifts, My bookings, Schedule, Credentials, Earnings), and the footer. Inbox and Schedule show their solid icons when current (archielabs.ds `inbox-solid`, `calendar-solid`), and Ask Intercept Live has one too (`sparkles-solid`), shown while its column is open, as Ask is never the current page (NAV-030). Messages' icon is a speech bubble with lines of text (intercept.ds `message-circle-text`), which has no solid version, so it stays outlined when current.
 
 ⚠️ **Decision needed:** the spec's current page is a white fill, a grey ring, a blue icon and a semibold label. intercept.ds keeps no fill and a solid icon; UCL follows intercept.ds until design takes the spec's look.
 
-⚠️ **Gap:** archielabs.ds has no solid icons for the new items (list-check, user-search, calendar-clock, users, file-text, radar, calendar-check, contact, building, shield-check, settings).
+⚠️ **Gap:** archielabs.ds has no solid icons for the new items (list-check, calendar-clock, users, file-text, radar, calendar-check, contact, building, shield-check, settings). ✅ **Resolved:** the Marketplace's **Requests** uses `briefcase-business`, with its solid version for the active item (intercept.ds `1909:5375`, `1911:36`), ~~user-search~~. ✅ **Resolved:** **Clinician network** keeps `users` and **Contracts & billing** `file-text`, each showing its solid version when current (intercept.ds `users-solid` `1913:3`, `file-text-solid` `1915:3`).
 
 ### NAV-041 — Alert and unread dots
 

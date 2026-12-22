@@ -33,7 +33,12 @@ function patientTab(id: string): Pick<PatientDetailsTabProps, "patient" | "recor
 const meta = {
 	title: "Layouts/Intercept Live/Patient details/Tabs",
 	component: PatientDetailsTab,
-	parameters: { layout: "fullscreen" },
+	parameters: {
+		layout: "fullscreen",
+		// The layouts' sample data is large: Storybook's generated code snippet serialized it on every load (megabytes, a
+		// freeze of a few seconds while the page was in use), so the snippet is the story's source instead.
+		docs: { source: { type: "code" } },
+	},
 	// The page's canvas: its background, and the tooltips the app shell provides.
 	decorators: [
 		(Story) => (

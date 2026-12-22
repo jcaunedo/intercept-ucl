@@ -22,6 +22,7 @@ import { fadeVariants } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { LiveDot } from "../shared/call-parts";
+import { StatusBadgeTooltip } from "../shared/status-badge-tooltip";
 import { Expand } from "./care-pathway";
 import { LogStep } from "./overflow";
 
@@ -129,16 +130,26 @@ type SpecialistConsultSession = {
 	onDecline?: () => void;
 };
 
-/** Each status's word and badge color, the same wherever a consult's status shows. */
-const statusWords: Record<SpecialistConsultStatus, { label: string; variant: React.ComponentProps<typeof Badge>["variant"] }> = {
-	requested: { label: "Requested", variant: "yellow" },
-	matched: { label: "Matched", variant: "yellow" },
-	accepted: { label: "Accepted", variant: "blue" },
-	"in-session": { label: "In session", variant: "blue" },
-	delivered: { label: "Delivered", variant: "green" },
-	closed: { label: "Closed", variant: "secondary" },
-	cancelled: { label: "Cancelled", variant: "secondary" },
-	"none-available": { label: "No specialist available", variant: "red" },
+/**
+ * Each consult status's word, badge color and meaning (PRD Specialty Care Access §5), the same wherever a consult's
+ * status shows; the meaning is the badge's tooltip.
+ */
+const statusWords: Record<
+	SpecialistConsultStatus,
+	{ label: string; variant: React.ComponentProps<typeof Badge>["variant"]; meaning: string }
+> = {
+	requested: { label: "Requested", variant: "yellow", meaning: "The platform is reaching specialists for this consult." },
+	matched: { label: "Matched", variant: "yellow", meaning: "Offered to a specialist and waiting for their answer." },
+	accepted: { label: "Accepted", variant: "blue", meaning: "A specialist accepted and is reviewing the patient's packet." },
+	"in-session": { label: "In session", variant: "blue", meaning: "The video consult with the specialist is underway." },
+	delivered: {
+		label: "Delivered",
+		variant: "green",
+		meaning: "The specialist's recommendation is back. The consult stays open for a reassessment.",
+	},
+	closed: { label: "Closed", variant: "secondary", meaning: "The requesting clinician closed the consult." },
+	cancelled: { label: "Cancelled", variant: "secondary", meaning: "Cancelled before the session." },
+	"none-available": { label: "No specialist available", variant: "red", meaning: "No eligible specialist accepted in time." },
 };
 
 const urgencyWords: Record<SpecialistConsultUrgency, string> = { emergent: "Emergent", urgent: "Urgent", routine: "Routine" };
@@ -251,9 +262,11 @@ function SpecialistConsultCard({
 							exit='exit'
 							className='inline-flex'
 						>
-							<Badge variant={status.variant} size='xs'>
-								{status.label}
-							</Badge>
+							<StatusBadgeTooltip lines={[status.meaning]}>
+								<Badge variant={status.variant} size='xs'>
+									{status.label}
+								</Badge>
+							</StatusBadgeTooltip>
 						</motion.span>
 					</AnimatePresence>
 				</span>

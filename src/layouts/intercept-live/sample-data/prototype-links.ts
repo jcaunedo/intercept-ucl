@@ -154,8 +154,12 @@ function readParam(name: (typeof locationParams)[number]) {
 	return undefined;
 }
 
-// Old page names in saved links (the Sidebar's Clinical items, Nov 16, 2026).
-const renamedPages: Record<string, string> = { census: "patients", "alert queue": "inbox" };
+// Old page names in saved links (the Sidebar's Clinical items, Nov 16, 2026; Intercept oversight's Open shifts, Dec 22,
+// 2026, now Requests' Open shifts quick view, which `movedPageStates` opens).
+const renamedPages: Record<string, string> = { census: "patients", "alert queue": "inbox", "open shifts": "requests" };
+
+// What a renamed page opens with on its new page, unless the link says otherwise.
+const movedPageStates: Record<string, LocationState> = { "open shifts": { view: "open-shifts" } };
 
 // The shift handoff's name in the address. It isn't a Sidebar page: it opens over one.
 const handoffPage = "handoff";
@@ -165,7 +169,8 @@ const handoffPage = "handoff";
  * alert modal opens over it, and `consult=1`, with its video consult calling) and `onLocationChange` for InterceptLive,
  * which writes each move back to the URL without adding history entries. Pages go by their Sidebar name, lowercased
  * ("monitoring", "patients"); a patient by id. Unknown values are ignored. Pages renamed on Nov 16, 2026 still open
- * from old links: "census" opens Patients and "alert queue" opens Inbox. "handoff" opens the clinician's own shift
+ * from old links: "census" opens Patients, "alert queue" opens Inbox, and "open shifts" opens Requests on its Open shifts
+ * quick view (Intercept oversight's Open shifts page became that view on Dec 22, 2026). "handoff" opens the clinician's own shift
  * handoff, or with `from` the one that clinician sent them, in the tab the app opened for it (one they received isn't
  * kept through a reload of the app, like everything the prototype's store holds: the link then opens their own).
  */
@@ -181,7 +186,7 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 		const alert = readParam("alert");
 		const from = readParam("from");
 		const consult = readParam("consult");
-		const state: LocationState = {};
+		const state: LocationState = { ...(requested ? movedPageStates[requested] : undefined) };
 		for (const key of locationStateKeys) {
 			const value = readParam(key);
 			if (value) state[key] = value;

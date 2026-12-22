@@ -13,11 +13,12 @@ import * as React from "react";
  * | `side`        | The left panel: `chat` (Ask Intercept Live) or `patients`     | `InterceptLive`           |
  * | `feed`        | `1` while the page's live feed is open                        | Census and Monitoring     |
  * | `filters`     | `1` while the page's Filters panel is open                    | Census and Monitoring     |
+ * | `view`        | Marketplace › Requests' quick view other than All: `coverage`, `consults` (Shift coverage, Specialist consult), `open-shifts`, `waiting`, `agreements` | `RequestsPanel` |
  *
  * Lists are comma-separated. The shell reports them with the rest of the location (`onLocationChange`'s `state`), and
  * takes the ones a shared link opens with as `defaultLocationState`.
  */
-const locationStateKeys = ["tab", "panels", "alertPanels", "side", "feed", "filters"] as const;
+const locationStateKeys = ["tab", "panels", "alertPanels", "side", "feed", "filters", "view"] as const;
 
 type LocationStateKey = (typeof locationStateKeys)[number];
 type LocationState = Partial<Record<LocationStateKey, string>>;

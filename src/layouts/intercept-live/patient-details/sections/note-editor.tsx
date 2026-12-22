@@ -536,10 +536,10 @@ function NoteEditor({ draft, context, onChange, onSaveDraft, onSign }: NoteEdito
 
 	return (
 		<section aria-labelledby={headingId} className='flex min-w-0 flex-col bg-card'>
-			{/* The note's header stays under the Patient Header and the tabs while the sections scroll, moving with them as the app header
-			    slides away and back (`--patient-sticky-bottom`, PatientDetails). Its side
+			{/* The note's header stays under the Patient Header and the tabs while the sections scroll, moving with the tabs
+			    as the header minimizes (`--patient-sticky-bottom`, PatientDetails), on their 160ms. Its side
 			    padding lines it up with the centered sections below (at most 1000px, 24px in at least). */}
-			<div className='sticky top-[var(--patient-sticky-bottom,52px)] z-10 transition-[top] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-card px-[max(1.5rem,calc((100%-1000px)/2))] py-3'>
+			<div className='sticky top-[var(--patient-sticky-bottom,52px)] z-10 transition-[top] duration-160 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-card px-[max(1.5rem,calc((100%-1000px)/2))] py-3'>
 				<div className='flex min-w-0 flex-col gap-1'>
 					<div className='flex flex-wrap items-center gap-[10px]'>
 						<h2 id={headingId} className='font-display text-2xl font-semibold text-foreground'>

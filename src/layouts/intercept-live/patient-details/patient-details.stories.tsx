@@ -36,6 +36,9 @@ const meta = {
 	component: Patients,
 	parameters: {
 		layout: "fullscreen",
+		// The layouts' sample data is large: Storybook's generated code snippet serialized it on every load (megabytes, a
+		// freeze of a few seconds while the page was in use), so the snippet is the story's source instead.
+		docs: { source: { type: "code" } },
 	},
 	// Order decisions outlive a story (`order-decisions.ts`): each test starts without another's.
 	beforeEach: () => resetOrderDecisions({ onlyInTests: true }),
@@ -545,58 +548,58 @@ export const BackToCensus: Story = {
 };
 
 /**
- * Scrolling (PRD Patient details PDP-016): scrolling down slides the app header up out of view, and the Patient Header
- * and the tabs stick to the top of the canvas as one row, with the shadow the app header has on other pages; the
- * Patient Header minimizes (smaller, no tags, no column labels). Scrolling up, from anywhere, brings the app header back
- * with the row right under it, still minimized; scrolling down again hides the app header again. Back at the top, the
- * Patient Header is full size again and the shadow goes.
+ * Scrolling (PRD Patient details PDP-016): the app header scrolls with the page, so scrolling down takes it out of
+ * view, and the Patient Header and the tabs stick to the top of the canvas as one row, with a shadow. Scrolling on, the
+ * full Patient Header crossfades into the minimized one, the tabs right under it, and the content follows them up with
+ * no gap. Back at the top, everything is in its place,
+ * full size, no shadow.
  */
 export const ScrollHidesAppHeader: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await canvas.findByRole("heading", { level: 1, name: "Miller, Sarah" });
 		const appHeader = canvasElement.querySelector<HTMLElement>("[data-slot='app-header']")!;
-		const patientHeader = canvasElement.querySelector<HTMLElement>("[data-slot='patient-header']")!;
-		const row = patientHeader.parentElement!;
 		const tabs = canvas.getByRole("tablist", { name: "Patient sections" });
+		const tabsRow = tabs.parentElement!;
+		const row = tabsRow.parentElement!;
+		const panel = canvas.getByRole("tabpanel");
 		const scroller = scrollContainerOf(row);
 		const offset = (element: HTMLElement) =>
 			element.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+		const inPage = (element: HTMLElement) => Math.round(offset(element) + scroller.scrollTop);
 		const scrollTo = async (top: number) => {
 			scroller.scrollTop = top;
 			scroller.dispatchEvent(new Event("scroll"));
 		};
-		await expect(patientHeader).toHaveAttribute("data-variant", "default");
+		const headers = () => [...canvasElement.querySelectorAll<HTMLElement>("[data-slot='patient-header']")];
+		const shown = () => headers().filter((header) => !header.closest("[aria-hidden='true']"));
+		await expect(shown()).toHaveLength(1);
+		await expect(shown()[0]).toHaveAttribute("data-variant", "default");
+		const contentAt = inPage(panel);
 
-		// Down: the app header leaves; the row sticks at the top with the shadow, the tabs under the minimized header.
+		// Down past the sticking point: the app header is gone, the row at the top with the shadow, the minimized header
+		// shown (the full one faded out and inert), the tabs right under it.
 		await scrollTo(200);
 		await scrollTo(400);
 		await waitFor(() => expect(appHeader.getBoundingClientRect().bottom).toBeLessThanOrEqual(scroller.getBoundingClientRect().top + 1));
 		await waitFor(() => expect(Math.abs(offset(row))).toBeLessThan(1));
-		await waitFor(() => expect(patientHeader).toHaveAttribute("data-variant", "minimized"));
-		await waitFor(() => expect(tabs).toBeVisible());
-		await waitFor(() => expect(Math.abs(tabs.getBoundingClientRect().top - patientHeader.getBoundingClientRect().bottom)).toBeLessThan(2));
-		await expect(row).toHaveClass("shadow-sm");
-		await expect(appHeader).toHaveClass("shadow-none");
-
-		// Up: the app header comes back, the row right under it, and the Patient Header full size again: it's minimized
-		// only while the app header is out of view.
-		await scrollTo(350);
-		await waitFor(() => expect(Math.abs(offset(appHeader))).toBeLessThan(1));
-		await waitFor(() => expect(Math.abs(offset(row) - appHeader.offsetHeight)).toBeLessThan(1));
-		await waitFor(() => expect(patientHeader).toHaveAttribute("data-variant", "default"));
-		await expect(row).toHaveClass("shadow-sm");
-
-		// Down again: the app header hides again; the row stays at the top, minimized.
-		await scrollTo(500);
-		await waitFor(() => expect(Math.abs(offset(row))).toBeLessThan(1));
-		await waitFor(() => expect(patientHeader).toHaveAttribute("data-variant", "minimized"));
+		await waitFor(() => expect(shown()[0]).toHaveAttribute("data-variant", "minimized"));
+		await expect(shown()).toHaveLength(1);
+		const minimized = shown()[0];
+		await waitFor(() => expect(Math.abs(tabs.getBoundingClientRect().top - minimized.getBoundingClientRect().bottom)).toBeLessThan(2));
+		await expect(tabsRow).toHaveClass("shadow-sm");
+		await expect(appHeader).not.toHaveClass("shadow-sm");
+		// Just past the sticking point, the content follows the minimized header up: right under the tabs, no gap.
+		const stickAt = inPage(row.previousElementSibling as HTMLElement);
+		await scrollTo(stickAt + 1);
+		await waitFor(() => expect(Math.abs(panel.getBoundingClientRect().top - tabsRow.getBoundingClientRect().bottom)).toBeLessThan(2));
 
 		// Back at the top: everything in its place, full size, no shadow.
 		await scrollTo(0);
-		await waitFor(() => expect(row).toHaveClass("shadow-none"));
-		await waitFor(() => expect(patientHeader).toHaveAttribute("data-variant", "default"));
+		await waitFor(() => expect(tabsRow).toHaveClass("shadow-none"));
+		await waitFor(() => expect(shown()[0]).toHaveAttribute("data-variant", "default"));
 		await waitFor(() => expect(Math.abs(offset(appHeader))).toBeLessThan(1));
+		await waitFor(() => expect(inPage(panel)).toBe(contentAt));
 	},
 };
 
@@ -609,21 +612,22 @@ export const TabStartsAtTop: Story = {
 		const canvas = within(canvasElement);
 		await canvas.findByRole("heading", { level: 1, name: "Miller, Sarah" });
 		const appHeader = canvasElement.querySelector<HTMLElement>("[data-slot='app-header']")!;
-		const patientHeader = canvasElement.querySelector<HTMLElement>("[data-slot='patient-header']")!;
-		const row = patientHeader.parentElement!;
+		const row = canvas.getByRole("tablist", { name: "Patient sections" }).parentElement!.parentElement!;
 		const scroller = scrollContainerOf(row);
+		const shownHeader = () =>
+			[...canvasElement.querySelectorAll<HTMLElement>("[data-slot='patient-header']")].find((header) => !header.closest("[aria-hidden='true']"))!;
 		for (const top of [200, 500, 900]) {
 			scroller.scrollTop = top;
 			scroller.dispatchEvent(new Event("scroll"));
 		}
-		await waitFor(() => expect(patientHeader).toHaveAttribute("data-variant", "minimized"));
+		await waitFor(() => expect(shownHeader()).toHaveAttribute("data-variant", "minimized"));
 		const before = scroller.scrollTop;
 
 		await expect(before).toBeGreaterThan(0);
 
 		await userEvent.click(canvas.getByRole("tab", { name: "Labs" }));
 		await expect(scroller.scrollTop).toBe(0);
-		await waitFor(() => expect(patientHeader).toHaveAttribute("data-variant", "default"));
+		await waitFor(() => expect(shownHeader()).toHaveAttribute("data-variant", "default"));
 		await waitFor(() => expect(Math.abs(appHeader.getBoundingClientRect().top - scroller.getBoundingClientRect().top)).toBeLessThan(1));
 		// The tab's content starts right under the header row, nothing of it hidden.
 		const panel = canvas.getByRole("tabpanel", { name: "Labs" });

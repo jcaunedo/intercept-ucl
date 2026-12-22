@@ -19,6 +19,9 @@ const meta = {
 	component: Messages,
 	parameters: {
 		layout: "fullscreen",
+		// The layouts' sample data is large: Storybook's generated code snippet serialized it on every load (megabytes, a
+		// freeze of a few seconds while the page was in use), so the snippet is the story's source instead.
+		docs: { source: { type: "code" } },
 	},
 	beforeEach: () => clearPrototypeLocation({ onlyInTests: true }),
 	args: {

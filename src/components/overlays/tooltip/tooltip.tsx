@@ -8,8 +8,9 @@ import { motion } from "motion/react";
 import { enterTransition, motionDistance, useMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-// Inverted colors (`foreground` surface, `background` text); an arrow only with `arrow`.
-const tooltipContentVariants = cva("z-(--z-floating) w-fit rounded-menu bg-foreground text-balance text-background", {
+// Inverted colors (`foreground` surface, `background` text); an arrow only with `arrow`. `text-pretty`, not shadcn's
+// `text-balance`: balanced lines leave the box as wide as the unwrapped text, an empty band on the right.
+const tooltipContentVariants = cva("z-(--z-floating) w-fit rounded-menu bg-foreground text-pretty text-background", {
 	variants: {
 		size: {
 			default: "px-3.5 py-1.5 text-sm",

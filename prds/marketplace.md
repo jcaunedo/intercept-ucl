@@ -7,9 +7,9 @@ status: proposed — confirm with Albert and Intercept
 Created: Dec 11, 2026
 Created by: Julio Caunedo
 Last updated: Dec 22, 2026
-Latest update: Who has the Marketplace and which side each role sees moved to the new PRD Roles (ROL-020, ROL-024); MKT-010 links to it and keeps where each side lands. Why: one home for the roles across workspaces.
-Recent updates: On Dec 19, 2026, the Marketplace came to be explored now, the prototype growing toward it in two stages: inside one health system in one state, then nationally (§1.4), with two open questions (MKT-OD-14, MKT-OD-15). On Dec 11, Contracts & billing's empty state came to say it isn't part of this phase (MKT-003); the PRD was created the same day.
-Scope: The Marketplace workspace in Intercept Live: its three sides (the independent clinician, the hospital requesting coverage, Intercept oversight), what each page is for, its two transaction types (shift coverage and specialist consults), the Marketplace Curator, the rules every page follows, and what stays out until the 2027 Marketplace build. Built today: the workspace switch, Intercept oversight's Sidebar with empty pages, and the specialist's Consults (`specialist-workspace/`).
+Latest update: Requests' title follows Monitoring's naming, "9 requests across 5 hospitals · 2 waiting" (MKT-040), and each status badge shows what the status means in a tooltip (MKT-040). Why: the two oversight pages read the same, and a status word alone doesn't say what it means.
+Recent updates: Earlier on Dec 22, 2026, Open shifts left both the hospital's and Intercept oversight's Sidebars and became a Requests quick filter, with the filters All, Shift coverage, Specialist consult, Open shifts, Waiting (was Unfilled) and Agreements to process (MKT-031, MKT-040, MKT-041); a row of Requests came to open the request's details in a modal, with Send offer on an open shift (MKT-043, MKT-044); and Requests' columns were defined. On Dec 19, the Marketplace came to be explored now, in two stages (§1.4).
+Scope: The Marketplace workspace in Intercept Live: its three sides (the independent clinician, the hospital requesting coverage, Intercept oversight), what each page is for, its two transaction types (shift coverage and specialist consults), the Marketplace Curator, the rules every page follows, and what stays out until the 2027 Marketplace build. Built today: the workspace switch, Intercept oversight's Sidebar, its Requests (`marketplace/requests/`) with a request's details, and its other pages as empty states, and the specialist's Consults (`specialist-workspace/`).
 Purpose: Gives the Marketplace one home. The Sidebar owns its items (NAV-022), Specialty Care Access owns the consult, Schedule owns Open shifts inside Clinical; this PRD owns what the workspace does and the rules its pages share, so they're settled before the pages are designed.
 -->
 
@@ -20,9 +20,9 @@ Purpose: Gives the Marketplace one home. The Sidebar owns its items (NAV-022), S
 **Location:** the **Marketplace** workspace, picked in the account menu's Workspace group ([account-menu.md](account-menu.md), "ACM-010 — Workspace switcher"); it lands on Requests, or on Consults or Open shifts for an independent clinician (MKT-010). Entry points from Clinical: Schedule › Open shifts, Request specialist on a patient's page, Administration's Coverage › Post to Marketplace (MKT-012)  
 **Audience:** Independent clinicians (specialists who take consults among them); hospitals requesting coverage (Client Administrators, Client Managers, a Client-side Marketplace Curator); Intercept oversight (System Administrators, the Operations Lead, an Intercept-side Marketplace Curator)  
 **Description:** Where hospitals that need a clinician meet credentialed clinicians who can cover it: a shift, or a specialist consult for one patient.  
-**Source:** `src/layouts/intercept-live/intercept-live.tsx` (`marketplaceGroups`, `workspaceNav`, the Marketplace pages' empty states), `src/layouts/intercept-live/specialist-workspace/specialist-workspace.tsx` (`SpecialistWorkspace`: the independent clinician's Sidebar and Consults)  
-**Figma:** intercept.ds `sidebar` Role=Marketplace (`1001:544`); no Marketplace page is drawn  
-**Status:** Draft. Concept depth in the Spec (full specification deferred to the 2027 build); ships as **Preview** while its Phase 2 scope is confirmed (MKT-OD-01). Built: the switch, Intercept oversight's Sidebar and empty pages, the specialist's Consults. Not built: the independent clinician's other pages (empty states), the hospital's side and the Curator's. Every ⚠️ **Decision needed:** below is listed in §13  
+**Source:** `src/layouts/intercept-live/intercept-live.tsx` (`marketplaceGroups`, `workspaceNav`, the Marketplace pages' empty states), `src/layouts/intercept-live/marketplace/requests/requests-panel.tsx` (`RequestsPanel`: Intercept oversight's Requests), `src/layouts/intercept-live/marketplace/requests/request-details-dialog.tsx` (`RequestDetailsDialog`: a request's details), `src/layouts/intercept-live/specialist-workspace/specialist-workspace.tsx` (`SpecialistWorkspace`: the independent clinician's Sidebar and Consults)  
+**Figma:** intercept.ds `sidebar` Role=Marketplace (`1001:544`); Intercept-Live `Marketplace - Requests` (`491:7635`), Intercept oversight's Requests  
+**Status:** Draft. Concept depth in the Spec (full specification deferred to the 2027 build); ships as **Preview** while its Phase 2 scope is confirmed (MKT-OD-01). Built: the switch, Intercept oversight's Sidebar, its Requests with a request's details and its other pages as empty states, the specialist's Consults. Not built: the independent clinician's other pages (empty states), the hospital's side and the Curator's. Every ⚠️ **Decision needed:** below is listed in §13  
 **Last updated:** December 22, 2026
 
 ---
@@ -31,8 +31,8 @@ Purpose: Gives the Marketplace one home. The Sidebar owns its items (NAV-022), S
 
 The Marketplace matches hospital demand with credentialed clinician supply (Spec §5.18). It has two transaction types, both first class:
 
-- **Shift coverage:** a hospital posts a coverage need (a 12-hour intensivist shift, a weekend APP block, a Sunday-night Critical Care RN slot); eligible clinicians see it and one takes it.
-- **Specialist consult:** a hospital needs a specialist for one patient (a neurologist for a stroke code, a cardiologist for an unstable inpatient); eligible specialists get the offer and one accepts. Minutes to hours, not a shift.
+- **Shift coverage:** fulfilling a staffing need for a defined period. A hospital posts a coverage need (a 12-hour intensivist shift, a weekend APP block, a Sunday-night Critical Care RN slot); eligible clinicians see it and one takes it.
+- **Specialist consult:** fulfilling a patient-specific clinical need. A hospital needs a specialist for one patient (a neurologist for a stroke code, a cardiologist for an unstable inpatient); eligible specialists get the offer and one accepts. Minutes to hours, not a shift.
 
 Both use the same eligibility rules, credentialing data and clinicians: many specialists take both kinds of work. The difference is in how each is shown, not in what's behind it (§5.18).
 
@@ -54,7 +54,7 @@ The workspace has three sides, each with its own Sidebar ([sidebar.md](sidebar.m
 | **The workspace** (who has it, switching, landing, entry points) | Left Nav Spec; NAV-022 | MKT-010 to MKT-012 |
 | **Independent clinician's side** | SC-07; §3.10 | MKT-020 to MKT-025 |
 | **Hospital's side** | §5.18 | MKT-030 to MKT-033 |
-| **Intercept oversight** | SC-08; §5.18 | MKT-040 to MKT-042 |
+| **Intercept oversight** | SC-08; §5.18 | MKT-040 to MKT-044 |
 | **Marketplace Curator** | §5.18; SCA-029 | MKT-004, MKT-042 |
 | **How it rolls out** (its two stages) | Client meeting, December 2026 | §1.4 |
 
@@ -138,11 +138,17 @@ The Marketplace Curator widens a hospital's access to clinicians; it never holds
 
 ### MKT-005 — One record, the same status everywhere
 
-A hospital's request and the open shift a clinician sees are the same record. Its status is the same on the hospital's Requests, Intercept's Requests, the clinician's Open shifts or My bookings, and Schedule in Clinical, and it changes everywhere at once. The consult's statuses follow Specialty Care Access (SCA-062).
+A hospital's request and the open shift a clinician sees are the same record. Its status is the same on the hospital's Requests, Intercept's Requests (its Open shifts view included, MKT-041), the clinician's Open shifts or My bookings, and Schedule in Clinical, and it changes everywhere at once. No page keeps a copy: an open shift is the request while it's Open and ahead. The consult's statuses follow Specialty Care Access (SCA-062).
 
 ### MKT-006 — Workspace-wide tools
 
 Ask Intercept Live works in Marketplace with the operational data agent (§8.8), not the clinical one ([sidebar.md](sidebar.md), "NAV-030 — Ask Intercept Live"). ⌘K searches shifts, clinicians and requests (Left Nav Spec). Neither shows a patient's record outside an accepted consult (SCA-032) or a booked shift (MKT-022).
+
+### MKT-007 — Clinical alerts wait outside Clinical
+
+Patients' alert toasts don't show anywhere in the Marketplace: the work there is staffing, not a patient's care. They aren't lost: they wait, and come back when the user returns to Clinical, as on the handoff page (PRD Shift handoff HND-012). The alerts stay in Clinical's Sidebar dot, its cards and the live feed. A call that rings for the user (a hospital's consult request, an escalation sent to them) still comes through: it waits for an answer wherever they are (PRD Escalation ESC-014).
+
+✅ **Resolved:** no clinical alert toasts in the Marketplace workspace; they come back in Clinical.
 
 ## 4. The workspace
 
@@ -152,7 +158,7 @@ Who has the Marketplace, which side each role sees and where it lands are in [ro
 
 The account menu switches workspace and lands on the workspace's first page; it never changes the hospital in view or the user's organization ([account-menu.md](account-menu.md), "ACM-010 — Workspace switcher"). Marketplace carries a **Preview** tag in the switcher while its Phase 2 scope is confirmed. Someone with one workspace never sees the switcher.
 
-The prototype's switch shows Intercept oversight's Sidebar (Requests, Open shifts, Clinician network · Contracts & billing) and lands on Requests; every page shows its empty state. The specialist's side opens from Prototype › View as specialist instead (SCA-033).
+The prototype's switch shows Intercept oversight's Sidebar (Requests, Clinician network · Contracts & billing) and lands on Requests; every page shows its empty state. The specialist's side opens from Prototype › View as specialist instead (SCA-033).
 
 ### MKT-011 — Each side's Sidebar
 
@@ -220,13 +226,15 @@ An empty state in this phase: "Not shown in this phase" / "Earnings will appear 
 
 ### MKT-030 — New coverage request
 
-The button at the top of the hospital's Sidebar opens a form for one coverage need: the role, the unit, the date, the start and end times, and a note for the clinician. Before posting, it shows how many clinicians are eligible for it, so the hospital knows whether it's likely to be filled. Administration's Coverage › Post to Marketplace opens the same form, filled in from the gap in the schedule.
+The button at the top of the hospital's Sidebar opens a form for one coverage need: the discipline (the role), the unit, the date, the start and end times, and a note for the clinician. Before posting, it shows how many clinicians are eligible for it, so the hospital knows whether it's likely to be filled. Administration's Coverage › Post to Marketplace opens the same form, filled in from the gap in the schedule.
 
 ⚠️ **Assumption:** the form's fields and the eligible count follow the consult's request form (SCA-021); not designed. Also in §13 (MKT-OD-09).
 
 ### MKT-031 — Requests
 
-The hospital's own requests, coverage and consults (SCA-070), newest first, each with its type, the role or specialty, the unit, the date or urgency, its status and how long it has waited. A hospital never sees another hospital's requests.
+The hospital's own requests, coverage and consults (SCA-070), newest first, with Intercept oversight's columns but the hospital (MKT-040): its type, its discipline and unit, the date or urgency, its status, who it's assigned to and how long it has waited. A hospital never sees another hospital's requests. Its quick filters are Intercept oversight's but Agreements to process (Intercept's, MKT-042): All, Shift coverage, Specialist consult, **Open shifts** and Waiting.
+
+✅ **Resolved:** the hospital side has no **Open shifts** page or Sidebar item: its open shifts are its own coverage requests still Open and ahead, which Requests' **Open shifts** filter shows (MKT-005, MKT-041). The Left Nav Spec's hospital side never had it; intercept.ds Role=Marketplace draws it (MKT-OD-11).
 
 ⚠️ **Assumption:** a coverage request's statuses are **Open** (posted, nobody booked), **Booked** (a clinician took it), **Completed** (the shift happened), **Unfilled** (its start passed with nobody booked) and **Cancelled**. A consult's are Specialty Care Access's (SCA-062). Also in §13 (MKT-OD-09).
 
@@ -238,21 +246,80 @@ The clinicians who can work at the hospital: their role or specialty, the states
 
 An empty state in this phase (MKT-003).
 
-⚠️ **Decision needed (NAV-OD-11):** whether the hospital side lists Open shifts, as intercept.ds draws, or not, as the Left Nav Spec says.
+~~⚠️ **Decision needed (NAV-OD-11):** whether the hospital side lists Open shifts, as intercept.ds draws, or not, as the Left Nav Spec says.~~ ✅ **Resolved:** it doesn't (MKT-031).
 
 ## 7. Intercept oversight
 
 ### MKT-040 — Requests
 
-Every request in the network, coverage and consults, from every hospital, with the hospital and the same columns as the hospital's Requests (MKT-031). Filters by hospital, type and status. Oldest unfilled first, so what's waiting longest is seen first.
+Every request in the network, coverage and consults, from every hospital, with the hospital and the same columns as the hospital's Requests (MKT-031). Oldest waiting first, so what's waiting longest is seen first. Built from Intercept-Live `Marketplace - Requests` (`491:7635`):
 
+- **Hospital tabs:** All hospitals, then each hospital alphabetically, each with its number of requests; a hospital's tab also counts its urgent and emergent consults, in Critical's red when one is Emergent, High's orange otherwise (MKT-OD-17). Picking a hospital narrows the page to it.
+- **Title:** ~~the number of requests shown ("9 requests")~~ Monitoring's summary: the requests shown and where, bold, then how many of them are waiting: "**9 requests across 5 hospitals** · 2 waiting"; one hospital, picked on its tab or the only one the filters leave, by name: "**2 requests at Alliance Community** · 1 waiting". It follows the search and the quick filter.
+
+  ✅ **Resolved:** the title follows Monitoring's naming ("27 patients across 5 hospitals · 8 active alerts"), with **waiting** in the place of active alerts: what still needs someone.
+- **Search and quick filters:** Search requests (discipline, type, hospital, assignee), then the quick filters, one at a time, each but All with its count in the hospital picked:
+  - **All:** every type and status.
+  - **Shift coverage:** every shift coverage request, whatever its status.
+  - **Specialist consult:** every specialist consult.
+  - **Open shifts:** shift coverage still **Open** whose start is ahead: what clinicians can still book (MKT-041). A shift booked, cancelled or started unfilled leaves it, and stays under All and Shift coverage.
+  - **Waiting:** what's still waiting to be fulfilled: a shift Open or Awaiting approval, a consult Requested or Matched.
+  - **Agreements to process** (MKT-042).
+
+  The filter picked is in the page's address (`view=open-shifts`), so a link opens on it.
+
+  ✅ **Resolved:** ~~**Unfilled** as the filter's name~~ **Waiting**, so **Unfilled** stays the status of a shift that started with nobody booked (MKT-031). Closes MKT-OD-18.
+- **Group by location:** a switch right of the tabs; on, the rows are grouped under each hospital's name. Only with All hospitals picked (MKT-OD-20).
+- **Columns:** Discipline (a shift's role or a consult's specialty, over its unit in muted text as When's hours: "Intensivist" over "ICU"; a consult without a unit has one line), Type (Shift coverage / Specialist consult), Hospital, When (a shift's date over its hours in the hospital's time zone, "7:00 AM – 7:00 PM MT"; a consult's urgency, Emergent with a solid red icon (circle-alert-filled), Urgent a solid orange one (triangle-alert-solid), Routine as text), Status (a coverage request's, MKT-031, plus **Awaiting approval**, MKT-OD-12; a consult's, SCA-062), Assigned to (the clinician's avatar, name and role; "—" while nobody has it) and Posted ("4 days ago", the exact time in its tooltip). When and Posted sort the table.
+- **Rows:** a click anywhere on a row, or the discipline from the keyboard, opens the request's details in a modal (MKT-043).
+- **Status meanings:** hovering or focusing a status badge shows what the status means, in a tooltip; screen readers hear it with the badge. The same badge in the request's details does the same. A coverage request's (MKT-031, MKT-OD-12):
+  - **Open:** Posted and waiting for coverage. No clinician has booked it yet.
+  - **Awaiting approval:** A clinician asked to take this shift. The hospital hasn't approved it yet.
+  - **Booked:** A clinician booked this shift. Coverage is secured.
+  - **Completed:** The shift took place.
+  - **Unfilled:** The shift started with nobody booked.
+  - **Cancelled:** The request was cancelled. It no longer needs coverage.
+
+  A consult's are Specialty Care Access's (§5), with the same tooltip wherever a consult's status shows (SCA-062).
+
+  ✅ **Resolved:** every status badge on Requests explains itself in a tooltip, as the Patients table's status does.
+
+What the columns mean:
+
+| Column | What it says |
+|---|---|
+| **Type** | The transaction type. **Shift coverage**: fulfilling a staffing need for a defined period. **Specialist consult**: fulfilling a patient-specific clinical need. Never shortened to "Coverage" or "Consult", in the column or the quick filters |
+| **Discipline** | The professional expertise needed: a clinical role for a shift (Intensivist, APP, Critical Care RN), a medical specialty for a consult (Neurology, Cardiology). Named for neither type, so it holds both |
+| **Unit** | The hospital department or care setting where that expertise is needed: a shift's unit, or the consult's patient's unit. Not a column: Discipline's second line, styled as When's hours ("Critical Care RN" over "Step-down") |
+| **Assigned to** | The clinician who booked the shift or accepted the consult |
+
+✅ **Resolved:** the column is **Discipline**, not "Request": it holds clinical roles and medical specialties without favoring either transaction type. The types read **Shift coverage** and **Specialist consult**, not "Coverage" and "Consult".
+
+✅ **Resolved:** the unit values are ICU, Step-down, ED (Emergency Department), Med-Surg (Medical-Surgical Unit), NICU (Neonatal Intensive Care Unit), PICU (Pediatric Intensive Care Unit), Telemetry and Oncology. A discipline can be needed in more than one unit: Critical Care RN in ICU and Critical Care RN in Step-down are two different needs. The unit is Discipline's second line, not a column of its own.
+
+✅ **Resolved:** the column stays **Assigned to**: the clinician who booked the shift or accepted the consult. A clinician assigned doesn't mean the request is fulfilled; the status says how far it got:
+
+| Status | Assigned to | Meaning |
+|---|---|---|
+| Open | — | Shift awaiting coverage |
+| Requested | — | Consult awaiting acceptance |
+| Booked | Kevin Marsh, MD | Shift coverage secured |
+| In session | Allison Nolan, MD | Consult underway |
+| Completed | Kevin Marsh, MD | Shift completed |
+| Delivered | Laura Fleming, MD | Consult delivered |
+- **Nothing matches:** "No requests match these filters".
 - **Nothing to show:** "No coverage requests" / "Hospitals' requests for specialists and shift coverage will appear here." (built).
 
-⚠️ **Assumption:** oldest unfilled first; not decided. Also in §13 (MKT-OD-10).
+⚠️ **Assumption:** oldest waiting first, then oldest posted first; the design draws it, nobody decided it. Also in §13 (MKT-OD-10).
+
+⚠️ **Assumption:** the design's Posted reads "4 d ago"; the page uses the app's relative dates ("4 days ago", "Yesterday"), as every other list does.
 
 ### MKT-041 — Open shifts, Clinician network, Contracts & billing
 
-- **Open shifts:** every open shift in the network, with the number of eligible clinicians for each, so a shift nobody can take stands out. "No open shifts" / "Shifts hospitals need covered will appear here." (built).
+- **Open shifts:** not a page on Intercept oversight's side. Its open shifts are Requests' **Open shifts** quick filter (MKT-040): the upcoming shift coverage requests still Open, the same records as Requests, with their eligible clinicians and Send offer in each one's details (MKT-044). ~~Every open shift in the network, with the number of eligible clinicians for each, so a shift nobody can take stands out. "No open shifts" / "Shifts hospitals need covered will appear here." (built).~~
+
+✅ **Resolved:** Intercept oversight has one page, **Requests**, its landing page, and no **Open shifts** in its Sidebar. An open shift is a published shift coverage request still available to book, not a record of its own, so two pages showed the same records twice. Independent clinicians keep **Open shifts** as a page (MKT-021): finding and booking a shift is their main work there. Links to the old page open Requests on its Open shifts filter.
+
 - **Clinician network:** every independent clinician, with their credentials and any flag on them (§5.18). "No clinicians yet" / "Clinicians who take Marketplace shifts will appear here, with their credentials." (built).
 - **Contracts & billing:** an empty state in this phase (MKT-003).
 
@@ -262,11 +329,36 @@ The consults taken by a specialist outside the hospital's service agreements, wa
 
 ⚠️ **Decision needed (MKT-OD-02):** where they live, and on whose side. Recommended: a view of Requests ("Agreements to process"), not a new Sidebar item, for the Intercept-side Curator, until it's decided which side curates for each hospital (PRD Specialty Care Access, §2, "Marketplace Curator").
 
+ℹ️ The design draws it as recommended: a quick filter on Intercept oversight's Requests (MKT-040), built. A row doesn't say it has an agreement to process, and nothing marks one processed yet (MKT-OD-19). The request's details say it (MKT-043).
+
+### MKT-043 — A request's details
+
+A row of Intercept oversight's Requests opens the request in a modal over the page, one request at a time:
+
+- **Title:** the discipline and unit ("Intensivist · ICU"), the status beside it; under it the type and hospital ("Shift coverage · Bridgeport Valley").
+- **Particulars:** When (a shift's date over its hours) or Urgency (a consult's), Posted (Sent for a consult), Assigned to, as the table shows them. A consult outside the hospital's service agreements says so (MKT-042).
+- **Matching:** what MKT-044 says, for an open shift or a consult.
+- **Activity:** the request's history, newest first, each step with when it happened (relative, the exact time in its tooltip) and, muted under it, who did it or why: posted (by whom at the hospital), shown to the eligible clinicians, an offer sent (by whom at Intercept), asked to book, booked, cancelled (with the reason), the shift started or completed; for a consult, requested, offered, declined (with the reason), accepted (the others withdrawn), the session started, a recommendation delivered, closed. "Nothing recorded yet" without any.
+- **Closing:** ×, Escape or a click outside; focus goes back to the row.
+
+✅ **Resolved:** a request's details open in a modal (a Dialog), not a side panel: Intercept oversight looks at one request and acts on it, then goes back to the list. The Marketplace explorations' side panel (a Sheet) isn't carried over. Closes MKT-OD-16.
+
+### MKT-044 — Matching
+
+- **An open shift** (Open, its start still ahead): **Eligible clinicians · n**, only those eligible for it (MKT-002), each with their avatar, name, role, the shifts they've worked at the hospital ("6 shifts here", "No shifts here yet") and why they're eligible ("Licensed in Nebraska · Privileged at Bridgeport Valley"). **Send offer** asks one of them directly: the offer shows as sent at once ("Offer sent · Just now") and joins the Activity with who sent it. A clinician already offered it shows when instead of the button. A clinician booked elsewhere at that time says so ("Booked at Alliance Community that day") and has no button. Eligible clinicians still see the shift in Open shifts; an offer doesn't hold it for anyone. "Nobody in the network is eligible for this shift yet" when no one is. Not shown once the shift is taken, has started or is cancelled.
+- **A consult:** **Offers · n**, read only: each specialist it went to, when, and where their offer stands: **Offered**, **Accepted**, **Declined** (with the reason) or **Withdrawn** (someone else accepted first). Intercept oversight doesn't send a consult to anyone: the requesting clinician routes it (SCA-023), and nothing sends itself (PRD Specialty Care Access, §3, "Where a consult starts").
+
+✅ **Resolved:** Intercept oversight can offer an open shift to an eligible clinician by hand, so a shift nobody takes gets acted on; a consult's offers are shown, never sent from here, so the requesting clinician keeps its routing.
+
+⚠️ **Decision needed (MKT-OD-21):** whether a clinician who takes a shift from a direct offer books it at once, or still waits for the hospital's approval when the hospital approves each booking (MKT-OD-12). Recommended: the same as any booking; an offer only asks.
+
+⚠️ **Decision needed (MKT-OD-22):** whether a hospital's own Requests (MKT-031) opens the same details, and whether it sees eligible clinicians by name or only how many there are. Recommended: the details and history, with the eligible count only; names and Send offer stay with Intercept oversight.
+
 ## 8. Who can do what
 
 | Capability | Independent clinician | Hospital (Client Administrator, Client Manager) | Client-side Curator | Intercept oversight | Intercept-side Curator |
 |---|---|---|---|---|---|
-| See open shifts | Only those they're eligible for | Its own requests | Its own requests | Every one | Every one |
+| See open shifts | Only those they're eligible for (Open shifts) | Its own (Requests' Open shifts filter) | Its own (Requests' Open shifts filter) | Every one (Requests' Open shifts filter) | Every one (Requests' Open shifts filter) |
 | Take a shift | ✓ | — | — | — | — |
 | Answer a consult offer | ✓ (specialists) | — | — | — | — |
 | Post a coverage request | — | ✓ | ✓ | — | — |
@@ -274,6 +366,7 @@ The consults taken by a specialist outside the hospital's service agreements, wa
 | See the clinician network | — | Those who can work at the hospital | Those who can work at the hospital | Every clinician | Every clinician |
 | Approve a clinician for a hospital | — | — | ✓ (MKT-OD-04) | — | — |
 | Process an agreement after a consult | — | — | ⚠️ (MKT-OD-02) | — | ✓ |
+| Offer an open shift to an eligible clinician | — | ⚠️ (MKT-OD-22) | — | ✓ (MKT-044) | ✓ |
 | See a patient's record | During an accepted consult or a booked shift only | — | — | — | — |
 | See prices, rates or earnings | — (SC-09) | — | — | — | — |
 
@@ -298,7 +391,7 @@ The consults taken by a specialist outside the hospital's service agreements, wa
 
 | ID | Criterion |
 |---|---|
-| MKT-AC-01 | Picking Marketplace in the account menu shows Intercept oversight's Sidebar (Requests, Open shifts, Clinician network, Contracts & billing) and lands on Requests; the switcher shows its **Preview** tag (MKT-010). |
+| MKT-AC-01 | Picking Marketplace in the account menu shows Intercept oversight's Sidebar (Requests, Clinician network, Contracts & billing; no Open shifts) and lands on Requests; the switcher shows its **Preview** tag (MKT-010). |
 | MKT-AC-02 | A specialist who takes consults lands on Consults, first in their Sidebar, with a red dot while an Emergent offer waits and a blue one for any other offer (MKT-020). |
 | MKT-AC-03 | No Marketplace page shows a price, rate, take rate, settlement, payout or earnings, nor promises them; Earnings and Contracts & billing read "Not shown in this phase" (MKT-003, MKT-025, MKT-033). |
 | MKT-AC-04 | Open shifts and consult offers never list work the clinician isn't eligible for (MKT-002). |
@@ -306,6 +399,12 @@ The consults taken by a specialist outside the hospital's service agreements, wa
 | MKT-AC-06 | Given a booked shift, when the hospital, Intercept and the clinician look at it, then all three show the same status, and a change shows on all three at once (MKT-005). |
 | MKT-AC-07 | A hospital's Requests never shows another hospital's requests (MKT-031). |
 | MKT-AC-08 | During a booked shift the clinician sees that hospital's patients in Clinical, and none once the shift ends (MKT-022). |
+| MKT-AC-09 | Given a patient's alert changes while the user is in Marketplace, then no alert toast shows there, and it shows once they're back in Clinical (MKT-007). |
+| MKT-AC-10 | Given Intercept oversight's Requests, when a row is clicked, then its details open in a modal with its particulars, Matching and Activity, newest first; Escape closes it (MKT-043). |
+| MKT-AC-11 | Given an open shift's details, when Send offer is picked for an eligible clinician, then the button gives way to "Offer sent", and the Activity shows the offer and who sent it; a clinician booked elsewhere at that time has no Send offer (MKT-044). |
+| MKT-AC-12 | A consult's details list its offers and their status, with no way to send it to anyone (MKT-044, SCA-023). |
+| MKT-AC-13 | Given Intercept oversight's Requests, when Open shifts is picked, then only shift coverage requests still Open with their start ahead show; when one is booked, cancelled or its start passes, it leaves Open shifts and stays under All and Shift coverage with its new status (MKT-040, MKT-041, MKT-005). |
+| MKT-AC-14 | A link to Intercept oversight's old Open shifts page opens Requests with Open shifts picked (MKT-041). |
 
 ## 12. Dependencies
 
@@ -322,17 +421,24 @@ The consults taken by a specialist outside the hospital's service agreements, wa
 | ID | Question | Owner | Affects |
 |---|---|---|---|
 | MKT-OD-01 | 🙋 Whether the Marketplace ships in Phase 2 as Preview, or stays hidden (NAV-OD-01). ℹ️ It's explored now and the prototype grows toward it (§1.4). | Intercept | The whole workspace |
-| MKT-OD-02 | ⚠️ **Decision needed:** where Agreements to process lives and who sees it. Recommended: a view of Requests for the Intercept-side Curator. | Product, Intercept | MKT-042 |
+| MKT-OD-02 | ⚠️ **Decision needed:** where Agreements to process lives and who sees it. Recommended: a view of Requests for the Intercept-side Curator. ℹ️ The design draws it as Requests' quick filter, built (MKT-040). | Product, Intercept | MKT-042 |
 | MKT-OD-03 | ⚠️ **Decision needed:** keep Earnings and Contracts & billing as "not shown in this phase" pages, or hide them until 2027. Recommended: keep them (NAV-022's ⚠️ **Risk:**). Both pages' copy already says they're not part of this phase (MKT-003). | Intercept | MKT-003 |
 | MKT-OD-04 | ⚠️ **Decision needed:** whether a Client-side Curator approves an independent clinician before they book shifts at the hospital. Recommended: once per clinician and hospital, never per shift. | Intercept, hospitals | MKT-004, MKT-032 |
 | MKT-OD-05 | ⚠️ **Decision needed:** whether Schedule's Open shifts mixes Marketplace shifts with the clinician's own hospitals'. Recommended: one list, Marketplace shifts marked with their hospital. | Product | MKT-012, SCH-070 |
 | MKT-OD-06 | 🙋 Whether Open shifts says why it's empty when a credential expired. Recommended: yes. | Product | MKT-021 |
 | MKT-OD-07 | ⚠️ **Decision needed:** cancelling a booking: until when, and what the hospital sees. Recommended: up to a cutoff the hospital sets; the request reopens. | Product, Operations | MKT-022 |
 | MKT-OD-08 | ⚠️ **Assumption:** a specialist sets their consult hours in Schedule, and they feed the consult's availability. | Product | MKT-023, SCA-021 |
-| MKT-OD-09 | ⚠️ **Assumption:** the coverage request's form and statuses (Open, Booked, Completed, Unfilled, Cancelled). | Product, Operations | MKT-030, MKT-031 |
-| MKT-OD-10 | ⚠️ **Assumption:** Intercept's Requests puts the oldest unfilled first. | Product | MKT-040 |
-| MKT-OD-11 | 🙋 Which side intercept.ds Role=Marketplace draws, and whether the hospital side lists Open shifts (NAV-OD-11). | Design, Intercept | MKT-011, MKT-033 |
+| MKT-OD-09 | ⚠️ **Assumption:** the coverage request's form and statuses (Open, Booked, Completed, Unfilled, Cancelled). The design adds **Awaiting approval**, which exists only if the hospital approves each booking (MKT-OD-12). | Product, Operations | MKT-030, MKT-031 |
+| MKT-OD-10 | ⚠️ **Assumption:** Intercept's Requests puts the oldest waiting first, then the rest oldest posted first, as the design draws. | Product | MKT-040 |
+| MKT-OD-11 | 🙋 Which side intercept.ds Role=Marketplace draws (NAV-OD-11): its items are the Left Nav Spec's Intercept oversight list. ✅ **Resolved:** ~~whether the hospital side lists Open shifts~~ neither side does (MKT-031, MKT-041), so the variant loses it whichever side it is. | Design, Intercept | MKT-011, MKT-033 |
 | MKT-OD-12 | 🙋 Taking a shift: instant booking or a request the hospital approves; one answer with Schedule (SCH-OD-04). | Product, Operations | MKT-021 |
 | MKT-OD-13 | 🙋 Whether a consult from Request specialist is called a request in Marketplace › Requests, beside coverage requests (glossary conflict 11). | Product | MKT-001, MKT-031 |
 | MKT-OD-14 | 🙋 Whether a health system's marketplace is limited to its own hospitals and clinicians in the first stage, and how it joins the wider network later. | Intercept | §1.4, MKT-002, MKT-004 |
 | MKT-OD-15 | 🙋 Whether any state lets an out-of-state physician consult without its license (a second opinion, a telemedicine permit, an exception for underserved areas). Intercept's clinicians are looking into it; none is verified. | Intercept (Diego Reino, Israel Villanueva) | MKT-002, SCA-020 |
+| MKT-OD-16 | ✅ **Resolved:** a row opens the request's details in a modal: particulars, Matching (Send offer on an open shift; a consult's offers read only) and Activity (MKT-043, MKT-044). ~~What a row of Intercept's Requests opens (the request's details: who was offered it, its history, Mark processed). Read only until then.~~ | Product, Design | MKT-040 |
+| MKT-OD-17 | ⚠️ **Assumption:** a hospital tab's second counter is its urgent and emergent consults, colored by the most urgent, closed ones included, as the design draws (Alliance, Sidney, Chadron); none on All hospitals. Read from the design, not specified. | Design, Product | MKT-040 |
+| MKT-OD-18 | ✅ **Resolved:** the filter is **Waiting**; **Unfilled** stays the status (MKT-040). ~~The **Unfilled** filter shows everything nobody has taken yet (Open, Awaiting approval, Requested, Matched), while the **Unfilled** status means a shift's start passed with nobody booked (MKT-031). Two meanings for one word. Recommended: keep Unfilled for the filter and rename the status **Not covered**.~~ | Product | MKT-031, MKT-040 |
+| MKT-OD-19 | ⚠️ **Assumption:** Agreements to process is only a filter: no marker on the row, no Mark processed. The Marketplace exploration v2 tries both. | Product, Design | MKT-040, MKT-042 |
+| MKT-OD-20 | ⚠️ **Assumption:** Group by location groups the rows by hospital under a heading each, and only with All hospitals picked; the design draws the switch, not what it does. | Design | MKT-040 |
+| MKT-OD-21 | ⚠️ **Decision needed:** whether a shift taken from a direct offer still waits for the hospital's approval where the hospital approves each booking. Recommended: the same as any booking. | Product, Operations | MKT-044, MKT-OD-12 |
+| MKT-OD-22 | ⚠️ **Decision needed:** whether a hospital's Requests opens the same details, and whether it sees eligible clinicians by name or as a count. Recommended: details and history, the count only. | Product, Intercept | MKT-031, MKT-043, MKT-044 |

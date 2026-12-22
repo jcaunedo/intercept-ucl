@@ -12,6 +12,7 @@ import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser
 import { sampleClinicianViews, sampleShiftHandoff } from "../shift-handoff/sample-data/sample-shift-handoff";
 import { sampleDraftQuickRequest } from "../sample-data/sample-quick-request-drafter";
 import { sampleSavedQuickRequests } from "../sample-data/sample-quick-requests";
+import { sampleRequests } from "../marketplace/requests/sample-data/sample-requests";
 import { sampleOpenShifts, sampleScheduleShifts } from "../schedule/sample-data/sample-schedule";
 import { sampleMessageConversations, sampleNewConversationReplies } from "../messages/sample-data/sample-messages";
 import { sampleInboxItems } from "../inbox/sample-data/sample-inbox";
@@ -44,6 +45,9 @@ const meta = {
 	component: Patients,
 	parameters: {
 		layout: "fullscreen",
+		// The layouts' sample data is large: Storybook's generated code snippet serialized it on every load (megabytes, a
+		// freeze of a few seconds while the page was in use), so the snippet is the story's source instead.
+		docs: { source: { type: "code" } },
 	},
 	// As tests, each story starts with a clean address: the stories of a file share one, and a tab, panel or modal an
 	// earlier story left there would open in the next (Storybook itself keeps a shared link's).
@@ -69,6 +73,7 @@ const meta = {
 		hospitals: sampleHospitals,
 		// The Sidebar's Schedule: the clinician's shifts and the open shifts they can take.
 		schedule: { shifts: sampleScheduleShifts, openShifts: sampleOpenShifts, onShiftAction: fn(), onNewRequest: fn() },
+		marketplaceRequests: { requests: sampleRequests },
 		// The Sidebar's Messages: every thread with the bedside, across the hospitals.
 		messages: {
 			conversations: sampleMessageConversations,

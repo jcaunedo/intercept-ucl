@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
 	BoxIcon,
+	BriefcaseBusinessIcon,
 	CalendarIcon,
 	ChartColumnIcon,
 	CircleUserIcon,
 	EyeIcon,
+	FileTextIcon,
 	HeartCrackIcon,
 	HouseIcon,
 	InboxIcon,
@@ -15,6 +17,7 @@ import {
 	SparklesIcon,
 	SquareActivityIcon,
 	TriangleAlertIcon,
+	UsersIcon,
 } from "lucide-react";
 
 import { BoxSolidIcon } from "./box-solid-icon";
@@ -22,10 +25,12 @@ import { CalendarSolidIcon } from "./calendar-solid-icon";
 import { ChartColumnSolidIcon } from "./chart-column-solid-icon";
 import { CircleAlertFilledIcon } from "./circle-alert-filled-icon";
 import { CircleUserSolidIcon } from "./circle-user-solid-icon";
+import { BriefcaseBusinessSolidIcon } from "./briefcase-business-solid-icon";
 import { ColumnsLeftAlignedIcon } from "./columns-left-aligned-icon";
 import { ColumnsRightAlignedIcon } from "./columns-right-aligned-icon";
 import { AiSparkleIcon } from "./ai-sparkle-icon";
 import { EyeSolidIcon } from "./eye-solid-icon";
+import { FileTextSolidIcon } from "./file-text-solid-icon";
 import { GermIcon } from "./germ-icon";
 import { HeartCrackSolidIcon } from "./heart-crack-solid-icon";
 import { HomeSolidIcon } from "./home-solid-icon";
@@ -44,6 +49,7 @@ import { SquareFilledIcon } from "./square-filled-icon";
 import { TriangleAlertSolidIcon } from "./triangle-alert-solid-icon";
 import { PanelRightAltIcon } from "./panel-right-alt-icon";
 import { UnreadIcon } from "./unread-icon";
+import { UsersSolidIcon } from "./users-solid-icon";
 import { MessageFamilyIcon } from "./message-family-icon";
 
 // Each solid icon beside its lucide outline. Most replace the outline while a SidebarMenuButton is active;
@@ -64,6 +70,9 @@ const pairs = [
 	["inbox", InboxIcon, InboxSolidIcon],
 	["sparkles", SparklesIcon, SparklesSolidIcon],
 	["calendar", CalendarIcon, CalendarSolidIcon],
+	["briefcase-business", BriefcaseBusinessIcon, BriefcaseBusinessSolidIcon],
+	["users", UsersIcon, UsersSolidIcon],
+	["file-text", FileTextIcon, FileTextSolidIcon],
 ] as const;
 
 const meta = {

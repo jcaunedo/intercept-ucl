@@ -27,6 +27,7 @@ import { seedFamilyQuestions, type FamilyQuestion } from "../family-update/famil
 import { MessagesPanel, hasUrgentUnread, unreadMessageCount, type MessagesPanelProps } from "../messages/messages-panel";
 import { withBedsideConversations } from "../messages/bedside-conversations";
 import { SharedConversationsProvider } from "../messages/shared-conversations";
+import { RequestsPanel, type RequestsPanelProps } from "../marketplace/requests/requests-panel";
 import { SchedulePanel, type SchedulePanelProps } from "../schedule/schedule-panel";
 import { InterceptLive, type InterceptLivePage, type InterceptLiveProps, type OpenPatient } from "../intercept-live";
 import {
@@ -122,6 +123,8 @@ type MonitoringProps = Omit<InterceptLiveProps, "pages" | "defaultPage" | "shift
 		notices?: AlertNotice[];
 		/** The clinician's schedule. With it, the Sidebar's Schedule opens the calendar of their shifts and open shifts. */
 		schedule?: Omit<SchedulePanelProps, "hospitals">;
+		/** Every hospital's Marketplace requests. With them, the Marketplace's Requests lists them (PRD Marketplace MKT-040). */
+		marketplaceRequests?: Omit<RequestsPanelProps, "hospitals">;
 		/** Every conversation, one per person at the hospitals. With them, the Sidebar's Messages opens the inbox (PRD Messages MSG-018). */
 		messages?: Omit<MessagesPanelProps, "hospitals">;
 		/**
@@ -175,6 +178,7 @@ function Monitoring({
 	onConsultNote,
 	notices,
 	schedule,
+	marketplaceRequests,
 	messages: messagesProp,
 	inbox,
 	analytics,
@@ -417,6 +421,10 @@ function Monitoring({
 							<NoSepsisPatients parent={sepsisPage}>{sepsisOverview()}</NoSepsisPatients>
 						) : undefined,
 						Schedule: schedule ? <SchedulePanel hospitals={hospitals} {...schedule} /> : undefined,
+						Requests: marketplaceRequests ? (
+							// Offers sent from Requests' details say who sent them: the signed-in user.
+							<RequestsPanel hospitals={hospitals} currentUser={shell.user?.name} {...marketplaceRequests} />
+						) : undefined,
 						Messages: messages ? (
 							<MessagesPanel
 								hospitals={hospitals}

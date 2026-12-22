@@ -42,7 +42,12 @@ const alertDetails = sampleAlertDetails({
 const meta = {
 	title: "Layouts/Intercept Live/Shift handoff",
 	component: Monitoring,
-	parameters: { layout: "fullscreen" },
+	parameters: {
+		layout: "fullscreen",
+		// The layouts' sample data is large: Storybook's generated code snippet serialized it on every load (megabytes, a
+		// freeze of a few seconds while the page was in use), so the snippet is the story's source instead.
+		docs: { source: { type: "code" } },
+	},
 	// The handoffs live across stories: each starts without another's.
 	beforeEach: () => {
 		clearPrototypeLocation({ onlyInTests: true });

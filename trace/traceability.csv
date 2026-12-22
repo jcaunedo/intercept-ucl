@@ -28,7 +28,9 @@ VS-07,src/layouts/intercept-live/monitoring/monitoring-panel.tsx,,Partial,"Sepsi
 VS-08,src/layouts/intercept-live/monitoring/sepsis-compliance.tsx,VSP-004;VSP-AC-05;VSP-AC-06;VSP-AC-07;VSP-AC-08;VSP-AC-09,Partial (UI),"Compliance summary per hospital on Virtual Sepsis, SEP-1 and the hospital protocol apart, one hospital at a time; synthetic finished cases; place, period and declined elements to confirm (VSP-OD-05 to VSP-OD-09)"
 SC-09,src/components/navigation/sidebar/,,Held,Marketplace nav is an empty state; no pricing
 SC-09,prds/marketplace.md,MKT-003;MKT-025;MKT-033,Held,"No price, rate, take rate, settlement or earnings on any Marketplace page; Earnings and Contracts & billing are empty states (Dec 11, 2026)"
-SC-08,prds/marketplace.md,MKT-032;MKT-041,Not met,"Clinician network (read only, no rates) specified for the hospital and Intercept oversight; empty state only"
+SC-09,src/layouts/intercept-live/marketplace/requests/requests-panel.tsx,MKT-040,Held,"Intercept oversight's Requests shows no price, rate or take rate on any request (Dec 22, 2026)"
+SC-09,src/layouts/intercept-live/marketplace/requests/request-details-dialog.tsx,MKT-043;MKT-044,Held,"A request's details (particulars, eligible clinicians, offers, history) show no price, rate or take rate (Dec 22, 2026)"
+SC-08,prds/marketplace.md,MKT-032;MKT-041,Not met,"Clinician network (read only, no rates) specified for the hospital and Intercept oversight; empty state only. Intercept oversight's Open shifts is Requests' Open shifts quick filter (Dec 22, 2026)"
 CH-01,src/layouts/intercept-live/ask-intercept-panel.tsx,,Partial (UI),Panel UI only
 BR-06,repo-wide (CX-01 §3.5),,Held,No pre-accepted AI action in UI
 BR-09,src/layouts/intercept-live/patients/patients-panel.tsx,CEN-004,Met (design),"No cross-tenant joins; the ""across hospitals"" headline is gone (Nov 17, 2026)"

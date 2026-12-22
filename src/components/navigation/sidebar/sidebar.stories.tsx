@@ -3,9 +3,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, userEvent, within } from "storybook/test";
 import {
 	BookOpenTextIcon,
+	BriefcaseBusinessIcon,
 	BuildingIcon,
 	CalendarCheckIcon,
-	CalendarClockIcon,
 	CalendarIcon,
 	ChartColumnIcon,
 	CircleUserIcon,
@@ -23,10 +23,12 @@ import {
 	SparklesIcon,
 	SquareActivityIcon,
 	Undo2Icon,
-	UserSearchIcon,
 	UsersIcon,
 } from "lucide-react";
 
+import { BriefcaseBusinessSolidIcon } from "@/components/icons/briefcase-business-solid-icon";
+import { FileTextSolidIcon } from "@/components/icons/file-text-solid-icon";
+import { UsersSolidIcon } from "@/components/icons/users-solid-icon";
 import { CalendarSolidIcon } from "@/components/icons/calendar-solid-icon";
 import { ChartColumnSolidIcon } from "@/components/icons/chart-column-solid-icon";
 import { CircleUserSolidIcon } from "@/components/icons/circle-user-solid-icon";
@@ -62,15 +64,15 @@ const clinicalGroups: SidebarNavItem[][] = [
 	],
 ];
 
-// The hospital side's Marketplace sidebar: Requests is where it lands.
+// The hospital side's Marketplace sidebar: Requests is where it lands. No Open shifts: a hospital's open shifts are its
+// Requests' Open shifts filter (PRD Marketplace MKT-031), though intercept.ds Role=Marketplace still draws the item.
 const marketplaceGroups: SidebarNavItem[][] = [
 	[ask],
 	[
-		{ icon: UserSearchIcon, label: "Requests" },
-		{ icon: CalendarClockIcon, label: "Open shifts" },
-		{ icon: UsersIcon, label: "Clinician network" },
+		{ icon: BriefcaseBusinessIcon, activeIcon: BriefcaseBusinessSolidIcon, label: "Requests" },
+		{ icon: UsersIcon, activeIcon: UsersSolidIcon, label: "Clinician network" },
 	],
-	[{ icon: FileTextIcon, label: "Contracts & billing" }],
+	[{ icon: FileTextIcon, activeIcon: FileTextSolidIcon, label: "Contracts & billing" }],
 ];
 
 // Intercept's Administration sidebar: Operations is where it lands.

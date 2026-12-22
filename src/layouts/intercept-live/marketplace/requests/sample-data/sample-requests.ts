@@ -1,0 +1,251 @@
+import type { MarketplaceRequest, RequestAssignee, RequestClinician } from "../requests-panel";
+
+// Synthetic Marketplace requests across the five Nebraska hospitals (Intercept-Live `Marketplace - Requests` `491:7635`):
+// five coverage requests and four specialist consults, built around today so the shifts stay in the coming and past
+// days. Every hospital is in Mountain Time. Two consults went to a specialist outside the hospital's service agreements
+// (Agreements to process); the specialists are the specialist network's (Nolan, Garrison, Fleming, Porter…), with its
+// tones. Each request has its history (MKT-043); Bridgeport's open shift has its eligible clinicians, one already
+// offered it, one booked elsewhere that day, and each consult the offers it went out as (MKT-044).
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+const mountain = "America/Denver";
+
+/** `minutes` before now, as an ISO string. */
+const ago = (minutes: number) => new Date(Date.now() - minutes * MINUTE).toISOString();
+
+const DAY = 24 * 60;
+
+// Independent intensivists and nurses who take Marketplace shifts.
+const kevinMarsh: RequestAssignee = { name: "Kevin Marsh, MD", role: "Critical Care Physician", initials: "KM", tone: 7 };
+const margaretSimmons: RequestAssignee = { name: "Margaret Simmons, MD", role: "Critical Care Physician", initials: "MS", tone: 4 };
+
+const nebraska = "Licensed in Nebraska";
+const bridgeportEligible: RequestClinician[] = [
+	{ ...kevinMarsh, id: "kevin-marsh", credentials: [nebraska, "Privileged at Bridgeport Valley"], shiftsHere: 6 },
+	{ ...margaretSimmons, id: "margaret-simmons", credentials: [nebraska, "Privileged at Bridgeport Valley"], shiftsHere: 2 },
+	{
+		name: "Emily Carter, DO",
+		role: "Critical Care Physician",
+		initials: "EC",
+		tone: 6,
+		id: "emily-carter",
+		credentials: [nebraska, "Privileged at Bridgeport Valley"],
+		shiftsHere: 0,
+	},
+	{
+		name: "Brian Walsh, MD",
+		role: "Critical Care Physician",
+		initials: "BW",
+		tone: 3,
+		id: "brian-walsh",
+		credentials: [nebraska, "Privileged at Bridgeport Valley"],
+		shiftsHere: 4,
+		conflict: "Booked at Alliance Community that day",
+	},
+];
+
+// The specialist network's (sample-specialist-network.ts), same names and tones.
+const allisonNolan = { id: "nolan", name: "Allison Nolan, MD", role: "Neurologist", initials: "AN", tone: 8 } as const;
+const brianSutton = { id: "sutton", name: "Brian Sutton, MD", role: "Neurologist", initials: "BS", tone: 1 } as const;
+const stevenHolt = { id: "holt", name: "Steven Holt, MD", role: "Neurologist", initials: "SH", tone: 4 } as const;
+const rachelDunn = { id: "dunn", name: "Rachel Dunn, MD", role: "Neurologist", initials: "RD", tone: 6 } as const;
+const thomasGarrison = { id: "garrison", name: "Thomas Garrison, MD", role: "Cardiologist", initials: "TG", tone: 9 } as const;
+const juliaMoss = { id: "moss", name: "Julia Moss, MD", role: "Cardiologist", initials: "JM", tone: 10 } as const;
+const lauraFleming = { id: "fleming", name: "Laura Fleming, MD", role: "Psychiatrist", initials: "LF", tone: 2 } as const;
+const dianePorter = { id: "porter", name: "Diane Porter, MD", role: "Nephrologist", initials: "DP", tone: 5 } as const;
+
+const withoutId = ({ id: _id, ...person }: RequestAssignee & { id: string }): RequestAssignee => person;
+
+// The shifts, so their history can say when they started and ended.
+const c1 = shift(5, 7, 19);
+const c2 = shift(-4, 7, 19);
+const c3 = shift(1, 7, 19);
+const c4 = shift(-1, 7, 19);
+const c5 = shift(2, 7, 19);
+
+
+/** Mountain Time's offset from UTC in hours at `time` (−7 in winter, −6 in summer). */
+function mountainOffset(time: number) {
+	const name = new Intl.DateTimeFormat("en-US", { timeZone: mountain, timeZoneName: "longOffset" })
+		.formatToParts(new Date(time))
+		.find((part) => part.type === "timeZoneName")?.value;
+	const match = name?.match(/GMT([+-])(\d{2}):(\d{2})/);
+	return match ? (match[1] === "-" ? -1 : 1) * (Number(match[2]) + Number(match[3]) / 60) : -7;
+}
+
+/** A shift `day` days from today, from `start` to `end` o'clock Mountain Time (an `end` before `start` is the next day). */
+function shift(day: number, start: number, end: number) {
+	const [year, month, date] = new Intl.DateTimeFormat("en-CA", { timeZone: mountain }).format(new Date()).split("-").map(Number);
+	const at = (hour: number) => {
+		const utcGuess = Date.UTC(year, month - 1, date + day, hour);
+		return new Date(utcGuess - mountainOffset(utcGuess) * HOUR).toISOString();
+	};
+	return { start: at(start), end: at(end > start ? end : end + 24), timeZone: mountain };
+}
+
+const sampleRequests: MarketplaceRequest[] = [
+	{
+		kind: "coverage",
+		id: "req-c1",
+		hospitalId: "bridgeport",
+		role: "Intensivist",
+		unit: "ICU",
+		...c1,
+		status: "open",
+		postedAt: ago(4 * DAY),
+		eligible: bridgeportEligible,
+		offers: [{ clinicianId: "margaret-simmons", at: ago(2 * DAY), by: "Joanna Smith" }],
+		activity: [
+			{ id: "c1-1", at: ago(4 * DAY), text: "Posted by Bridgeport Valley", detail: "Karen Mitchell, Client Manager" },
+			{ id: "c1-2", at: ago(4 * DAY - 1), text: "Shown to 4 eligible clinicians in Open shifts" },
+			{ id: "c1-3", at: ago(2 * DAY), text: "Offer sent to Margaret Simmons, MD", detail: "By Joanna Smith" },
+		],
+	},
+	{
+		kind: "consult",
+		id: "req-k1",
+		hospitalId: "regional-west",
+		specialty: "Nephrology",
+		unit: "Med-Surg",
+		urgency: "routine",
+		status: "requested",
+		postedAt: ago(24),
+		offers: [{ specialist: dianePorter, status: "offered", at: ago(23) }],
+		activity: [
+			{ id: "k1-1", at: ago(24), text: "Requested by Regional West", detail: "Jason Hill, MD · Hospitalist" },
+			{ id: "k1-2", at: ago(23), text: "Offered to Diane Porter, MD", detail: "Picked by the requesting clinician" },
+		],
+	},
+	{
+		kind: "coverage",
+		id: "req-c2",
+		hospitalId: "alliance",
+		role: "Intensivist",
+		unit: "ICU",
+		...c2,
+		status: "completed",
+		postedAt: ago(10 * DAY),
+		assignee: margaretSimmons,
+		activity: [
+			{ id: "c2-1", at: ago(10 * DAY), text: "Posted by Alliance Community", detail: "Mark Harris, Client Manager" },
+			{ id: "c2-2", at: ago(9 * DAY), text: "Booked by Margaret Simmons, MD" },
+			{ id: "c2-3", at: c2.start, text: "Shift started" },
+			{ id: "c2-4", at: c2.end, text: "Shift completed" },
+		],
+	},
+	{
+		kind: "coverage",
+		id: "req-c3",
+		hospitalId: "bridgeport",
+		role: "Intensivist",
+		unit: "ICU",
+		...c3,
+		status: "booked",
+		postedAt: ago(5 * DAY),
+		assignee: kevinMarsh,
+		activity: [
+			{ id: "c3-1", at: ago(5 * DAY), text: "Posted by Bridgeport Valley", detail: "Karen Mitchell, Client Manager" },
+			{ id: "c3-2", at: ago(4 * DAY + 3 * 60), text: "Offer sent to Kevin Marsh, MD", detail: "By Joanna Smith" },
+			{ id: "c3-3", at: ago(4 * DAY + 2 * 60), text: "Booked by Kevin Marsh, MD" },
+		],
+	},
+	{
+		kind: "coverage",
+		id: "req-c4",
+		hospitalId: "sidney",
+		role: "Critical Care RN",
+		unit: "Step-down",
+		...c4,
+		status: "unfilled",
+		postedAt: ago(4 * DAY - 60),
+		activity: [
+			{ id: "c4-1", at: ago(4 * DAY - 60), text: "Posted by Sidney Regional", detail: "Lisa Morgan, Client Administrator" },
+			{ id: "c4-2", at: ago(4 * DAY - 61), text: "Shown to 1 eligible clinician in Open shifts" },
+			{ id: "c4-3", at: c4.start, text: "Shift started with nobody booked" },
+		],
+	},
+	{
+		kind: "coverage",
+		id: "req-c5",
+		hospitalId: "regional-west",
+		role: "Critical Care RN",
+		unit: "ICU",
+		...c5,
+		status: "cancelled",
+		postedAt: ago(3 * DAY),
+		activity: [
+			{ id: "c5-1", at: ago(3 * DAY), text: "Posted by Regional West", detail: "Susan Ward, Client Manager" },
+			{ id: "c5-2", at: ago(DAY + 4 * 60), text: "Cancelled by Regional West", detail: "Covered by the hospital's own staff" },
+		],
+	},
+	{
+		kind: "consult",
+		id: "req-k2",
+		hospitalId: "chadron",
+		specialty: "Psychiatry",
+		unit: "ED",
+		urgency: "urgent",
+		status: "delivered",
+		postedAt: ago(43 * 60),
+		agreementToProcess: true,
+		assignee: withoutId(lauraFleming),
+		offers: [{ specialist: lauraFleming, status: "accepted", at: ago(43 * 60 - 6) }],
+		activity: [
+			{ id: "k2-1", at: ago(43 * 60), text: "Requested by Chadron Memorial", detail: "Urgent · ED" },
+			{ id: "k2-2", at: ago(43 * 60 - 1), text: "Offered to Laura Fleming, MD", detail: "Picked by the requesting clinician" },
+			{ id: "k2-3", at: ago(43 * 60 - 6), text: "Accepted by Laura Fleming, MD", detail: "Outside Chadron Memorial’s service agreements" },
+			{ id: "k2-4", at: ago(43 * 60 - 15), text: "Session started" },
+			{ id: "k2-5", at: ago(43 * 60 - 58), text: "Recommendation delivered" },
+		],
+	},
+	{
+		kind: "consult",
+		id: "req-k3",
+		hospitalId: "alliance",
+		specialty: "Cardiology",
+		unit: "ICU",
+		urgency: "emergent",
+		status: "closed",
+		postedAt: ago(32 * 60),
+		agreementToProcess: true,
+		assignee: withoutId(thomasGarrison),
+		offers: [
+			{ specialist: thomasGarrison, status: "accepted", at: ago(32 * 60 - 2) },
+			{ specialist: juliaMoss, status: "withdrawn", at: ago(32 * 60 - 2) },
+		],
+		activity: [
+			{ id: "k3-1", at: ago(32 * 60), text: "Requested by Alliance Community", detail: "Emergent: sent to 2 cardiologists at once" },
+			{ id: "k3-2", at: ago(32 * 60 - 2), text: "Accepted by Thomas Garrison, MD", detail: "Julia Moss’s offer withdrawn" },
+			{ id: "k3-3", at: ago(32 * 60 - 5), text: "Session started" },
+			{ id: "k3-4", at: ago(32 * 60 - 40), text: "Recommendation delivered" },
+			{ id: "k3-5", at: ago(29 * 60), text: "Consult closed" },
+		],
+	},
+	{
+		kind: "consult",
+		id: "req-k4",
+		hospitalId: "sidney",
+		specialty: "Neurology",
+		unit: "ED",
+		urgency: "emergent",
+		status: "in-session",
+		postedAt: ago(38),
+		assignee: withoutId(allisonNolan),
+		offers: [
+			{ specialist: allisonNolan, status: "accepted", at: ago(36) },
+			{ specialist: brianSutton, status: "withdrawn", at: ago(36) },
+			{ specialist: stevenHolt, status: "declined", at: ago(37), reason: "In another consult" },
+			{ specialist: rachelDunn, status: "withdrawn", at: ago(36) },
+		],
+		activity: [
+			{ id: "k4-1", at: ago(38), text: "Requested by Sidney Regional", detail: "Emergent: sent to 4 neurologists at once" },
+			{ id: "k4-2", at: ago(37), text: "Declined by Steven Holt, MD", detail: "In another consult" },
+			{ id: "k4-3", at: ago(36), text: "Accepted by Allison Nolan, MD", detail: "The other offers withdrawn" },
+			{ id: "k4-4", at: ago(33), text: "Session started" },
+		],
+	},
+];
+
+export { sampleRequests };

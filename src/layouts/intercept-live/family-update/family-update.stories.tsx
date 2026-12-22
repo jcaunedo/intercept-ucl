@@ -20,7 +20,12 @@ const sixTwelve = new Date(2026, 11, 14, 6, 12).getTime();
 const meta = {
 	title: "Layouts/Intercept Live/Family update",
 	component: FamilyUpdate,
-	parameters: { layout: "centered" },
+	parameters: {
+		layout: "centered",
+		// The layouts' sample data is large: Storybook's generated code snippet serialized it on every load (megabytes, a
+		// freeze of a few seconds while the page was in use), so the snippet is the story's source instead.
+		docs: { source: { type: "code" } },
+	},
 	// At the panel's width and height, except the phone (`panelFrame: false`).
 	decorators: [
 		(Story, context) =>

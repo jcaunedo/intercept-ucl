@@ -4,7 +4,6 @@ import { ArrowUpRightIcon, EllipsisIcon, LinkIcon } from "lucide-react";
 import { Button } from "@/components/buttons/button";
 import { Badge } from "@/components/data-display/badge";
 import { toast } from "@/components/feedback/sonner";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/overlays/tooltip";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -15,6 +14,7 @@ import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { formatRelativeDate } from "@/lib/relative-date";
 import { cn } from "@/lib/utils";
 
+import { StatusBadgeTooltip } from "../shared/status-badge-tooltip";
 import { patientStatus, patientStatusLabel, patientStatuses } from "./patient-status";
 import type { DirectoryPatient } from "./patients-panel";
 
@@ -109,28 +109,7 @@ function PatientStatus({ patient, detail = true }: { patient: DirectoryPatient; 
 			{label}
 		</Badge>
 	);
-	if (!details.length) return <div className='flex'>{badge}</div>;
-	return (
-		<TooltipProvider>
-			<Tooltip>
-				<TooltipTrigger asChild>
-					{/* Focusable, so the keyboard opens the tooltip too; a click still reaches the row and opens the patient. */}
-					<span
-						tabIndex={0}
-						className='inline-flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring'
-					>
-						{badge}
-						<span className='sr-only'>. {details.join(". ")}</span>
-					</span>
-				</TooltipTrigger>
-				<TooltipContent side='top' arrow aria-hidden='true' className='flex flex-col gap-0.5'>
-					{details.map((line) => (
-						<span key={line}>{line}</span>
-					))}
-				</TooltipContent>
-			</Tooltip>
-		</TooltipProvider>
-	);
+	return <StatusBadgeTooltip lines={details}>{badge}</StatusBadgeTooltip>;
 }
 
 /**
