@@ -6,9 +6,9 @@ status: proposed — confirm with Albert and Intercept
 <!--
 Created: Dec 16, 2026
 Created by: Julio Caunedo
-Last updated: Dec 19, 2026
-Latest update: Client Administration is deferred to a later phase, while this phase works on the Clinical workspace (§1); that settles how deep the prototype goes (CLA-OD-01). Why: agreed with Intercept's clinicians in the December client meeting.
-Recent updates: On Dec 17, 2026, the settings a hospital makes for escalation and for a clinician's concern were linked to the new PRDs Escalation and Clinician concerns (ESC-OD-11, ESC-OD-13, CNC-OD-03, CNC-OD-04). The PRD was created on Dec 16, 2026.
+Last updated: Dec 22, 2026
+Latest update: CLA-010 links to the new PRD Roles for the hospital's roles' workspaces (ROL-020) and for what someone without the role sees (ROL-022).
+Recent updates: On Dec 19, 2026, Client Administration was deferred to a later phase while this phase works on the Clinical workspace (CLA-OD-01). On Dec 17, the settings a hospital makes for escalation and for a clinician's concern were linked to the PRDs Escalation and Clinician concerns. The PRD was created on Dec 16.
 Scope: Client Administration in Intercept Live: where a hospital's own administrator sets how the platform works at that hospital. Integrations and write-back, clinician access, alert thresholds, the hospital's sepsis protocol, recording consent and the audit trail. Nothing is built; the prototype has only Intercept's side of the workspace.
 Purpose: Turns CA-01 to CA-06 into pages that can be designed, and gives the hospital settings other PRDs rely on one owner, so each one is defined once.
 -->
@@ -22,7 +22,7 @@ Purpose: Turns CA-01 to CA-06 into pages that can be designed, and gives the hos
 **Description:** Where a hospital decides what connects to Intercept, who can see its patients, when Intercept alerts, and which protocol it follows.  
 **Figma:** none. intercept.ds `sidebar` draws only Intercept's side of Administration (NAV-OD-03)  
 **Status:** Draft, deferred to a later phase (§1). Nothing built, the hospital's Sidebar included. Every ⚠️ **Assumption:** and **Decision needed:** below is listed in §13  
-**Last updated:** December 19, 2026
+**Last updated:** December 22, 2026
 
 ---
 
@@ -115,9 +115,9 @@ Devices keep their generic names ("Bedside monitors"); brands show only in Syste
 
 ### CLA-010 — The hospital's workspace
 
-A Client Administrator has Administration and Marketplace; a Client Manager sees the same. Administration shows the hospital's own Sidebar ([sidebar.md](sidebar.md), "NAV-021 — Administration items") and lands on **Overview**. A CMO or CNO with admin rights also has Clinical, and starts there.
+A Client Administrator has Administration and Marketplace; a Client Manager sees the same ([roles.md](roles.md), "ROL-020 — Which workspaces each role has"). Administration shows the hospital's own Sidebar ([sidebar.md](sidebar.md), "NAV-021 — Administration items") and lands on **Overview**. A CMO or CNO with admin rights also has Clinical, and starts there.
 
-Each page has its own link. Opening one from another hospital, or without the role, says "You don't have access to this page" and shows nothing of it.
+Each page has its own link. Opening one from another hospital, or without the role, says "You don't have access to this page" and shows nothing of it ([roles.md](roles.md), "ROL-022 — Opening a workspace or page without the role").
 
 ⚠️ **Gap:** the prototype's Administration shows Intercept's Sidebar only. To show WF-10, it needs a way to be the hospital's administrator and then the clinician. ⚠️ **Decision needed (CLA-OD-02):** recommended: a Client Administrator in Prototype › **Signed in as**, as James Turner, APP is today.
 

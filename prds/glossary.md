@@ -1,9 +1,9 @@
 <!--
 Created: Oct 22, 2026
 Created by: Julio Caunedo
-Last updated: Dec 17, 2026
-Latest update: **SBAR** was added (PRD ESC-OD-14). **Clinician Intuition Alert** says what clinicians see it called, a concern, and it and **Evidence snapshot** cite the new PRDs Clinician concerns (CNC-010) and Escalation (ESC-012). **Escalation** was added (ESC-005 to ESC-007). Why: the word was used for a clinician's action, for unanswered work and for a patient getting worse.
-Recent updates: On Dec 16, 2026, **Sepsis bundle compliance** was added (PRD VSP-004), **Start handoff** and **Handoff acknowledgment** followed the built shift handoff, and **Illness severity** was added (PRD HND-021). **Acceptance rate (AI agent)**, **Audit trail**, **Recording consent profile** and **Reference protocol** came with PRDs System Administration and Client Administration. On Dec 15, **Co-signature (supervising)** was added and **Family contact** became several people on the hospital's record.
+Last updated: Dec 22, 2026
+Latest update: **User Type** says PRDs call it a role and points to the new PRD Roles (ROL-010); **Operational scope** and **Role composition** cite it too (ROL-030, ROL-040), and Role composition says what combining roles gives.
+Recent updates: On Dec 17, 2026, **SBAR** and **Escalation** were added, and **Clinician Intuition Alert** and **Evidence snapshot** came to cite the PRDs Clinician concerns and Escalation. On Dec 16, **Sepsis bundle compliance** and **Illness severity** were added, and several administration terms came with PRDs System Administration and Client Administration.
 Scope: Every term used across the Intercept Live design phase: the System Specification, the Design Phase Team Brief, PRDs in prds/, and the UCL docs (CLAUDE.md, DESIGN.md, MOTION.md, SIZE-SCALE.md).
 Purpose: One shared vocabulary for design, product, engineering and clinical reviewers, so a term means the same thing in every spec, screen and component.
 -->
@@ -66,6 +66,7 @@ Each table has three columns: the term, its definition, and the document it come
 | PRD Schedule, PRD SCH-xxx | `prds/schedule.md` |
 | PRD System Administration, PRD SYA-xxx | `prds/system-administration.md` |
 | PRD Client Administration, PRD CLA-xxx | `prds/client-administration.md` |
+| PRD Roles, PRD ROL-xxx | `prds/roles.md` |
 | PRD Sidebar, PRD NAV-xxx | `prds/sidebar.md` |
 | PRD Specialty Care Access, PRD SCA-xxx | `prds/specialty-care-access.md` |
 | PRD Transitions of care, PRD TOC-xxx | `prds/transitions-of-care.md` |
@@ -141,13 +142,13 @@ Each table has three columns: the term, its definition, and the document it come
 | **Intercept-services client** | A client tenant that gets 24/7 clinical coverage from Intercept on top of the platform. | Spec §3 |
 | **Intercept tenant** | The tenant for Intercept's own users and workflows. Home tenant of Intercept's service-deliverer clinicians. | Spec Introduction |
 | **Offshore-resource exclusion** | A contractual rule that keeps offshore staff away from a tenant's data or work. Enforced by Tenancy and Data Isolation. | Spec §6.4 |
-| **Operational scope (scope of operation)** | The set of client tenants whose data a user may access for their work. An Intercept clinician's home tenant is Intercept; their operational scope is the hospitals they cover. | Spec §3 |
-| **Role composition** | Combining permissions instead of creating a new User Type, e.g. a CMO with Intensivist permissions plus elevated System Administrator permissions. | Spec §6.3 |
+| **Operational scope (scope of operation)** | The set of client tenants whose data a user may access for their work. An Intercept clinician's home tenant is Intercept; their operational scope is the hospitals they cover. | Spec §3, PRD ROL-030 |
+| **Role composition** | Combining permissions instead of creating a new User Type, e.g. a CMO with Intensivist permissions plus elevated System Administrator permissions. The person has every workspace, hospital and action each role gives, and the service's two sides are never combined. | Spec §6.3, PRD ROL-040 |
 | **SaaS-only client / SaaS-only tenant** | A client that licenses the platform to run its own tele-critical care program, without Intercept's clinical services. | Spec §3 |
 | **Service-deliverer** | A role whose work is delivering clinical services across one or more tenants: Intensivist, APP, Critical Care RN, Scheduling Coordinator, Support Coordinator and Operations Lead. Never combined with service-consumer roles (a hospital bedside nurse and an Intercept Critical Care RN are different User Types). | Spec §3 |
 | **Tenant** | An organizational scope in the multi-tenant architecture: the Intercept tenant and one client tenant per customer. | Spec §6.4 |
 | **Tenant isolation** | Patient data stays inside its originating hospital tenant. A multi-hospital view may compose cards from several authorized tenants at the presentation layer, but never merges their identifiable patient records. No design may show patient data aggregated across tenants. | Spec §6.4, Brief, PRD PC-150 |
-| **User Type** | A defined role with its own home tenant, operational scope, needs and capabilities. See section 4. | Spec §3 |
+| **User Type** | A defined role with its own home tenant, operational scope, needs and capabilities. PRDs call it a **role**. See section 4; each role's workspaces, hospitals and permissions are in PRD Roles. | Spec §3, PRD ROL-010 |
 
 ---
 

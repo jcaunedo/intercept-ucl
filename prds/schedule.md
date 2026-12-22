@@ -6,7 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 17, 2026
 Created by: Julio Caunedo
-Last updated: Nov 19, 2026
+Last updated: Dec 22, 2026
+Latest update: Training and Meeting are proposed as event types for Phase 2, to confirm with Intercept (SCH-030, SCH-OD-09). Why: Schedule could become the clinician's whole working calendar, not only their shifts.
+Recent updates: On Dec 14, 2026, the PRD's notes were reworded for readability, with no change to what Schedule does. On Nov 19, its open decisions were clarified, the Open shifts questions included (SCH-OD-04).
 Scope: Intercept Live's Schedule page in the Clinical workspace (src/layouts/intercept-live/schedule/: SchedulePanel, its calendar views and its sample data): what it shows, its tabs and views, shift types and statuses, the shift details and their actions, Open shifts and New request. Sources: documents/Intercept Live — Left Nav Spec.md (Schedule, Open shifts), the System Specification §5.15 Scheduling & Coverage and §3.4 Scheduling Coordinator, PRD Sidebar NAV-020.
 Purpose: Records what the first Schedule layout does, so the team can confirm or change it, and lists what's still open.
 -->
@@ -19,7 +21,7 @@ Purpose: Records what the first Schedule layout does, so the team can confirm or
 **Audience:** Intensivists, APPs and Critical Care RNs, for their own shifts; Independent Clinicians, for their booked shifts  
 **Version:** 0.1  
 **Status:** Draft — a first layout in the prototype, pending product validation with Intercept  
-**Last updated:** November 19, 2026
+**Last updated:** December 22, 2026
 
 ---
 
@@ -118,6 +120,7 @@ A 24-hour grid, opened scrolled to just above 6 AM. Each shift is a block from i
 The type is always a word and an icon besides its color. The colors are Badge's category tones.
 
 - ⚠️ **Decision needed:** Intercept's real shift types and hours (12 h days and nights? 7 to 7? swing shifts, backup call, nocturnist), from their current rotation (SCH-OD-05).
+- ⚠️ **Decision needed:** two more event types, proposed for Phase 2 and not in the first layout: **Training** (a course, a certification, an onboarding session) and **Meeting** (a team meeting, a case review). They'd make Schedule the clinician's whole working calendar, not only their shifts. To confirm with Intercept: whether Schedule shows them; who adds them (the clinician, the coordinator, or both); whether they count in the month's hours; and whether one blocks open shifts at the same time, as a shift does. Each would follow this table's rule: a word and an icon besides its color, in a Badge tone no other type uses (SCH-OD-09).
 
 ### SCH-031 — Statuses
 
@@ -218,3 +221,4 @@ The Clinical Sidebar's **Schedule** (NAV-020). A shared link opens it with `?pag
 | SCH-OD-06 | 🙋 The forms for Time off, Shift swap and Availability | Product, Design | SCH-060 |
 | SCH-OD-07 | 🙋 Should Schedule show the shift's handoff (PD-12) or the coverage team on each shift? | Product | Not in the first layout |
 | SCH-OD-08 | 🙋 Below `lg`: a list (agenda) view in place of the month grid? | Design | SCH-040 |
+| SCH-OD-09 | ⚠️ **Decision needed:** Training and Meeting as event types, Phase 2: whether Schedule shows them, who adds them, whether they count in the month's hours and whether they block open shifts | Intercept, Product | SCH-030 |

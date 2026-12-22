@@ -6,9 +6,9 @@ status: proposed — confirm with Albert and Intercept
 <!--
 Created: Dec 16, 2026
 Created by: Julio Caunedo
-Last updated: Dec 19, 2026
-Latest update: System Administration is deferred to a later phase, while this phase works on the Clinical workspace (§1); that settles how deep the prototype goes (SYA-OD-01). Why: agreed with Intercept's clinicians in the December client meeting.
-Recent updates: The PRD was created on Dec 16, 2026.
+Last updated: Dec 22, 2026
+Latest update: SYA-005 links to the new PRD Roles for the System Administrator's workspaces (ROL-020).
+Recent updates: On Dec 19, 2026, System Administration was deferred to a later phase while this phase works on the Clinical workspace (SYA-OD-01). The PRD was created on Dec 16.
 Scope: System Administration in Intercept Live: what Intercept's own System Administrator sees and does in the Administration workspace. The hospital list, each hospital's integration health and the AI agent registry. Built today: the workspace switch and the Sidebar, with empty pages.
 Purpose: Turns SA-01 to SA-04 into pages that can be designed, and keeps Intercept's side of Administration apart from the hospital's (PRD Client Administration): different users, different reach, different Sidebar.
 -->
@@ -23,7 +23,7 @@ Purpose: Turns SA-01 to SA-04 into pages that can be designed, and keeps Interce
 **Source:** `src/layouts/intercept-live/intercept-live.tsx` (`administrationGroups`, the pages' empty states)  
 **Figma:** intercept.ds `sidebar` Role=Administration (`1001:544`); no Administration page is drawn  
 **Status:** Draft, deferred to a later phase (§1). Nothing built beyond the Sidebar and empty pages. Every ⚠️ **Assumption:** and **Decision needed:** below is listed in §11  
-**Last updated:** December 19, 2026
+**Last updated:** December 22, 2026
 
 ---
 
@@ -113,7 +113,7 @@ A hospital's state and a feed's state use the words clinicians already read, so 
 
 ### SYA-005 — The workspace and its pages
 
-The System Administrator has Administration and Marketplace, and lands on Administration's first page ([sidebar.md](sidebar.md), "NAV-010 — Workspaces"). Of the Sidebar's six items, this PRD defines two, for the later phase (§1): **Hospitals** and **System**, which is tagged **Intercept only**. A hospital's staff never see this Sidebar.
+The System Administrator has Administration and Marketplace ([roles.md](roles.md), "ROL-020 — Which workspaces each role has"), and lands on Administration's first page ([sidebar.md](sidebar.md), "NAV-010 — Workspaces"). Of the Sidebar's six items, this PRD defines two, for the later phase (§1): **Hospitals** and **System**, which is tagged **Intercept only**. A hospital's staff never see this Sidebar.
 
 ⚠️ **Decision needed (SYA-OD-02):** the workspace lands on **Operations**, whose module is deferred, so the first thing an administrator sees is an empty page. Recommended: land on **Hospitals** until Operations is designed.
 

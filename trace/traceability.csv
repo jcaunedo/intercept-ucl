@@ -131,3 +131,6 @@ CA-04,prds/client-administration.md,CLA-060,Not met (proposed),"The hospital's s
 CA-05,prds/client-administration.md,CLA-070,Not met (proposed),"Recording consent profile. Spec only (Dec 16, 2026)"
 CA-06,prds/client-administration.md,CLA-080,Not met (proposed),"Audit trail viewer. Spec only (Dec 16, 2026)"
 CC-01,src/layouts/intercept-live/messages/shared-conversations.tsx;src/layouts/intercept-live/messages/bedside-conversations.ts;src/layouts/intercept-live/alert-panel/consult-messages.tsx,COM-001;COM-005;COM-011;MSG-013;MSG-014,Partial,"Care team chat (patient page, alert panel) on the bedside nurse's conversation from the Messages conversations, sent and read in step with the Messages page and tab (Dec 17, 2026); the header count covers only the nurse's conversation; Open in Messages not built"
+PD-10,prds/roles.md,ROL-020;ROL-052,Not met (proposed),"Each role's workspaces, landing page and switcher, and defaults by role; the default Monitoring view per role is open (NAV-OD-04). Spec only (Dec 22, 2026)"
+SA-04,prds/roles.md,ROL-031;ROL-AC-05,Not met (proposed),"The System Administrator sees every hospital, operational data only, as a rule across workspaces. Spec only (Dec 22, 2026)"
+CA-02,prds/roles.md,ROL-014;ROL-033,Not met (proposed),"A hospital decides which clinicians see its patients, Intercept's included. Spec only (Dec 22, 2026)"

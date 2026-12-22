@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- PRD **Roles** (`prds/roles.md`, prefix `ROL-`), with its Storybook page: the user roles, which workspaces each has and where it lands, which hospitals it sees, how roles combine, who can do what across surfaces (linking each rule's PRD), and what someone without the role sees. The Sidebar's and Marketplace's tables of who has which workspace moved to it (NAV §2, MKT-010 now link to ROL-020). Docs only. [PD-10] [SA-04] [CA-02]
 - Intercept Live: whoever a patient is escalated to **accepts** or **declines** with a reason, from a toast that stays until they do or from the alert, and the sender is told at once. **Send to** lists only who the clinician's role can send to, with each one's status (PRD Escalation ESC-010, ESC-014). Layouts only, on sample data. [SV-10]
 - AlertToast `severity="escalation-request"`: a colleague's escalation, with Accept and Decline, the whole card opening it (`onOpenAlert`). `escalationUrgency`: `emergent` rings and stays in front, `urgent` (default) is silent. Exports `escalationUrgencies` and `AlertToastEscalationUrgency`. [SV-10]
 - Intercept Live's **Raise concern** and **Escalate** open their forms, from a card's "…" menu and the patient page's header. A concern joins the alerts everywhere, the Inbox, live feed and handoff included; Escalate attaches the open alerts and the latest values (PRDs Escalation ESC-011, Clinician concerns CNC-010). Layouts only, on sample data. [AL-05, SV-10]

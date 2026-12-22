@@ -89,6 +89,7 @@ Each PRD has its own prefix. The same prefix with a suffix numbers the PRD's oth
 | `CLA-` | Client Administration (`prds/client-administration.md`; `CA-` and `CL-` are Cowork's) | Dec 16, 2026 |
 | `ESC-` | Escalation (`prds/escalation.md`; the numbers it skips were concerns, `CNC-` since the same day, before any sync) | Dec 17, 2026 |
 | `CNC-` | Clinician concerns (`prds/clinician-concerns.md`) | Dec 17, 2026 |
+| `ROL-` | Roles (`prds/roles.md`) | Dec 22, 2026 |
 
 This table is the only list of the repo's prefixes: other docs point here.
 
@@ -170,13 +171,13 @@ The project profile: what `ucl-generate-prd` reads before it writes or reviews a
 | PRD folder | `prds/`, one file per screen, component or flow, no category folders. Terms in [prds/glossary.md](prds/glossary.md). Each PRD gets a Storybook page (CLAUDE.md → "PRDs and Documents in Storybook") |
 | Product | Intercept Live, the Clinical workspace (CLAUDE.md → "Project"). The Marketplace workspace has [prds/marketplace.md](prds/marketplace.md); Administration has two, one per side: [prds/system-administration.md](prds/system-administration.md) (Intercept's) and [prds/client-administration.md](prds/client-administration.md) (the hospital's) |
 | Requirement IDs | Cowork's, plus the repo-local PRD prefixes ("IDs" above) |
-| Shared rules | [prds/clinical-communication.md](prds/clinical-communication.md): the communication model every surface that shows a conversation follows (Messages, the patient's tab and header panel, the alert panel, Ask Intercept Live's contract). [prds/care-coordination.md](prds/care-coordination.md): Intercept drafts, a clinician decides; urgent work never waits in a list; each step on the patient's record. [prds/client-administration.md](prds/client-administration.md): every setting a hospital makes for itself (write-back, access, alert thresholds, sepsis protocol, recording consent) |
+| Shared rules | [prds/clinical-communication.md](prds/clinical-communication.md): the communication model every surface that shows a conversation follows (Messages, the patient's tab and header panel, the alert panel, Ask Intercept Live's contract). [prds/care-coordination.md](prds/care-coordination.md): Intercept drafts, a clinician decides; urgent work never waits in a list; each step on the patient's record. [prds/client-administration.md](prds/client-administration.md): every setting a hospital makes for itself (write-back, access, alert thresholds, sepsis protocol, recording consent). [prds/roles.md](prds/roles.md): the roles, the workspaces and hospitals each one has, and who can do what |
 | Copy | Load `intercept-copywriter` before writing UI copy |
 | Screen sizes | The breakpoints in `src/lib/breakpoints.ts`. Clinicians work on multi-monitor desktops, so the desktop is the main case |
 
 #### Users
 
-Who uses Intercept Live, and what PRDs call them. Definitions are in [prds/glossary.md](prds/glossary.md) §3 "Tenancy, roles and access" and §4 "User types and stakeholders"; the sources are the System Specification §3 (User Types) and the Requirements Specification §3–4 (personas and prototype permissions, `documents/specs/requirements-specification.md`).
+Who uses Intercept Live, and what PRDs call them. Each role's workspaces, hospitals and permissions are in [prds/roles.md](prds/roles.md). Definitions are in [prds/glossary.md](prds/glossary.md) §3 "Tenancy, roles and access" and §4 "User types and stakeholders"; the sources are the System Specification §3 (User Types) and the Requirements Specification §3–4 (personas and prototype permissions, `documents/specs/requirements-specification.md`).
 
 | User type | Where they meet Intercept Live | Can / can't (Requirements §4) | Called in PRDs |
 | --- | --- | --- | --- |
@@ -196,10 +197,10 @@ Not prototype users: Scheduling Coordinator, Support Coordinator and Operations 
 - **Audience:** names the users in this table's words. Most Clinical workspace PRDs read "Intensivists, APPs and Critical Care RNs".
 - **"The clinician"** means any of the three clinical roles. Name the role only where behavior differs.
 - **The Critical Care RN and the bedside nurse are never merged.** They sit on opposite sides of the service (glossary, "Service-deliverer"); never write "the nurse" alone.
-- **Where behavior differs by role**, the PRD says what each role can do and what a role without the permission sees, with Requirements §4 as the baseline: a table of capabilities against roles when more than two roles differ. No PRD owns permissions as a shared rule; a role rule goes in the PRD of the surface it applies to. Ask before creating a shared Roles PRD.
+- **Where behavior differs by role**, the PRD says what each role can do and what a role without the permission sees, with Requirements §4 as the baseline: a table of capabilities against roles when more than two roles differ. [prds/roles.md](prds/roles.md) owns what holds across surfaces: the roles, their workspaces and hospitals, combined roles, what a role without the permission sees, and the overview of who can do what (ROL-050). A rule that applies to one surface only goes in that surface's PRD, and ROL-050 links to it.
 - **Open role questions** stay with their PRD's open decisions: the default Monitoring view by role (NAV-OD-04, ACM-OD-04), which work reaches an RN's Inbox (INB-OD-05), commands and suggestions by role (CMP-OD-01, CMP-OD-02).
 
-**Model PRDs:** [prds/inbox.md](prds/inbox.md) §2 "Users and use cases" for users by role; [prds/account-menu.md](prds/account-menu.md) for what changes with the user's role and workspace. No PRD has a capability × role table yet; the first one becomes the model.
+**Model PRDs:** [prds/inbox.md](prds/inbox.md) §2 "Users and use cases" for users by role; [prds/account-menu.md](prds/account-menu.md) for what changes with the user's role and workspace. [prds/order-entry.md](prds/order-entry.md) "9. Who can do what" for a surface's capability × role table; [prds/roles.md](prds/roles.md) ROL-050 for the overview across surfaces.
 
 ### Status labels
 

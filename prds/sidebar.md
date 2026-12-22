@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 16, 2026
 Created by: Julio Caunedo
-Last updated: Dec 16, 2026
-Latest update: The start-of-shift briefing over Monitoring is dropped: the shift handoff's own page does that job (NAV-070; PRD Shift handoff HND-012). Why: the incoming clinician would have read the same patients twice. NAV-021 also links the Administration pages to their two new PRDs, System Administration and Client Administration.
-Recent updates: On Dec 15, the Protocols criterion became NAV-AC-09, since it had reused NAV-AC-08. On Dec 14, Messages' dot turns red, flashing with the alert dots, while an unread conversation is urgent (NAV-041), so an urgent message stands out from any page.
+Last updated: Dec 22, 2026
+Latest update: Which workspaces each role has, where it lands and who sees the switcher moved to the new PRD Roles (ROL-020); §2 links to it. Why: one home for the roles, so the Sidebar, the account menu and the Marketplace stop each keeping their own copy.
+Recent updates: On Dec 16, 2026, the start-of-shift briefing over Monitoring was dropped, since the shift handoff's own page does that job (NAV-070), and NAV-021 came to link the Administration pages to their PRDs. On Dec 15, the Protocols criterion became NAV-AC-09. On Dec 14, Messages' dot turned red while an unread conversation is urgent (NAV-041).
 Scope: The left navigation (UCL Sidebar): its three workspaces (Clinical, Administration, Marketplace), the items each one shows, the workspace switcher, Ask Intercept Live's place in it, and the rail's states. Source: documents/Intercept Live — Left Nav Spec.md and intercept.ds `sidebar` (1001:544).
 Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, records where the design follows it and where it doesn't yet, and lists what's still open.
 -->
@@ -21,7 +21,7 @@ Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, reco
 **Audience:** Every signed-in user, in each workspace they have (§2): intensivists, APPs and Critical Care RNs in Clinical; administrators and operations roles in Administration; Independent Clinicians in Marketplace  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** December 16, 2026
+**Last updated:** December 22, 2026
 
 ---
 
@@ -55,14 +55,7 @@ It answers one question on every shift: where do I go next? Every item has to be
 
 ## 2. Users and use cases
 
-| User | Workspaces | Lands on | Sees the switcher |
-|---|---|---|---|
-| **Intensivist, APP, Critical Care RN** | Clinical | Monitoring | No |
-| **Operations Lead who also covers APP shifts** | Clinical, Administration, Marketplace | Administration › Operations | Yes |
-| **CMO or CNO with admin rights** (§3.11) | Clinical, Administration | Monitoring | Yes |
-| **Independent clinician** (§3.10) | Marketplace, Clinical (on booked shifts) | Marketplace › Open shifts | Yes |
-| **Hospital Client Administrator** | Administration, Marketplace | Administration › Overview | Yes |
-| **System Administrator** | Administration, Marketplace | Administration › Operations | Yes |
+Which workspaces each role has, where it lands and who sees the switcher are in [roles.md](roles.md) ("ROL-020 — Which workspaces each role has"). This PRD defines what each workspace's Sidebar shows.
 
 | Use case | Flow |
 |---|---|

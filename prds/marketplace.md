@@ -6,9 +6,9 @@ status: proposed — confirm with Albert and Intercept
 <!--
 Created: Dec 11, 2026
 Created by: Julio Caunedo
-Last updated: Dec 19, 2026
-Latest update: the Marketplace is explored now and the prototype grows toward it, in two stages: first inside one health system in one state, then nationally once licensing allows (§1.4). Added the use case of a specialist at another of the system's hospitals, and two open questions: a health system's own marketplace (MKT-OD-14) and cross-state licensing (MKT-OD-15). Why: Intercept's clinicians decided it in the December client meeting; they see it as a selling point for hospitals that want only the technology.
-Recent updates: On Dec 11, 2026, Contracts & billing's empty state was changed to say it isn't part of this phase, as Earnings does (MKT-003). The PRD was created the same day: the workspace's three sides, what each page does, the rules they share, the Marketplace Curator, a capability × role table and the open decisions.
+Last updated: Dec 22, 2026
+Latest update: Who has the Marketplace and which side each role sees moved to the new PRD Roles (ROL-020, ROL-024); MKT-010 links to it and keeps where each side lands. Why: one home for the roles across workspaces.
+Recent updates: On Dec 19, 2026, the Marketplace came to be explored now, the prototype growing toward it in two stages: inside one health system in one state, then nationally (§1.4), with two open questions (MKT-OD-14, MKT-OD-15). On Dec 11, Contracts & billing's empty state came to say it isn't part of this phase (MKT-003); the PRD was created the same day.
 Scope: The Marketplace workspace in Intercept Live: its three sides (the independent clinician, the hospital requesting coverage, Intercept oversight), what each page is for, its two transaction types (shift coverage and specialist consults), the Marketplace Curator, the rules every page follows, and what stays out until the 2027 Marketplace build. Built today: the workspace switch, Intercept oversight's Sidebar with empty pages, and the specialist's Consults (`specialist-workspace/`).
 Purpose: Gives the Marketplace one home. The Sidebar owns its items (NAV-022), Specialty Care Access owns the consult, Schedule owns Open shifts inside Clinical; this PRD owns what the workspace does and the rules its pages share, so they're settled before the pages are designed.
 -->
@@ -23,7 +23,7 @@ Purpose: Gives the Marketplace one home. The Sidebar owns its items (NAV-022), S
 **Source:** `src/layouts/intercept-live/intercept-live.tsx` (`marketplaceGroups`, `workspaceNav`, the Marketplace pages' empty states), `src/layouts/intercept-live/specialist-workspace/specialist-workspace.tsx` (`SpecialistWorkspace`: the independent clinician's Sidebar and Consults)  
 **Figma:** intercept.ds `sidebar` Role=Marketplace (`1001:544`); no Marketplace page is drawn  
 **Status:** Draft. Concept depth in the Spec (full specification deferred to the 2027 build); ships as **Preview** while its Phase 2 scope is confirmed (MKT-OD-01). Built: the switch, Intercept oversight's Sidebar and empty pages, the specialist's Consults. Not built: the independent clinician's other pages (empty states), the hospital's side and the Curator's. Every ⚠️ **Decision needed:** below is listed in §13  
-**Last updated:** December 19, 2026
+**Last updated:** December 22, 2026
 
 ---
 
@@ -148,12 +148,7 @@ Ask Intercept Live works in Marketplace with the operational data agent (§8.8),
 
 ### MKT-010 — Who has it, and where they land
 
-| User | Workspaces | Lands on in Marketplace |
-|---|---|---|
-| Independent clinician | Marketplace, Clinical (on booked shifts) | **Consults** if they take consults; **Open shifts** otherwise |
-| Hospital Client Administrator | Administration, Marketplace | **Requests** |
-| System Administrator | Administration, Marketplace | **Requests** |
-| Operations Lead who also covers APP shifts | Clinical, Administration, Marketplace | **Requests** |
+Who has the Marketplace, which side each role sees and where it lands are in [roles.md](roles.md) ("ROL-020 — Which workspaces each role has", "ROL-024 — Which side of the Marketplace each role sees"): the clinician's side lands on **Consults** for someone who takes consults and **Open shifts** otherwise; the hospital's side and Intercept oversight land on **Requests**.
 
 The account menu switches workspace and lands on the workspace's first page; it never changes the hospital in view or the user's organization ([account-menu.md](account-menu.md), "ACM-010 — Workspace switcher"). Marketplace carries a **Preview** tag in the switcher while its Phase 2 scope is confirmed. Someone with one workspace never sees the switcher.
 
