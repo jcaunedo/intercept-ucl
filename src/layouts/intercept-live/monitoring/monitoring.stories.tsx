@@ -136,6 +136,23 @@ export const Default: Story = {
 };
 
 /**
+ * Group by hospital from a hospital's tab: the switch shows off there (one hospital has nothing to group) but stays
+ * enabled, and turning it on goes to All hospitals, grouped.
+ */
+export const GroupByHospitalFromHospitalTab: Story = {
+	render: (args) => <LiveMonitoring {...args} />,
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(await canvas.findByRole("tab", { name: /^Bridgeport Valley/ }, { timeout: 10000 }));
+		const toggle = canvas.getByRole("switch", { name: "Group by hospital" });
+		await expect(toggle).not.toBeChecked();
+		await expect(toggle).toBeEnabled();
+		await userEvent.click(toggle);
+		await expect(canvas.getByRole("tab", { name: /^All hospitals/ })).toHaveAttribute("aria-selected", "true");
+		await expect(toggle).toBeChecked();
+	},
+};
+
+/**
  * Update family, last in a card's "…" menu (PRD Family update FAM-020): the patient's page opens with its Family update
  * panel out. Thomas Walker has no family contact on record, so the panel says so.
  */

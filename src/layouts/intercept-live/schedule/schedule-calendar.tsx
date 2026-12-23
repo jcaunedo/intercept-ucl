@@ -17,6 +17,7 @@ import { Typography } from "@/components/typography/typography";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { cn } from "@/lib/utils";
 
+import { uncoveredShiftBadgeClassName } from "../shared/uncovered-shift";
 import type { PanelHospital } from "../shared/patient-panel";
 
 /* -------------------------------------------------------------------------- */
@@ -287,7 +288,12 @@ function ShiftDetails({ shift, hospitals, requested, bookingApproval, onAction, 
 								{shift.open ? `Open ${kind.label.toLowerCase()}` : kind.label}
 							</Typography>
 							{status ? (
-								<Badge variant='secondary' size='xs'>
+								// An open shift's Open is the dashed badge every view gives it; anything else is neutral.
+								<Badge
+									variant={status === "Open" ? "yellow" : "secondary"}
+									size='xs'
+									className={cn(status === "Open" && uncoveredShiftBadgeClassName)}
+								>
 									{status}
 								</Badge>
 							) : null}
@@ -324,7 +330,10 @@ function ShiftDetails({ shift, hospitals, requested, bookingApproval, onAction, 
 	);
 }
 
-/** The chip a shift shows as in the month view. */
+/**
+ * The chip a shift shows as in the month view. Marketplace › Requests' calendar draws its chips and blocks the same way
+ * (`requests-calendar.tsx`, DESIGN.md "Requests' calendar draws a shift as Schedule's does"): change both together.
+ */
 function ShiftChip({ shift, ...props }: { shift: ParsedShift } & React.ComponentProps<"button">) {
 	const kind = shiftKinds[shift.kind];
 	const Icon = kind.icon;
@@ -487,14 +496,15 @@ function TimeGridView({
 					const isToday = isSameDay(day, today);
 					return (
 						<div key={day.toISOString()} className='flex items-center gap-1.5 border-l border-border px-3 py-2'>
-							<span className='text-xs font-medium text-muted-foreground'>
+							{/* The weekday at the date's size, so "Wed 23" reads as one label. */}
+							<span className='text-sm font-medium text-muted-foreground'>
 								{day.toLocaleDateString("en-US", { weekday: "short" })}
 							</span>
 							<span
 								aria-current={isToday ? "date" : undefined}
 								className={cn(
-									"flex size-6 items-center justify-center rounded-full text-sm",
-									isToday && "bg-foreground font-semibold text-background",
+									"flex size-6 items-center justify-center rounded-full text-sm font-semibold",
+									isToday && "bg-foreground text-background",
 								)}
 							>
 								{day.getDate()}
@@ -571,10 +581,9 @@ function TimeGridView({
 													type='button'
 													aria-label={shiftLabel(shift)}
 													className={cn(
-														"absolute inset-x-1 flex flex-col gap-0.5 overflow-hidden rounded-md border-l-2 px-2 py-1 text-left text-xs transition-[filter] hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+														"absolute inset-x-1 flex flex-col gap-0.5 overflow-hidden rounded-md px-2 py-1 text-left text-xs transition-[filter] hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
 														kind.chip,
-														kind.border,
-														(shift.status === "draft" || shift.open) && "border border-l-2 border-dashed",
+														(shift.status === "draft" || shift.open) && cn("border border-dashed", kind.border),
 														shift.open && "bg-background",
 													)}
 													style={{ top: top + 1, height: height - 2 }}
@@ -705,12 +714,17 @@ function MiniCalendar({
 }
 
 export {
+	FIRST_HOUR_IN_VIEW,
+	HOUR,
+	HOUR_HEIGHT,
 	MiniCalendar,
 	MonthView,
 	TimeGridView,
 	addDays,
 	addMonths,
+	formatTime,
 	isSameDay,
+	monthWeeks,
 	parseShift,
 	shiftHours,
 	shiftKindOrder,

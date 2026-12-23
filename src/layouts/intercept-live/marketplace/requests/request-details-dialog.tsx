@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon, XIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
@@ -7,20 +7,27 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/data-display/a
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
 import { Detail } from "@/components/data-display/detail";
 import { NoData } from "@/components/feedback/no-data";
+import { FieldError } from "@/components/forms/field";
+import { Label } from "@/components/forms/label";
+import { RadioGroup, RadioGroupItem } from "@/components/forms/radio-group";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/overlays/dialog";
 import { Typography } from "@/components/typography/typography";
-import { expandVariants, fadeVariants, useExpandClip, useMotionPreference } from "@/lib/motion";
+import { expandVariants, fadeVariants, revealVariants, useExpandClip, useMotionPreference } from "@/lib/motion";
 import { formatRelativeDate } from "@/lib/relative-date";
 
+import { NoteField, RowForm } from "../../monitoring/triage-queue";
 import {
+	AgreementBadge,
 	Assignee,
 	ConsultUrgency,
+	hasAgreementToProcess,
 	isOpenShift,
 	kindWords,
 	Posted,
 	requestDiscipline,
 	RequestStatus,
 	ShiftWhen,
+	type AgreementOutcome,
 	type ConsultOffer,
 	type ConsultOfferStatus,
 	type ConsultRequest,
@@ -43,6 +50,11 @@ const offerStatusWords: Record<ConsultOfferStatus, { label: string; variant: Bad
 	declined: { label: "Declined", variant: "secondary" },
 	withdrawn: { label: "Withdrawn", variant: "secondary" },
 };
+
+// Why a specialist wasn't added to the hospital's service agreements (⚠️ PRD Marketplace MKT-042, an assumption). Their
+// own words go in `otherReason`'s field, as an escalation's decline (PRD Escalation ESC-014).
+const notAddedReasons = ["The hospital declined", "The specialist declined", "Terms not agreed"];
+const otherReason = "Something else";
 
 /* -------------------------------------------------------------------------- */
 /* Parts                                                                      */
@@ -282,6 +294,148 @@ function ConsultMatching({ request }: { request: ConsultRequest }) {
 	);
 }
 
+/** Why the specialist isn't added. Nothing is recorded without a reason, as an escalation's decline (ESC-014). */
+function NotAddedForm({ onSubmit, onCancel }: { onSubmit: (reason: string) => void; onCancel: () => void }) {
+	const id = React.useId();
+	const [reason, setReason] = React.useState<string>();
+	const [words, setWords] = React.useState("");
+	// The error waits for the first try, then clears once there's a reason.
+	const [tried, setTried] = React.useState(false);
+	const given = reason === otherReason ? words.trim() : reason;
+	const missing = tried && !given;
+	const groupRef = React.useRef<HTMLFieldSetElement>(null);
+	return (
+		<RowForm
+			submitLabel='Don’t add'
+			onCancel={onCancel}
+			onSubmit={() => {
+				setTried(true);
+				if (given) onSubmit(given);
+				else groupRef.current?.querySelector<HTMLElement>(reason ? "textarea" : "[role=radio]")?.focus();
+			}}
+		>
+			<fieldset ref={groupRef} aria-describedby={missing ? `${id}-error` : undefined} className='flex flex-col gap-3'>
+				<legend className='mb-2 text-xs font-semibold text-muted-foreground'>Why not? (required)</legend>
+				<RadioGroup value={reason} onValueChange={setReason} className='grid gap-2'>
+					{[...notAddedReasons, otherReason].map((option, index) => (
+						<div key={option} className='flex items-center gap-2'>
+							<RadioGroupItem id={`${id}-${index}`} value={option} />
+							<Label htmlFor={`${id}-${index}`} className='font-normal'>
+								{option}
+							</Label>
+						</div>
+					))}
+				</RadioGroup>
+				{reason === otherReason ? <NoteField id={`${id}-words`} label='Your reason' value={words} onChange={setWords} /> : null}
+				{missing ? (
+					<FieldError id={`${id}-error`}>{reason === otherReason ? "Write your reason." : "Choose a reason."}</FieldError>
+				) : null}
+			</fieldset>
+		</RowForm>
+	);
+}
+
+/**
+ * A consult taken by a specialist outside the hospital's service agreements (PRD Marketplace MKT-042, Specialty Care
+ * Access SCA-029): what that means and, for the Curator (`canProcess`), processing it: the specialist added to the
+ * hospital's agreements, or not, with a reason. Once processed, what was decided, by whom and when. Without `canProcess`
+ * (the hospital's side), the note alone.
+ */
+function AgreementSection({
+	request,
+	hospitalName,
+	canProcess,
+	onProcess,
+}: {
+	request: ConsultRequest;
+	hospitalName: string;
+	canProcess: boolean;
+	onProcess: (request: ConsultRequest, outcome: AgreementOutcome, reason?: string) => void;
+}) {
+	const [declining, setDeclining] = React.useState(false);
+	const { prefersReducedMotion } = useMotionPreference();
+	const agreement = request.agreement;
+	if (!agreement) return null;
+	const specialist = request.assignee?.name ?? "The specialist";
+	const toProcess = hasAgreementToProcess(request);
+	const processed = canProcess && agreement.outcome;
+	const when = agreement.at ? formatRelativeDate(agreement.at) : undefined;
+
+	return (
+		<Section title='Agreement'>
+			<p className='text-sm text-muted-foreground'>
+				{specialist} took this consult from outside {hospitalName}’s service agreements. The care already happened;{" "}
+				{canProcess
+					? "processing the agreement decides whether this specialist is within them next time."
+					: "the agreement is processed after."}
+			</p>
+			{processed ? (
+				<motion.p
+					key={agreement.outcome}
+					variants={prefersReducedMotion ? fadeVariants : revealVariants}
+					initial='initial'
+					animate='animate'
+					className='flex items-start gap-1.5 text-sm text-foreground'
+				>
+					{/* A box one line tall, so the icon stays on the first line when the words wrap. */}
+					<span className='flex h-[1lh] shrink-0 items-center'>
+						{agreement.outcome === "added" ? (
+							<CheckIcon aria-hidden='true' className='size-4 text-success' />
+						) : (
+							<XIcon aria-hidden='true' className='size-4 text-icon' />
+						)}
+					</span>
+					<span>
+						{agreement.outcome === "added"
+							? `Agreement added: ${specialist} is now within ${hospitalName}’s service agreements`
+							: `Not added${agreement.reason ? `: ${agreement.reason}` : ""}`}
+						<span className='text-muted-foreground'>
+							{agreement.by ? ` · ${agreement.by}` : ""}
+							{when ? (
+								<>
+									{" · "}
+									<span title={when.title}>{when.label}</span>
+								</>
+							) : null}
+						</span>
+					</span>
+				</motion.p>
+			) : canProcess && toProcess ? (
+				<>
+					<div className='flex flex-wrap gap-2'>
+						<Button
+							variant='outline'
+							size='sm'
+							aria-expanded={declining}
+							onClick={() => setDeclining((open) => !open)}
+							className='aria-expanded:bg-accent'
+						>
+							<XIcon />
+							Don’t add
+						</Button>
+						<Button size='sm' onClick={() => onProcess(request, "added")}>
+							<CheckIcon />
+							Add to agreements
+						</Button>
+					</div>
+					<AnimatePresence initial={false}>
+						{declining ? (
+							<NotAddedForm
+								key='not-added'
+								onCancel={() => setDeclining(false)}
+								onSubmit={(reason) => {
+									setDeclining(false);
+									onProcess(request, "not-added", reason);
+								}}
+							/>
+						) : null}
+					</AnimatePresence>
+				</>
+			) : null}
+		</Section>
+	);
+}
+
 /** What has happened to the request, newest first (PRD Marketplace MKT-043). */
 function Activity({ request }: { request: MarketplaceRequest }) {
 	const activity = [...(request.activity ?? [])].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
@@ -331,13 +485,24 @@ type RequestDetailsDialogProps = {
 	 * Without it, the counts alone. Intercept oversight may.
 	 */
 	canReviewClinicians?: boolean;
+	/**
+	 * A consult's agreement was processed (PRD Marketplace MKT-042): the specialist added to the hospital's service
+	 * agreements, or not, with the reason.
+	 */
+	onProcessAgreement?: (request: ConsultRequest, outcome: AgreementOutcome, reason?: string) => void;
+	/**
+	 * Whether the person processes agreements: the Curator (PRD Marketplace MKT-042). Without it, a consult outside the
+	 * hospital's agreements says so, with no action. Intercept oversight does.
+	 */
+	canProcessAgreements?: boolean;
 };
 
 /**
  * A request's details in a modal, for Intercept oversight: the discipline and unit as its title with the status, then
  * the request's particulars (type, hospital, when, posted, who it's assigned to); then Matching: an open shift's
  * eligible and available counts, with its clinicians and Send offer behind Review clinicians for someone authorized, or
- * a consult's offers, read only; then Activity, its history newest first.
+ * a consult's offers, read only; a consult taken outside the hospital's service agreements, its Agreement, which the
+ * Curator processes (`canProcessAgreements`); then Activity, its history newest first.
  */
 function RequestDetailsDialog({
 	request,
@@ -346,6 +511,8 @@ function RequestDetailsDialog({
 	onOpenChange,
 	onSendOffer,
 	canReviewClinicians = false,
+	onProcessAgreement,
+	canProcessAgreements = false,
 }: RequestDetailsDialogProps) {
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
@@ -367,6 +534,7 @@ function RequestDetailsDialog({
 									{request.unit ? ` · ${request.unit}` : ""}
 								</DialogTitle>
 								<RequestStatus request={request} />
+								{canProcessAgreements && hasAgreementToProcess(request) ? <AgreementBadge /> : null}
 							</div>
 							<DialogDescription>
 								{kindWords[request.kind]} · {hospitalName}
@@ -386,11 +554,14 @@ function RequestDetailsDialog({
 								</Detail>
 							</dl>
 
-							{request.kind === "consult" && request.agreementToProcess ? (
-								<p className='rounded-lg bg-warning-subtle px-4 py-3 text-sm text-foreground'>
-									Taken by a specialist outside {hospitalName}’s service agreements. The care already happened; the
-									agreement is processed after.
-								</p>
+							{request.kind === "consult" ? (
+								<AgreementSection
+									key={request.id}
+									request={request}
+									hospitalName={hospitalName}
+									canProcess={canProcessAgreements}
+									onProcess={(consult, outcome, reason) => onProcessAgreement?.(consult, outcome, reason)}
+								/>
 							) : null}
 
 							{request.kind === "coverage" ? (

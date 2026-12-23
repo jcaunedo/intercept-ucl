@@ -76,8 +76,14 @@ type AppHeaderPerson = {
 };
 
 type AppHeaderUser = AppHeaderPerson & {
-	/** Preformatted, e.g. "Shift ends on 3:45". */
+	/** Preformatted, e.g. "Shift ends on 3:45": the line under the name, unless `caption` replaces it. */
 	shiftEnds: string;
+	/**
+	 * The line under the name in place of `shiftEnds`, where the shift isn't what the page is about, e.g. the workspace
+	 * outside Clinical ("Marketplace"). The button keeps the wider of the two lines' width, so it doesn't change size
+	 * when the caption comes or goes. The account menu's My shift still shows `shiftEnds`.
+	 */
+	caption?: string;
 	/** What they do, e.g. "Intensivist": shown in the account menu, under their name. */
 	role?: string;
 };
@@ -530,7 +536,7 @@ function UserMenu({
 		<UserButton user={user} status={accountMenu?.status} onClick={accountMenu ? undefined : onOpenUserMenu} />
 	);
 	if (!accountMenu) return button;
-	const { shiftEnds: _shiftEnds, ...person } = user;
+	const { shiftEnds: _shiftEnds, caption: _caption, ...person } = user;
 	return (
 		<AccountMenu {...accountMenu} user={person}>
 			{button}
@@ -553,7 +559,16 @@ function UserButton({
 						{/* The dot is decorative; the status is read with the name ("Dr. Reyes, Available"). */}
 						{status ? <span className='sr-only'>, {accountMenuStatusLabels[status]}</span> : null}
 					</span>
-					<span className='text-sm/[14px]'>{user.shiftEnds}</span>
+					{/* Both lines share one grid cell, the shift's hidden under a caption, so the button keeps the longer one's width
+					    and the header doesn't shift when the caption comes or goes (switching workspace). */}
+					<span className='grid text-left text-sm/[14px]'>
+						<span className='col-start-1 row-start-1'>{user.caption ?? user.shiftEnds}</span>
+						{user.caption ? (
+							<span aria-hidden='true' className='invisible col-start-1 row-start-1'>
+								{user.shiftEnds}
+							</span>
+						) : null}
+					</span>
 				</span>
 			</span>
 			<ChevronDownIcon aria-hidden='true' className='size-4 text-icon' />

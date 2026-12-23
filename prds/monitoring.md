@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos
 <!--
 Created: Oct 26, 2026
 Created by: Julio Caunedo
-Last updated: Dec 17, 2026
-Latest update: Escalating and raising a concern moved to PRDs of their own, Escalation and Clinician concerns, with their criteria and open decisions (MON-040, MON-041, MON-AC-22 to MON-AC-24, MON-OD-08 and MON-OD-13 are retired). An escalated alert can be sent on to someone else, and the live feed keeps every step (MON-022). Why: both also open from the patient's page, so they don't belong to Monitoring.
-Recent updates: On Dec 16, Raise concern and Escalate came to work from a card's "…" menu and the patient page's header. On Dec 15, the note on the shared Patient-card open decisions took their new IDs, PC-OD-01 to PC-OD-18. On Dec 14, the live feed panel got a line for each family update sent or not sent, and a **Family updates** filter (PRD Family update FAM-004).
+Last updated: Dec 23, 2026
+Latest update: Group by hospital stays enabled on a hospital's tab: turning it on goes to All hospitals, grouped, as Marketplace's Group by hospital does (MON-015). Why: the switch shouldn't look unavailable when one click can show the grouping.
+Recent updates: On Dec 17, escalating and raising a concern moved to PRDs of their own, Escalation and Clinician concerns (MON-040, MON-041, MON-AC-22 to MON-AC-24, MON-OD-08 and MON-OD-13 are retired), and an escalated alert can be sent on to someone else (MON-022). On Dec 16, Raise concern and Escalate came to work from a card's "…" menu and the patient page's header. On Dec 14, the live feed panel got a line for each family update sent or not sent (PRD Family update FAM-004).
 Scope: The Monitoring page of Intercept Live (Tele-Critical Care Clinical Surveillance, Spec §5.2) inside the Provider Desktop: the patient panel, triage queue, patient focus view and camera. Escalating is PRD Escalation's and raising a concern PRD Clinician concerns'.
 Purpose: Defines proposed page structure, behavior, states and acceptance criteria for the Monitoring page, pending clinical and product validation and the Spec §5-DD.2 deep dive.
 -->
@@ -22,7 +22,7 @@ Purpose: Defines proposed page structure, behavior, states and acceptance criter
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending clinical and product validation  
-**Last updated:** December 17, 2026
+**Last updated:** December 23, 2026
 
 ---
 
@@ -259,6 +259,9 @@ Two controls after Sort by, which leads the toolbar's actions, and before Densit
 | **Card details** | Removed (Oct 31, 2026, product): the cards always show the acuity score and its 24 h change over the monitor and the tags under it ("No tags" when there are none). |
 | **Monitor view** | Three icon buttons with tooltips, **Full view** (default since Oct 30, 2026) / **Condensed view** / **Minimal view** (Oct 31, 2026; "Full monitors" / "Condensed monitors" before), between Card monitor and Density: all four lanes on every card, every card's monitor condensed, or the Patients page's card, with no monitor (Comfortable and Compact). In Minimal view, Card monitor (ECG strip / 1 h trends) is disabled: there's no monitor to plot. Minimal view shows the Patients page's card (PatientCensusCard: identity, location, NEWS2 line and tags), keeping the alert's badge and ring, unlike on Patients. The only way to switch: the cards have no expand button of their own since Oct 30, 2026. Disabled in List. Replaced the View menu on Oct 27, 2026. |
 
+- **Group by hospital:** a switch at the hospital bar's right (MON-010). Grouping is for All hospitals: on a hospital's tab the switch shows off, since one hospital has nothing to group, and All hospitals brings back the clinician's choice. The switch is always enabled: turning it on from a hospital's tab goes to All hospitals, grouped. Marketplace Requests' Group by hospital does the same (PRD Marketplace MKT-040).
+
+  ✅ **Resolved:** ~~the switch is disabled on a hospital's tab~~ the switch stays enabled on a hospital's tab, and turning it on there goes to All hospitals, grouped.
 - Neither control appears on the Census: densities and monitors are Monitoring's own (filters in context, MON-010).
 - Values outside their limits aren't a View option: the card always marks them (MON-014). The exploration's "Mark values outside limits" switch was dropped when that became the default.
 - **Accessibility:** every view option is a toggle button with `aria-pressed`; the icon-only ones (Monitor view, Density) take their accessible name from the tooltip's text.

@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 16, 2026
 Created by: Julio Caunedo
-Last updated: Dec 22, 2026
-Latest update: The Marketplace's **Clinician network** and **Contracts & billing** show solid icons when current (intercept.ds `users-solid`, `file-text-solid`), as Requests does with its briefcase, so every item of the hospital's and Intercept oversight's Marketplace Sidebars marks the current page the same way.
-Recent updates: Earlier on Dec 22, 2026, neither the hospital side nor Intercept oversight's Marketplace Sidebar lists Open shifts any more (NAV-022): each finds them with Requests' Open shifts quick filter, and which side Role=Marketplace draws stays open (NAV-OD-11). The same day, which workspaces each role has, where it lands and who sees the switcher moved to the new PRD Roles (ROL-020).
+Last updated: Dec 23, 2026
+Latest update: intercept.ds `sidebar` Role=Marketplace is Intercept oversight's side, renamed **Marketplace oversight** (Expanded and Collapsed), and no longer draws Open shifts; Requests shows the briefcase (NAV-022, NAV-OD-11). Why: its items were already Intercept oversight's list, and the design now matches what the prototype shows.
+Recent updates: Earlier, on Dec 22, 2026, the Marketplace's Clinician network and Contracts & billing came to show solid icons when current, as Requests does; neither the hospital side nor Intercept oversight's Marketplace Sidebar lists Open shifts any more (NAV-022), each finding them with Requests' Open shifts quick filter; and which workspaces each role has moved to the new PRD Roles (ROL-020).
 Scope: The left navigation (UCL Sidebar): its three workspaces (Clinical, Administration, Marketplace), the items each one shows, the workspace switcher, Ask Intercept Live's place in it, and the rail's states. Source: documents/Intercept Live — Left Nav Spec.md and intercept.ds `sidebar` (1001:544).
 Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, records where the design follows it and where it doesn't yet, and lists what's still open.
 -->
@@ -21,7 +21,7 @@ Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, reco
 **Audience:** Every signed-in user, in each workspace they have (§2): intensivists, APPs and Critical Care RNs in Clinical; administrators and operations roles in Administration; Independent Clinicians in Marketplace  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** December 22, 2026
+**Last updated:** December 23, 2026
 
 ---
 
@@ -31,7 +31,7 @@ The Sidebar is the app's left navigation. It's organized by **workspace** and by
 
 It answers one question on every shift: where do I go next? Every item has to be worth its space on every shift; actions (create, request) live in the page or the patient chart, not in the Sidebar.
 
-ℹ️ The Sidebar is one component; the items are the app's. Each workspace passes its own groups (intercept.ds `sidebar` Role=Clinical, Marketplace, Administration).
+ℹ️ The Sidebar is one component; the items are the app's. Each workspace passes its own groups (intercept.ds `sidebar` Role=Clinical, Marketplace oversight, Administration).
 
 ### 1.1 Product objectives
 
@@ -48,7 +48,7 @@ It answers one question on every shift: where do I go next? Every item has to be
 | Document | What this PRD takes from it |
 |---|---|
 | Left Nav Spec (Nov 14, 2026) | The workspaces, who sees which, each workspace's items, Ask Intercept Live's placement, the states, and what isn't in the Sidebar |
-| intercept.ds `sidebar` (`1001:544`) | The design: Variant=Expanded / Collapsed × Role=Clinical, Marketplace, Administration; `sidebar-menu-button` (`1001:501`) for the rows |
+| intercept.ds `sidebar` (`1001:544`) | The design: Variant=Expanded / Collapsed × Role=Clinical, Marketplace oversight (Intercept oversight's side), Administration; `sidebar-menu-button` (`1001:501`) for the rows |
 | System Specification | §9.1 (principles), §9.2 (three workspaces), §5.1, §5.7, §5.12–§5.18 (the modules behind each item), §3 (user types) |
 | Requirements Specification | UX-07 (one workspace), UX-09 (keyboard paths, labeled icon buttons), UX-11 (no dead controls; off-path features labeled Preview), PD-08 (global chat and navigation entry), PD-10 (role-based defaults), CC-01 (unified inbox), SA-01–SA-03 (System Administration), CA-02, CA-06 (Client Administration), SC-08, SC-09 (Specialty Care Access) |
 | DESIGN.md "Sidebar" | How the rail is built: sizes, tokens, states, alert dots, motion |
@@ -171,9 +171,9 @@ Two sides, clinicians who supply coverage and hospitals who need it, each with i
 - **New coverage request** is a primary button rather than an item, because it's an action, not a place.
 - **Consults:** a specialist's consult offers and consults under way, first because an Emergent offer has to be one click away (PRD Specialty Care Access, SCA-033). Its own item, not part of My bookings: a consult lasts minutes, a booking a shift. Built for a specialist who takes consults (`specialist-workspace/specialist-workspace.tsx`): Consults lands first and carries the Sidebar's alert dot, Critical (red, flashing) while an Emergent offer waits and Unread (blue) for any other offer; Open shifts, My bookings, Schedule, Credentials and Earnings open empty states. The footer keeps Documentation, Support and Prototype.
 
-ℹ️ intercept.ds Role=Marketplace draws Requests, Open shifts, Clinician network · Contracts & billing, with no New coverage request button: the Left Nav Spec's list for Intercept oversight, though DESIGN.md and earlier notes read it as the hospital side. Neither side lists Open shifts now (MKT-031, MKT-041), so the variant needs it removed whichever side it is. The prototype shows Intercept oversight's side from it, without Open shifts.
+ℹ️ intercept.ds draws Intercept oversight's side, as **Role=Marketplace oversight** (Expanded and Collapsed): Requests, Clinician network · Contracts & billing, the Left Nav Spec's list for Intercept oversight, with no New coverage request button. ~~Role=Marketplace draws Requests, Open shifts, Clinician network · Contracts & billing.~~ The prototype shows Intercept oversight's side from it. The hospital's side and the independent clinician's aren't drawn yet; each gets its own Role value when they are.
 
-⚠️ **Decision needed:** which side Role=Marketplace is (NAV-OD-11). ~~And whether the hospital side lists Open shifts.~~ ✅ **Resolved:** it doesn't.
+✅ **Resolved:** Role=Marketplace is Intercept oversight's side, renamed **Marketplace oversight**, and draws no Open shifts (NAV-OD-11). ~~And whether the hospital side lists Open shifts.~~ ✅ **Resolved:** it doesn't.
 
 ℹ️ What each Marketplace page does, the rules they share and the Marketplace Curator are in PRD Marketplace ([marketplace.md](marketplace.md)); this section keeps the items.
 
@@ -347,7 +347,7 @@ The width animates between 280 and 64px and the rail's fill follows it; hovering
 | NAV-OD-08 | 🙋 The current page's look: intercept.ds's or the spec's (NAV-040). |
 | NAV-OD-09 | ⚠️ **Gap:** counts, tags and the nested item, once designed (NAV-042–NAV-044). |
 | NAV-OD-10 | 🙋 280 vs 240px expanded, 32 vs 44px collapsed hit areas (NAV-050). |
-| NAV-OD-11 | 🙋 Which Marketplace side intercept.ds draws, and Contracts & billing / Earnings against SC-09 (NAV-022). |
+| NAV-OD-11 | 🙋 Contracts & billing / Earnings against SC-09 (NAV-022). ~~Which Marketplace side intercept.ds draws~~ ✅ **Resolved:** Intercept oversight's, Role=Marketplace oversight. |
 
 ### Settled
 

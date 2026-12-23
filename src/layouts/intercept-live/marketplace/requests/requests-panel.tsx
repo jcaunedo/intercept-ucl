@@ -1,5 +1,5 @@
 import * as React from "react";
-import { BriefcaseBusinessIcon } from "lucide-react";
+import { BriefcaseBusinessIcon, CalendarIcon, Rows3Icon } from "lucide-react";
 
 import { Counter } from "@/components/data-display/counter";
 import { GridSection } from "@/components/data-display/grid-section";
@@ -15,7 +15,7 @@ import {
 } from "@/components/data-display/table";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { NoData } from "@/components/feedback/no-data";
-import { FilterBar, FilterBarChip, FilterBarFilters } from "@/components/forms/filter-bar";
+import { FilterBar, FilterBarChip, FilterBarControls, FilterBarFilters } from "@/components/forms/filter-bar";
 import { SearchInput } from "@/components/forms/search-input";
 import { Switch } from "@/components/forms/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/navigation/tabs";
@@ -23,11 +23,15 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Typography } from "@/components/typography/typography";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 
-import { useLocationState } from "../../location-state";
+import { useInitialLocation, useLocationReport, useLocationState } from "../../location-state";
+import { SegmentedToggle } from "../../monitoring/view-controls";
+import { startOfDay } from "../../schedule/schedule-calendar";
 import { RequestDetailsDialog } from "./request-details-dialog";
+import { RequestsCalendar, type RequestsCalendarView } from "./requests-calendar";
 import {
 	Assignee,
 	ConsultUrgency,
+	hasAgreementToProcess,
 	isOpenShift,
 	isWaiting,
 	kindWords,
@@ -36,6 +40,8 @@ import {
 	requestDiscipline,
 	RequestStatus,
 	ShiftWhen,
+	type AgreementOutcome,
+	type ConsultAgreement,
 	type ConsultRequest,
 	type CoverageRequest,
 	type CoverageRequestStatus,
@@ -61,7 +67,13 @@ type RequestsPanelProps = {
 	 * offer as sent and adds it to the request's history at once; the app sends it.
 	 */
 	onSendOffer?: (request: CoverageRequest, clinician: RequestClinician) => void;
-	/** Who is signed in, for the history's "By …" on an offer they send: "Ryan Cooper, Operations Lead". */
+	/**
+	 * Intercept oversight's Curator processed a consult's agreement (PRD Marketplace MKT-042): the specialist added to
+	 * the hospital's service agreements, or not, with the reason. The panel shows it as processed and adds it to the
+	 * consult's history at once; the app records it.
+	 */
+	onProcessAgreement?: (request: ConsultRequest, outcome: AgreementOutcome, reason?: string) => void;
+	/** Who is signed in, for the history's "By …" on an offer they send or an agreement they process: "Ryan Cooper, Operations Lead". */
 	currentUser?: string;
 };
 
@@ -70,8 +82,8 @@ type RequestsPanelProps = {
 /* -------------------------------------------------------------------------- */
 
 /**
- * The urgent and emergent consults a hospital tab counts, in the color of the most urgent: Emergent is Critical's red,
- * Urgent High's orange (⚠️ read from the design, Intercept-Live `497:23371`; PRD Marketplace MKT-OD-17).
+ * The urgent and emergent consults a hospital tab counts, closed ones included, in the color of the most urgent: Emergent
+ * is Critical's red, Urgent High's orange (Intercept-Live `497:23371`; PRD Marketplace MKT-OD-17).
  */
 function urgentConsults(requests: MarketplaceRequest[]) {
 	const consults = requests.filter(
@@ -92,23 +104,48 @@ const requestCountText = (count: number) => `${count} ${count === 1 ? "request" 
 /**
  * The quick views (PRD Marketplace MKT-040), one at a time, All when none. Open shifts is Intercept oversight's
  * way to the open shifts, which have no page of their own on its side: the same records as Requests, never a copy.
+ * `consultsOnly`: the view can only ever match consults, which the calendar doesn’t hold, so there its chip is muted and
+ * opens the table on it.
  */
 const quickViews = [
 	{ id: "coverage", label: "Shift coverage", matches: (request: MarketplaceRequest) => request.kind === "coverage" },
-	{ id: "consults", label: "Specialist consult", matches: (request: MarketplaceRequest) => request.kind === "consult" },
+	{
+		id: "consults",
+		label: "Specialist consult",
+		matches: (request: MarketplaceRequest) => request.kind === "consult",
+		consultsOnly: true,
+	},
 	{ id: "open-shifts", label: "Open shifts", matches: isOpenShift },
 	{ id: "waiting", label: "Waiting", matches: isWaiting },
 	{
 		id: "agreements",
 		label: "Agreements to process",
-		matches: (request: MarketplaceRequest) => request.kind === "consult" && Boolean(request.agreementToProcess),
+		matches: hasAgreementToProcess,
+		consultsOnly: true,
 	},
 ] as const;
 
 type QuickViewId = (typeof quickViews)[number]["id"] | "all";
 
+const isConsultsOnlyView = (id: QuickViewId) => quickViews.some((item) => item.id === id && "consultsOnly" in item);
+
 const parseQuickView = (value: string) =>
 	value === "all" || quickViews.some((item) => item.id === value) ? (value as QuickViewId) : undefined;
+
+/**
+ * How the requests show (PRD Marketplace MKT-040): the table, or the month's shift coverage on a calendar. Switched at
+ * the right end of the filter row, with Monitoring's icon toggle.
+ */
+type RequestsLayout = "table" | "calendar";
+
+const parseLayout = (value: string) => (value === "table" || value === "calendar" ? value : undefined);
+const parseCalendarView = (value: string | undefined) =>
+	value === "month" || value === "week" || value === "day" ? (value as RequestsCalendarView) : undefined;
+
+const layoutOptions = [
+	{ id: "table" as const, label: "Table", icon: Rows3Icon },
+	{ id: "calendar" as const, label: "Calendar", icon: CalendarIcon },
+];
 
 /** The table's sort: a column and its direction, or none (waiting first, then the rest, each oldest first). */
 type RequestsSort = { column: "when" | "posted"; direction: TableSortDirection } | null;
@@ -119,7 +156,7 @@ const time = (iso: string) => new Date(iso).getTime();
 const requestWhen = (request: MarketplaceRequest) => time(request.kind === "coverage" ? request.start : request.postedAt);
 
 /**
- * The default order (PRD Marketplace MKT-040, ⚠️ MKT-OD-10): what nobody has taken yet first, oldest first, so what has
+ * The default order (PRD Marketplace MKT-040, MKT-OD-10): what nobody has taken yet first, oldest first, so what has
  * waited longest is seen first; then the rest, oldest posted first.
  */
 function defaultOrder(a: MarketplaceRequest, b: MarketplaceRequest) {
@@ -275,6 +312,7 @@ function RequestRow({
 			<TableCell className='truncate'>{hospitalName}</TableCell>
 			<TableCell>{request.kind === "coverage" ? <ShiftWhen request={request} /> : <ConsultUrgency urgency={request.urgency} />}</TableCell>
 			<TableCell>
+				{/* The status alone: a consult's agreement to process shows in its details and under the chip, not on the row. */}
 				<RequestStatus request={request} />
 			</TableCell>
 			<TableCell>
@@ -293,13 +331,16 @@ function RequestRow({
 
 /**
  * Marketplace › Requests for Intercept oversight: the hospital bar (All hospitals, then each hospital with its requests
- * and its urgent and emergent consults; Group by location at its right), the count, search and the quick views (All
+ * and its urgent and emergent consults; Group by hospital at its right), the count, search and the quick views (All
  * requests, Shift coverage, Specialist consult, Open shifts, Waiting, Agreements to process; one at a time, in the address as `view`, so
- * a link opens on one), then the table, its When and
- * Posted columns sortable. Grouped, a band names each hospital. A row opens the request's details in a modal
- * (RequestDetailsDialog): an open shift's eligible clinicians, each with Send offer, and every request's history.
+ * a link opens on one) with the Table / Calendar toggle at the row's right end, then the table, its When and Posted
+ * columns sortable (grouped, a band names each hospital), or the calendar: the shift coverage requests by Month, Week or
+ * Day, in their status's colors (RequestsCalendar), consults left to the table. A row opens the request's details in a modal
+ * (RequestDetailsDialog): an open shift's eligible clinicians, each with Send offer, a consult's agreement to process,
+ * and every request's history. A consult whose agreement is still to process shows only its status on the row; the
+ * Agreements to process chip finds it, and its details carry the badge.
  */
-function RequestsPanel({ hospitals, requests: givenRequests, onSendOffer, currentUser }: RequestsPanelProps) {
+function RequestsPanel({ hospitals, requests: givenRequests, onSendOffer, onProcessAgreement, currentUser }: RequestsPanelProps) {
 	// Re-renders on each minute, so Posted stays current on a page left open.
 	useCurrentMinute();
 	const [hospitalId, setHospitalId] = React.useState("all");
@@ -307,8 +348,18 @@ function RequestsPanel({ hospitals, requests: givenRequests, onSendOffer, curren
 	const [view, setView] = useLocationState<QuickViewId>("view", "all", parseQuickView);
 	const [query, setQuery] = React.useState("");
 	const [sort, setSort] = React.useState<RequestsSort>(null);
+	// The table or the calendar, and the calendar's view (`layout`, `period`), in the address so a link opens on them.
+	const [layout, setLayout] = useLocationState<RequestsLayout>("layout", "table", parseLayout);
+	// The calendar's view and the day it shows, the month and today to start; Today brings it back. The view is kept
+	// while the table shows, but the address names it only with the calendar on screen.
+	const initialPeriod = useInitialLocation("period");
+	const [calendarView, setCalendarView] = React.useState<RequestsCalendarView>(() => parseCalendarView(initialPeriod) ?? "month");
+	useLocationReport("period", layout === "calendar" && calendarView !== "month" ? calendarView : undefined);
+	const [calendarDate, setCalendarDate] = React.useState(() => startOfDay(new Date()));
 	// The offers sent from here, by request, until the app's data brings them back: shown as sent, and in the history.
 	const [sent, setSent] = React.useState<Record<string, { offer: ShiftOffer; activity: RequestActivity }[]>>({});
+	// The agreements processed from here, by consult, the same way.
+	const [processed, setProcessed] = React.useState<Record<string, { agreement: ConsultAgreement; activity: RequestActivity }>>({});
 	// The request whose details are open; `shownId` keeps the last one while the modal animates out.
 	const [openId, setOpenId] = React.useState<string | null>(null);
 	const [shownId, setShownId] = React.useState<string | null>(null);
@@ -316,15 +367,20 @@ function RequestsPanel({ hospitals, requests: givenRequests, onSendOffer, curren
 	const requests = React.useMemo(
 		() =>
 			givenRequests.map((request): MarketplaceRequest => {
+				if (request.kind === "consult") {
+					const done = processed[request.id];
+					if (!done) return request;
+					return { ...request, agreement: done.agreement, activity: [...(request.activity ?? []), done.activity] };
+				}
 				const own = sent[request.id];
-				if (!own?.length || request.kind !== "coverage") return request;
+				if (!own?.length) return request;
 				return {
 					...request,
 					offers: [...(request.offers ?? []), ...own.map((item) => item.offer)],
 					activity: [...(request.activity ?? []), ...own.map((item) => item.activity)],
 				};
 			}),
-		[givenRequests, sent],
+		[givenRequests, sent, processed],
 	);
 	const shown = requests.find((request) => request.id === shownId);
 
@@ -353,24 +409,54 @@ function RequestsPanel({ hospitals, requests: givenRequests, onSendOffer, curren
 		onSendOffer?.(request, clinician);
 	};
 
+	const processAgreement = (request: ConsultRequest, outcome: AgreementOutcome, reason?: string) => {
+		const at = new Date().toISOString();
+		const specialist = request.assignee?.name ?? "the specialist";
+		setProcessed((current) => ({
+			...current,
+			[request.id]: {
+				agreement: { outcome, at, by: currentUser, reason },
+				activity: {
+					id: `agreement-${at}`,
+					at,
+					text: outcome === "added" ? `${specialist} added to ${hospitalName(request.hospitalId)}’s agreements` : `Agreement not added`,
+					detail: [reason, currentUser ? `By ${currentUser}` : undefined].filter(Boolean).join(" · ") || undefined,
+				},
+			},
+		}));
+		onProcessAgreement?.(request, outcome, reason);
+	};
+
 	const alphabetical = React.useMemo(() => [...hospitals].sort((a, b) => a.name.localeCompare(b.name)), [hospitals]);
 	const hospitalName = (id: string) => hospitals.find((hospital) => hospital.id === id)?.name ?? "";
 
-	// The chips count the requests in the current tab, as Monitoring's do.
+	const onCalendar = layout === "calendar";
+	// A consults-only view has nothing to place on a day: the calendar shows All, and a link that pairs the two opens
+	// that way. Switching to the calendar sets it back to All (`changeLayout`), so no muted chip stays pressed.
+	const shownView = onCalendar && isConsultsOnlyView(view) ? "all" : view;
+	const changeLayout = (next: RequestsLayout) => {
+		if (next === "calendar" && isConsultsOnlyView(view)) setView("all");
+		setLayout(next);
+	};
+
 	const inTab = requests.filter((request) => hospitalId === "all" || request.hospitalId === hospitalId);
+	// The chips count what the view can show, as Monitoring's do: the requests in the current tab, and on the calendar
+	// only its shifts, so a chip's count matches the title's (PRD Marketplace MKT-040).
+	const countable = onCalendar ? inTab.filter((request) => request.kind === "coverage") : inTab;
 	const search = query.trim().toLowerCase();
-	const visible = sortRequests(
-		inTab.filter((request) => {
-			const quickView = quickViews.find((item) => item.id === view);
+	const filtered = inTab.filter((request) => {
+			const quickView = quickViews.find((item) => item.id === shownView);
 			if (quickView && !quickView.matches(request)) return false;
 			if (!search) return true;
 			return [requestDiscipline(request), request.unit ?? "", kindWords[request.kind], hospitalName(request.hospitalId), request.assignee?.name ?? ""]
 				.join(" ")
 				.toLowerCase()
 				.includes(search);
-		}),
-		sort,
-	);
+		});
+	// The calendar places shifts on days; a consult is for now, not a day's shift, so it stays in the table, and the
+	// title counts what the calendar holds.
+	const visible = sortRequests(onCalendar ? filtered.filter((request) => request.kind === "coverage") : filtered, sort);
+	const calendarShifts = visible.filter((request): request is CoverageRequest => request.kind === "coverage");
 
 	// The page's summary, Monitoring's convention (PRD Marketplace MKT-040): the requests shown and where, bold, then what's
 	// still waiting. One hospital, picked on its tab or the only one the filters leave, reads by name ("2 requests at
@@ -384,9 +470,16 @@ function RequestsPanel({ hospitals, requests: givenRequests, onSendOffer, curren
 				: undefined;
 	const waitingCount = visible.filter(isWaiting).length;
 
-	// Grouping is for All hospitals only: a single hospital's tab is already one group (as Monitoring's Group by hospital).
+	// Grouping is for All hospitals only: a single hospital's tab is already one group, so there the switch shows off and
+	// All hospitals brings back the choice. It stays enabled: turning it on from a hospital's tab goes to All hospitals,
+	// grouped. Monitoring's Group by hospital does the same (Dec 23, 2026, user's call).
+	const showGrouped = grouped && hospitalId === "all";
+	const changeGrouped = (checked: boolean) => {
+		if (checked && hospitalId !== "all") setHospitalId("all");
+		setGrouped(checked);
+	};
 	const groups =
-		grouped && hospitalId === "all"
+		showGrouped
 			? alphabetical
 					.map((hospital) => ({ hospital, rows: visible.filter((request) => request.hospitalId === hospital.id) }))
 					.filter((group) => group.rows.length)
@@ -411,15 +504,17 @@ function RequestsPanel({ hospitals, requests: givenRequests, onSendOffer, curren
 		<div className='flex min-w-0 flex-1 flex-col'>
 			<div className='flex items-center justify-between gap-6 border-b border-border pr-6 pl-4'>
 				<RequestsHospitalTabs hospitals={alphabetical} requests={requests} value={hospitalId} onValueChange={setHospitalId} />
-				<div className='shrink-0'>
-					<Switch
-						label='Group by location'
-						labelSide='left'
-						checked={grouped}
-						disabled={hospitalId !== "all"}
-						onCheckedChange={setGrouped}
-					/>
-				</div>
+				{/* Grouping is the table's: the calendar is by day. */}
+				{onCalendar ? null : (
+					<div className='shrink-0'>
+						<Switch
+							label='Group by hospital'
+							labelSide='left'
+							checked={showGrouped}
+							onCheckedChange={changeGrouped}
+						/>
+					</div>
+				)}
 			</div>
 
 			<main className='flex flex-1 flex-col gap-6 p-6'>
@@ -435,26 +530,70 @@ function RequestsPanel({ hospitals, requests: givenRequests, onSendOffer, curren
 					· {waitingCount} waiting
 				</Typography>
 
-				<FilterBar aria-label='Filter requests'>
-					<FilterBarFilters>
-						<SearchInput value={query} onValueChange={setQuery} placeholder='Search requests' />
-						<FilterBarChip pressed={view === "all"} onPressedChange={() => setView("all")}>
-							All
-						</FilterBarChip>
-						{quickViews.map((item) => (
-							<FilterBarChip
-								key={item.id}
-								pressed={view === item.id}
-								onPressedChange={(pressed) => setView(pressed ? item.id : "all")}
-								count={inTab.filter(item.matches).length}
-							>
-								{item.label}
+				{/* For the consults-only chips' tooltips on the calendar. */}
+				<TooltipProvider>
+					<FilterBar aria-label='Filter requests'>
+						<FilterBarFilters>
+							<SearchInput value={query} onValueChange={setQuery} placeholder='Search requests' />
+							<FilterBarChip pressed={shownView === "all"} onPressedChange={() => setView("all")}>
+								All
 							</FilterBarChip>
-						))}
-					</FilterBarFilters>
-				</FilterBar>
+							{quickViews.map((item) =>
+								onCalendar && "consultsOnly" in item ? (
+									// Consults aren't on the calendar: the chip stays in its place, muted, its tooltip saying why;
+									// pressing it opens the table on that view. It keeps the table's count, the consults it opens
+									// there, so the row doesn't change width between Table and Calendar (PRD Marketplace MKT-040).
+									<Tooltip key={item.id}>
+										<TooltipTrigger asChild>
+											<FilterBarChip
+												muted
+												pressed={false}
+												onPressedChange={() => {
+													setView(item.id);
+													setLayout("table");
+												}}
+												count={inTab.filter(item.matches).length}
+											>
+												{item.label}
+											</FilterBarChip>
+										</TooltipTrigger>
+										<TooltipContent side='top'>
+											Consults aren’t on the calendar. The table shows them.
+										</TooltipContent>
+									</Tooltip>
+								) : (
+									<FilterBarChip
+										key={item.id}
+										pressed={shownView === item.id}
+										onPressedChange={(pressed) => setView(pressed ? item.id : "all")}
+										count={countable.filter(item.matches).length}
+									>
+										{item.label}
+									</FilterBarChip>
+								),
+							)}
+						</FilterBarFilters>
+						<FilterBarControls>
+							<SegmentedToggle label='View' options={layoutOptions} value={layout} onValueChange={changeLayout} iconOnly />
+						</FilterBarControls>
+					</FilterBar>
+				</TooltipProvider>
 
-				{visible.length ? (
+				{/* The calendar shows whatever the filters leave, even only consults (Waiting, or a search): it holds shifts
+				alone, and the consults-only chips are muted here, their tooltip pointing to the table, a press opening it. */}
+				{onCalendar && inTab.length ? (
+					<RequestsCalendar
+						shifts={calendarShifts}
+						view={calendarView}
+						onViewChange={setCalendarView}
+						date={calendarDate}
+						onDateChange={setCalendarDate}
+						today={startOfDay(new Date())}
+						hospitalName={hospitalName}
+						showHospital={hospitalId === "all"}
+						onOpenRequest={openRequest}
+					/>
+				) : visible.length ? (
 					// The design's rows are 72px with 12px above and below (`491:7991`), taller than Table's sizes (DESIGN.md
 					// "Intercept Live › Marketplace Requests").
 					<Table size='md' aria-label='Requests' className='min-w-[64rem] [--table-cell-h:4.5rem] [--table-cell-py:0.75rem]'>
@@ -531,6 +670,9 @@ function RequestsPanel({ hospitals, requests: givenRequests, onSendOffer, curren
 				onSendOffer={sendOffer}
 				// Intercept oversight may open a shift's eligible clinicians and offer it to one (PRD Marketplace MKT-044).
 				canReviewClinicians
+				onProcessAgreement={processAgreement}
+				// Intercept oversight processes the agreements after a consult outside a hospital's (PRD Marketplace MKT-042).
+				canProcessAgreements
 			/>
 		</div>
 	);
@@ -538,6 +680,8 @@ function RequestsPanel({ hospitals, requests: givenRequests, onSendOffer, curren
 
 export {
 	RequestsPanel,
+	type AgreementOutcome,
+	type ConsultAgreement,
 	type ConsultOffer,
 	type ConsultRequest,
 	type CoverageRequest,

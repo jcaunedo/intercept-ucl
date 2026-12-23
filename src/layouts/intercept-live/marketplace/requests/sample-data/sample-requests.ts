@@ -1,4 +1,4 @@
-import type { MarketplaceRequest, RequestAssignee, RequestClinician } from "../requests-panel";
+import type { CoverageRequest, MarketplaceRequest, RequestAssignee, RequestClinician } from "../requests-panel";
 
 // Synthetic Marketplace requests across the five Nebraska hospitals (Intercept-Live `Marketplace - Requests` `491:7635`):
 // five coverage requests and four specialist consults, built around today so the shifts stay in the coming and past
@@ -189,7 +189,7 @@ const sampleRequests: MarketplaceRequest[] = [
 		urgency: "urgent",
 		status: "delivered",
 		postedAt: ago(43 * 60),
-		agreementToProcess: true,
+		agreement: {},
 		assignee: withoutId(lauraFleming),
 		offers: [{ specialist: lauraFleming, status: "accepted", at: ago(43 * 60 - 6) }],
 		activity: [
@@ -209,7 +209,7 @@ const sampleRequests: MarketplaceRequest[] = [
 		urgency: "emergent",
 		status: "closed",
 		postedAt: ago(32 * 60),
-		agreementToProcess: true,
+		agreement: {},
 		assignee: withoutId(thomasGarrison),
 		offers: [
 			{ specialist: thomasGarrison, status: "accepted", at: ago(32 * 60 - 2) },
@@ -247,5 +247,107 @@ const sampleRequests: MarketplaceRequest[] = [
 		],
 	},
 ];
+
+/* -------------------------------------------------------------------------- */
+/* More shifts, so Calendar has a month to show                               */
+/* -------------------------------------------------------------------------- */
+
+// Shift coverage across the five hospitals from about ten days ago to two weeks ahead: done, booked, cancelled and still
+// open, so Requests' Calendar (MKT-040) shows a month of coverage. After the design's nine in the table.
+
+const emilyCarter: RequestAssignee = { name: "Emily Carter, DO", role: "Critical Care Physician", initials: "EC", tone: 6 };
+const brianWalsh: RequestAssignee = { name: "Brian Walsh, MD", role: "Critical Care Physician", initials: "BW", tone: 3 };
+const laurenBennett: RequestAssignee = { name: "Lauren Bennett, RN", role: "Critical Care RN", initials: "LB", tone: 2 };
+const amandaPrice: RequestAssignee = { name: "Amanda Price, RN", role: "Critical Care RN", initials: "AP", tone: 9 };
+const hannahCole: RequestAssignee = { name: "Hannah Cole, RN", role: "Critical Care RN", initials: "HC", tone: 8 };
+const meganBrooks: RequestAssignee = { name: "Megan Brooks, NP", role: "Nurse Practitioner", initials: "MB", tone: 5 };
+const nathanEllis: RequestAssignee = { name: "Nathan Ellis, PA", role: "Physician Assistant", initials: "NE", tone: 1 };
+
+const hospitalNames: Record<string, string> = {
+	"regional-west": "Regional West",
+	bridgeport: "Bridgeport Valley",
+	alliance: "Alliance Community",
+	sidney: "Sidney Regional",
+	chadron: "Chadron Memorial",
+};
+
+/** Who can take a role, for an open shift's eligible clinicians. */
+const poolByRole: Record<string, RequestAssignee[]> = {
+	Intensivist: [kevinMarsh, margaretSimmons, emilyCarter, brianWalsh],
+	"Critical Care RN": [laurenBennett, amandaPrice, hannahCole],
+	APP: [meganBrooks, nathanEllis],
+};
+
+const idOf = (person: RequestAssignee) => person.name.split(",")[0].toLowerCase().replace(/\s+/g, "-");
+
+/** An open shift's eligible clinicians at a hospital: the role's pool, licensed in Nebraska and privileged there. */
+const eligibleAt = (hospitalId: string, role: string): RequestClinician[] =>
+	poolByRole[role].map((person, index) => ({
+		...person,
+		id: idOf(person),
+		credentials: [nebraska, `Privileged at ${hospitalNames[hospitalId]}`],
+		shiftsHere: (index * 3) % 7,
+	}));
+
+/** One more shift: `day` from today, `hours` Mountain Time, posted `postedDaysAgo`. */
+function coverage(
+	id: string,
+	hospitalId: string,
+	role: string,
+	unit: string,
+	day: number,
+	hours: [number, number],
+	status: CoverageRequest["status"],
+	postedDaysAgo: number,
+	assignee?: RequestAssignee,
+): CoverageRequest {
+	const when = shift(day, hours[0], hours[1]);
+	const posted = ago(postedDaysAgo * DAY);
+	const hospital = hospitalNames[hospitalId];
+	return {
+		kind: "coverage",
+		id: `req-${id}`,
+		hospitalId,
+		role,
+		unit,
+		...when,
+		status,
+		postedAt: posted,
+		assignee,
+		eligible: status === "open" ? eligibleAt(hospitalId, role) : undefined,
+		activity: [
+			{ id: `${id}-1`, at: posted, text: `Posted by ${hospital}` },
+			...(status === "open"
+				? [{ id: `${id}-2`, at: ago(postedDaysAgo * DAY - 1), text: `Shown to ${poolByRole[role].length} eligible clinicians in Open shifts` }]
+				: []),
+			...(assignee ? [{ id: `${id}-3`, at: ago(postedDaysAgo * DAY - 6 * 60), text: `Booked by ${assignee.name}` }] : []),
+			...(status === "completed" ? [{ id: `${id}-4`, at: when.end, text: "Shift completed" }] : []),
+			...(status === "cancelled"
+				? [{ id: `${id}-5`, at: ago(DAY), text: `Cancelled by ${hospital}`, detail: "Covered by the hospital's own staff" }]
+				: []),
+		],
+	};
+}
+
+const moreShifts: CoverageRequest[] = [
+	coverage("c6", "alliance", "Intensivist", "ICU", -9, [19, 7], "completed", 20, kevinMarsh),
+	coverage("c7", "sidney", "Critical Care RN", "ICU", -6, [7, 19], "completed", 15, laurenBennett),
+	coverage("c8", "chadron", "APP", "Med-Surg", -3, [19, 7], "completed", 11, meganBrooks),
+	coverage("c9", "regional-west", "Intensivist", "ICU", -2, [19, 7], "cancelled", 8),
+	coverage("c10", "sidney", "Critical Care RN", "ED", 0, [19, 7], "booked", 6, amandaPrice),
+	coverage("c11", "alliance", "Critical Care RN", "ICU", 1, [7, 19], "booked", 3, hannahCole),
+	coverage("c12", "alliance", "Critical Care RN", "ICU", 1, [19, 7], "open", 2),
+	coverage("c13", "chadron", "APP", "Med-Surg", 3, [19, 7], "open", 3),
+	coverage("c14", "regional-west", "Intensivist", "ICU", 4, [19, 7], "booked", 9, margaretSimmons),
+	coverage("c15", "sidney", "Intensivist", "ICU", 5, [7, 19], "booked", 4, emilyCarter),
+	coverage("c16", "bridgeport", "Critical Care RN", "Med-Surg", 6, [19, 7], "open", 1),
+	coverage("c17", "alliance", "Intensivist", "ICU", 7, [7, 19], "booked", 7, brianWalsh),
+	coverage("c18", "sidney", "Critical Care RN", "Step-down", 8, [7, 19], "open", 2),
+	coverage("c19", "regional-west", "Critical Care RN", "ICU", 10, [7, 19], "booked", 5, amandaPrice),
+	coverage("c20", "chadron", "APP", "ED", 12, [19, 7], "open", 1, undefined),
+	coverage("c21", "bridgeport", "Intensivist", "ICU", 13, [7, 19], "open", 0.5),
+];
+
+sampleRequests.push(...moreShifts);
 
 export { sampleRequests };

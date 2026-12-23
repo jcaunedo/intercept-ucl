@@ -497,9 +497,14 @@ function MonitoringPanel({
 		setDensity((current) => (current === "list" ? "comfortable" : current));
 		setHospitalId("all");
 	});
-	// One hospital has nothing to group: picking it on its tab turns grouping off (and the switch, disabled), and All
-	// hospitals brings back the user's choice (Oct 30, 2026, user's call).
+	// One hospital has nothing to group: on its tab grouping shows off, and All hospitals brings back the user's choice
+	// (Oct 30, 2026, user's call). The switch stays enabled: turning it on from a hospital's tab goes to All hospitals,
+	// grouped (Dec 23, 2026, user's call).
 	const grouped = groupedChoice && hospitalId === "all";
+	const changeGrouped = (checked: boolean) => {
+		if (checked && hospitalId !== "all") setHospitalId("all");
+		setGrouped(checked);
+	};
 	const board = grouped && groupedView === "board" && density !== "list";
 	// The board fades its columns in when the user switches to it, not when the page opens on it.
 	const boardSwitched = useChangedSinceMount(board);
@@ -843,8 +848,7 @@ function MonitoringPanel({
 							label='Group by hospital'
 							labelSide='left'
 							checked={grouped}
-							disabled={hospitalId !== "all"}
-							onCheckedChange={setGrouped}
+							onCheckedChange={changeGrouped}
 						/>
 					</div>
 				</div>

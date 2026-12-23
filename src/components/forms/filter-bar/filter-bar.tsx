@@ -66,13 +66,21 @@ type FilterBarChipProps = Omit<React.ComponentProps<"button">, "onChange"> & {
 	onPressedChange?: (pressed: boolean) => void;
 	/** How many records the chip matches, shown as " · n" after the label (0 included). */
 	count?: number;
+	/**
+	 * The chip's records aren't in this view (e.g. consults on a calendar of shifts): it looks disabled but stays a
+	 * button, and the page decides what pressing it does, usually switching to the view that shows them. Wrap it in a
+	 * tooltip that says so.
+	 */
+	muted?: boolean;
 };
 
 /**
  * One filter chip: a toggle button (`aria-pressed`) with an icon first in its children, then the label, and an optional
  * `count`. Off it's Badge `secondary`; on, `neutral`. An off chip cross-fades to the outline look, with a `foreground`
  * border, on hover (160ms, the `fast` duration), and every chip presses on tap (Press). Both are instant under reduced
- * motion.
+ * motion. `muted` takes Button's disabled look (the `disabled` fill, a `foreground-subtle` label) for a chip whose records
+ * are in another view; it stays clickable, its label turns `foreground` on hover, and `onPressedChange` still fires.
+ * Unlike a disabled control, it acts: the page switches to the view that holds its records.
  *
  * Figma: [intercept.ds › Filter Bar](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1270-288)
  */
@@ -82,6 +90,7 @@ function FilterBarChip({
 	defaultPressed = false,
 	onPressedChange,
 	count,
+	muted = false,
 	onClick,
 	children,
 	// `motion.button` types its drag and animation handlers differently from the DOM's; the chip doesn't use them.
@@ -98,11 +107,13 @@ function FilterBarChip({
 	return (
 		<Badge
 			asChild
-			variant={pressed ? "neutral" : "secondary"}
+			variant={pressed && !muted ? "neutral" : "secondary"}
 			count={count}
 			className={cn(
 				"transition-[color,background-color,border-color,box-shadow] duration-160 ease-out motion-reduce:transition-none",
-				!pressed && "hover:border-foreground hover:bg-background",
+				muted
+					? "bg-disabled text-foreground-subtle hover:text-foreground"
+					: !pressed && "hover:border-foreground hover:bg-background",
 				className,
 			)}
 		>
@@ -110,6 +121,7 @@ function FilterBarChip({
 				type='button'
 				data-slot='filter-bar-chip'
 				aria-pressed={pressed}
+				data-muted={muted || undefined}
 				onClick={(event) => {
 					onClick?.(event);
 					if (event.defaultPrevented) return;

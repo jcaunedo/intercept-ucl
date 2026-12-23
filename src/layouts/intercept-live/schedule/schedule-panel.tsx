@@ -3,8 +3,6 @@ import { AnimatePresence, motion } from "motion/react";
 import {
 	ArrowLeftRightIcon,
 	CalendarCheckIcon,
-	ChevronLeftIcon,
-	ChevronRightIcon,
 	PalmtreeIcon,
 	PlusIcon,
 } from "lucide-react";
@@ -19,6 +17,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@/components/overlays/dropdown-menu";
+import { CalendarNavigation } from "@/components/navigation/calendar-navigation";
 import { Tabs, TabsList, TabsTrigger } from "@/components/navigation/tabs";
 import { Typography } from "@/components/typography/typography";
 import { fadeVariants, slideVariants, useMotionPreference } from "@/lib/motion";
@@ -83,7 +82,8 @@ const requestKinds: { kind: ScheduleRequestKind; label: string; icon: typeof Plu
 	{ kind: "availability", label: "Availability", icon: CalendarCheckIcon },
 ];
 
-const viewLabels: Record<ScheduleView, string> = { month: "Month", week: "Week", day: "Day" };
+// Day, Week, Month, shortest first (intercept.ds, Marketplace › Requests · Calendar), on Schedule and Requests alike.
+const viewLabels: Record<ScheduleView, string> = { day: "Day", week: "Week", month: "Month" };
 
 /** The time zone the calendar's times are in, e.g. "MST". */
 function timeZoneName() {
@@ -290,27 +290,12 @@ function SchedulePanel({
 							<Typography as='h1' size='2xl' weight='bold' aria-live='polite' className='mr-2'>
 								{periodTitle(view, date)}
 							</Typography>
-							<div className='flex items-center gap-2'>
-								<Button
-									variant='outline'
-									size='icon-md'
-									aria-label={`Previous ${view}`}
-									onClick={() => goTo(stepPeriod(view, date, -1))}
-								>
-									<ChevronLeftIcon />
-								</Button>
-								<Button
-									variant='outline'
-									size='icon-md'
-									aria-label={`Next ${view}`}
-									onClick={() => goTo(stepPeriod(view, date, 1))}
-								>
-									<ChevronRightIcon />
-								</Button>
-								<Button variant='outline' onClick={() => goTo(today)}>
-									Today
-								</Button>
-							</div>
+							<CalendarNavigation
+								unit={view}
+								onPrevious={() => goTo(stepPeriod(view, date, -1))}
+								onNext={() => goTo(stepPeriod(view, date, 1))}
+								onToday={() => goTo(today)}
+							/>
 							<div className='ml-auto flex items-center gap-2'>
 								<Tabs value={view} onValueChange={(value) => setView(value as ScheduleView)}>
 									<TabsList aria-label='View'>
@@ -426,6 +411,10 @@ function FilterOption({
 
 export {
 	SchedulePanel,
+	periodKey,
+	periodTitle,
+	stepPeriod,
+	viewLabels,
 	type ScheduleRequestKind,
 	type ScheduleShift,
 	type ScheduleShiftAction,

@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 16, 2026
 Created by: Julio Caunedo
-Last updated: Dec 22, 2026
-Latest update: ACM-010 links to the new PRD Roles for which workspaces each role has (ROL-020).
-Recent updates: On Dec 21, 2026, the address came to name the workspace on screen before the page (ACM-010), so a link to Marketplace or Administration opens there. On Dec 16, Start handoff came to open the handoff page in a new tab and became an app header button too (ACM-031), and signing out came to say who gets an unsent handoff (ACM-060).
+Last updated: Dec 23, 2026
+Latest update: ACM-001 says the line under the trigger's name is the shift countdown in Clinical only, and the workspace's name elsewhere (PRD App header HDR-001).
+Recent updates: On Dec 22, 2026, ACM-010 came to link to the new PRD Roles for which workspaces each role has (ROL-020). On Dec 21, the address came to name the workspace on screen before the page (ACM-010), so a link to Marketplace or Administration opens there. On Dec 16, Start handoff came to open the handoff page in a new tab and became an app header button too (ACM-031), and signing out came to say who gets an unsent handoff (ACM-060).
 Scope: The account menu the user's name opens in the app header (UCL AccountMenu, AppHeader `accountMenu`): who's signed in, the workspace switcher, status, the shift and its handoff, preferences, profile, keyboard shortcuts and sign out. Sources: documents/Intercept Live — Left Nav Spec.md (workspaces, switcher, "Status and user"), the System Specification §5.1, §6.12, §6.21, and the Requirements Specification.
 Purpose: Records what the menu holds and why, the decision to move the workspace switcher into it, and what's still open.
 -->
@@ -21,7 +21,7 @@ Purpose: Records what the menu holds and why, the decision to move the workspace
 **Audience:** Every signed-in user. Intensivists, APPs and Critical Care RNs use it in the Clinical workspace; users with more than one workspace (an Operations Lead covering APP shifts, a CMO or CNO with admin rights, an Independent Clinician, Client and System Administrators) also switch workspaces with it  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** December 22, 2026
+**Last updated:** December 23, 2026
 
 ---
 
@@ -89,7 +89,7 @@ The menu is 320px wide, right-aligned under the name. Submenus open to the left 
 
 ### ACM-001 — Where it opens
 
-The user's name, with their avatar and "Shift ends in 7h 45m", at the right of the app header (AppHeader `default`), opens the menu on click, Enter or Space. It isn't on a patient's page (AppHeader `patient` has no user); the user goes back to the page first.
+The user's name, with their avatar and "Shift ends in 7h 45m" (in Clinical; the workspace's name elsewhere, [app-header.md](app-header.md), HDR-001), at the right of the app header (AppHeader `default`), opens the menu on click, Enter or Space. It isn't on a patient's page (AppHeader `patient` has no user); the user goes back to the page first.
 
 - The trigger's avatar shows the user's status as a dot on its bottom-right corner (intercept.ds avatar "Show Dot"), in the status's color (ACM-020), so it's visible without opening the menu; the status is read with the name ("Daniel Reyes, Available").
 - The trigger shows the status as a dot on the avatar, and so does the avatar inside the menu.

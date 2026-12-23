@@ -14,11 +14,14 @@ import * as React from "react";
  * | `feed`        | `1` while the page's live feed is open                        | Census and Monitoring     |
  * | `filters`     | `1` while the page's Filters panel is open                    | Census and Monitoring     |
  * | `view`        | Marketplace › Requests' quick view other than All: `coverage`, `consults` (Shift coverage, Specialist consult), `open-shifts`, `waiting`, `agreements` | `RequestsPanel` |
+ * | `layout`      | `calendar` while Marketplace › Requests shows its calendar (the table is the default) | `RequestsPanel`  |
+ * | `period`      | The Requests calendar's view other than Month: `week`, `day`; only while the calendar shows | `RequestsPanel` |
+ * | `status`      | The Requests calendar's status filter other than All statuses: `open`, `booked`, `completed`… | `RequestsCalendar` |
  *
  * Lists are comma-separated. The shell reports them with the rest of the location (`onLocationChange`'s `state`), and
  * takes the ones a shared link opens with as `defaultLocationState`.
  */
-const locationStateKeys = ["tab", "panels", "alertPanels", "side", "feed", "filters", "view"] as const;
+const locationStateKeys = ["tab", "panels", "alertPanels", "side", "feed", "filters", "view", "layout", "period", "status"] as const;
 
 type LocationStateKey = (typeof locationStateKeys)[number];
 type LocationState = Partial<Record<LocationStateKey, string>>;

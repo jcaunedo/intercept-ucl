@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 9, 2026
 Created by: Julio Caunedo
-Last updated: Dec 16, 2026
-Latest update: the app pages' header has a **Start handoff** button between Theme and the user, as intercept.ds draws it (HDR-002): it opens the handoff page in a new tab, as the account menu's does; built. It puts the end of the shift one click away, instead of inside the account menu.
-Recent updates: On Dec 14, 2026, a patient's page got a **Family updates** button after Care team chat, which opens the family update panel (PRD Family update FAM-020), and its **Messages** button was named **Care team chat**, with a speech bubble and heart icon (PRD Clinical communication COM-016). On Dec 9, 2026 the PRD was created, recording the header's two forms and that no **Synthetic data** label shows on screen (HDR-010), after a label in the header was built and taken out the same day.
+Last updated: Dec 23, 2026
+Latest update: under the user's name, the shift countdown ("Shift ends in 4h 23m") shows in Clinical only; in Marketplace and Administration the line names the workspace (HDR-001). Why: the shift is Clinical's, and elsewhere the line now says where the user is.
+Recent updates: On Dec 16, 2026, the app pages' header got a **Start handoff** button between Theme and the user, as intercept.ds draws it (HDR-002), opening the handoff page as the account menu's does. On Dec 14, a patient's page got a **Family updates** button after Care team chat (PRD Family update FAM-020), and its **Messages** button was named **Care team chat** (PRD Clinical communication COM-016). On Dec 9 the PRD was created, recording the header's two forms and that no **Synthetic data** label shows on screen (HDR-010).
 Scope: Intercept Live's app header (UCL AppHeader, rendered by the shell in src/layouts/intercept-live/intercept-live.tsx): what it holds on every page and on a patient's page, and whether it labels the data as synthetic (DU-05). The menus and panels it opens have their own PRDs: Account menu, Care team, Census list, Messages, Video consult, Patient details. Sources: documents/specs/design-update-spec.md (DU-05, the demo rules), the Demo Use Cases' demo rules, the Requirements' synthetic-only rule (BR).
 Purpose: Gives the app header one place for its own rules, starting with the answer to DU-05.
 -->
@@ -21,7 +21,7 @@ Purpose: Gives the app header one place for its own rules, starting with the ans
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** December 16, 2026
+**Last updated:** December 23, 2026
 
 ---
 
@@ -66,6 +66,9 @@ The app header is the bar at the top of every page. It has two forms: one for th
 | **A patient's page** (`patient`) | Back, the census list and Ask Intercept Live buttons, then the breadcrumb (source page › patient's name) | The patient's care team (PRD Care team), Video consult, Care team chat, Family updates (PRD Family update), Create (+) and more (…) (PRD Patient details) |
 
 The header is 60px tall and compacts to 52px while the page scrolls. It holds no state: the shell passes the data and handles each button.
+
+- **The line under the user's name:** in Clinical, the shift countdown ("Shift ends in 4h 23m"); in Marketplace and Administration, the workspace's name ("Marketplace", "Administration"). The role stays in the account menu, under the name. On a page outside the sidebars (Profile) it names the workspace on screen.
+- ✅ **Resolved:** outside Clinical the line names the workspace, not the shift (a shift is Clinical's) and not the role (the account menu shows it, and a workspace comes with its own role, [roles.md](roles.md), ROL-021).
 
 ### HDR-002 — Start handoff
 

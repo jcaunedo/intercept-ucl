@@ -11,7 +11,7 @@ import {
 	TriangleIcon,
 	UsersIcon,
 } from "lucide-react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { Button } from "@/components/buttons/button";
 import { SearchInput } from "@/components/forms/search-input";
@@ -162,7 +162,29 @@ export const ChipToggle: Story = {
 	},
 };
 
-/** Every state together: the bar, then the chip off and on. */
+/**
+ * A chip whose records are in another view, e.g. Requests' consults-only views on its calendar: Button's disabled look,
+ * its label `foreground` on hover, and still a button: pressing it calls `onPressedChange`, so the page can switch to the
+ * view that shows them.
+ */
+const onMutedChipPressed = fn();
+
+export const ChipMuted: Story = {
+	render: () => (
+		<FilterBarChip muted pressed={false} onPressedChange={onMutedChipPressed}>
+			<BellRingIcon />
+			Active alerts
+		</FilterBarChip>
+	),
+	play: async ({ canvasElement }) => {
+		const chip = within(canvasElement).getByRole("button", { name: /Active alerts/ });
+		await expect(chip).not.toHaveAttribute("aria-disabled");
+		await userEvent.click(chip);
+		await expect(onMutedChipPressed).toHaveBeenCalledWith(true);
+	},
+};
+
+/** Every state together: the bar, then the chip off, on and muted. */
 export const AllVariants: Story = {
 	render: () => (
 		<div className='flex flex-col gap-6'>
@@ -173,6 +195,10 @@ export const AllVariants: Story = {
 					Out of range
 				</FilterBarChip>
 				<FilterBarChip defaultPressed count={8}>
+					<ActivityIcon />
+					Out of range
+				</FilterBarChip>
+				<FilterBarChip muted>
 					<ActivityIcon />
 					Out of range
 				</FilterBarChip>

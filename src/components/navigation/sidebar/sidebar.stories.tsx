@@ -65,7 +65,7 @@ const clinicalGroups: SidebarNavItem[][] = [
 ];
 
 // The hospital side's Marketplace sidebar: Requests is where it lands. No Open shifts: a hospital's open shifts are its
-// Requests' Open shifts filter (PRD Marketplace MKT-031), though intercept.ds Role=Marketplace still draws the item.
+// Requests' Open shifts filter (PRD Marketplace MKT-031). intercept.ds doesn't draw this side yet.
 const marketplaceGroups: SidebarNavItem[][] = [
 	[ask],
 	[

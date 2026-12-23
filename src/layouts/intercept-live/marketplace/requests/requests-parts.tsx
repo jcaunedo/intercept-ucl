@@ -12,6 +12,7 @@ import {
 	type SpecialistConsultStatus,
 	type SpecialistConsultUrgency,
 } from "../../alert-panel/specialist-consult";
+import { uncoveredShiftBadgeClassName } from "../../shared/uncovered-shift";
 import { StatusBadgeTooltip } from "../../shared/status-badge-tooltip";
 
 // Marketplace › Requests' shared pieces (PRD Marketplace MKT-040): the request's data shapes, its words, and the cells
@@ -126,21 +127,54 @@ type ConsultRequest = RequestBase & {
 	unit?: string;
 	urgency: SpecialistConsultUrgency;
 	status: SpecialistConsultStatus;
-	/** Taken by a specialist outside the hospital's service agreements, its agreement not yet processed (MKT-042). */
-	agreementToProcess?: boolean;
+	/**
+	 * Taken by a specialist outside the hospital's service agreements (PRD Marketplace MKT-042): where processing its
+	 * agreement stands. None when the specialist was within them.
+	 */
+	agreement?: ConsultAgreement;
 	/** Who it was offered to, and where each offer stands (PRD Marketplace MKT-044, read only). */
 	offers?: ConsultOffer[];
 };
 
 type MarketplaceRequest = CoverageRequest | ConsultRequest;
 
+/** What processing an agreement decided (PRD Marketplace MKT-042): the specialist added to the hospital's service agreements, or not. */
+type AgreementOutcome = "added" | "not-added";
+
+/**
+ * A consult's agreement, after a specialist outside the hospital's service agreements took it (PRD Marketplace MKT-042,
+ * Specialty Care Access SCA-029). The care never waits for it; the Curator processes it after.
+ */
+type ConsultAgreement = {
+	/** None while it's still to process. */
+	outcome?: AgreementOutcome;
+	/** When it was processed (ISO 8601). */
+	at?: string;
+	/** Who processed it: "Ryan Cooper, Operations Lead". */
+	by?: string;
+	/** Why the specialist wasn't added: "Terms not agreed". */
+	reason?: string;
+};
+
 /* -------------------------------------------------------------------------- */
 /* Words and rules                                                            */
 /* -------------------------------------------------------------------------- */
 
-/** Each coverage status's word, tone and meaning (PRD Marketplace MKT-031; the meaning shows in the badge's tooltip). */
-const coverageStatusWords: Record<CoverageRequestStatus, { label: string; variant: BadgeProps["variant"]; meaning: string }> = {
-	open: { label: "Open", variant: "yellow", meaning: "Posted and waiting for coverage. No clinician has booked it yet." },
+/**
+ * Each coverage status's word, tone and meaning (PRD Marketplace MKT-031; the meaning shows in the badge's tooltip).
+ * `dashed`: nobody is on the shift (Open, Unfilled), so it's drawn as the calendars draw one, a dashed outline in its
+ * tone with no fill (`uncoveredShiftBadgeClassName`), on its badge and on the calendar.
+ */
+const coverageStatusWords: Record<
+	CoverageRequestStatus,
+	{ label: string; variant: BadgeProps["variant"]; meaning: string; dashed?: boolean }
+> = {
+	open: {
+		label: "Open",
+		variant: "yellow",
+		dashed: true,
+		meaning: "Posted and waiting for coverage. No clinician has booked it yet.",
+	},
 	awaiting: {
 		label: "Awaiting approval",
 		variant: "amber",
@@ -148,7 +182,7 @@ const coverageStatusWords: Record<CoverageRequestStatus, { label: string; varian
 	},
 	booked: { label: "Booked", variant: "blue", meaning: "A clinician booked this shift. Coverage is secured." },
 	completed: { label: "Completed", variant: "green", meaning: "The shift took place." },
-	unfilled: { label: "Unfilled", variant: "red", meaning: "The shift started with nobody booked." },
+	unfilled: { label: "Unfilled", variant: "red", dashed: true, meaning: "The shift started with nobody booked." },
 	cancelled: { label: "Cancelled", variant: "secondary", meaning: "The request was cancelled. It no longer needs coverage." },
 };
 
@@ -174,6 +208,10 @@ const isWaiting = (request: MarketplaceRequest) =>
  */
 const isOpenShift = (request: MarketplaceRequest): request is CoverageRequest =>
 	request.kind === "coverage" && request.status === "open" && new Date(request.start).getTime() > Date.now();
+
+/** A consult whose agreement is still to process: the Agreements to process chip and the row's badge (PRD Marketplace MKT-042). */
+const hasAgreementToProcess = (request: MarketplaceRequest): request is ConsultRequest =>
+	request.kind === "consult" && Boolean(request.agreement) && !request.agreement?.outcome;
 
 /** The expertise needed: a shift's role ("Intensivist"), a consult's specialty ("Neurology"). */
 const requestDiscipline = (request: MarketplaceRequest) => (request.kind === "coverage" ? request.role : request.specialty);
@@ -216,24 +254,43 @@ function RequestDiscipline({ request }: { request: MarketplaceRequest }) {
 	return <CellLines detail={request.unit}>{requestDiscipline(request)}</CellLines>;
 }
 
-/** A consult's urgency: Emergent and Urgent with their solid mark, Routine as a word. */
+/** A consult's urgency: Emergent and Urgent with their solid mark, Routine as a word. Emergent and Urgent take the Critical and High severities' colors, as the tab's urgent counter does. */
 function ConsultUrgency({ urgency }: { urgency: SpecialistConsultUrgency }) {
 	if (urgency === "routine") return <>Routine</>;
 	const Icon = urgency === "emergent" ? CircleAlertFilledIcon : TriangleAlertSolidIcon;
 	return (
 		<span className='flex items-center gap-1'>
-			<Icon aria-hidden='true' className={cn("size-4 shrink-0", urgency === "emergent" ? "text-destructive" : "text-warning")} />
+			<Icon aria-hidden='true' className={cn("size-4 shrink-0", urgency === "emergent" ? "text-severity-critical" : "text-severity-high")} />
 			{urgency === "emergent" ? "Emergent" : "Urgent"}
 		</span>
 	);
 }
 
+/** A request's status badge, the table's and the details', with its meaning in a tooltip. */
 function RequestStatus({ request }: { request: MarketplaceRequest }) {
 	const words = request.kind === "coverage" ? coverageStatusWords[request.status] : consultStatusWords[request.status];
+	const dashed = "dashed" in words && words.dashed === true;
 	return (
 		<StatusBadgeTooltip lines={[words.meaning]}>
-			<Badge variant={words.variant} size='xs'>
+			<Badge variant={words.variant} size='xs' className={cn(dashed && uncoveredShiftBadgeClassName)}>
 				{words.label}
+			</Badge>
+		</StatusBadgeTooltip>
+	);
+}
+
+/**
+ * "Agreement to process", beside a consult's status while its agreement waits for the Curator (PRD Marketplace MKT-042):
+ * a mark on the consult, never a status of its own, so the status stays the care's. It explains itself in a tooltip, as
+ * the status badges do. Gone once the agreement is processed.
+ */
+function AgreementBadge() {
+	return (
+		<StatusBadgeTooltip
+			lines={["Taken by a specialist outside the hospital’s service agreements. The care already happened; the agreement is processed after."]}
+		>
+			<Badge variant='amber' size='xs'>
+				Agreement to process
 			</Badge>
 		</StatusBadgeTooltip>
 	);
@@ -272,10 +329,12 @@ function Posted({ at }: { at: string }) {
 }
 
 export {
+	AgreementBadge,
 	Assignee,
 	CellLines,
 	ConsultUrgency,
 	coverageStatusWords,
+	hasAgreementToProcess,
 	isOpenShift,
 	isWaiting,
 	kindWords,
@@ -284,6 +343,8 @@ export {
 	requestDiscipline,
 	RequestStatus,
 	ShiftWhen,
+	type AgreementOutcome,
+	type ConsultAgreement,
 	type ConsultOffer,
 	type ConsultOfferStatus,
 	type ConsultRequest,

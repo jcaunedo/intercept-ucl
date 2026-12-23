@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 17, 2026
 Created by: Julio Caunedo
-Last updated: Dec 22, 2026
-Latest update: An eligible clinician books an open shift at once (**Book this shift**), and it moves to My shifts; the coordinator approves only where policy explicitly requires it (SCH-070, SCH-OD-04). Why: no redundant approvals for eligible clinicians, the same answer as the Marketplace's (MKT-OD-12).
-Recent updates: Earlier on Dec 22, 2026, Training and Meeting were proposed as event types for Phase 2, to confirm with Intercept (SCH-030, SCH-OD-09). On Dec 14, the PRD's notes were reworded for readability, with no change to what Schedule does.
+Last updated: Dec 23, 2026
+Latest update: An open shift's **Open** in its details is the dashed badge every view gives an open shift (a dashed yellow outline, no fill), and the calendar's Week and Day blocks have no left edge, as on Marketplace › Requests (SCH-050). Why: an open shift looks the same in every view of both calendars. Earlier the same day, the views came to read **Day · Week · Month**, as on Requests' calendar.
+Recent updates: Also on Dec 23, 2026, Previous, Next and Today became one control, the same on both calendars. On Dec 22, 2026, an eligible clinician came to book an open shift at once (**Book this shift**), the coordinator approving only where policy requires it (SCH-070, SCH-OD-04), and Training and Meeting were proposed as Phase 2 event types (SCH-030, SCH-OD-09).
 Scope: Intercept Live's Schedule page in the Clinical workspace (src/layouts/intercept-live/schedule/: SchedulePanel, its calendar views and its sample data): what it shows, its tabs and views, shift types and statuses, the shift details and their actions, Open shifts and New request. Sources: documents/Intercept Live — Left Nav Spec.md (Schedule, Open shifts), the System Specification §5.15 Scheduling & Coverage and §3.4 Scheduling Coordinator, PRD Sidebar NAV-020.
 Purpose: Records what the first Schedule layout does, so the team can confirm or change it, and lists what's still open.
 -->
@@ -21,7 +21,7 @@ Purpose: Records what the first Schedule layout does, so the team can confirm or
 **Audience:** Intensivists, APPs and Critical Care RNs, for their own shifts; Independent Clinicians, for their booked shifts  
 **Version:** 0.1  
 **Status:** Draft — a first layout in the prototype, pending product validation with Intercept  
-**Last updated:** December 22, 2026
+**Last updated:** December 23, 2026
 
 ---
 
@@ -76,7 +76,7 @@ It's the clinician's view of the schedule. The Scheduling Coordinator builds and
 |---|---|
 | **Tab bar** | **My shifts** and **Open shifts** (with the count of open shifts not yet requested), under the app header as the Patients page's hospital bar; at its right, the time zone the times are in ("Times in MST") (SCH-010, SCH-011). |
 | **Rail** | From `lg` up: a small month (each day with something scheduled has a dot in its first shift's color; picking a day moves the calendar there), **Shift types** and **Hospitals** checkboxes, and the month's total ("Your November · 15 shifts · 186 h") (SCH-040). |
-| **Toolbar** | The period ("November 2026", "Nov 15 – 21, 2026", "Tuesday, November 17, 2026"), previous and next, **Today**, **Month · Week · Day**, and **New request** (SCH-020, SCH-060). |
+| **Toolbar** | The period ("November 2026", "Nov 15 – 21, 2026", "Tuesday, November 17, 2026"), previous and next, **Today**, **Day · Week · Month** (~~Month · Week · Day~~; Month by default), and **New request** (SCH-020, SCH-060). |
 | **Calendar** | The month as a grid of chips (SCH-021) or a week or day on a 24-hour grid (SCH-022). |
 | **Shift details** | A popover from a chip or block: type and status, when, role, hospitals, call queues, a note and its actions (SCH-050, SCH-051). |
 
@@ -146,6 +146,10 @@ From `lg` (1024px) up, at the left of the calendar. Below it, the toolbar alone 
 ### SCH-050 — Shift details
 
 Clicking a chip or block opens its details in a popover: the type (or "Open night shift") and its status, the day and hours ("Tue, Nov 17 · 8 AM – 8 PM (12 h)"; time off: "Sat, Dec 5 – Mon, Dec 7"), then the role, the hospitals it covers, the call queues and a note (why it's open, who a swap went to, a time-off reason). Escape or a click outside closes it.
+
+An open shift's status reads **Open** on the dashed badge every view gives an open shift: a dashed yellow outline with no fill, as its chip or block on the calendar and as Marketplace › Requests shows Open. Requested, and every other status, stays a neutral badge.
+
+✅ **Resolved:** Open is dashed wherever it shows: the calendars' chips and blocks, Schedule's shift details, and Requests' table, request details and status filter.
 
 ### SCH-051 — Actions
 

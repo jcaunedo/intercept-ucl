@@ -116,6 +116,22 @@ export const WithAccountMenu: Story = {
 	},
 };
 
+/**
+ * Outside Clinical the shift isn't what the page is about: `caption` replaces "Shift ends…" under the name with the
+ * workspace, here Marketplace. The button keeps the shift line's width, so it doesn't resize between workspaces.
+ */
+export const WorkspaceCaption: Story = {
+	args: {
+		user: { name: "Joanna Smith", initials: "JS", src: samplePhoto3, tone: 1, shiftEnds: "Shift ends on 3:45", caption: "Marketplace" },
+	},
+	play: async ({ canvasElement }) => {
+		const button = within(canvasElement).getByRole("button", { name: /Joanna Smith/ });
+		// The shift line stays, hidden, so the button keeps its width; screen readers hear the caption alone.
+		await expect(button).toHaveTextContent("Marketplace");
+		await expect(within(button).getByText("Shift ends on 3:45")).not.toBeVisible();
+	},
+};
+
 /** Tighter vertical padding (8px), e.g. while the page scrolls under a sticky header. Toggle `compact` to see it animate. */
 export const Compact: Story = {
 	args: { compact: true },

@@ -65,6 +65,39 @@ export const Actions: Story = {
 	},
 };
 
+/**
+ * Closing returns focus to the button that opened the menu. After a pointer pick or a click outside, the button gets no
+ * focus ring (the user didn't use the keyboard); after Escape or Enter, it does.
+ */
+export const FocusReturn: Story = {
+	render: (args) => (
+		<DropdownMenu>
+			<DropdownMenuTrigger asChild>
+				<Button variant='outline' size='icon-md' aria-label='More actions'>
+					<MoreHorizontalIcon />
+				</Button>
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align='end' {...args}>
+				<DropdownMenuItem>Rename</DropdownMenuItem>
+				<DropdownMenuItem>Duplicate</DropdownMenuItem>
+			</DropdownMenuContent>
+		</DropdownMenu>
+	),
+	play: async ({ canvas, userEvent }) => {
+		const trigger = canvas.getByRole("button", { name: "More actions" });
+		await userEvent.click(trigger);
+		await userEvent.click(await screen.findByRole("menuitem", { name: "Rename" }));
+		await waitFor(() => expect(trigger).toHaveFocus());
+		await expect(trigger.matches(":focus-visible")).toBe(false);
+
+		await userEvent.keyboard("{Enter}");
+		await screen.findByRole("menuitem", { name: "Rename" });
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(trigger).toHaveFocus());
+		await expect(trigger.matches(":focus-visible")).toBe(true);
+	},
+};
+
 function ViewOptions(args: React.ComponentProps<typeof DropdownMenuContent>) {
 	const [strip, setStrip] = React.useState("waveform");
 	const [full, setFull] = React.useState(false);

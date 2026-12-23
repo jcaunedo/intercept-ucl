@@ -68,8 +68,17 @@ function DropdownMenuContent({
 	className,
 	sideOffset = 4,
 	children,
+	onPointerDown,
+	onKeyDown,
+	onPointerDownOutside,
+	onEscapeKeyDown,
+	onCloseAutoFocus,
 	...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+	// How the menu was last used. Closed with the pointer (an item clicked, a click outside), focus still goes back to
+	// the button that opened it, but without the keyboard focus ring: Radix's focus() made the browser draw the ring on
+	// the trigger after every mouse pick. Closed with the keyboard, Radix's default stays, ring included.
+	const usedPointer = React.useRef(false);
 	return (
 		<DropdownMenuPrimitive.Portal>
 			<DropdownMenuPrimitive.Content
@@ -77,6 +86,34 @@ function DropdownMenuContent({
 				data-slot='dropdown-menu-content'
 				sideOffset={sideOffset}
 				className={cn("max-h-(--radix-dropdown-menu-content-available-height)", menuSurfaceClassName, className)}
+				onPointerDown={(event) => {
+					usedPointer.current = true;
+					onPointerDown?.(event);
+				}}
+				onKeyDown={(event) => {
+					usedPointer.current = false;
+					onKeyDown?.(event);
+				}}
+				onPointerDownOutside={(event) => {
+					usedPointer.current = true;
+					onPointerDownOutside?.(event);
+				}}
+				onEscapeKeyDown={(event) => {
+					usedPointer.current = false;
+					onEscapeKeyDown?.(event);
+				}}
+				onCloseAutoFocus={(event) => {
+					onCloseAutoFocus?.(event);
+					const pointer = usedPointer.current;
+					usedPointer.current = false;
+					if (event.defaultPrevented || !pointer) return;
+					const menu = event.target instanceof HTMLElement ? event.target : null;
+					const trigger = document.getElementById(menu?.getAttribute("aria-labelledby") ?? "");
+					if (!trigger) return;
+					event.preventDefault();
+					// `focusVisible` is a newer FocusOptions member than the DOM types know.
+					trigger.focus({ focusVisible: false } as FocusOptions);
+				}}
 				{...props}
 			>
 				<MenuSurface>{children}</MenuSurface>

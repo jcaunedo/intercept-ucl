@@ -467,6 +467,7 @@ export {
 	type BreadcrumbPageProps,
 	type BreadcrumbProps,
 } from "@/components/navigation/breadcrumb";
+export { CalendarNavigation, type CalendarNavigationProps } from "@/components/navigation/calendar-navigation";
 export {
 	Sidebar,
 	SidebarDivider,

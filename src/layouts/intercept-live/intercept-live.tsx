@@ -168,7 +168,7 @@ const clinicalGroups: SidebarNavItem[][] = [
 	],
 ];
 
-// Intercept's Marketplace sidebar, the oversight side (intercept.ds `sidebar` Role=Marketplace; PRD Sidebar NAV-022). No
+// Intercept's Marketplace sidebar, the oversight side (intercept.ds `sidebar` Role=Marketplace oversight; PRD Sidebar NAV-022). No
 // Open shifts: on this side they're Requests' Open shifts quick view, the same records (PRD Marketplace MKT-041).
 const marketplaceGroups: SidebarNavItem[][] = [
 	askGroup,
@@ -1836,7 +1836,9 @@ function InterceptLive({
 									) : (
 										<AppHeader
 											clock={shownClock}
-											user={shownUser}
+											// The shift countdown belongs to Clinical; elsewhere the line names the workspace on screen
+											// (PRD App header HDR-001).
+											user={workspace === "Clinical" ? shownUser : { ...shownUser, caption: workspace }}
 											accountMenu={accountMenu}
 											// On shift, the account menu's Start handoff, one click away (PRD App header HDR-002).
 											onStartHandoff={shift ? accountMenu.onStartHandoff : undefined}

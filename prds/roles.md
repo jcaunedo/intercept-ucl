@@ -6,8 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 22, 2026
 Created by: Julio Caunedo
-Last updated: Dec 22, 2026
-Latest update: Created.
+Last updated: Dec 23, 2026
+Latest update: At a hospital, reviewing an open shift's eligible clinicians by name and sending direct offers goes with posting a coverage request (ROL-050, MKT-044), so ROL-OD-03 now also decides it for the Client Manager. Why: whoever posts a gap is accountable for covering it, and one rule needs no separate permission.
+Recent updates: Created on Dec 22, 2026, from the Left Nav Spec, the System Specification and the Requirements Specification, taking over the role tables of the Sidebar, Marketplace and Client Administration PRDs.
 Scope: The user roles of Intercept Live (the System Specification's User Types): who each one is, which hospitals it can see, which workspaces it has and where it lands, how roles combine, and what each can do, across the Clinical, Administration and Marketplace workspaces. Sources: documents/Intercept Live — Left Nav Spec.md ("Workspaces and the switcher", "Who sees what", the Administration and Marketplace sidebars), the System Specification §3, §5.18, §6.2–§6.4, §9.2, and the Requirements Specification §3–§4.
 Purpose: Gives the roles one home, so a workspace, a page or an action never has to work out on its own who may use it. Each surface's PRD keeps the role rules that only apply there and links here for the rest.
 -->
@@ -21,7 +22,7 @@ Purpose: Gives the roles one home, so a workspace, a page or an action never has
 **Applies to:** [sidebar.md](sidebar.md), [account-menu.md](account-menu.md), [marketplace.md](marketplace.md), [system-administration.md](system-administration.md), [client-administration.md](client-administration.md), [order-entry.md](order-entry.md), [escalation.md](escalation.md), [specialty-care-access.md](specialty-care-access.md), [inbox.md](inbox.md)  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** December 22, 2026
+**Last updated:** December 23, 2026
 
 ---
 
@@ -259,7 +260,9 @@ Administration:
 
 The care plan's authority (View, Contribute, Authorize) is set per hospital, not by role alone; its levels are in [care-plan.md](care-plan.md) ("CPL-070 — Who can do what"), and who gets each is still open there.
 
-The Marketplace's capabilities by side (take a shift, answer a consult offer, post a coverage request, approve a clinician, process an agreement) are in [marketplace.md](marketplace.md) ("8. Who can do what").
+The Marketplace's capabilities by side (take a shift, answer a consult offer, post a coverage request, review an open shift's eligible clinicians and offer it to one, approve a clinician, process an agreement) are in [marketplace.md](marketplace.md) ("8. Who can do what"). At a hospital, reviewing the eligible clinicians by name and sending direct offers goes with posting a coverage request: a role that can post one can do both, and one that can't sees the eligible and available counts only ([marketplace.md](marketplace.md), "MKT-044 — Matching").
+
+✅ **Resolved:** a Marketplace capability can follow another instead of having its own role list: offering an open shift follows posting the request, so whoever answers ROL-OD-03 answers both for the Client Manager.
 
 The Operations Lead, the Coordinators and the Independent Clinician's clinical work have no rows yet: their pages aren't specified (Administration's Operations, Coverage and Providers; the Marketplace for 2027).
 
@@ -336,7 +339,7 @@ The prototype gives the signed-in Intensivist all three workspaces, so the switc
 |---|---|---|---|
 | ROL-OD-01 | ⚠️ **Decision needed:** whether a workspace only ever comes with a role, or an administrator can also grant one on its own. Recommended: only with a role, so access is read from one place. | Intercept | ROL-021 |
 | ROL-OD-02 | 🙋 Which workspaces the Scheduling and Support Coordinators have: Administration only, or the Marketplace too (Coverage › Post to Marketplace). | Intercept | ROL-020 |
-| ROL-OD-03 | 🙋 Whether a Client Manager can post a coverage request: the Marketplace's table lets the hospital side post one ([marketplace.md](marketplace.md), "8. Who can do what"), while §3.9 has the Client Manager read and report only. | Intercept | ROL-020, MKT-030 |
+| ROL-OD-03 | 🙋 Whether a Client Manager can post a coverage request: the Marketplace's table lets the hospital side post one ([marketplace.md](marketplace.md), "8. Who can do what"), while §3.9 has the Client Manager read and report only. The answer also decides whether they review an open shift's eligible clinicians and send offers (MKT-044). | Intercept | ROL-020, MKT-030, MKT-044 |
 | ROL-OD-04 | ⚠️ **Assumption:** someone with several roles lands on the workspace of the role they spend most time in. Recommended: confirm, or let each person pick where they land. | Product | ROL-040 |
 | ROL-OD-05 | ⚠️ **Decision needed:** whether an action a role never has is hidden (ROL-051) everywhere, Start intervention for a Critical Care RN included. Recommended: hide it. | Product, Clinical | ROL-051, ESC-OD-03 |
 | ROL-OD-06 | ⚠️ **Assumption:** a change to someone's roles applies at their next sign-in. | Product, Engineering | §8 |
