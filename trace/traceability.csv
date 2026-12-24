@@ -29,8 +29,10 @@ VS-08,src/layouts/intercept-live/monitoring/sepsis-compliance.tsx,VSP-004;VSP-AC
 SC-09,src/components/navigation/sidebar/,,Held,Marketplace nav is an empty state; no pricing
 SC-09,prds/marketplace.md,MKT-003;MKT-025;MKT-033,Held,"No price, rate, take rate, settlement or earnings on any Marketplace page; Earnings and Contracts & billing are empty states (Dec 11, 2026)"
 SC-09,src/layouts/intercept-live/marketplace/requests/requests-panel.tsx,MKT-040,Held,"Intercept oversight's Requests shows no price, rate or take rate on any request (Dec 22, 2026)"
+SC-09,src/layouts/intercept-live/marketplace/clinician-network/clinician-network-panel.tsx,MKT-041,Held,"The Clinician network shows no rate, price or earnings for any clinician (Dec 23, 2026)"
 SC-09,src/layouts/intercept-live/marketplace/requests/request-details-dialog.tsx,MKT-043;MKT-044,Held,"A request's details (particulars, eligible clinicians, offers, history) show no price, rate or take rate (Dec 22, 2026)"
-SC-08,prds/marketplace.md,MKT-032;MKT-041,Not met,"Clinician network (read only, no rates) specified for the hospital and Intercept oversight; empty state only. Intercept oversight's Open shifts is Requests' Open shifts quick filter (Dec 22, 2026)"
+SC-08,prds/marketplace.md,MKT-032;MKT-041,Partial,"Clinician network (read only, no rates) specified for the hospital and Intercept oversight; Intercept oversight's built (Dec 23, 2026), the hospital's not. Intercept oversight's Open shifts is Requests' Open shifts quick filter (Dec 22, 2026)"
+SC-08,src/layouts/intercept-live/marketplace/clinician-network/clinician-network-panel.tsx,MKT-041;SCA-071,Met (design),"Intercept oversight's Clinician network: every independent clinician by hospital, what they take, licenses, privileges, shifts and consults done, flags; table and cards (Dec 23, 2026)"
 CH-01,src/layouts/intercept-live/ask-intercept-panel.tsx,,Partial (UI),Panel UI only
 BR-06,repo-wide (CX-01 §3.5),,Held,No pre-accepted AI action in UI
 BR-09,src/layouts/intercept-live/patients/patients-panel.tsx,CEN-004,Met (design),"No cross-tenant joins; the ""across hospitals"" headline is gone (Nov 17, 2026)"

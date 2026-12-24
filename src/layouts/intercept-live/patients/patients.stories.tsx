@@ -12,6 +12,7 @@ import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser
 import { sampleClinicianViews, sampleShiftHandoff } from "../shift-handoff/sample-data/sample-shift-handoff";
 import { sampleDraftQuickRequest } from "../sample-data/sample-quick-request-drafter";
 import { sampleSavedQuickRequests } from "../sample-data/sample-quick-requests";
+import { sampleClinicianNetwork } from "../marketplace/clinician-network/sample-data/sample-clinician-network";
 import { sampleRequests } from "../marketplace/requests/sample-data/sample-requests";
 import { sampleOpenShifts, sampleScheduleShifts } from "../schedule/sample-data/sample-schedule";
 import { sampleMessageConversations, sampleNewConversationReplies } from "../messages/sample-data/sample-messages";
@@ -74,6 +75,7 @@ const meta = {
 		// The Sidebar's Schedule: the clinician's shifts and the open shifts they can take.
 		schedule: { shifts: sampleScheduleShifts, openShifts: sampleOpenShifts, onShiftAction: fn(), onNewRequest: fn() },
 		marketplaceRequests: { requests: sampleRequests },
+		clinicianNetwork: { clinicians: sampleClinicianNetwork },
 		// The Sidebar's Messages: every thread with the bedside, across the hospitals.
 		messages: {
 			conversations: sampleMessageConversations,

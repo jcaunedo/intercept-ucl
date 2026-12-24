@@ -13,8 +13,8 @@ import * as React from "react";
  * | `side`        | The left panel: `chat` (Ask Intercept Live) or `patients`     | `InterceptLive`           |
  * | `feed`        | `1` while the page's live feed is open                        | Census and Monitoring     |
  * | `filters`     | `1` while the page's Filters panel is open                    | Census and Monitoring     |
- * | `view`        | Marketplace › Requests' quick view other than All: `coverage`, `consults` (Shift coverage, Specialist consult), `open-shifts`, `waiting`, `agreements` | `RequestsPanel` |
- * | `layout`      | `calendar` while Marketplace › Requests shows its calendar (the table is the default) | `RequestsPanel`  |
+ * | `view`        | Marketplace › Requests' quick view other than All: `coverage`, `consults` (Shift coverage, Specialist consult), `open-shifts`, `waiting`, `agreements`; Clinician network's: `coverage`, `consults`, `flagged` | `RequestsPanel`, `ClinicianNetworkPanel` |
+ * | `layout`      | `calendar` while Marketplace › Requests shows its calendar, `cards` while Clinician network shows its cards (the table is each one's default) | `RequestsPanel`, `ClinicianNetworkPanel` |
  * | `period`      | The Requests calendar's view other than Month: `week`, `day`; only while the calendar shows | `RequestsPanel` |
  * | `status`      | The Requests calendar's status filter other than All statuses: `open`, `booked`, `completed`… | `RequestsCalendar` |
  *

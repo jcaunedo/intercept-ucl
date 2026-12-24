@@ -150,7 +150,7 @@ const sampleSpecialistNetwork: SpecialistNetwork = {
 			availability: { kind: "now" },
 			responseMinutes: 7,
 			activeConsults: 1,
-			consultsAt: { "Chadron Memorial": 6, "Sidney Regional": 2 },
+			consultsAt: { "Chadron Memorial": 6, "Sidney Regional": 2, "Alliance Community": 1 },
 		},
 		{
 			id: "moss",
@@ -177,6 +177,7 @@ const sampleSpecialistNetwork: SpecialistNetwork = {
 			availability: { kind: "off", until: "8:00 AM" },
 			responseMinutes: 15,
 			activeConsults: 0,
+			consultsAt: { "Chadron Memorial": 1 },
 		},
 		{
 			id: "porter",

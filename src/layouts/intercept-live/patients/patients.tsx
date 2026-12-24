@@ -30,6 +30,7 @@ import { seedFamilyQuestions, type FamilyQuestion } from "../family-update/famil
 import { MessagesPanel, type MessagesPanelProps } from "../messages/messages-panel";
 import { withBedsideConversations } from "../messages/bedside-conversations";
 import { SharedConversationsProvider } from "../messages/shared-conversations";
+import { ClinicianNetworkPanel, type ClinicianNetworkPanelProps } from "../marketplace/clinician-network/clinician-network-panel";
 import { RequestsPanel, type RequestsPanelProps } from "../marketplace/requests/requests-panel";
 import { SchedulePanel, type SchedulePanelProps } from "../schedule/schedule-panel";
 import {
@@ -123,6 +124,8 @@ type PatientsProps = Omit<InterceptLiveProps, "pages" | "defaultPage" | "shiftHa
 		schedule?: Omit<SchedulePanelProps, "hospitals">;
 		/** Every hospital's Marketplace requests. With them, the Marketplace's Requests lists them (PRD Marketplace MKT-040). */
 		marketplaceRequests?: Omit<RequestsPanelProps, "hospitals">;
+		/** Every independent clinician in the Marketplace. With them, the Marketplace's Clinician network lists them (PRD Marketplace MKT-041). */
+		clinicianNetwork?: Omit<ClinicianNetworkPanelProps, "hospitals">;
 		/** Every conversation, one per person at the hospitals. With them, the Sidebar's Messages opens the inbox (PRD Messages MSG-018). */
 		messages?: Omit<MessagesPanelProps, "hospitals">;
 		/**
@@ -177,6 +180,7 @@ function Patients({
 	notices,
 	schedule,
 	marketplaceRequests,
+	clinicianNetwork,
 	messages: messagesProp,
 	inbox,
 	analytics,
@@ -345,6 +349,9 @@ function Patients({
 						),
 						Schedule: schedule ? <SchedulePanel hospitals={hospitals} {...schedule} /> : undefined,
 						Requests: marketplaceRequests ? <RequestsPanel hospitals={hospitals} {...marketplaceRequests} /> : undefined,
+						"Clinician network": clinicianNetwork ? (
+							<ClinicianNetworkPanel hospitals={hospitals} {...clinicianNetwork} />
+						) : undefined,
 						Messages: messages ? (
 							<MessagesPanel hospitals={hospitals} patientRecords={patientRecords} patients={patients} {...messages} />
 						) : undefined,

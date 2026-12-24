@@ -4,6 +4,7 @@ import { expect, fn, waitFor, within } from "storybook/test";
 import monitoringMeta, { Default as MonitoringDefault } from "../../monitoring/monitoring.stories";
 import { clearPrototypeLocation } from "../../sample-data/prototype-links";
 import { Requests } from "./requests";
+import { sampleClinicianNetwork } from "../clinician-network/sample-data/sample-clinician-network";
 import { sampleRequests } from "./sample-data/sample-requests";
 
 // The Marketplace Requests layout (`requests.tsx`): Intercept Live's shell opened on Marketplace › Requests, so the
@@ -26,6 +27,7 @@ const meta = {
 	args: {
 		...monitoringMeta.args,
 		marketplaceRequests: { requests: sampleRequests },
+		clinicianNetwork: { clinicians: sampleClinicianNetwork },
 	},
 } satisfies Meta<typeof Requests>;
 

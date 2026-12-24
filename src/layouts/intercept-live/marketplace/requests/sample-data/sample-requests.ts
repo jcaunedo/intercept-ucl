@@ -1,3 +1,4 @@
+import { sampleShiftClinicians } from "../../sample-data/sample-shift-clinicians";
 import type { CoverageRequest, MarketplaceRequest, RequestAssignee, RequestClinician } from "../requests-panel";
 
 // Synthetic Marketplace requests across the five Nebraska hospitals (Intercept-Live `Marketplace - Requests` `491:7635`):
@@ -22,9 +23,23 @@ const kevinMarsh: RequestAssignee = { name: "Kevin Marsh, MD", role: "Critical C
 const margaretSimmons: RequestAssignee = { name: "Margaret Simmons, MD", role: "Critical Care Physician", initials: "MS", tone: 4 };
 
 const nebraska = "Licensed in Nebraska";
+
+/** The shifts a clinician has worked at a hospital, from the Clinician network's (`sample-shift-clinicians.ts`). */
+const shiftsWorked = (id: string, hospitalId: string) =>
+	sampleShiftClinicians.find((clinician) => clinician.id === id)?.shiftsAt?.[hospitalId] ?? 0;
 const bridgeportEligible: RequestClinician[] = [
-	{ ...kevinMarsh, id: "kevin-marsh", credentials: [nebraska, "Privileged at Bridgeport Valley"], shiftsHere: 6 },
-	{ ...margaretSimmons, id: "margaret-simmons", credentials: [nebraska, "Privileged at Bridgeport Valley"], shiftsHere: 2 },
+	{
+		...kevinMarsh,
+		id: "kevin-marsh",
+		credentials: [nebraska, "Privileged at Bridgeport Valley"],
+		shiftsHere: shiftsWorked("kevin-marsh", "bridgeport"),
+	},
+	{
+		...margaretSimmons,
+		id: "margaret-simmons",
+		credentials: [nebraska, "Privileged at Bridgeport Valley"],
+		shiftsHere: shiftsWorked("margaret-simmons", "bridgeport"),
+	},
 	{
 		name: "Emily Carter, DO",
 		role: "Critical Care Physician",
@@ -32,7 +47,7 @@ const bridgeportEligible: RequestClinician[] = [
 		tone: 6,
 		id: "emily-carter",
 		credentials: [nebraska, "Privileged at Bridgeport Valley"],
-		shiftsHere: 0,
+		shiftsHere: shiftsWorked("emily-carter", "bridgeport"),
 	},
 	{
 		name: "Brian Walsh, MD",
@@ -41,7 +56,7 @@ const bridgeportEligible: RequestClinician[] = [
 		tone: 3,
 		id: "brian-walsh",
 		credentials: [nebraska, "Privileged at Bridgeport Valley"],
-		shiftsHere: 4,
+		shiftsHere: shiftsWorked("brian-walsh", "bridgeport"),
 		conflict: "Booked at Alliance Community that day",
 	},
 ];
@@ -162,7 +177,7 @@ const sampleRequests: MarketplaceRequest[] = [
 		postedAt: ago(4 * DAY - 60),
 		activity: [
 			{ id: "c4-1", at: ago(4 * DAY - 60), text: "Posted by Sidney Regional", detail: "Lisa Morgan, Client Administrator" },
-			{ id: "c4-2", at: ago(4 * DAY - 61), text: "Shown to 1 eligible clinician in Open shifts" },
+			{ id: "c4-2", at: ago(4 * DAY - 61), text: "Shown to 3 eligible clinicians in Open shifts" },
 			{ id: "c4-3", at: c4.start, text: "Shift started with nobody booked" },
 		],
 	},
@@ -280,13 +295,16 @@ const poolByRole: Record<string, RequestAssignee[]> = {
 
 const idOf = (person: RequestAssignee) => person.name.split(",")[0].toLowerCase().replace(/\s+/g, "-");
 
-/** An open shift's eligible clinicians at a hospital: the role's pool, licensed in Nebraska and privileged there. */
+/**
+ * An open shift's eligible clinicians at a hospital: the role's pool, licensed in Nebraska and privileged there (every
+ * one of them is, in the Clinician network), with the shifts they've worked there.
+ */
 const eligibleAt = (hospitalId: string, role: string): RequestClinician[] =>
-	poolByRole[role].map((person, index) => ({
+	poolByRole[role].map((person) => ({
 		...person,
 		id: idOf(person),
 		credentials: [nebraska, `Privileged at ${hospitalNames[hospitalId]}`],
-		shiftsHere: (index * 3) % 7,
+		shiftsHere: shiftsWorked(idOf(person), hospitalId),
 	}));
 
 /** One more shift: `day` from today, `hours` Mountain Time, posted `postedDaysAgo`. */
