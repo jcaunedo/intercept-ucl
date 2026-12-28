@@ -727,7 +727,8 @@ function conditionDetails(condition: string, problems: ChartProblem[], source: s
 const ruled = "border-l border-border";
 
 // The problem list's grid, which the history tables share (user's calls: Problem a little wider; the other four "all
-// the same size"): Problem 300px, then Type, Onset, Clinical status and Care plan sharing the rest equally.
+// the same size"): Problem 300px, then Clinical status, Onset, Type and Care plan sharing the rest equally. The status is
+// second and the date third in every table of the Chart, so both read down one line (PRD Chart).
 const problemWidth = "w-75";
 
 
@@ -782,13 +783,13 @@ function ProblemTable({ problems, now }: { problems: ChartProblem[]; now: number
 						Problem
 					</TableHead>
 					<TableHead scope='col' className={cn("font-medium", ruled)}>
-						Type
+						Clinical status
 					</TableHead>
 					<TableHead scope='col' className={cn("font-medium", ruled)}>
 						Onset
 					</TableHead>
 					<TableHead scope='col' className={cn("font-medium", ruled)}>
-						Clinical status
+						Type
 					</TableHead>
 					<TableHead scope='col' className={cn("font-medium", ruled)}>
 						Care plan
@@ -810,9 +811,9 @@ function ProblemTable({ problems, now }: { problems: ChartProblem[]; now: number
 									<ProblemHistory problem={problem} now={now} />
 								</span>
 							</TableCell>
-							<TableCell className={cn("font-medium", ruled)}>{problem.type ? problemTypeLabels[problem.type] : "--"}</TableCell>
-							<TableCell className={ruled}>{problem.onset ?? "--"}</TableCell>
 							<TableCell className={ruled}>{problemStatusLabels[problem.status]}</TableCell>
+							<TableCell className={ruled}>{problem.onset ?? "--"}</TableCell>
+							<TableCell className={cn("font-medium", ruled)}>{problem.type ? problemTypeLabels[problem.type] : "--"}</TableCell>
 							<TableCell className={ruled}>{problem.carePlan ? carePlanLabels[problem.carePlan] : "--"}</TableCell>
 						</TableRow>
 					);
@@ -827,8 +828,8 @@ type HistoryRow = { name: React.ReactNode; date?: React.ReactNode; detail?: Reac
 
 /**
  * The Chart's tables (the medical, surgical and family history, imaging reports, social history, condition-specific
- * information), on the problem list's grid: the name spans its Problem and Type columns, the date its Onset, the
- * details its Clinical status and Care plan, or Clinical status alone when a status takes Care plan. Without a date
+ * information), on the problem list's grid: the name spans its Problem and Clinical status columns, the date its Onset, the
+ * details its Type and Care plan. A status, right after the name, sits under Clinical status, so nothing else moves. Without a date
  * column the details take its place too. So the rules line up between the cards at every width (user's call: "align
  * Clinical details"); a calc() width with a percentage is ignored in a fixed table, hence the colgroup. "—" where the
  * record has nothing.
@@ -841,7 +842,8 @@ function HistoryTable({
 	/** The headings; leave out `date` for a table without one, `status` for one without a status column. */
 	columns: { name: string; date?: string; detail: string; status?: string };
 }) {
-	const detailSpan = (columns.status ? 1 : 2) + (columns.date ? 0 : 1);
+	const nameSpan = columns.status ? 1 : 2;
+	const detailSpan = columns.date ? 2 : 3;
 
 	return (
 		<Table size='sm' className='min-w-[40rem] table-fixed [--table-head-h:2.125rem] [--table-head-py:0]'>
@@ -854,9 +856,14 @@ function HistoryTable({
 			</colgroup>
 			<TableHeader variant='flat'>
 				<TableRow className='hover:bg-transparent'>
-					<TableHead scope='col' colSpan={2} className='font-medium'>
+					<TableHead scope='col' colSpan={nameSpan} className='font-medium'>
 						{columns.name}
 					</TableHead>
+					{columns.status ? (
+						<TableHead scope='col' className={cn("font-medium", ruled)}>
+							{columns.status}
+						</TableHead>
+					) : null}
 					{columns.date ? (
 						<TableHead scope='col' className={cn("font-medium", ruled)}>
 							{columns.date}
@@ -865,27 +872,22 @@ function HistoryTable({
 					<TableHead scope='col' colSpan={detailSpan} className={cn("font-medium", ruled)}>
 						{columns.detail}
 					</TableHead>
-					{columns.status ? (
-						<TableHead scope='col' className={cn("font-medium", ruled)}>
-							{columns.status}
-						</TableHead>
-					) : null}
 				</TableRow>
 			</TableHeader>
 			<TableBody>
 				{rows.map((row, index) => (
 					<TableRow key={index} className='hover:bg-transparent'>
-						<TableCell colSpan={2} className='whitespace-normal'>
+						<TableCell colSpan={nameSpan} className='whitespace-normal'>
 							<span className='flex flex-wrap items-center gap-x-2 gap-y-1'>
 								{row.name}
 								{row.added ? <AddedBadge /> : null}
 							</span>
 						</TableCell>
+						{columns.status ? <TableCell className={ruled}>{row.status ?? "—"}</TableCell> : null}
 						{columns.date ? <TableCell className={cn("whitespace-normal", ruled)}>{row.date ?? "—"}</TableCell> : null}
 						<TableCell colSpan={detailSpan} className={cn("whitespace-normal", ruled)}>
 							{row.detail ?? "—"}
 						</TableCell>
-						{columns.status ? <TableCell className={ruled}>{row.status ?? "—"}</TableCell> : null}
 					</TableRow>
 				))}
 			</TableBody>
@@ -953,7 +955,7 @@ const reportParts = (report: ChartImagingReport) =>
 
 /**
  * The imaging and diagnostic reports, one `ImagingRow` each (intercept.ds `imaging-row`), on the problem list's grid:
- * Study over Problem and Type, Date over Onset, Status over Clinical status and Care plan (user's call).
+ * Study under Problem, Status under Clinical status, Date under Onset and the rest.
  */
 function ImagingTable({ reports, now }: { reports: ChartImagingReport[]; now: number | null }) {
 	return (
@@ -967,14 +969,14 @@ function ImagingTable({ reports, now }: { reports: ChartImagingReport[]; now: nu
 			</colgroup>
 			<TableHeader variant='flat'>
 				<TableRow className='hover:bg-transparent'>
-					<TableHead scope='col' colSpan={2} className='font-medium'>
+					<TableHead scope='col' className='font-medium'>
 						Study
 					</TableHead>
 					<TableHead scope='col' className={cn("font-medium", ruled)}>
-						Date
-					</TableHead>
-					<TableHead scope='col' colSpan={2} className={cn("font-medium", ruled)}>
 						Status
+					</TableHead>
+					<TableHead scope='col' colSpan={3} className={cn("font-medium", ruled)}>
+						Date
 					</TableHead>
 				</TableRow>
 			</TableHeader>
@@ -982,7 +984,7 @@ function ImagingTable({ reports, now }: { reports: ChartImagingReport[]; now: nu
 				{reports.map((report) => (
 					<ImagingRow
 						key={`${report.study}-${report.performedAt}`}
-						spans={{ study: 2, date: 1, status: 2 }}
+						spans={{ study: 1, status: 1, date: 3 }}
 						study={report.study}
 						marker={report.added ? <AddedBadge /> : undefined}
 						date={formatWhen(report.performedAt, now)}

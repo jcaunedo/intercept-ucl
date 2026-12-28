@@ -2,6 +2,8 @@ import * as React from "react";
 
 import type { AvatarFallbackProps } from "@/components/data-display/avatar";
 
+import type { LocationState } from "./location-state";
+
 // How a page opens a patient's details over itself (PRD Patient details PDP-001, PDP-015). The shell provides it; a page
 // calls it from a card, a list row or an alert. Outside the shell (a page's own story) there's no provider, and opening
 // a patient only calls the page's `onOpenPatient`.
@@ -22,9 +24,10 @@ type PatientNavigation = {
 	) => void;
 	/**
 	 * Opens a Sidebar page by its name ("Inbox", "Analytics"), closing a patient's page or an alert open over it: a
-	 * notice's Open Inbox or Open outcomes (Scenario 6). Does nothing for a page the layout doesn't render.
+	 * notice's Open Inbox or Open outcomes (Scenario 6). Does nothing for a page the layout doesn't render. `state` opens it
+	 * on a view of its own, by its address keys: Requests on one hospital's Agreements to process.
 	 */
-	openPage?: (page: string) => void;
+	openPage?: (page: string, state?: LocationState) => void;
 	/**
 	 * The patients the page shows now, in its order and filters. A patient opened without a list (an alert, a toast, the
 	 * live feed, the chat) gets this one, so the patient list is always there (Nov 3, 2026, user's call).

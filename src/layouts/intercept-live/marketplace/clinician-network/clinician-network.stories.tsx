@@ -39,6 +39,8 @@ export const Default: Story = {
 			await canvas.findByRole("heading", { level: 1, name: "22 clinicians across 5 hospitals · 5 flagged" }),
 		).toBeVisible();
 		const table = within(canvas.getByRole("table", { name: "Clinicians" }));
+		// Flags where the other Marketplace tables have Status: right after what names the row (MKT-008).
+		await expect(table.getAllByRole("columnheader")[1]).toHaveTextContent("Flags");
 		const rows = table.getAllByRole("row").slice(1);
 		// Flagged first, by last name: Brennan has no privileges anywhere.
 		await expect(rows[0]).toHaveTextContent("Gregory Brennan, MD");

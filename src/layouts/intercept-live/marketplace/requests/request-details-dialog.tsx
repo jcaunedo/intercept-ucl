@@ -17,6 +17,7 @@ import { formatRelativeDate } from "@/lib/relative-date";
 
 import { NoteField, RowForm } from "../../monitoring/triage-queue";
 import {
+	ActivityList,
 	AgreementBadge,
 	Assignee,
 	ConsultUrgency,
@@ -438,33 +439,9 @@ function AgreementSection({
 
 /** What has happened to the request, newest first (PRD Marketplace MKT-043). */
 function Activity({ request }: { request: MarketplaceRequest }) {
-	const activity = [...(request.activity ?? [])].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 	return (
 		<Section title='Activity'>
-			{activity.length ? (
-				<ol className='flex flex-col'>
-					{activity.map((item, index) => (
-						<li key={item.id} className='relative flex gap-3 pb-4 last:pb-0'>
-							{/* A dot per step, joined by a rule down to the next (older) one. */}
-							<span aria-hidden='true' className='relative flex w-2 shrink-0 justify-center pt-1.5'>
-								<span className='size-2 rounded-full bg-icon-subtle' />
-								{index < activity.length - 1 ? <span className='absolute top-4 -bottom-4 w-px bg-border' /> : null}
-							</span>
-							<div className='flex min-w-0 flex-1 items-start justify-between gap-4'>
-								<div className='flex min-w-0 flex-col gap-0.5'>
-									<span className='text-sm text-foreground'>{item.text}</span>
-									{item.detail ? <span className='text-xs text-muted-foreground'>{item.detail}</span> : null}
-								</div>
-								<span className='shrink-0 text-sm'>
-									<Posted at={item.at} />
-								</span>
-							</div>
-						</li>
-					))}
-				</ol>
-			) : (
-				<NoData>Nothing recorded yet</NoData>
-			)}
+			<ActivityList activity={request.activity} />
 		</Section>
 	);
 }

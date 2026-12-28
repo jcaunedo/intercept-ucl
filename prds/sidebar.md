@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 16, 2026
 Created by: Julio Caunedo
-Last updated: Dec 23, 2026
-Latest update: intercept.ds `sidebar` Role=Marketplace is Intercept oversight's side, renamed **Marketplace oversight** (Expanded and Collapsed), and no longer draws Open shifts; Requests shows the briefcase (NAV-022, NAV-OD-11). Why: its items were already Intercept oversight's list, and the design now matches what the prototype shows.
-Recent updates: Earlier, on Dec 22, 2026, the Marketplace's Clinician network and Contracts & billing came to show solid icons when current, as Requests does; neither the hospital side nor Intercept oversight's Marketplace Sidebar lists Open shifts any more (NAV-022), each finding them with Requests' Open shifts quick filter; and which workspaces each role has moved to the new PRD Roles (ROL-020).
+Last updated: Dec 28, 2026
+Latest update: Contracts & billing, in Intercept oversight's Marketplace, opens a built page: the hospitals' service agreements, with no amounts (NAV-022's ⚠️ **Risk:**, PRD Marketplace MKT-045). Why: only its billing half conflicts with SC-09.
+Recent updates: On Dec 23, 2026, intercept.ds `sidebar` Role=Marketplace became **Marketplace oversight**, with no Open shifts, and Requests shows the briefcase (NAV-022, NAV-OD-11). On Dec 22, the Marketplace's items came to show solid icons when current, and which workspaces each role has moved to the new PRD Roles (ROL-020).
 Scope: The left navigation (UCL Sidebar): its three workspaces (Clinical, Administration, Marketplace), the items each one shows, the workspace switcher, Ask Intercept Live's place in it, and the rail's states. Source: documents/Intercept Live — Left Nav Spec.md and intercept.ds `sidebar` (1001:544).
 Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, records where the design follows it and where it doesn't yet, and lists what's still open.
 -->
@@ -21,7 +21,7 @@ Purpose: Turns the Left Nav Spec into requirements and acceptance criteria, reco
 **Audience:** Every signed-in user, in each workspace they have (§2): intensivists, APPs and Critical Care RNs in Clinical; administrators and operations roles in Administration; Independent Clinicians in Marketplace  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** December 23, 2026
+**Last updated:** December 28, 2026
 
 ---
 
@@ -181,7 +181,7 @@ Two sides, clinicians who supply coverage and hospitals who need it, each with i
 
 ⚠️ **Gap:** neither the New coverage request button nor the clinician side is drawn in Figma; the clinician side is built in code for specialists (above).
 
-⚠️ **Risk:** SC-09 says no pricing, booking, take-rate or settlement is shown. **Contracts & billing** and **Earnings** would show them. Confirm with Intercept whether SC-09 still holds once the Marketplace ships (2027) or whether those items stay out of the prototype.
+⚠️ **Risk:** SC-09 says no pricing, booking, take-rate or settlement is shown. ~~**Contracts & billing** and~~ **Earnings** would show them. Contracts & billing shows the hospitals' service agreements with no amounts (PRD Marketplace MKT-045); its billing half would show them too. Confirm with Intercept whether SC-09 still holds once the Marketplace ships (2027) or whether those items stay out of the prototype.
 
 ### NAV-030 — Ask Intercept Live
 

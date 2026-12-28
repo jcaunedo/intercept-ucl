@@ -10,6 +10,7 @@ import {
 } from "../intercept-live";
 import { locationStateKeys, parseLocationList, type LocationState } from "../location-state";
 import { resetEscalations } from "../escalation/escalation-store";
+import { resetProcessedAgreements } from "../marketplace/processed-agreements";
 import { resetOrderDecisions } from "../patient-details/order-decisions";
 import { resetShiftHandoffs } from "../shift-handoff/shift-handoff-store";
 import type { ScenarioId } from "./use-sample-live-feed";
@@ -125,6 +126,7 @@ function clearPrototypeLocation({ onlyInTests = false } = {}) {
 		resetOrderDecisions();
 		resetShiftHandoffs();
 		resetEscalations();
+		resetProcessedAgreements();
 	}
 	const url = new URL(window.location.href);
 	for (const name of locationParams) url.searchParams.delete(name);

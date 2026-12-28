@@ -56,7 +56,7 @@ type ImagingRowProps = {
 	className?: string;
 };
 
-// The rule left of the Date and Status cells, as the Chart's tables have.
+// The rule left of the Status and Date cells, as the Chart's tables have.
 const ruled = "border-l border-border";
 
 /** "Liver: Normal size, no lesion." with its label medium, so a long CT's organs can be scanned. */
@@ -99,9 +99,9 @@ function ReportHistory({ study, history }: { study: string; history: ImagingRepo
 
 /**
  * For an imaging or diagnostic report (a CT, an X-ray, an echo) in a table, read by its impression, e.g. the Chart's
- * imaging reports: the study (with its history), when and its status, then a bar with the impression and who read it
+ * imaging reports: the study (with its history), its status and when, then a bar with the impression and who read it
  * that opens the report's parts in place (without `parts` it doesn't open). It renders two table rows, so it must go
- * inside a `TableBody`. For lab results, use LabResultsTable; for any other record that fits on one line with nothing
+ * inside a `TableBody`, under the headings Study, Status, Date in that order. For lab results, use LabResultsTable; for any other record that fits on one line with nothing
  * to open, a plain TableRow (ImagingRow is built from two).
  *
  * Figma: [intercept.ds › imaging-row](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1774-11303)
@@ -148,11 +148,11 @@ function ImagingRow({
 						{history?.length ? <ReportHistory study={study} history={history} /> : null}
 					</span>
 				</TableCell>
-				<TableCell colSpan={dateSpan} className={cn("whitespace-normal", ruled)}>
-					{date}
-				</TableCell>
 				<TableCell colSpan={statusSpan} className={cn("whitespace-normal", ruled)}>
 					{status}
+				</TableCell>
+				<TableCell colSpan={dateSpan} className={cn("whitespace-normal", ruled)}>
+					{date}
 				</TableCell>
 			</TableRow>
 			{/* The bar under the cells; the row's rule is under it. No row fill while open: the card says it. */}

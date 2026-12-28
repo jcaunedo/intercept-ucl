@@ -551,16 +551,16 @@ function AddressedRow({
 // The active orders are a grid in the Medications tab's format (`medications-section.tsx`, from the Labs tab's): a 34px
 // heading row, a rule between columns, 40px read-only rows, and its six columns (Details takes two), so the rules stay
 // put from one tab to the other. Every type has the same columns, so they share one grid, each under its own grid
-// section. No column hides when the page is narrow: under 832px the grid scrolls sideways.
+// section. Status is second, right after the order (PRD Orders PDR-060). No column hides when the page is narrow: under 832px the grid scrolls sideways.
 
 const ruled = "border-l border-border";
 
 const orderColumns: { label: string; span?: number }[] = [
 	{ label: "Order" },
+	{ label: "Status" },
 	{ label: "Details", span: 2 },
 	{ label: "Ordered by" },
 	{ label: "Ordered" },
-	{ label: "Status" },
 ];
 
 const COLUMNS = orderColumns.reduce((total, column) => total + (column.span ?? 1), 0);
@@ -650,6 +650,11 @@ function ActiveOrders({ orders, now }: { orders: PatientOrders; now: number | nu
 							{group.orders.map((order) => (
 								<TableRow key={order.id} className='hover:bg-transparent'>
 									<TableCell className='whitespace-normal'>{order.name}</TableCell>
+									<TableCell className={ruled}>
+										<Badge variant={orderStatusVariants[order.status] ?? "secondary"} size='xs'>
+											{order.status}
+										</Badge>
+									</TableCell>
 									<TableCell colSpan={2} className={cn("whitespace-normal tabular-nums", ruled)}>
 										{order.details}
 									</TableCell>
@@ -657,11 +662,6 @@ function ActiveOrders({ orders, now }: { orders: PatientOrders; now: number | nu
 									<TableCell className={cn("whitespace-normal tabular-nums", ruled)}>
 										{/* In a narrow column the date wraps before the time, never before its AM or PM. */}
 										{formatWhen(order.orderedAt, now).replace(/ (?=[AP]M$)/, "\u00a0")}
-									</TableCell>
-									<TableCell className={ruled}>
-										<Badge variant={orderStatusVariants[order.status] ?? "secondary"} size='xs'>
-											{order.status}
-										</Badge>
 									</TableCell>
 								</TableRow>
 							))}

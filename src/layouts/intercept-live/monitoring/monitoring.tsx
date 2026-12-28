@@ -28,6 +28,8 @@ import { MessagesPanel, hasUrgentUnread, unreadMessageCount, type MessagesPanelP
 import { withBedsideConversations } from "../messages/bedside-conversations";
 import { SharedConversationsProvider } from "../messages/shared-conversations";
 import { ClinicianNetworkPanel, type ClinicianNetworkPanelProps } from "../marketplace/clinician-network/clinician-network-panel";
+import { ContractsPanel, type ContractsPanelProps } from "../marketplace/contracts/contracts-panel";
+import { useNetworkWithAgreements } from "../marketplace/processed-agreements";
 import { RequestsPanel, type RequestsPanelProps } from "../marketplace/requests/requests-panel";
 import { SchedulePanel, type SchedulePanelProps } from "../schedule/schedule-panel";
 import { InterceptLive, type InterceptLivePage, type InterceptLiveProps, type OpenPatient } from "../intercept-live";
@@ -128,6 +130,8 @@ type MonitoringProps = Omit<InterceptLiveProps, "pages" | "defaultPage" | "shift
 		marketplaceRequests?: Omit<RequestsPanelProps, "hospitals">;
 		/** Every independent clinician in the Marketplace. With them, the Marketplace's Clinician network lists them (PRD Marketplace MKT-041). */
 		clinicianNetwork?: Omit<ClinicianNetworkPanelProps, "hospitals">;
+		/** Each hospital's service agreement. With them, the Marketplace's Contracts & billing lists them, with no amounts (PRD Marketplace MKT-045). */
+		serviceAgreements?: Omit<ContractsPanelProps, "hospitals" | "requests">;
 		/** Every conversation, one per person at the hospitals. With them, the Sidebar's Messages opens the inbox (PRD Messages MSG-018). */
 		messages?: Omit<MessagesPanelProps, "hospitals">;
 		/**
@@ -170,7 +174,7 @@ function Monitoring({
 	patientConsults,
 	onRaiseConcern,
 	onEscalatePatient,
-	specialistRequests,
+	specialistRequests: specialistRequestsProp,
 	familyUpdates,
 	onPathwayDecision,
 	onTransferDecision,
@@ -183,6 +187,7 @@ function Monitoring({
 	schedule,
 	marketplaceRequests,
 	clinicianNetwork,
+	serviceAgreements,
 	messages: messagesProp,
 	inbox,
 	analytics,
@@ -190,6 +195,7 @@ function Monitoring({
 	shiftHandoff,
 	...shell
 }: MonitoringProps) {
+	const specialistRequests = useNetworkWithAgreements(specialistRequestsProp, hospitals, marketplaceRequests?.requests);
 	// The family's messages from before the app opened join the store, so the Inbox lists them (FAM-021).
 	const familyQuestions = familyUpdates?.questions;
 	React.useEffect(() => {
@@ -431,6 +437,9 @@ function Monitoring({
 						) : undefined,
 						"Clinician network": clinicianNetwork ? (
 							<ClinicianNetworkPanel hospitals={hospitals} {...clinicianNetwork} />
+						) : undefined,
+						"Contracts & billing": serviceAgreements ? (
+							<ContractsPanel hospitals={hospitals} requests={marketplaceRequests?.requests} {...serviceAgreements} />
 						) : undefined,
 						Messages: messages ? (
 							<MessagesPanel

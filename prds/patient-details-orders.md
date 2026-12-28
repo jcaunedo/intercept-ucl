@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Dec 15, 2026
-Latest update: a care pathway an alert suggests shows here while it's undecided, its orders listed, with **Review pathway** ("Care pathways from an alert"); an APP's order that needs supervision routes to the intensivist, who co-signs or declines it here, and it still needs the hospital physician's signature after that ("PDR-062 — Scope of practice"); and an accepted recommendation is sent to the hospital's physician by name and becomes an active order once signed. Why: the clinician sees every suggestion in one place before deciding, no supervised order goes ahead on one signature, and what was accepted is visibly on its way.
-Recent updates: Earlier on Dec 15, 2026, the active orders became a grid in the Medications tab's format with the app's filter bar ("PDR-060 — Active orders", "Finding an order"), and the feature IDs this tab defines took its prefix, `PDR-` (PD-060 → PDR-060). On Dec 11, writing a new order was pointed to the new PRD Order entry.
+Last updated: Dec 28, 2026
+Latest update: in the active orders, **Status** is the second column, right after the order ("PDR-060 — Active orders"). Why: whether an order is active, collected or still pending is read next to its name, in the place the Patients and Marketplace tables have their status.
+Recent updates: On Dec 15, 2026, a care pathway an alert suggests started showing here while it's undecided, with **Review pathway** ("Care pathways from an alert"); an APP's order that needs supervision routes to the intensivist, who co-signs or declines it here ("PDR-062 — Scope of practice"); and an accepted recommendation goes to the hospital's physician by name and becomes an active order once signed. The same day the active orders became a grid in the Medications tab's format with the app's filter bar.
 Scope: The Orders tab of Patient details in Intercept Live (`OrdersSection`, src/layouts/intercept-live/patient-details/sections/orders-section.tsx): the AI agents' order recommendations and what the clinician decides on them, the patient's active orders from the hospital's EMR, and who may act on them. Moved out of PRD Patient details (§9 "Orders", its PDR-171 row in "3.2.1 Tab review", the Orders row of "Care plan and activity", PDP-AC-11 (now PDR-AC-01), PDP-AC-12 (now PDR-AC-02), PDP-OD-09 (now PDR-OD-01)).
 Purpose: One place for what the Orders tab shows and does, and for the scope-of-practice rules on it, so they aren't spread across the page's PRD or reopened.
 -->
@@ -128,7 +128,8 @@ Active orders aggregated from the hospital EMR: type, details, ordering clinicia
 - Under the filter bar, a line says they're read-only: "Orders from Sidney Regional are read-only here."
 - The orders are grouped by type, each type's count on its filter chip: Medications, Labs, Imaging, Respiratory, Nursing, Diet. A type with no orders isn't shown.
 - ~~The list is a table in a card, each order's details under its name.~~ ✅ **Resolved:** one grid in the Medications tab's format ([patient-details-medications.md](patient-details-medications.md), "What it shows"): the column headings once, each type's name in a band, then a row per order on one line.
-- The columns are **Order**, **Details**, **Ordered by**, **Ordered** and **Status**: each order shows its name and details ("Vancomycin", "1,250 mg IV every 12 h · pharmacy to dose"), who ordered it, when, and its status as the EMR names it (Active, Collected, Scheduled, Pending).
+- The columns are **Order**, **Status**, **Details**, **Ordered by** and **Ordered**: each order shows its name, its status as the EMR names it (Active, Collected, Scheduled, Pending), its details ("Vancomycin", "1,250 mg IV every 12 h · pharmacy to dose"), who ordered it and when.
+- ✅ **Resolved:** Status is second, right after the order, as on the Patients and Marketplace tables ([marketplace.md](marketplace.md), "MKT-008 — Status is the second column on every table", which has the full rationale). Whether an order is active, collected or still pending decides whether the rest of the row matters, so it's read next to the name; last, it was the farthest from it and the first column out of view when a narrow grid scrolls sideways.
 - ⚠️ **Gap:** OE-08 asks the list to reflect each order event from the EMR (new, modified, discontinued, PRN to scheduled, past due, not given). The list shows each order's current status only.
 
 ### Finding an order
@@ -216,7 +217,7 @@ The page's rules apply ([patient-details.md](patient-details.md), "Accessibility
 | PDR-AC-05 | **Decline recommendation** stays disabled until a reason is written; **Accept with changes** stays disabled until the order differs from the recommendation. |
 | PDR-AC-06 | Where the hospital allows write-back, an accepted recommendation shows "Sent to {physician} for signature", then "Signed in {EMR} by {physician}" once signed, and is then in Active orders. |
 | PDR-AC-07 | An agent with nothing to recommend says so and why. |
-| PDR-AC-08 | Active orders are read-only, grouped by type with counts, each with who ordered it, when and its status. |
+| PDR-AC-08 | Active orders are read-only, grouped by type with counts, each with its status right after its name, then its details, who ordered it and when. |
 | PDR-AC-09 | A decision on a recommendation survives a reload and shows on the Timeline's events lane (PDP-161). |
 | PDR-AC-10 | Picking **Labs** shows only the lab orders; **All** shows every type. Typing in **Search orders** leaves out the types with no match; with no match anywhere, the list says so with the search text. The recommendations don't change. |
 | PDR-AC-11 | A pathway an alert suggests is listed with its orders while undecided; **Review pathway** opens the Pathway panel with Accept and Decline. |

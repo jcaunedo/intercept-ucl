@@ -42,6 +42,8 @@ export const Default: Story = {
 	play: async ({ canvas, userEvent }) => {
 		await expect(await canvas.findByRole("heading", { level: 1, name: "25 requests across 5 hospitals · 8 waiting" })).toBeVisible();
 		const table = within(canvas.getByRole("table", { name: "Requests" }));
+		// Status right after what names the row, as on every Marketplace table (MKT-008).
+		await expect(table.getAllByRole("columnheader")[1]).toHaveTextContent("Status");
 		// Waiting first, oldest first: the open Bridgeport shift (4 days old), then Chadron's open APP shift (3 days old).
 		const rows = table.getAllByRole("row").slice(1);
 		// The discipline over its unit.

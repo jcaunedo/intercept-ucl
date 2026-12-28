@@ -26,6 +26,7 @@ import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { useInitialLocation, useLocationReport, useLocationState } from "../../location-state";
 import { SegmentedToggle } from "../../monitoring/view-controls";
 import { startOfDay } from "../../schedule/schedule-calendar";
+import { recordProcessedAgreement, useRequestsWithAgreements } from "../processed-agreements";
 import { RequestDetailsDialog } from "./request-details-dialog";
 import { RequestsCalendar, type RequestsCalendarView } from "./requests-calendar";
 import {
@@ -274,8 +275,10 @@ function RequestsHospitalTabs({
 	);
 }
 
-// The columns and their share of the table's width, from the design's widths (`491:7991`).
-const columnClassNames = ["w-[19%]", "w-[13%]", "w-[14%]", "w-[17%]", "w-[10%]", "w-[17%]", "w-[10%]"];
+// The columns and their share of the table's width: each its longest value plus about the same space after it, so the
+// table reads evenly spaced (DESIGN.md "Intercept Live › Marketplace Requests"). Status is second, right after what names
+// the row, as on every Marketplace table (PRD Marketplace MKT-008).
+const columnClassNames = ["w-[14%]", "w-[13%]", "w-[13%]", "w-[14%]", "w-[16%]", "w-[18%]", "w-[12%]"];
 
 /**
  * One request. A click anywhere on the row opens its details (as the Patients table's rows); the discipline is the
@@ -308,13 +311,13 @@ function RequestRow({
 					</button>
 				</CellLines>
 			</TableCell>
-			<TableCell className='truncate'>{kindWords[request.kind]}</TableCell>
-			<TableCell className='truncate'>{hospitalName}</TableCell>
-			<TableCell>{request.kind === "coverage" ? <ShiftWhen request={request} /> : <ConsultUrgency urgency={request.urgency} />}</TableCell>
 			<TableCell>
 				{/* The status alone: a consult's agreement to process shows in its details and under the chip, not on the row. */}
 				<RequestStatus request={request} />
 			</TableCell>
+			<TableCell className='truncate'>{kindWords[request.kind]}</TableCell>
+			<TableCell className='truncate'>{hospitalName}</TableCell>
+			<TableCell>{request.kind === "coverage" ? <ShiftWhen request={request} /> : <ConsultUrgency urgency={request.urgency} />}</TableCell>
 			<TableCell>
 				<Assignee assignee={request.assignee} />
 			</TableCell>
@@ -343,7 +346,9 @@ function RequestRow({
 function RequestsPanel({ hospitals, requests: givenRequests, onSendOffer, onProcessAgreement, currentUser }: RequestsPanelProps) {
 	// Re-renders on each minute, so Posted stays current on a page left open.
 	useCurrentMinute();
-	const [hospitalId, setHospitalId] = React.useState("all");
+	const [hospitalId, setHospitalId] = useLocationState<string>("hospital", "all", (value) =>
+		hospitals.some((hospital) => hospital.id === value) ? value : undefined,
+	);
 	const [grouped, setGrouped] = React.useState(false);
 	const [view, setView] = useLocationState<QuickViewId>("view", "all", parseQuickView);
 	const [query, setQuery] = React.useState("");
@@ -358,20 +363,16 @@ function RequestsPanel({ hospitals, requests: givenRequests, onSendOffer, onProc
 	const [calendarDate, setCalendarDate] = React.useState(() => startOfDay(new Date()));
 	// The offers sent from here, by request, until the app's data brings them back: shown as sent, and in the history.
 	const [sent, setSent] = React.useState<Record<string, { offer: ShiftOffer; activity: RequestActivity }[]>>({});
-	// The agreements processed from here, by consult, the same way.
-	const [processed, setProcessed] = React.useState<Record<string, { agreement: ConsultAgreement; activity: RequestActivity }>>({});
+	// The agreements processed, which Contracts & billing reads too.
+	const withAgreements = useRequestsWithAgreements(givenRequests);
 	// The request whose details are open; `shownId` keeps the last one while the modal animates out.
 	const [openId, setOpenId] = React.useState<string | null>(null);
 	const [shownId, setShownId] = React.useState<string | null>(null);
 
 	const requests = React.useMemo(
 		() =>
-			givenRequests.map((request): MarketplaceRequest => {
-				if (request.kind === "consult") {
-					const done = processed[request.id];
-					if (!done) return request;
-					return { ...request, agreement: done.agreement, activity: [...(request.activity ?? []), done.activity] };
-				}
+			withAgreements.map((request): MarketplaceRequest => {
+				if (request.kind === "consult") return request;
 				const own = sent[request.id];
 				if (!own?.length) return request;
 				return {
@@ -380,7 +381,7 @@ function RequestsPanel({ hospitals, requests: givenRequests, onSendOffer, onProc
 					activity: [...(request.activity ?? []), ...own.map((item) => item.activity)],
 				};
 			}),
-		[givenRequests, sent, processed],
+		[withAgreements, sent],
 	);
 	const shown = requests.find((request) => request.id === shownId);
 
@@ -412,18 +413,15 @@ function RequestsPanel({ hospitals, requests: givenRequests, onSendOffer, onProc
 	const processAgreement = (request: ConsultRequest, outcome: AgreementOutcome, reason?: string) => {
 		const at = new Date().toISOString();
 		const specialist = request.assignee?.name ?? "the specialist";
-		setProcessed((current) => ({
-			...current,
-			[request.id]: {
-				agreement: { outcome, at, by: currentUser, reason },
-				activity: {
-					id: `agreement-${at}`,
-					at,
-					text: outcome === "added" ? `${specialist} added to ${hospitalName(request.hospitalId)}’s agreements` : `Agreement not added`,
-					detail: [reason, currentUser ? `By ${currentUser}` : undefined].filter(Boolean).join(" · ") || undefined,
-				},
+		recordProcessedAgreement(request.id, {
+			agreement: { outcome, at, by: currentUser, reason },
+			activity: {
+				id: `agreement-${at}`,
+				at,
+				text: outcome === "added" ? `${specialist} added to ${hospitalName(request.hospitalId)}’s agreements` : `Agreement not added`,
+				detail: [reason, currentUser ? `By ${currentUser}` : undefined].filter(Boolean).join(" · ") || undefined,
 			},
-		}));
+		});
 		onProcessAgreement?.(request, outcome, reason);
 	};
 
@@ -603,17 +601,17 @@ function RequestsPanel({ hospitals, requests: givenRequests, onSendOffer, onProc
 									Discipline
 								</TableHead>
 								<TableHead scope='col' className={columnClassNames[1]}>
-									Type
-								</TableHead>
-								<TableHead scope='col' className={columnClassNames[2]}>
-									Hospital
-								</TableHead>
-								<TableSortHead scope='col' className={columnClassNames[3]} sorted={sortedAs("when")} onSort={() => sortBy("when")}>
-									When
-								</TableSortHead>
-								<TableHead scope='col' className={columnClassNames[4]}>
 									Status
 								</TableHead>
+								<TableHead scope='col' className={columnClassNames[2]}>
+									Type
+								</TableHead>
+								<TableHead scope='col' className={columnClassNames[3]}>
+									Hospital
+								</TableHead>
+								<TableSortHead scope='col' className={columnClassNames[4]} sorted={sortedAs("when")} onSort={() => sortBy("when")}>
+									When
+								</TableSortHead>
 								<TableHead scope='col' className={columnClassNames[5]}>
 									Assigned to
 								</TableHead>

@@ -932,7 +932,7 @@ function InterceptLive({
 			: null,
 	);
 	// The tab, panels and modals the parts report for the address (`location-state.tsx`).
-	const { store: locationStore, state: reportedLocation } = useLocationStateStore(defaultLocationState);
+	const { store: locationStore, state: reportedLocation, seed: seedLocation } = useLocationStateStore(defaultLocationState);
 	const chatOpen = leftPanel === "chat";
 	const setChatOpen = React.useCallback((open: boolean) => setLeftPanel(open ? "chat" : null), []);
 	const toggleLeftPanel = React.useCallback(
@@ -1380,8 +1380,9 @@ function InterceptLive({
 			},
 			// A page of the Sidebar, over whatever is open (a notice's Open Inbox or Open outcomes, Scenario 6), or one a page
 			// opens (Protocols' Virtual Sepsis). A page the layout doesn't build shows its empty state, as from the Sidebar.
-			openPage: (target) => {
+			openPage: (target, state) => {
 				if (!(target in emptyPages)) return;
+				if (state) seedLocation(state);
 				setOpenAlert((current) => (current ? { ...current, open: false } : current));
 				setOpenPatient(null);
 				setHandoffView(null);
@@ -1447,6 +1448,7 @@ function InterceptLive({
 			activeAlertsRequest,
 			alertPatientId,
 			shiftHandoff,
+			seedLocation,
 		],
 	);
 	// Fall risk's button (Nov 11, 2026, user's call: the popover's, wherever it shows): the patient's page with the fall

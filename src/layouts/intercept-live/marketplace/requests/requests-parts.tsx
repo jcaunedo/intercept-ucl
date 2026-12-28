@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/data-display/avatar";
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
+import { NoData } from "@/components/feedback/no-data";
 import { CircleAlertFilledIcon } from "@/components/icons/circle-alert-filled-icon";
 import { TriangleAlertSolidIcon } from "@/components/icons/triangle-alert-solid-icon";
 import { formatRelativeDate } from "@/lib/relative-date";
@@ -216,6 +217,17 @@ const hasAgreementToProcess = (request: MarketplaceRequest): request is ConsultR
 /** The expertise needed: a shift's role ("Intensivist"), a consult's specialty ("Neurology"). */
 const requestDiscipline = (request: MarketplaceRequest) => (request.kind === "coverage" ? request.role : request.specialty);
 
+/** "Kevin Marsh, MD" → "Marsh", for the alphabetical order. */
+const lastName = (person: RequestAssignee) => person.name.split(",")[0].trim().split(/\s+/).at(-1) ?? person.name;
+/** By last name, then by the whole name. */
+const byLastName = (a: RequestAssignee, b: RequestAssignee) => lastName(a).localeCompare(lastName(b)) || a.name.localeCompare(b.name);
+
+/** The person with their subspecialty after their role: "Neurologist · Vascular neurology". */
+const withSubspecialty = (person: RequestAssignee & { subspecialty?: string }): RequestAssignee => ({
+	...person,
+	role: person.subspecialty ? `${person.role} · ${person.subspecialty}` : person.role,
+});
+
 /* -------------------------------------------------------------------------- */
 /* Cells, shared by the table and the request's details                       */
 /* -------------------------------------------------------------------------- */
@@ -312,9 +324,37 @@ function Assignee({ assignee }: { assignee?: RequestAssignee }) {
 			</Avatar>
 			<div className='flex min-w-0 flex-col gap-1 leading-4'>
 				<span className='truncate font-semibold'>{assignee.name}</span>
-				<span className='truncate text-muted-foreground'>{assignee.role}</span>
+				<span className='truncate font-normal text-muted-foreground'>{assignee.role}</span>
 			</div>
 		</div>
+	);
+}
+
+/** What has happened to a request or an agreement, newest first (PRD Marketplace MKT-043): a dot per step, joined by a rule. */
+function ActivityList({ activity = [] }: { activity?: RequestActivity[] }) {
+	if (!activity.length) return <NoData>Nothing recorded yet</NoData>;
+	const newestFirst = [...activity].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+	return (
+		<ol className='flex flex-col'>
+			{newestFirst.map((item, index) => (
+				<li key={item.id} className='relative flex gap-3 pb-4 last:pb-0'>
+					{/* A dot per step, joined by a rule down to the next (older) one. */}
+					<span aria-hidden='true' className='relative flex w-2 shrink-0 justify-center pt-1.5'>
+						<span className='size-2 rounded-full bg-icon-subtle' />
+						{index < newestFirst.length - 1 ? <span className='absolute top-4 -bottom-4 w-px bg-border' /> : null}
+					</span>
+					<div className='flex min-w-0 flex-1 items-start justify-between gap-4'>
+						<div className='flex min-w-0 flex-col gap-0.5'>
+							<span className='text-sm text-foreground'>{item.text}</span>
+							{item.detail ? <span className='text-xs text-muted-foreground'>{item.detail}</span> : null}
+						</div>
+						<span className='shrink-0 text-sm'>
+							<Posted at={item.at} />
+						</span>
+					</div>
+				</li>
+			))}
+		</ol>
 	);
 }
 
@@ -329,6 +369,9 @@ function Posted({ at }: { at: string }) {
 }
 
 export {
+	ActivityList,
+	byLastName,
+	withSubspecialty,
 	AgreementBadge,
 	Assignee,
 	CellLines,

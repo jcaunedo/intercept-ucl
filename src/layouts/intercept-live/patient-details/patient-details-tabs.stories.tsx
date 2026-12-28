@@ -313,6 +313,31 @@ export const Chart: Story = {
 };
 
 /**
+ * A medical history with a condition that's over: Status shows, right after the condition, as in the problem list and
+ * the imaging reports, and the date is third in all of them. Sarah Miller's (`p1`) gestational diabetes is resolved.
+ */
+export const ChartPastCondition: Story = {
+	args: { ...patientTab("p1"), section: "chart" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const headings = (name: string) =>
+			within(canvas.getByRole("region", { name })).getAllByRole("columnheader").map((head) => head.textContent);
+		const medical = within(await canvas.findByRole("region", { name: "Medical history" }));
+		await expect(headings("Problem list")).toEqual(["Problem", "Clinical status", "Onset", "Type", "Care plan"]);
+		await expect(headings("Imaging & diagnostic reports")).toEqual(["Study", "Status", "Date"]);
+		await expect(medical.getAllByRole("columnheader").map((head) => head.textContent)).toEqual([
+			"Condition",
+			"Status",
+			"Diagnosed",
+			"Clinical details",
+		]);
+		const cells = within(medical.getByRole("row", { name: /Gestational diabetes/ })).getAllByRole("cell");
+		await expect(cells[1]).toHaveTextContent("Resolved");
+		await expect(cells[2]).toHaveTextContent("1998");
+	},
+};
+
+/**
  * Care Plan: the hospital's plan of care, the filter bar on top (the search, then the Summary's chips, which are the
  * filters), then each problem with its
  * goals, interventions, investigations, pathways and actions.

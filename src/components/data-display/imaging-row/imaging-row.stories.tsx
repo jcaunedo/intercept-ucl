@@ -56,10 +56,10 @@ function ReportsTable({ children }: { children: React.ReactNode }) {
 						Study
 					</TableHead>
 					<TableHead scope='col' className='border-l border-border font-medium'>
-						Date
+						Status
 					</TableHead>
 					<TableHead scope='col' className='border-l border-border font-medium'>
-						Status
+						Date
 					</TableHead>
 				</TableRow>
 			</TableHeader>

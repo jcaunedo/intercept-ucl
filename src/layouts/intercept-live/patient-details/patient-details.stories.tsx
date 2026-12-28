@@ -1033,6 +1033,14 @@ export const OrderFilters: Story = {
 		const canvas = within(canvasElement);
 		await userEvent.click(await canvas.findByRole("tab", { name: "Orders" }));
 		const active = within(await canvas.findByRole("region", { name: "Active orders" }));
+		// Status right after the order.
+		await expect(active.getAllByRole("columnheader").map((head) => head.textContent)).toEqual([
+			"Order",
+			"Status",
+			"Details",
+			"Ordered by",
+			"Ordered",
+		]);
 		const bar = within(active.getByRole("group", { name: "Active order filters" }));
 		const all = bar.getByRole("button", { name: /^All/ });
 		const labs = bar.getByRole("button", { name: /^Labs/ });

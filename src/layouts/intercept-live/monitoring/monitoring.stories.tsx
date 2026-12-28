@@ -20,6 +20,7 @@ import { sampleClinicianViews, sampleShiftHandoff } from "../shift-handoff/sampl
 import type { HandoffPatient } from "../shift-handoff/shift-handoff-data";
 import { resetShiftHandoffs, sendShiftHandoff } from "../shift-handoff/shift-handoff-store";
 import { sampleClinicianNetwork } from "../marketplace/clinician-network/sample-data/sample-clinician-network";
+import { sampleServiceAgreements } from "../marketplace/contracts/sample-data/sample-service-agreements";
 import { sampleRequests } from "../marketplace/requests/sample-data/sample-requests";
 import { sampleOpenShifts, sampleScheduleShifts } from "../schedule/sample-data/sample-schedule";
 import { sampleMessageConversations, sampleNewConversationReplies } from "../messages/sample-data/sample-messages";
@@ -72,6 +73,7 @@ const meta = {
 		schedule: { shifts: sampleScheduleShifts, openShifts: sampleOpenShifts, onShiftAction: fn(), onNewRequest: fn() },
 		marketplaceRequests: { requests: sampleRequests },
 		clinicianNetwork: { clinicians: sampleClinicianNetwork },
+		serviceAgreements: { agreements: sampleServiceAgreements },
 		// The Sidebar's Messages: every thread with the bedside, across the hospitals.
 		messages: {
 			conversations: sampleMessageConversations,
