@@ -12,7 +12,7 @@ import { Typography } from "@/components/typography/typography";
 import { expandVariants, fadeVariants, revealVariants, useExpandClip, useMotionPreference } from "@/lib/motion";
 import { formatRelativeDate } from "@/lib/relative-date";
 
-import { canCancelRequest } from "../marketplace-requests";
+import { canCancelRequest, isToApprove } from "../marketplace-requests";
 import { ReasonForm } from "../reason-form";
 import {
 	ActivityList,
@@ -27,6 +27,7 @@ import {
 	RequestStatus,
 	ShiftWhen,
 	type AgreementOutcome,
+	type BookingAnswer,
 	type ConsultOffer,
 	type ConsultOfferStatus,
 	type ConsultRequest,
@@ -56,6 +57,13 @@ const notAddedReasons = ["The hospital declined", "The specialist declined", "Te
 
 // Why a hospital no longer needs a shift covered (⚠️ PRD Marketplace MKT-031, an assumption).
 const cancelRequestReasons = ["Covered by the hospital's own staff", "No longer needed", "Posted by mistake"];
+
+// Why a hospital doesn't approve a clinician for a shift; the clinician reads it (⚠️ PRD Marketplace MKT-035, an assumption).
+const declineReasons = [
+	"Needs different experience",
+	"Prefer someone who has worked here before",
+	"Too close to another shift",
+];
 
 /* -------------------------------------------------------------------------- */
 /* Parts                                                                      */
@@ -96,6 +104,24 @@ function Person({ person, line }: { person: RequestAssignee; line?: React.ReactN
 	);
 }
 
+/** Their role and the shifts they've worked here, over why they're eligible: the hospital's or Intercept's basis to choose. */
+function ClinicianLine({ clinician }: { clinician: RequestAssignee & Partial<Pick<RequestClinician, "shiftsHere" | "credentials">> }) {
+	const { shiftsHere } = clinician;
+	const history =
+		shiftsHere === undefined ? null : shiftsHere ? `${shiftsHere} ${shiftsHere === 1 ? "shift" : "shifts"} here` : "No shifts here yet";
+	return (
+		<>
+			{[clinician.role, history].filter(Boolean).join(" · ")}
+			{clinician.credentials?.length ? (
+				<>
+					<br />
+					{clinician.credentials.join(" · ")}
+				</>
+			) : null}
+		</>
+	);
+}
+
 /** "Offer sent · 2 days ago", the exact time in its tooltip. */
 function OfferSent({ at, ref }: { at: string; ref?: React.Ref<HTMLSpanElement> }) {
 	const { label, title } = formatRelativeDate(at);
@@ -127,25 +153,9 @@ function EligibleClinician({
 		if (justSent && sentAt) sentRef.current?.focus();
 	}, [justSent, sentAt]);
 
-	const history =
-		clinician.shiftsHere === undefined
-			? null
-			: clinician.shiftsHere
-				? `${clinician.shiftsHere} ${clinician.shiftsHere === 1 ? "shift" : "shifts"} here`
-				: "No shifts here yet";
-
 	return (
 		<li className='flex items-center justify-between gap-4 py-3'>
-			<Person
-				person={clinician}
-				line={
-					<>
-						{[clinician.role, history].filter(Boolean).join(" · ")}
-						<br />
-						{clinician.credentials.join(" · ")}
-					</>
-				}
-			/>
+			<Person person={clinician} line={<ClinicianLine clinician={clinician} />} />
 			{sentAt ? (
 				<OfferSent at={sentAt} ref={sentRef} />
 			) : clinician.conflict ? (
@@ -169,6 +179,132 @@ function EligibleClinician({
 }
 
 /**
+ * A clinician's request to take a shift, at a hospital that approves each booking (PRD Marketplace MKT-035): who, why
+ * they're eligible and since when they wait, with Approve and Decline for the hospital (`onAnswer`). Declining asks why.
+ * Once answered, what was decided, by whom and when, while it still holds. Without `onAnswer` (Intercept oversight), it
+ * says the hospital hasn't answered: only the hospital does.
+ */
+function BookingRequestSection({
+	request,
+	hospitalName,
+	onAnswer,
+}: {
+	request: CoverageRequest;
+	hospitalName: string;
+	onAnswer?: (request: CoverageRequest, answer: { approve: true } | { approve: false; reason: string }) => void;
+}) {
+	const [declining, setDeclining] = React.useState(false);
+	// The buttons go once it's answered, so focus moves to what replaced them rather than falling to the page.
+	const [justAnswered, setJustAnswered] = React.useState(false);
+	const answerRef = React.useRef<HTMLParagraphElement>(null);
+	const waiting = request.status === "awaiting" ? request.bookingRequest : undefined;
+	React.useEffect(() => {
+		if (justAnswered && !waiting) answerRef.current?.focus();
+	}, [justAnswered, waiting]);
+	const answer = (next: { approve: true } | { approve: false; reason: string }) => {
+		setJustAnswered(true);
+		setDeclining(false);
+		onAnswer?.(request, next);
+	};
+
+	const last = request.bookingAnswers?.at(-1);
+	if (!waiting) {
+		// Only while it holds: a booking cancelled since, or a declined shift someone else took, says so by its status.
+		const holds =
+			last && (last.outcome === "approved" ? request.status === "booked" && request.assignee?.name === last.clinician.name : request.status === "open");
+		if (!last || !holds) return null;
+		return (
+			<Section title='Booking request'>
+				<BookingAnswerLine answer={last} ref={answerRef} />
+			</Section>
+		);
+	}
+
+	const { clinician } = waiting;
+	const known = request.eligible?.find((person) => person.name === clinician.name);
+	const { label, title } = formatRelativeDate(waiting.at);
+	return (
+		<Section title='Booking request'>
+			<div className='flex items-center justify-between gap-4 border-y border-border py-3'>
+				<Person person={clinician} line={<ClinicianLine clinician={known ?? clinician} />} />
+				<span title={title} className='shrink-0 text-sm text-muted-foreground'>
+					Requested · {label}
+				</span>
+			</div>
+			{onAnswer && isToApprove(request) ? (
+				<>
+					<p className='text-sm text-muted-foreground'>
+						Approve to book {clinician.name}. If you decline, the shift opens again to the other eligible clinicians and{" "}
+						{clinician.name} sees your reason. They’re told your answer right away.
+					</p>
+					<div className='flex flex-wrap gap-2'>
+						<Button
+							variant='outline'
+							size='sm'
+							aria-expanded={declining}
+							onClick={() => setDeclining((open) => !open)}
+							className='aria-expanded:bg-accent'
+						>
+							<XIcon />
+							Decline
+						</Button>
+						<Button size='sm' onClick={() => answer({ approve: true })}>
+							<CheckIcon />
+							Approve
+						</Button>
+					</div>
+					<AnimatePresence initial={false}>
+						{declining ? (
+							<ReasonForm
+								key='decline'
+								question='Why not?'
+								reasons={declineReasons}
+								submitLabel='Decline'
+								onCancel={() => setDeclining(false)}
+								onSubmit={(reason) => answer({ approve: false, reason })}
+							/>
+						) : null}
+					</AnimatePresence>
+				</>
+			) : (
+				<p className='text-sm text-muted-foreground'>{hospitalName} approves each booking and hasn’t answered yet.</p>
+			)}
+		</Section>
+	);
+}
+
+/** "Approved: Lauren Bennett, RN is booked · Nancy Hollis · Just now". */
+function BookingAnswerLine({ answer, ref }: { answer: BookingAnswer; ref?: React.Ref<HTMLParagraphElement> }) {
+	const { prefersReducedMotion } = useMotionPreference();
+	const when = formatRelativeDate(answer.at);
+	const approved = answer.outcome === "approved";
+	return (
+		<motion.p
+			ref={ref}
+			tabIndex={-1}
+			variants={prefersReducedMotion ? fadeVariants : revealVariants}
+			initial='initial'
+			animate='animate'
+			className='flex items-start gap-1.5 text-sm text-foreground outline-none'
+		>
+			<span className='flex h-[1lh] shrink-0 items-center'>
+				{approved ? (
+					<CheckIcon aria-hidden='true' className='size-4 text-success' />
+				) : (
+					<XIcon aria-hidden='true' className='size-4 text-icon' />
+				)}
+			</span>
+			<span>
+				{approved ? `Approved: ${answer.clinician.name} is booked` : `${answer.clinician.name} not approved: ${answer.reason}`}
+				<span className='text-muted-foreground'>
+					{answer.by ? ` · ${answer.by}` : ""} · <span title={when.title}>{when.label}</span>
+				</span>
+			</span>
+		</motion.p>
+	);
+}
+
+/**
  * An open shift's matching (PRD Marketplace MKT-044): how many clinicians are eligible and how many of them are
  * available, and the offers sent, by default. Someone authorized to (`canReview`) opens the clinicians themselves with
  * Review clinicians, each with Send offer.
@@ -177,10 +313,13 @@ function ShiftMatching({
 	request,
 	canReview,
 	own,
+	approver,
 	onSendOffer,
 }: {
 	request: CoverageRequest;
 	canReview: boolean;
+	/** The hospital, when its policy approves each booking (MKT-035): "Your hospital", "Sidney Regional". */
+	approver?: string;
 	/** The hospital looks at its own shift: "your hospital's policy". */
 	own?: boolean;
 	onSendOffer: (request: CoverageRequest, clinician: RequestClinician) => void;
@@ -204,8 +343,10 @@ function ShiftMatching({
 						<Detail label='Offers sent'>{offered}</Detail>
 					</dl>
 					<p className='text-sm text-muted-foreground'>
-						They see this shift in Open shifts and book it at once, unless {own ? "your" : "the"} hospital’s policy asks to approve each
-						booking.{canReview ? " Send offer asks one of them directly." : ""}
+						{approver
+							? `They see this shift in Open shifts and request it. ${approver} approves each booking.`
+							: `They see this shift in Open shifts and book it at once, unless ${own ? "your" : "the"} hospital’s policy asks to approve each booking.`}
+						{canReview ? " Send offer asks one of them directly." : ""}
 					</p>
 					{canReview ? (
 						<>
@@ -417,14 +558,15 @@ function CancelRequest({
 }) {
 	const [cancelling, setCancelling] = React.useState(false);
 	const booked = request.assignee;
+	const told = booked ?? request.bookingRequest?.clinician;
 	const words = booked
 		? { title: "Cancel this shift", action: "Cancel shift", keep: "Keep shift" }
 		: { title: "Cancel this request", action: "Cancel request", keep: "Keep request" };
 	return (
 		<Section title={words.title}>
 			<p className='text-sm text-muted-foreground'>
-				{booked
-					? `${booked.name} booked it. They’re told right away, with your reason, other open shifts they can take and who to contact${contact ? `: ${contact.name}, ${contact.phone}` : ""}.`
+				{told
+					? `${told.name} ${booked ? "booked" : "requested"} it. They’re told right away, with your reason, other open shifts they can take and who to contact${contact ? `: ${contact.name}, ${contact.phone}` : ""}.`
 					: "If you no longer need it covered. Clinicians stop seeing it in Open shifts."}
 			</p>
 			<div>
@@ -493,13 +635,18 @@ type RequestDetailsDialogProps = {
 	canProcessAgreements?: boolean;
 	/** The hospital cancels its own shift, open or booked, with why (PRD Marketplace MKT-031, MKT-034). Without it, it can't. */
 	onCancelRequest?: (request: CoverageRequest, reason: string) => void;
+	/** The hospital's policy approves each booking (PRD Marketplace MKT-035). */
+	approvesBookings?: boolean;
+	/** The hospital answers a clinician who requested its shift (PRD Marketplace MKT-035). Without it, it only shows. */
+	onAnswerBookingRequest?: (request: CoverageRequest, answer: { approve: true } | { approve: false; reason: string }) => void;
 	/** The hospital's contact, which a clinician whose shift it cancels is given. */
 	hospitalContact?: HospitalContact;
 };
 
 /**
  * A request's details in a modal, for Intercept oversight and the hospital that posted it: the discipline and unit as its title with the status, then
- * the request's particulars (type, hospital, when, posted, who it's assigned to); then Matching: an open shift's
+ * the request's particulars (type, hospital, when, posted, who it's assigned to); then, at a hospital that approves each
+ * booking, the clinician who requested the shift, with Approve and Decline for the hospital; then Matching: an open shift's
  * eligible and available counts, with its clinicians and Send offer behind Review clinicians for someone authorized, or
  * a consult's offers, read only; a consult taken outside the hospital's service agreements, its Agreement, which the
  * Curator processes (`canProcessAgreements`); then Activity, its history newest first, and, for the hospital, a way to
@@ -515,6 +662,8 @@ function RequestDetailsDialog({
 	onProcessAgreement,
 	canProcessAgreements = false,
 	onCancelRequest,
+	approvesBookings = false,
+	onAnswerBookingRequest,
 	hospitalContact,
 }: RequestDetailsDialogProps) {
 	return (
@@ -573,12 +722,22 @@ function RequestDetailsDialog({
 							) : null}
 
 							{request.kind === "coverage" ? (
+								<BookingRequestSection
+									key={`${request.id}-booking`}
+									request={request}
+									hospitalName={hospitalName}
+									onAnswer={onAnswerBookingRequest}
+								/>
+							) : null}
+
+							{request.kind === "coverage" ? (
 								isOpenShift(request) ? (
 									<ShiftMatching
 										key={request.id}
 										request={request}
 										canReview={canReviewClinicians}
 										own={Boolean(onCancelRequest)}
+										approver={approvesBookings ? (onCancelRequest ? "Your hospital" : hospitalName) : undefined}
 										onSendOffer={onSendOffer}
 									/>
 								) : null

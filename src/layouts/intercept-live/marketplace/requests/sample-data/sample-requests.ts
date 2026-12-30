@@ -10,6 +10,8 @@ import type { CoverageRequest, MarketplaceRequest, RequestAssignee, RequestClini
 // (Agreements to process); the specialists are the specialist network's (Nolan, Garrison, Fleming, Porter…), with its
 // tones. Each request has its history (MKT-043); Bridgeport's open shift has its eligible clinicians, one already
 // offered it, one booked elsewhere that day, and each consult the offers it went out as (MKT-044).
+// Sidney approves each booking (MKT-035; `approvesBookings` in `sample-workspace.ts`), so one of its shifts is Awaiting
+// approval and its booked ones were requested, then approved.
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -293,7 +295,10 @@ const hospitalNames: Record<string, string> = {
 const eligibleAt = (hospitalId: string, role: string): RequestClinician[] =>
 	eligibleClinicians({ hospitalId, role }, sampleClinicianNetwork, sampleHospitals.find((hospital) => hospital.id === hospitalId));
 
-/** One more shift: `day` from today, `hours` Mountain Time, posted `postedDaysAgo`. */
+/**
+ * One more shift: `day` from today, `hours` Mountain Time, posted `postedDaysAgo`. `person` took it, or, on one Awaiting
+ * approval, requested it.
+ */
 function coverage(
 	id: string,
 	hospitalId: string,
@@ -303,12 +308,16 @@ function coverage(
 	hours: [number, number],
 	status: CoverageRequest["status"],
 	postedDaysAgo: number,
-	assignee?: RequestAssignee,
+	person?: RequestAssignee,
 ): CoverageRequest {
 	const when = shift(day, hours[0], hours[1]);
 	const posted = ago(postedDaysAgo * DAY);
 	const hospital = hospitalNames[hospitalId];
 	const eligible = eligibleAt(hospitalId, role);
+	const waiting = status === "open" || status === "awaiting";
+	// Sidney's policy approves each booking; everywhere else a clinician books at once.
+	const { approvesBookings, contact } = sampleHospitals.find((item) => item.id === hospitalId) ?? {};
+	const tookAt = ago(postedDaysAgo * DAY - 6 * 60);
 	return {
 		kind: "coverage",
 		id: `req-${id}`,
@@ -318,15 +327,19 @@ function coverage(
 		...when,
 		status,
 		postedAt: posted,
-		assignee,
-		// A booked one too: it's open again if its clinician cancels.
-		eligible: status === "open" || status === "booked" ? eligible : undefined,
+		assignee: status === "awaiting" ? undefined : person,
+		bookingRequest: status === "awaiting" && person ? { clinician: person, at: tookAt } : undefined,
+		// A booked or requested one too: it's open again if its clinician cancels or the hospital declines.
+		eligible: waiting || status === "booked" ? eligible : undefined,
 		activity: [
 			{ id: `${id}-1`, at: posted, text: `Posted by ${hospital}` },
-			...(status === "open"
+			...(waiting
 				? [{ id: `${id}-2`, at: ago(postedDaysAgo * DAY - 1), text: `Shown to ${eligible.length} eligible ${eligible.length === 1 ? "clinician" : "clinicians"} in Open shifts` }]
 				: []),
-			...(assignee ? [{ id: `${id}-3`, at: ago(postedDaysAgo * DAY - 6 * 60), text: `Booked by ${assignee.name}` }] : []),
+			...(person ? [{ id: `${id}-3`, at: tookAt, text: `${approvesBookings ? "Requested" : "Booked"} by ${person.name}` }] : []),
+			...(person && approvesBookings && status !== "awaiting"
+				? [{ id: `${id}-approved`, at: ago(postedDaysAgo * DAY - 9 * 60), text: `Approved by ${hospital}`, detail: `By ${contact?.name}` }]
+				: []),
 			...(status === "completed" ? [{ id: `${id}-4`, at: when.end, text: "Shift completed" }] : []),
 			...(status === "cancelled"
 				? [{ id: `${id}-5`, at: ago(DAY), text: `Cancelled by ${hospital}`, detail: "Covered by the hospital's own staff" }]
@@ -376,6 +389,8 @@ const moreShifts: CoverageRequest[] = [
 	},
 	offered(coverage("c28", "chadron", "Cardiologist", "ICU", 9, [19, 7], "open", 2), drGarrison, "garrison", 3 * 60),
 	coverage("c29", "regional-west", "Cardiologist", "ICU", 11, [7, 19], "open", 0.8),
+	// Awaiting approval: requested by a nurse who has worked there, waiting for Sidney's answer (MKT-035).
+	coverage("c30", "sidney", "Critical Care RN", "ICU", 9, [7, 19], "awaiting", 0.5, laurenBennett),
 ];
 
 sampleRequests.push(...moreShifts);

@@ -3,8 +3,12 @@ import * as React from "react";
 import type { ConsultHours, NetworkClinician } from "./clinician-network/clinician-network-panel";
 import { useRequestsWithAgreements } from "./processed-agreements";
 import {
+	bookingAnswerFor,
 	isOpenShift,
+	wasDeclined,
+	type BookingAnswer,
 	type BookingCancellation,
+	type BookingRequest,
 	type CoverageRequest,
 	type MarketplaceRequest,
 	type RequestActivity,
@@ -44,14 +48,14 @@ const time = (iso: string) => new Date(iso).getTime();
 const overlap = (a: Pick<Shift, "start" | "end">, b: Pick<Shift, "start" | "end">) =>
 	time(a.start) < time(b.end) && time(b.start) < time(a.end);
 
-/** The shift a clinician already has at that time, if any. */
+/** The shift a clinician already has at that time, if any: booked, or requested and waiting for the hospital's answer (MKT-035). */
 const bookedAtThatTime = (name: string, shift: Pick<Shift, "start" | "end"> & { id?: string }, requests: MarketplaceRequest[]) =>
 	requests.find(
 		(request): request is CoverageRequest =>
 			request.kind === "coverage" &&
 			request.id !== shift.id &&
-			request.status === "booked" &&
-			request.assignee?.name === name &&
+			((request.status === "booked" && request.assignee?.name === name) ||
+				(request.status === "awaiting" && request.bookingRequest?.clinician.name === name)) &&
 			overlap(request, shift),
 	);
 
@@ -75,7 +79,8 @@ const eligibleClinicians = (
 		}));
 
 /**
- * The open shifts with who among their eligible clinicians is booked at that time (MKT-044). `ownHospitalId`: for a
+ * The open shifts with who among their eligible clinicians can't take them: booked at that time, or declined for that
+ * shift by the hospital (MKT-044, MKT-035). `ownHospitalId`: for a
  * hospital's side, which isn't told where else a clinician is booked (MKT-031).
  */
 function withConflicts(requests: MarketplaceRequest[], hospitals: RequestsHospital[], ownHospitalId?: string): MarketplaceRequest[] {
@@ -84,13 +89,16 @@ function withConflicts(requests: MarketplaceRequest[], hospitals: RequestsHospit
 		return {
 			...request,
 			eligible: request.eligible.map((clinician) => {
-				const booked = clinician.conflict ? undefined : bookedAtThatTime(clinician.name, request, requests);
+				if (clinician.conflict) return clinician;
+				if (wasDeclined(request, clinician.name)) return { ...clinician, conflict: "Not approved for this shift" };
+				const booked = bookedAtThatTime(clinician.name, request, requests);
 				if (!booked) return clinician;
 				const where =
 					ownHospitalId && booked.hospitalId !== ownHospitalId
 						? undefined
 						: hospitals.find((hospital) => hospital.id === booked.hospitalId)?.name;
-				return { ...clinician, conflict: where ? `Booked at ${where} at that time` : "Booked elsewhere at that time" };
+				const has = booked.status === "booked" ? "Booked" : "Requested a shift";
+				return { ...clinician, conflict: `${has} ${where ? `at ${where}` : "elsewhere"} at that time` };
 			}),
 		};
 	});
@@ -99,9 +107,13 @@ function withConflicts(requests: MarketplaceRequest[], hospitals: RequestsHospit
 /** Until when a clinician can cancel a booking: this long before it starts (⚠️ PRD Marketplace MKT-OD-07, an assumption). */
 const cancelCutoffHours = 24;
 
-/** Whether a hospital can cancel its shift: open or booked, until it starts (PRD Marketplace MKT-031, MKT-034). */
+/** Whether a hospital can cancel its shift: open, awaiting its approval or booked, until it starts (PRD Marketplace MKT-031, MKT-034). */
 const canCancelRequest = (request: CoverageRequest, now = Date.now()) =>
-	(request.status === "open" || request.status === "booked") && time(request.start) > now;
+	(request.status === "open" || request.status === "awaiting" || request.status === "booked") && time(request.start) > now;
+
+/** A shift a clinician requested and the hospital can still answer: until it starts (PRD Marketplace MKT-035). */
+const isToApprove = (request: MarketplaceRequest, now = Date.now()): request is CoverageRequest & { bookingRequest: BookingRequest } =>
+	request.kind === "coverage" && request.status === "awaiting" && Boolean(request.bookingRequest) && time(request.start) > now;
 
 /** Whether a booked shift can still be cancelled by its clinician. */
 const canCancelBooking = (shift: Pick<Shift, "start">, now: number) => time(shift.start) - now >= cancelCutoffHours * 60 * 60_000;
@@ -114,6 +126,10 @@ type ShiftChange = {
 	status?: CoverageRequest["status"];
 	/** `null`: nobody has it anymore. */
 	assignee?: RequestAssignee | null;
+	/** `null`: nobody's request is waiting anymore. */
+	bookingRequest?: BookingRequest | null;
+	/** Every answer so far, the given ones included. */
+	bookingAnswers?: BookingAnswer[];
 	cancellation?: BookingCancellation;
 	offers: ShiftOffer[];
 	activity: RequestActivity[];
@@ -198,16 +214,18 @@ function postCoverageRequest(request: Omit<CoverageRequest, "id" | "kind" | "sta
 
 /**
  * The hospital no longer needs a shift covered. An open one leaves Open shifts for everyone (MKT-031); one a clinician
- * booked leaves their bookings, and they're told at once (MKT-034).
+ * booked, or requested and is waiting on, leaves their bookings, and they're told at once (MKT-034).
  */
-function cancelCoverageRequest({ id, assignee }: CoverageRequest, hospitalName: string, reason: string, by?: string) {
+function cancelCoverageRequest({ id, assignee, bookingRequest }: CoverageRequest, hospitalName: string, reason: string, by?: string) {
 	const cancelled = step(`Cancelled by ${hospitalName}`, [reason, by ? `By ${by}` : ""].filter(Boolean).join(" · "));
-	if (!assignee) return change(id, { status: "cancelled", activity: [cancelled] });
+	const clinician = assignee ?? bookingRequest?.clinician;
+	if (!clinician) return change(id, { status: "cancelled", activity: [cancelled] });
 	change(id, {
 		status: "cancelled",
 		assignee: null,
-		cancellation: { clinician: assignee, at: cancelled.at, reason },
-		activity: [cancelled, step(`${assignee.name} was told`, "With the reason, other open shifts and who to contact")],
+		bookingRequest: null,
+		cancellation: { clinician, at: cancelled.at, reason, beforeAnswer: !assignee },
+		activity: [cancelled, step(`${clinician.name} was told`, "With the reason, other open shifts and who to contact")],
 	});
 }
 
@@ -228,6 +246,52 @@ const sendShiftOffer = (id: string, clinician: Pick<RequestClinician, "id" | "na
 /** An eligible clinician books an open shift: theirs at once, with no approval (MKT-021). */
 const bookShift = (id: string, clinician: RequestAssignee) =>
 	change(id, { status: "booked", assignee: clinician, activity: [step(`Booked by ${clinician.name}`)] });
+
+/**
+ * An eligible clinician requests a shift at a hospital that approves each booking (MKT-035): it's Awaiting approval, and
+ * nobody else can take it until the hospital answers.
+ */
+function requestShift(id: string, clinician: RequestAssignee) {
+	const requested = step(`Requested by ${clinician.name}`);
+	change(id, { status: "awaiting", bookingRequest: { clinician, at: requested.at }, activity: [requested] });
+}
+
+/** The clinician takes their request back before the hospital answers: the shift is Open again (MKT-035). */
+const withdrawShiftRequest = (id: string, clinician: RequestAssignee) =>
+	change(id, { status: "open", bookingRequest: null, activity: [step(`Request withdrawn by ${clinician.name}`)] });
+
+/**
+ * The hospital answers a clinician's request (MKT-035). Approved, the shift is theirs. Declined, with why, it's Open
+ * again to everyone eligible but them. Either way they're told at once.
+ */
+function answerBookingRequest(request: CoverageRequest, hospitalName: string, answer: { approve: true } | { approve: false; reason: string }, by?: string) {
+	const clinician = request.bookingRequest?.clinician;
+	if (!clinician || request.status !== "awaiting") return;
+	const who = by ? `By ${by}` : "";
+	const reason = answer.approve ? undefined : answer.reason;
+	const answered = answer.approve
+		? step(`Approved by ${hospitalName}`, who || undefined)
+		: step(`${clinician.name} not approved`, [reason, who].filter(Boolean).join(" · "));
+	change(request.id, {
+		status: answer.approve ? "booked" : "open",
+		assignee: answer.approve ? clinician : null,
+		bookingRequest: null,
+		bookingAnswers: [
+			...(request.bookingAnswers ?? []),
+			{ outcome: answer.approve ? "approved" : "declined", clinician, at: answered.at, by, reason },
+		],
+		activity: [answered, step(`${clinician.name} was told`, answer.approve ? undefined : "With the reason, other open shifts and who to contact")],
+	});
+}
+
+/** The clinician opened the hospital's answer: it's no longer unread. */
+const markAnswerSeen = (request: CoverageRequest, clinicianName: string) =>
+	change(request.id, {
+		bookingAnswers: request.bookingAnswers?.map((answer) =>
+			answer.clinician.name === clinicianName && !answer.seenAt ? { ...answer, seenAt: new Date().toISOString() } : answer,
+		),
+		activity: [],
+	});
 
 /** The clinician cancels their booking (MKT-022): the shift is Open again, for everyone eligible. */
 const cancelBooking = (id: string, clinician: RequestAssignee, reason: string) =>
@@ -255,6 +319,8 @@ function useMarketplaceRequests(given: MarketplaceRequest[]): MarketplaceRequest
 					...request,
 					status: done.status ?? request.status,
 					assignee: done.assignee === undefined ? request.assignee : (done.assignee ?? undefined),
+					bookingRequest: done.bookingRequest === undefined ? request.bookingRequest : (done.bookingRequest ?? undefined),
+					bookingAnswers: done.bookingAnswers ?? request.bookingAnswers,
 					cancellation: done.cancellation ?? request.cancellation,
 					offers: [...(request.offers ?? []), ...done.offers],
 					activity: [...(request.activity ?? []), ...done.activity],
@@ -274,6 +340,39 @@ const cancelledBookings = (requests: MarketplaceRequest[], clinicianName: string
 		)
 		.sort((a, b) => time(a.start) - time(b.start));
 
+/** The shifts a hospital declined a clinician for, still ahead, soonest first (MKT-035). */
+const declinedShifts = (requests: MarketplaceRequest[], clinicianName: string, now = Date.now()) =>
+	requests
+		.filter(
+			(request): request is CoverageRequest =>
+				request.kind === "coverage" && time(request.start) > now && wasDeclined(request, clinicianName),
+		)
+		.sort((a, b) => time(a.start) - time(b.start));
+
+/** What a hospital told a clinician about a shift and they haven't opened yet (MKT-034, MKT-035). */
+type ShiftNews = { kind: "cancelled" | "declined" | "approved"; shift: CoverageRequest };
+
+function unreadShiftNews(requests: MarketplaceRequest[], clinicianName: string): ShiftNews[] {
+	const news = (kind: ShiftNews["kind"], shifts: CoverageRequest[]) => shifts.map((shift) => ({ kind, shift }));
+	const unread = (shift: CoverageRequest) => {
+		const answer = bookingAnswerFor(shift, clinicianName);
+		return answer && !answer.seenAt ? answer.outcome : undefined;
+	};
+	const cancelled = cancelledBookings(requests, clinicianName).filter((shift) => !shift.cancellation?.seenAt);
+	const approved = requests.filter(
+		(request): request is CoverageRequest =>
+			request.kind === "coverage" &&
+			request.status === "booked" &&
+			request.assignee?.name === clinicianName &&
+			unread(request) === "approved",
+	);
+	return [
+		...news("cancelled", cancelled),
+		...news("declined", declinedShifts(requests, clinicianName).filter((shift) => unread(shift) === "declined")),
+		...news("approved", approved),
+	];
+}
+
 /** The hours a clinician takes consults: theirs once changed here, else the ones given. */
 const useConsultHours = (clinician: Pick<NetworkClinician, "id" | "consultHours"> | undefined) => {
 	const { consultHours } = useChanges();
@@ -283,6 +382,7 @@ const useConsultHours = (clinician: Pick<NetworkClinician, "id" | "consultHours"
 const noHours: ConsultHours[] = [];
 
 export {
+	answerBookingRequest,
 	bookedAtThatTime,
 	bookShift,
 	canCancelBooking,
@@ -291,14 +391,21 @@ export {
 	cancelCoverageRequest,
 	cancelCutoffHours,
 	cancelledBookings,
+	declinedShifts,
 	eligibleClinicians,
 	isEligibleForShift,
+	isToApprove,
+	markAnswerSeen,
 	markCancellationSeen,
 	postCoverageRequest,
+	requestShift,
 	resetMarketplaceRequests,
 	sendShiftOffer,
 	setConsultHours,
+	unreadShiftNews,
 	useConsultHours,
 	useMarketplaceRequests,
 	withConflicts,
+	withdrawShiftRequest,
+	type ShiftNews,
 };

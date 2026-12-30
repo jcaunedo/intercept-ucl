@@ -37,9 +37,9 @@ import { CurrentUserProvider } from "../current-user";
 import { LocationStateProvider } from "../location-state";
 import { ClinicianNetworkPanel, type NetworkClinician } from "../marketplace/clinician-network/clinician-network-panel";
 import { ContractsPanel, type ServiceAgreement } from "../marketplace/contracts/contracts-panel";
-import { postCoverageRequest, useMarketplaceRequests } from "../marketplace/marketplace-requests";
+import { isToApprove, postCoverageRequest, useMarketplaceRequests } from "../marketplace/marketplace-requests";
 import { NewCoverageRequestDialog } from "../marketplace/requests/new-coverage-request-dialog";
-import type { MarketplaceRequest, RequestsHospital } from "../marketplace/requests/requests-parts";
+import { requestDiscipline, type MarketplaceRequest, type RequestsHospital } from "../marketplace/requests/requests-parts";
 import { RequestsPanel } from "../marketplace/requests/requests-panel";
 import { useOwnAppPage, type OwnAppLocation } from "../own-app-location";
 import { WorkspaceNotice, type WorkspaceNoticeContent } from "../shared/workspace-notice";
@@ -192,6 +192,34 @@ function HospitalWorkspace({
 	};
 	const newRequest = () => setPosting(true);
 
+	// The clinicians waiting for this hospital's answer (PRD Marketplace MKT-035): said on every page but Requests, which
+	// has them first, and a dot on Requests in the Sidebar. Closing the line leaves the dot.
+	const toApprove = requests.filter((request) => isToApprove(request)).filter((request) => request.hospitalId === own?.id);
+	const [closed, setClosed] = React.useState<string[]>([]);
+	const toSay = page === "Requests" ? [] : toApprove.filter(({ id, bookingRequest }) => !closed.includes(`${id} ${bookingRequest.at}`));
+	const approvalNotice = ((): WorkspaceNoticeContent | undefined => {
+		const [shift] = toSay;
+		if (!shift) return undefined;
+		if (toSay.length > 1)
+			return {
+				tone: "info",
+				text: `${toSay.length} clinicians are waiting for you to approve their shifts.`,
+				action: { label: "See them in Requests", onSelect: () => goTo("Requests") },
+			};
+		const day = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: shift.timeZone });
+		return {
+			tone: "info",
+			text: `${shift.bookingRequest.clinician.name} requested your ${requestDiscipline(shift)} shift on ${day.format(new Date(shift.start))}.`,
+			action: {
+				label: "Approve or decline",
+				onSelect: () => {
+					setNotice(undefined);
+					openPage("Requests", { request: shift.id });
+				},
+			},
+		};
+	})();
+
 	/** The Marketplace's page, when its data is here; an empty state otherwise. */
 	const marketplacePage = () => {
 		if (!marketplace || !own) return undefined;
@@ -213,7 +241,11 @@ function HospitalWorkspace({
 				<div className='flex h-screen bg-background-subtle'>
 					<Sidebar
 						groups={workspaceNav[workspace].groups.map((group) =>
-							group.map((entry) => ({ ...entry, href: entry.navigateTo && href?.(entry.navigateTo) })),
+							group.map((entry) => ({
+								...entry,
+								href: entry.navigateTo && href?.(entry.navigateTo),
+								alert: entry.label === "Requests" && toApprove.length ? "unread" : undefined,
+							})),
 						)}
 						action={workspace === "Marketplace" && own ? { icon: PlusIcon, label: "New coverage request", onClick: newRequest } : undefined}
 						footerItems={[
@@ -249,6 +281,10 @@ function HospitalWorkspace({
 							}}
 							theme={theme}
 							onToggleTheme={onToggleTheme}
+						/>
+						<WorkspaceNotice
+							notice={approvalNotice}
+							onClose={() => setClosed((keys) => [...keys, ...toSay.map(({ id, bookingRequest }) => `${id} ${bookingRequest.at}`)])}
 						/>
 						<WorkspaceNotice notice={notice} onClose={() => setNotice(undefined)} />
 						<div key={visit} className='flex min-h-0 flex-1 flex-col overflow-y-auto'>

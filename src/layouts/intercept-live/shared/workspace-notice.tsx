@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CheckIcon, TriangleAlertIcon, XIcon } from "lucide-react";
+import { CheckIcon, ClockIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
@@ -11,13 +11,13 @@ type WorkspaceNoticeContent = {
 	text: string;
 	/** Where to see it: "View in My bookings". */
 	action?: { label: string; onSelect: () => void };
-	/** `warning`: something happened to them, not something they did. */
-	tone?: "success" | "warning";
+	/** `warning`: something happened to them, not something they did. `info`: something waits for them. */
+	tone?: "success" | "warning" | "info";
 };
 
 /**
  * What the user just did, in a line under the header, until they close it or go to another page; as a `warning`, what
- * happened to something of theirs (a shift the hospital cancelled). For the specialist's
+ * happened to something of theirs (a shift the hospital cancelled); as `info`, what waits for them (a booking to approve). For the specialist's
  * and the hospital's apps, where the Toaster stays hidden: it holds the clinical alerts waiting under them (PRD
  * Marketplace MKT-007).
  */
@@ -39,11 +39,13 @@ function WorkspaceNotice({ notice, onClose }: { notice?: WorkspaceNoticeContent;
 						<div
 							className={cn(
 								"flex items-center gap-3 border-b border-border py-2 pr-4 pl-6 text-sm text-foreground",
-								notice.tone === "warning" ? "bg-warning-subtle" : "bg-success-subtle",
+								notice.tone === "warning" ? "bg-warning-subtle" : notice.tone === "info" ? "bg-info-subtle" : "bg-success-subtle",
 							)}
 						>
 							{notice.tone === "warning" ? (
 								<TriangleAlertIcon aria-hidden='true' className='size-4 shrink-0 text-warning' />
+							) : notice.tone === "info" ? (
+								<ClockIcon aria-hidden='true' className='size-4 shrink-0 text-info' />
 							) : (
 								<CheckIcon aria-hidden='true' className='size-4 shrink-0 text-success' />
 							)}

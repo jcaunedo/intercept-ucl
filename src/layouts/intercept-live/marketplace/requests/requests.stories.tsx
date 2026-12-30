@@ -40,7 +40,7 @@ type Story = StoryObj<typeof meta>;
  */
 export const Default: Story = {
 	play: async ({ canvas, userEvent }) => {
-		await expect(await canvas.findByRole("heading", { level: 1, name: "33 requests across 5 hospitals · 12 waiting" })).toBeVisible();
+		await expect(await canvas.findByRole("heading", { level: 1, name: "34 requests across 5 hospitals · 13 waiting" })).toBeVisible();
 		const table = within(canvas.getByRole("table", { name: "Requests" }));
 		// Status right after what names the row, as on every Marketplace table (MKT-008).
 		await expect(table.getAllByRole("columnheader")[1]).toHaveTextContent("Status");
@@ -57,7 +57,7 @@ export const Default: Story = {
 		await expect(canvas.getByRole("heading", { level: 1, name: "2 requests across 2 hospitals · 0 waiting" })).toBeVisible();
 		await expect(table.getByText("Laura Fleming, MD")).toBeVisible();
 		await userEvent.click(canvas.getByRole("button", { name: "All" }));
-		await expect(canvas.getByRole("heading", { level: 1, name: "33 requests across 5 hospitals · 12 waiting" })).toBeVisible();
+		await expect(canvas.getByRole("heading", { level: 1, name: "34 requests across 5 hospitals · 13 waiting" })).toBeVisible();
 	},
 };
 
@@ -68,7 +68,7 @@ export const Default: Story = {
  */
 export const OpenShifts: Story = {
 	play: async ({ canvas, userEvent }) => {
-		await expect(await canvas.findByRole("heading", { level: 1, name: "33 requests across 5 hospitals · 12 waiting" })).toBeVisible();
+		await expect(await canvas.findByRole("heading", { level: 1, name: "34 requests across 5 hospitals · 13 waiting" })).toBeVisible();
 		await expect(canvas.queryByRole("link", { name: /^Open shifts/ })).not.toBeInTheDocument();
 		await expect(canvas.queryByRole("button", { name: /^Open shifts$/ })).not.toBeInTheDocument();
 
@@ -81,10 +81,10 @@ export const OpenShifts: Story = {
 
 		// Shift coverage keeps every shift, whatever its status.
 		await userEvent.click(canvas.getByRole("button", { name: /^Shift coverage/ }));
-		await expect(canvas.getByRole("heading", { level: 1, name: "29 requests across 5 hospitals · 11 waiting" })).toBeVisible();
-		// Waiting: the open shifts and the Nephrology consult nobody has accepted yet.
+		await expect(canvas.getByRole("heading", { level: 1, name: "30 requests across 5 hospitals · 12 waiting" })).toBeVisible();
+		// Waiting: the open shifts, the one awaiting approval and the Nephrology consult nobody has accepted yet.
 		await userEvent.click(canvas.getByRole("button", { name: /^Waiting/ }));
-		await expect(canvas.getByRole("heading", { level: 1, name: "12 requests across 5 hospitals · 12 waiting" })).toBeVisible();
+		await expect(canvas.getByRole("heading", { level: 1, name: "13 requests across 5 hospitals · 13 waiting" })).toBeVisible();
 	},
 };
 
@@ -120,6 +120,31 @@ export const RequestDetails: Story = {
 		await userEvent.keyboard("{Escape}");
 		// It fades out before it leaves the page.
 		await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
+	},
+};
+
+/**
+ * Awaiting approval (MKT-035): Sidney Regional approves each booking, so the shift Lauren Bennett requested waits on the
+ * hospital. It counts as Waiting, isn't an open shift anymore, and nobody is assigned until it's approved. Intercept
+ * oversight sees who requested it and can't answer for the hospital.
+ */
+export const AwaitingApproval: Story = {
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(await canvas.findByRole("tab", { name: /^Sidney Regional/ }));
+		await userEvent.click(canvas.getByRole("button", { name: /^Waiting/ }));
+		const table = within(canvas.getByRole("table", { name: "Requests" }));
+		const row = table.getAllByRole("row").find((item) => item.textContent?.includes("Awaiting approval"));
+		if (!row) throw new Error("No request awaiting approval");
+		await expect(within(row).getAllByRole("cell").some((cell) => cell.textContent?.startsWith("—"))).toBe(true);
+		await userEvent.click(within(row).getByRole("button", { name: "Critical Care RN" }));
+		const dialog = within(await within(document.body).findByRole("dialog", { name: "Critical Care RN · ICU" }));
+		await expect(dialog.getByText("Awaiting approval")).toBeInTheDocument();
+		const booking = within(dialog.getByRole("heading", { name: "Booking request" }).parentElement!);
+		await expect(booking.getByText("Lauren Bennett, RN")).toBeInTheDocument();
+		await expect(booking.getByText("Sidney Regional approves each booking and hasn’t answered yet.")).toBeInTheDocument();
+		await expect(dialog.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+		await expect(dialog.getByText("Requested by Lauren Bennett, RN")).toBeInTheDocument();
+		await expect(dialog.queryByRole("heading", { name: "Eligible clinicians" })).not.toBeInTheDocument();
 	},
 };
 
@@ -204,7 +229,7 @@ export const GroupedByHospital: Story = {
 		await userEvent.click(canvas.getByRole("tab", { name: /^Sidney Regional/ }));
 		await expect(toggle).not.toBeChecked();
 		await expect(toggle).toBeEnabled();
-		await expect(canvas.getByRole("heading", { level: 1, name: "9 requests at Sidney Regional · 2 waiting" })).toBeVisible();
+		await expect(canvas.getByRole("heading", { level: 1, name: "10 requests at Sidney Regional · 3 waiting" })).toBeVisible();
 		await userEvent.click(toggle);
 		await expect(canvas.getByRole("tab", { name: /^All hospitals/ })).toHaveAttribute("aria-selected", "true");
 		await expect(toggle).toBeChecked();
@@ -280,8 +305,8 @@ export const Sorting: Story = {
  */
 export const Calendar: Story = {
 	play: async ({ canvas, userEvent }) => {
-		await expect(await canvas.findByRole("heading", { level: 1, name: "33 requests across 5 hospitals · 12 waiting" })).toBeVisible();
-		await expect(canvas.getByRole("button", { name: /^Waiting\W+12$/ })).toBeVisible();
+		await expect(await canvas.findByRole("heading", { level: 1, name: "34 requests across 5 hospitals · 13 waiting" })).toBeVisible();
+		await expect(canvas.getByRole("button", { name: /^Waiting\W+13$/ })).toBeVisible();
 		// A consults-only view picked in the table goes back to All on the calendar.
 		await userEvent.click(canvas.getByRole("button", { name: /^Specialist consult/ }));
 		await userEvent.click(canvas.getByRole("button", { name: /^Calendar$/ }));
@@ -328,7 +353,7 @@ export const Calendar: Story = {
 		await expect(canvas.getByRole("tab", { name: "Week" })).toHaveAttribute("aria-selected", "true");
 		await expect(canvas.getByRole("button", { name: "Next week" })).toBeVisible();
 		await expect(readTitle()).toMatch(/^[A-Z][a-z]{2} \d+ – .+ - \d+ requests? (across|at) /);
-		await waitFor(() => expect(canvas.getAllByRole("button", { name: /, (Open|Booked|Completed|Unfilled|Cancelled)/ }).length).toBeGreaterThan(0));
+		await waitFor(() => expect(canvas.getAllByRole("button", { name: /, (Open|Awaiting approval|Booked|Completed|Unfilled|Cancelled)/ }).length).toBeGreaterThan(0));
 		// A day's date on the month opens that day.
 		await userEvent.click(canvas.getByRole("tab", { name: "Month" }));
 		await userEvent.click(await canvas.findByRole("button", { name: /, today, / }));
@@ -347,7 +372,7 @@ export const Calendar: Story = {
 		await userEvent.click(canvas.getByRole("button", { name: /^Table$/ }));
 		await expect(canvas.getByRole("table", { name: "Requests" })).toBeVisible();
 		await expect(canvas.getByRole("button", { name: /^Table$/ })).toHaveAttribute("aria-pressed", "true");
-		await expect(readTitle()).toBe("33 requests across 5 hospitals · 12 waiting");
+		await expect(readTitle()).toBe("34 requests across 5 hospitals · 13 waiting");
 	},
 };
 

@@ -10,13 +10,14 @@ import {
 	Posted,
 	RequestDiscipline,
 	ShiftWhen,
+	type BookingAnswer,
 	type CoverageRequest,
 	type HospitalContact,
 	type RequestsHospital,
 } from "../marketplace/requests/requests-parts";
 
-// What a clinician is told when a hospital cancels a shift they booked (PRD Marketplace MKT-034): why, what else they
-// can take, and who to ask.
+// What a clinician is told when a hospital cancels a shift they booked or requested (PRD Marketplace MKT-034), or doesn't
+// approve them for one (MKT-035): why, what else they can take, and who to ask.
 
 /** Goes to a page or one of its shifts, in place on a plain click, in a new tab with Cmd or Ctrl. */
 type ShiftLink = { href?: string; onSelect: () => void };
@@ -52,32 +53,51 @@ function ShiftContact({ hospitalName, contact }: { hospitalName?: string; contac
 	);
 }
 
-/** The message itself, in the cancelled shift's details. */
+/** The message itself, in the shift's details: cancelled by the hospital, or with `declined`, not approved. */
 function BookingCancelled({
 	shift,
+	declined,
 	hospital,
 	others,
 	allShifts,
 }: {
 	shift: CoverageRequest;
+	/** The hospital's answer, when it didn't approve them for the shift. */
+	declined?: BookingAnswer;
 	hospital?: RequestsHospital;
 	/** The open shifts they can take instead, the closest in time first. */
 	others: OtherShift[];
 	/** Open shifts, whole. */
 	allShifts: ShiftLink;
 }) {
+	const name = hospital?.name ?? "The hospital";
 	const { cancellation } = shift;
-	if (!cancellation) return null;
+	const message = declined
+		? {
+				text: `${name} didn’t approve you for this shift. It isn’t on your schedule, and you don’t need to do anything.`,
+				reason: declined.reason,
+				when: "Answered",
+				at: declined.at,
+			}
+		: cancellation && {
+				text: cancellation.beforeAnswer
+					? `${name} cancelled this shift before answering your request. You don’t need to do anything.`
+					: `${name} cancelled this shift. It’s off your schedule, and you don’t need to do anything.`,
+				reason: cancellation.reason,
+				when: "Cancelled",
+				at: cancellation.at,
+			};
+	if (!message) return null;
 	return (
 		<>
 			<div className='flex flex-col gap-4 rounded-lg bg-warning-subtle p-4'>
 				<p className='text-sm text-foreground'>
-					{hospital?.name ?? "The hospital"} cancelled this shift. It’s off your schedule, and you don’t need to do anything.
+					{message.text}
 				</p>
 				<dl className='grid grid-cols-2 gap-x-6 gap-y-4'>
-					<Detail label='Reason'>{cancellation.reason}</Detail>
-					<Detail label='Cancelled'>
-						<Posted at={cancellation.at} />
+					<Detail label='Reason'>{message.reason}</Detail>
+					<Detail label={message.when}>
+						<Posted at={message.at} />
 					</Detail>
 				</dl>
 			</div>

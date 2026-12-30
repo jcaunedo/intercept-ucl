@@ -53,6 +53,8 @@ const sampleHospitals: PanelHospital[] = [
 		ehr: "Meditech",
 		...nebraska,
 		contact: { name: "Nancy Hollis", role: "Client Administrator", phone: "(308) 555-0150", email: "nancy.hollis@sidneyregional.example" },
+		// The one whose policy approves each booking (PRD Marketplace MKT-035): at the others a clinician books at once.
+		approvesBookings: true,
 	},
 	// A 25-bed critical access hospital: one RN on the floor at night, the family physician on call from home (Demo Use
 	// Cases, Scenario 1).

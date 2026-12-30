@@ -30,7 +30,7 @@ import { useInitialLocation, useLocationReport, useLocationState } from "../../l
 import { SegmentedToggle } from "../../monitoring/view-controls";
 import { startOfDay } from "../../schedule/schedule-calendar";
 import { periodTitle } from "../../schedule/schedule-panel";
-import { cancelCoverageRequest, sendShiftOffer, useMarketplaceRequests, withConflicts } from "../marketplace-requests";
+import { answerBookingRequest, cancelCoverageRequest, isToApprove, sendShiftOffer, useMarketplaceRequests, withConflicts } from "../marketplace-requests";
 import { recordProcessedAgreement } from "../processed-agreements";
 import { RequestDetailsDialog } from "./request-details-dialog";
 import { isInPeriod, RequestsCalendar, RequestsCalendarControls, type RequestsCalendarView } from "./requests-calendar";
@@ -184,8 +184,12 @@ function waitingFirst(a: MarketplaceRequest, b: MarketplaceRequest) {
 	return time(a.postedAt) - time(b.postedAt);
 }
 
-/** The hospital's side's default order: its newest request first, so the one just posted is at the top (MKT-031). */
-const newestFirst = (a: MarketplaceRequest, b: MarketplaceRequest) => time(b.postedAt) - time(a.postedAt);
+/**
+ * The hospital's side's default order: what waits for its own approval first (MKT-035), then its newest request, so the
+ * one just posted is at the top (MKT-031).
+ */
+const newestFirst = (a: MarketplaceRequest, b: MarketplaceRequest) =>
+	Number(isToApprove(b)) - Number(isToApprove(a)) || time(b.postedAt) - time(a.postedAt);
 
 /* -------------------------------------------------------------------------- */
 /* Parts                                                                      */
@@ -520,6 +524,8 @@ function RequestsPanel({
 				? hospitals.find((hospital) => shownHospitalIds.has(hospital.id))
 				: undefined;
 	const waitingCount = visible.filter(isWaiting).length;
+	// The hospital's own to do, so its side says it; Intercept oversight can't answer for it (MKT-035).
+	const toApproveCount = ownHospital ? visible.filter((request) => isToApprove(request)).length : 0;
 
 	// Grouping is for All hospitals only: a single hospital's tab is already one group, so there the switch shows off and
 	// All hospitals brings back the choice. It stays enabled: turning it on from a hospital's tab goes to All hospitals,
@@ -580,7 +586,7 @@ function RequestsPanel({
 									? ` across ${shownHospitalIds.size} ${shownHospitalIds.size === 1 ? "hospital" : "hospitals"}`
 									: null}
 						</span>{" "}
-						· {waitingCount} waiting
+						· {waitingCount} waiting{toApproveCount ? ` · ${toApproveCount} to approve` : null}
 					</Typography>
 					{/* Pulled in to the title's height, so nothing under it moves on switching to the calendar. */}
 					{showCalendar ? <RequestsCalendarControls {...calendarControls} className={cn("-my-0.5", controlsPlace.titleRow)} /> : null}
@@ -746,6 +752,11 @@ function RequestsPanel({
 				onProcessAgreement={processAgreement}
 				// Intercept oversight processes the agreements after a consult outside a hospital's (PRD Marketplace MKT-042).
 				canProcessAgreements={!ownHospital}
+				approvesBookings={hospitals.find((hospital) => hospital.id === shown?.hospitalId)?.approvesBookings}
+				// The hospital's decision alone: Intercept oversight sees it waiting (PRD Marketplace MKT-035, §8).
+				onAnswerBookingRequest={
+					ownHospital ? (request, answer) => answerBookingRequest(request, ownHospital.name, answer, currentUser) : undefined
+				}
 				hospitalContact={ownHospital?.contact}
 				onCancelRequest={
 					ownHospital ? (request, reason) => cancelCoverageRequest(request, ownHospital.name, reason, currentUser) : undefined

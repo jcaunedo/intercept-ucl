@@ -56,7 +56,7 @@ import {
 } from "../alert-panel/specialist-consult";
 import { LocationStateProvider, type LocationState } from "../location-state";
 import type { NetworkClinician } from "../marketplace/clinician-network/clinician-network-panel";
-import { cancelledBookings, useMarketplaceRequests } from "../marketplace/marketplace-requests";
+import { unreadShiftNews, useMarketplaceRequests, type ShiftNews } from "../marketplace/marketplace-requests";
 import type { MarketplaceRequest, RequestsHospital } from "../marketplace/requests/requests-parts";
 import { useOwnAppPage, type OwnAppLocation } from "../own-app-location";
 import { LiveDot } from "../shared/call-parts";
@@ -831,27 +831,33 @@ function SpecialistWorkspace({
 		openPage(next, state);
 	};
 	const clinician = marketplace?.clinicians?.find((person) => person.id === specialist.id);
-	// The shifts hospitals cancelled on them and they haven't read about (PRD Marketplace MKT-034): said on every page, until
-	// they open it. Closing the line leaves the Sidebar's dot.
+	// What hospitals told them about their shifts and they haven't read: cancelled (PRD Marketplace MKT-034), approved or not
+	// (MKT-035). Said on every page, until they open it. Closing the line leaves the Sidebar's dot.
 	const requests = useMarketplaceRequests(marketplace?.requests ?? noRequests);
-	const unread = clinician ? cancelledBookings(requests, clinician.name).filter((shift) => !shift.cancellation?.seenAt) : [];
+	const unread = clinician ? unreadShiftNews(requests, clinician.name) : [];
+	// By what happened too, so a shift approved and later cancelled says both.
+	const newsKey = ({ kind, shift }: ShiftNews) => `${kind} ${shift.id}`;
 	const [closed, setClosed] = React.useState<string[]>([]);
-	const toSay = unread.filter((shift) => !closed.includes(shift.id));
-	const cancelledNotice = ((): WorkspaceNoticeContent | undefined => {
-		const [shift] = toSay;
-		if (!shift) return undefined;
+	const toSay = unread.filter((news) => !closed.includes(newsKey(news)));
+	const shiftNotice = ((): WorkspaceNoticeContent | undefined => {
+		const [first] = toSay;
+		if (!first) return undefined;
 		if (toSay.length > 1)
 			return {
-				tone: "warning",
-				text: `${toSay.length} of your shifts were cancelled.`,
+				tone: toSay.every(({ kind }) => kind === "approved") ? "success" : "warning",
+				text: toSay.every(({ kind }) => kind === "cancelled")
+					? `${toSay.length} of your shifts were cancelled.`
+					: `Hospitals answered or changed ${toSay.length} of your shifts.`,
 				action: { label: "See them in My bookings", onSelect: () => goTo("My bookings") },
 			};
+		const { kind, shift } = first;
 		const hospital = marketplace?.hospitals.find((entry) => entry.id === shift.hospitalId)?.name ?? "The hospital";
 		const day = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: shift.timeZone });
+		const verb = { cancelled: "cancelled", declined: "didn’t approve", approved: "approved" }[kind];
 		return {
-			tone: "warning",
-			text: `${hospital} cancelled your shift on ${day.format(new Date(shift.start))}.`,
-			action: { label: "See why and other shifts", onSelect: () => goTo("My bookings", { shift: shift.id }) },
+			tone: kind === "approved" ? "success" : "warning",
+			text: `${hospital} ${verb} your shift on ${day.format(new Date(shift.start))}.${kind === "approved" ? " You’re booked." : ""}`,
+			action: { label: kind === "approved" ? "View booking" : "See why and other shifts", onSelect: () => goTo("My bookings", { shift: shift.id }) },
 		};
 	})();
 	const entries = useSpecialistConsultEntries(specialist.id);
@@ -924,7 +930,7 @@ function SpecialistWorkspace({
 						theme={theme}
 						onToggleTheme={onToggleTheme}
 					/>
-					<WorkspaceNotice notice={cancelledNotice} onClose={() => setClosed((ids) => [...ids, ...toSay.map((shift) => shift.id)])} />
+					<WorkspaceNotice notice={shiftNotice} onClose={() => setClosed((keys) => [...keys, ...toSay.map(newsKey)])} />
 					<WorkspaceNotice notice={notice} onClose={() => setNotice(undefined)} />
 					{page === "Consults" ? (
 						<ConsultsPage specialist={specialist} network={network} />

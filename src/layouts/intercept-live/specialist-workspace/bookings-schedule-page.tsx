@@ -40,12 +40,13 @@ function hoursOn(day: Date, hours: ConsultHours[]) {
 
 function BookingsSchedulePage(props: ShiftPageProps) {
 	const { clinician, hospitals, requests: given } = props;
-	const { upcoming, past: everyPast } = useClinicianShifts(clinician, hospitals, given);
+	const { upcoming, waiting, past: everyPast } = useClinicianShifts(clinician, hospitals, given);
 	const hours = useConsultHours(clinician);
 	const takesConsults = clinician.works.includes("consult");
 	// A shift the hospital cancelled isn't on their calendar: they weren't, or won't be, there. My bookings has it.
 	const past = everyPast.filter((shift) => shift.status !== "cancelled");
-	const own = [...past, ...upcoming];
+	// One waiting for the hospital's approval is on it, in its status's color: that time is spoken for (MKT-035).
+	const own = [...past, ...waiting, ...upcoming];
 	const dialog = useShiftDialog(own);
 	const initialView = useInitialLocation("period");
 	const [view, setView] = React.useState<RequestsCalendarView>(() => parseView(initialView) ?? "month");

@@ -114,7 +114,7 @@ export const PostAGap: Story = {
 		await expect(canvas.getByRole("heading", { level: 1, name: /12 not covered$/, hidden: true })).toBeInTheDocument();
 
 		await userEvent.click(shift.getByRole("button", { name: "View request" }));
-		await expect(await canvas.findByRole("heading", { level: 1, name: /^34 requests/, hidden: true })).toBeInTheDocument();
+		await expect(await canvas.findByRole("heading", { level: 1, name: /^35 requests/, hidden: true })).toBeInTheDocument();
 		const request = within(await screen.findByRole("dialog"));
 		await waitFor(() => expect(request.getByText("Posted by Intercept for Alliance Community")).toBeVisible());
 		await waitFor(() => expect(request.getByText("By Ryan Cooper, Operations Lead")).toBeVisible());
@@ -157,7 +157,7 @@ export const SuperAdminPosts: Story = {
 		const shift = within(await screen.findByRole("dialog", { name: "Critical Care RN, night shift" }));
 		await waitFor(() => expect(shift.getByText("Joanna Smith, for Alliance Community")).toBeVisible());
 		await userEvent.click(shift.getByRole("button", { name: "View request" }));
-		await canvas.findByRole("heading", { level: 1, name: /^34 requests/, hidden: true });
+		await canvas.findByRole("heading", { level: 1, name: /^35 requests/, hidden: true });
 		await expect(await within(await screen.findByRole("dialog")).findByText("By Joanna Smith, Super admin")).toBeInTheDocument();
 	},
 };

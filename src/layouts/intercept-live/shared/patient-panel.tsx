@@ -70,6 +70,8 @@ type PanelHospital = {
 	timeZone?: string;
 	/** Who answers a clinician's questions about its Marketplace shifts (PRD Marketplace MKT-034). */
 	contact?: { name: string; role?: string; phone: string; email?: string };
+	/** Its policy approves each booking of its Marketplace shifts (PRD Marketplace MKT-035). */
+	approvesBookings?: boolean;
 };
 
 type PanelPatient = Pick<

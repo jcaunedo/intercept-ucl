@@ -34,6 +34,11 @@ type RequestsHospital = {
 	timeZone?: string;
 	/** Who answers a clinician's questions about its shifts (PRD Marketplace MKT-034). */
 	contact?: HospitalContact;
+	/**
+	 * Its policy approves each booking (PRD Marketplace MKT-035): a clinician requests its shifts, and the hospital
+	 * approves or declines. Off, the default: an eligible clinician books at once (MKT-021).
+	 */
+	approvesBookings?: boolean;
 };
 
 /** Whom to call or write to at a hospital about a shift. */
@@ -54,6 +59,24 @@ type BookingCancellation = {
 	at: string;
 	reason: string;
 	/** When the clinician opened the message; none while it's unread. */
+	seenAt?: string;
+	/** They had only requested it, and the hospital hadn't answered yet. */
+	beforeAnswer?: boolean;
+};
+
+/** A clinician's request to take a shift at a hospital that approves each booking (PRD Marketplace MKT-035). */
+type BookingRequest = { clinician: RequestAssignee; at: string };
+
+/** The hospital's answer to a clinician who requested its shift (PRD Marketplace MKT-035): what that clinician is told. */
+type BookingAnswer = {
+	outcome: "approved" | "declined";
+	clinician: RequestAssignee;
+	at: string;
+	/** Who answered at the hospital: "Nancy Hollis". */
+	by?: string;
+	/** A decline's, always. */
+	reason?: string;
+	/** When the clinician opened it; none while it's unread. */
 	seenAt?: string;
 };
 
@@ -151,6 +174,10 @@ type CoverageRequest = RequestBase & {
 	eligible?: RequestClinician[];
 	/** The offers Intercept oversight already sent. */
 	offers?: ShiftOffer[];
+	/** Who requested it, while it's Awaiting approval. Nobody is assigned until the hospital approves (MKT-035). */
+	bookingRequest?: BookingRequest;
+	/** The hospital's answers to those who requested it, oldest first. */
+	bookingAnswers?: BookingAnswer[];
 	/** Cancelled by the hospital after a clinician booked it. */
 	cancellation?: BookingCancellation;
 	/** The shift in Administration › Coverage it was posted from (PRD System Administration SYA-042). */
@@ -259,6 +286,14 @@ const statusOrder: MarketplaceRequest["status"][] = [
 	"none-available",
 	"cancelled",
 ];
+/** The hospital's last answer to a clinician about a shift, if they requested it (PRD Marketplace MKT-035). */
+const bookingAnswerFor = (request: CoverageRequest, clinicianName: string) =>
+	request.bookingAnswers?.filter((answer) => answer.clinician.name === clinicianName).at(-1);
+
+/** The hospital declined them for this shift: it's not theirs to request again, though it's open to others. */
+const wasDeclined = (request: CoverageRequest, clinicianName: string) =>
+	bookingAnswerFor(request, clinicianName)?.outcome === "declined";
+
 const statusSortKey = (request: MarketplaceRequest) => statusOrder.indexOf(request.status);
 
 /**
@@ -444,6 +479,8 @@ function Posted({ at }: { at: string }) {
 
 export {
 	ActivityList,
+	bookingAnswerFor,
+	wasDeclined,
 	byLastName,
 	lastNameKey,
 	statusSortKey,
@@ -464,7 +501,9 @@ export {
 	RequestStatus,
 	ShiftWhen,
 	type AgreementOutcome,
+	type BookingAnswer,
 	type BookingCancellation,
+	type BookingRequest,
 	type HospitalContact,
 	type ConsultAgreement,
 	type ConsultOffer,

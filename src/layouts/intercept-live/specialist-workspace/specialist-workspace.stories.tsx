@@ -204,14 +204,44 @@ export const OpenShifts: Story = {
 		await userEvent.keyboard("{Escape}");
 		await closed();
 
-		await userEvent.click(within(rowOf(canvas, "Sidney Regional")).getByRole("button"));
-		const shift = within(await screen.findByRole("dialog", { name: "Cardiologist · Step-down" }));
-		await expect(shift.getByText("Telemetry and Step-down rounds. Echo on site until 5:00 PM.")).toBeInTheDocument();
+		await userEvent.click(within(rowOf(canvas, "Regional West")).getByRole("button"));
+		const shift = within(await screen.findByRole("dialog", { name: "Cardiologist · ICU" }));
 		await userEvent.click(shift.getByRole("button", { name: "Book this shift" }));
 		await closed();
 		await expect(canvas.getByRole("heading", { level: 1, name: "3 open shifts · 1 offered to you" })).toBeInTheDocument();
 		await userEvent.click(await canvas.findByRole("button", { name: "View in My bookings" }));
 		await visible(await canvas.findByRole("heading", { level: 1, name: "3 upcoming bookings · 2 past" }));
+	},
+};
+
+/**
+ * A hospital that approves each booking (MKT-035): Request this shift, which waits for its answer in My bookings and holds
+ * that time. Withdraw request takes it back until the hospital answers.
+ */
+export const RequestShift: Story = {
+	...shifts("Open shifts"),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(await canvas.findByText("Needs approval")).toBeInTheDocument();
+		await userEvent.click(within(rowOf(canvas, "Sidney Regional")).getByRole("button"));
+		const shift = within(await screen.findByRole("dialog", { name: "Cardiologist · Step-down" }));
+		await expect(shift.getByText("Telemetry and Step-down rounds. Echo on site until 5:00 PM.")).toBeInTheDocument();
+		await expect(shift.getByText(/^Sidney Regional approves each booking\./)).toBeInTheDocument();
+		await userEvent.click(shift.getByRole("button", { name: "Request this shift" }));
+		await closed();
+		await expect(canvas.getByText("Shift requested. Sidney Regional will approve or decline it.")).toBeInTheDocument();
+		await userEvent.click(canvas.getByRole("button", { name: "View in My bookings" }));
+		await visible(await canvas.findByRole("heading", { level: 1, name: "2 upcoming bookings · 1 waiting for approval · 2 past" }));
+		await expect(canvas.getByRole("rowheader", { name: "Waiting for approval" })).toBeInTheDocument();
+
+		const row = canvas.getAllByRole("row").find((item) => item.textContent?.includes("Awaiting approval"))!;
+		await userEvent.click(within(row).getByRole("button"));
+		const waiting = within(await screen.findByRole("dialog", { name: "Cardiologist · Step-down" }));
+		await userEvent.click(waiting.getByRole("button", { name: "Withdraw request" }));
+		await closed();
+		await expect(canvas.getByText("Request withdrawn. The shift at Sidney Regional is open again.")).toBeInTheDocument();
+		await userEvent.click(canvas.getByRole("button", { name: "Open shifts" }));
+		await visible(await canvas.findByRole("heading", { level: 1, name: "4 open shifts · 1 offered to you" }));
 	},
 };
 
@@ -319,13 +349,15 @@ export const ShiftCancelledByHospital: Story = {
 		// Read: the line and the dot go.
 		await waitFor(() => expect(canvas.queryByText(/^Sidney Regional cancelled your shift on /)).not.toBeInTheDocument());
 
-		// A link opens that shift in Open shifts, ready to book.
+		// A link opens that shift in Open shifts, ready to request.
 		await userEvent.click(others[0]);
 		const other = within(await screen.findByRole("dialog", { name: "Cardiologist · Step-down" }));
-		await userEvent.click(other.getByRole("button", { name: "Book this shift" }));
+		await userEvent.click(other.getByRole("button", { name: "Request this shift" }));
 		await closed();
 		await userEvent.click(canvas.getByRole("button", { name: "My bookings" }));
-		await visible(await canvas.findByRole("heading", { level: 1, name: "2 upcoming bookings · 1 cancelled · 2 past" }));
+		await visible(
+			await canvas.findByRole("heading", { level: 1, name: "1 upcoming booking · 1 waiting for approval · 1 cancelled · 2 past" }),
+		);
 		await expect(canvas.getByRole("rowheader", { name: "Cancelled by the hospital" })).toBeInTheDocument();
 	},
 };
@@ -344,6 +376,63 @@ export const ShiftCancelledNoOthers: Story = {
 		await expect(message.getByText(/^None right now/)).toBeInTheDocument();
 		await expect(message.getByRole("link", { name: "See all open shifts" })).toBeInTheDocument();
 		await expect(message.getByRole("link", { name: /^Call Nancy Hollis/ })).toBeInTheDocument();
+	},
+};
+
+/** Sidney's answer to his request for its Step-down shift, 12 minutes ago (MKT-035). */
+const answered = (outcome: "approved" | "declined") =>
+	sampleRequests.map((request) => {
+		if (request.kind !== "coverage" || request.id !== "req-c27") return request;
+		const garrison = sampleRequests.find((item) => item.id === "req-c24")!.assignee!;
+		return {
+			...request,
+			status: outcome === "approved" ? "booked" : "open",
+			assignee: outcome === "approved" ? garrison : undefined,
+			bookingAnswers: [
+				{
+					outcome,
+					clinician: garrison,
+					at: new Date(Date.now() - 12 * 60_000).toISOString(),
+					by: "Nancy Hollis",
+					reason: outcome === "declined" ? "Needs different experience" : undefined,
+				},
+			],
+		} satisfies CoverageRequest;
+	});
+
+/** The hospital approved his request (MKT-035): said on every page until he opens the booking, his from then on. */
+export const ShiftApproved: Story = {
+	...shifts("Open shifts", answered("approved")),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(await canvas.findByText(/^Sidney Regional approved your shift on .*You’re booked\.$/)).toBeInTheDocument();
+		await expect(canvas.getByRole("button", { name: "My bookings, Unread" })).toBeInTheDocument();
+		await userEvent.click(canvas.getByRole("button", { name: "View booking" }));
+		const booking = within(await screen.findByRole("dialog", { name: "Cardiologist · Step-down" }));
+		await expect(booking.getByRole("button", { name: "Cancel booking" })).toBeInTheDocument();
+		await waitFor(() => expect(canvas.queryByText(/^Sidney Regional approved your shift on /)).not.toBeInTheDocument());
+	},
+};
+
+/**
+ * The hospital didn't approve him (MKT-035): why, the open shifts closest in time and who to contact, as when it cancels
+ * one. The shift is open to others, never to him again.
+ */
+export const ShiftNotApproved: Story = {
+	...shifts("Open shifts", answered("declined")),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(await canvas.findByText(/^Sidney Regional didn’t approve your shift on /)).toBeInTheDocument();
+		await expect(canvas.getByRole("heading", { level: 1, name: "3 open shifts · 1 offered to you" })).toBeInTheDocument();
+		await userEvent.click(canvas.getByRole("button", { name: "See why and other shifts" }));
+		const message = within(await screen.findByRole("dialog", { name: "Cardiologist · Step-down" }));
+		await expect(message.getByText("Not approved")).toBeInTheDocument();
+		await expect(message.getByText("Needs different experience")).toBeInTheDocument();
+		await expect(message.getByRole("link", { name: /^Call Nancy Hollis/ })).toBeInTheDocument();
+		await expect(message.queryByRole("button", { name: "Request this shift" })).not.toBeInTheDocument();
+		await userEvent.keyboard("{Escape}");
+		await closed();
+		await visible(await canvas.findByRole("heading", { level: 1, name: "2 upcoming bookings · 1 not approved · 2 past" }));
 	},
 };
 
