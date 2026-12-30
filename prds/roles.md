@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 22, 2026
 Created by: Julio Caunedo
-Last updated: Dec 23, 2026
-Latest update: At a hospital, reviewing an open shift's eligible clinicians by name and sending direct offers goes with posting a coverage request (ROL-050, MKT-044), so ROL-OD-03 now also decides it for the Client Manager. Why: whoever posts a gap is accountable for covering it, and one rule needs no separate permission.
-Recent updates: Created on Dec 22, 2026, from the Left Nav Spec, the System Specification and the Requirements Specification, taking over the role tables of the Sidebar, Marketplace and Client Administration PRDs.
+Last updated: Dec 29, 2026
+Latest update: A super admin can post a coverage gap to the Marketplace for a hospital, as the Operations Lead can; a System Administrator who isn't one can't (ROL-040, ROL-050).
+Recent updates: Earlier on Dec 29, 2026, the Operations Lead came to post coverage gaps and to land on Administration › Operations (ROL-050, ROL-061), a super admin came to reach all three workspaces (ROL-040), as Joanna Smith does, and the prototype came to give each person only their own role's workspaces (ROL-060, ROL-061; the new PRD Sign in). On Dec 23, 2026, reviewing an open shift's eligible clinicians and sending direct offers came to go with posting a coverage request (ROL-050, MKT-044).
 Scope: The user roles of Intercept Live (the System Specification's User Types): who each one is, which hospitals it can see, which workspaces it has and where it lands, how roles combine, and what each can do, across the Clinical, Administration and Marketplace workspaces. Sources: documents/Intercept Live — Left Nav Spec.md ("Workspaces and the switcher", "Who sees what", the Administration and Marketplace sidebars), the System Specification §3, §5.18, §6.2–§6.4, §9.2, and the Requirements Specification §3–§4.
 Purpose: Gives the roles one home, so a workspace, a page or an action never has to work out on its own who may use it. Each surface's PRD keeps the role rules that only apply there and links here for the rest.
 -->
@@ -22,7 +22,7 @@ Purpose: Gives the roles one home, so a workspace, a page or an action never has
 **Applies to:** [sidebar.md](sidebar.md), [account-menu.md](account-menu.md), [marketplace.md](marketplace.md), [system-administration.md](system-administration.md), [client-administration.md](client-administration.md), [order-entry.md](order-entry.md), [escalation.md](escalation.md), [specialty-care-access.md](specialty-care-access.md), [inbox.md](inbox.md)  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** December 23, 2026
+**Last updated:** December 29, 2026
 
 ---
 
@@ -73,13 +73,13 @@ A workspace is not a role. It's an area of the product with its own Sidebar and 
 | **Intensivist** | A board-certified critical care physician covering several hospitals at once; the primary and most loaded user (§3.1) | Intercept, or a hospital running its own program | The signed-in user, Joanna Smith; also Mark Sullivan, the night intensivist |
 | **Advanced Practice Provider (APP)** | A critical care NP or PA, under each state's scope-of-practice rules; pairs with an intensivist or covers alone where scope allows (§3.2) | Intercept, or a hospital | James Turner, APP |
 | **Critical Care RN** | A remote critical care nurse: monitors, triages alerts, escalates, coordinates with the bedside. Never the hospital's bedside nurse (§3.3) | Intercept, or a hospital | On the care team; can't be signed in as |
-| **Specialist (consult)** | A specialist answering one consult: an Independent Clinician or a contracted specialty group (Requirements §3; §3.10) | Nobody: a network member | Prototype › View as specialist |
+| **Specialist (consult)** | A specialist answering one consult: an Independent Clinician or a contracted specialty group (Requirements §3; §3.10) | Nobody: a network member | Thomas Garrison, MD; also Prototype › View as the latest consult's specialist |
 | **Independent Clinician** | A credentialed intensivist, APP, Critical Care RN or specialist who finds and books shifts and consults through the Marketplace (§3.10). 2027 | Nobody: a network member | Not a prototype user, except as a specialist |
-| **Operations Lead** | Runs credentialing, licensing, privileging and hospital rollouts (§3.6) | Intercept, or a hospital | Not a prototype user |
+| **Operations Lead** | Runs credentialing, licensing, privileging and hospital rollouts (§3.6) | Intercept, or a hospital | Ryan Cooper |
 | **Scheduling Coordinator** | Builds and publishes the clinicians' schedule (§3.4) | Intercept, or a hospital | Not a prototype user |
 | **Support Coordinator** | Keeps shifts running: call queues, online and offline, schedule against coverage (§3.5) | Intercept, or a hospital | Not a prototype user |
-| **System Administrator** | Intercept's platform administrator: hospitals, integrations, AI agents (§3.7) | Intercept only | Administration's pages, as empty states and the SYA pages |
-| **Client Administrator** | A hospital's administrator, with full authority over its own configuration: integrations, protocols, alerts, clinician access (§3.8) | One hospital or health system | Not yet (CLA-OD-02) |
+| **System Administrator** | Intercept's platform administrator: hospitals, integrations, AI agents (§3.7) | Intercept only | Joanna Smith, a super admin (ROL-040) |
+| **Client Administrator** | A hospital's administrator, with full authority over its own configuration: integrations, protocols, alerts, clinician access (§3.8) | One hospital or health system | Nancy Hollis, at Sidney Regional |
 | **Client Manager** | A hospital's program or operations leader who sees what the Client Administrator sees and changes nothing (§3.9) | One hospital or health system | Not yet |
 
 The Marketplace adds two governance roles, both 2027 (§5.18): the **Intercept-side Marketplace Curator**, who reviews high-risk matches and processes agreements after a consult, and the **Client-side Marketplace Curator**, whom a hospital names to approve which Independent Clinicians may work there. What each can do is in [marketplace.md](marketplace.md) ("8. Who can do what").
@@ -133,7 +133,7 @@ A role that delivers the service is never combined with one that receives it. Th
 
 Each workspace lands on its first page, so none has a separate Home ([sidebar.md](sidebar.md), "NAV-010 — Workspaces"). Someone with one workspace never sees the switcher, and their Sidebar starts at Ask Intercept Live ([sidebar.md](sidebar.md), "NAV-011 — Workspace switcher").
 
-The Operations Lead, System Administrator, Client Administrator and Independent Clinician rows are the Left Nav Spec's ("Who sees what"). Intercept's Administration may land on Hospitals instead of Operations while Operations is deferred ([system-administration.md](system-administration.md), SYA-OD-02). The Client Manager has what the Client Administrator has ([client-administration.md](client-administration.md), "CLA-010 — The hospital's workspace"), and changes nothing (§3.9).
+The Operations Lead, System Administrator, Client Administrator and Independent Clinician rows are the Left Nav Spec's ("Who sees what"). The Client Manager has what the Client Administrator has ([client-administration.md](client-administration.md), "CLA-010 — The hospital's workspace"), and changes nothing (§3.9).
 
 ⚠️ **Assumption:** the Scheduling and Support Coordinators have Administration only. The Left Nav Spec lists them under Intercept's Administration sidebar but leaves them out of "Who sees what" (ROL-OD-02).
 
@@ -151,7 +151,7 @@ A workspace the person doesn't have isn't in their switcher, and nothing in thei
 
 The page's address keeps the workspace and the page asked for ([account-menu.md](account-menu.md), "ACM-010 — Workspace switcher"), so the administrator can see what was refused.
 
-ℹ️ The copy is System Administration's and Client Administration's ([system-administration.md](system-administration.md), "8. States"; [client-administration.md](client-administration.md), "CLA-010 — The hospital's workspace"); this PRD makes it the rule for every workspace.
+ℹ️ The copy is System Administration's and Client Administration's ([system-administration.md](system-administration.md), "13. States"; [client-administration.md](client-administration.md), "CLA-010 — The hospital's workspace"); this PRD makes it the rule for every workspace.
 
 ### ROL-023 — Marketplace features without the Marketplace workspace
 
@@ -218,8 +218,13 @@ A person can hold more than one role, and has everything each gives: every works
 |---|---|---|---|
 | **CMO or CNO** | Intensivist (a CMO) or Critical Care RN (a CNO), plus System Administrator at Intercept or Client Administrator at a hospital (§3.11) | Clinical, Administration | Monitoring |
 | **Operations Lead who also covers APP shifts** | Operations Lead, APP | Clinical, Administration, Marketplace | Administration › Operations |
+| **Super admin** (Joanna Smith) | Intensivist, System Administrator | Clinical, Administration (Intercept's), Marketplace (Intercept oversight) | Monitoring |
 
-⚠️ **Assumption:** someone with several roles lands on the workspace of the role they spend most of their time in: the clinical one for a CMO, Administration for the Operations Lead. Both rows are the Left Nav Spec's; it states no rule for other combinations (ROL-OD-04).
+⚠️ **Assumption:** someone with several roles lands on the workspace of the role they spend most of their time in: the clinical one for a CMO, Administration for the Operations Lead. Those two rows are the Left Nav Spec's; it states no rule for other combinations (ROL-OD-04).
+
+✅ **Resolved:** a super admin reaches all three workspaces on one account, and can post a coverage gap for a hospital, as the Operations Lead can (ROL-050).
+
+⚠️ **Assumption:** "super admin" is this combination plus that one permission, not a role of its own: the System Specification has no such role, and a System Administrator alone sees no patient (ROL-031). A hospital's own pages and an independent clinician's stay theirs, because combining never joins the service's two sides (ROL-041) (ROL-OD-08).
 
 ### ROL-041 — What combining never does
 
@@ -251,12 +256,16 @@ Clinical work:
 
 Administration:
 
-| Capability | Client Administrator | Client Manager | System Administrator | Rule in |
-|---|---|---|---|---|
-| Configure the hospital: integrations and write-back, clinician access, alert thresholds, sepsis protocol, recording consent | ✓, their hospital | — | — | [client-administration.md](client-administration.md) |
-| See the hospital's settings, activity and analytics | ✓ | ✓ | — | [client-administration.md](client-administration.md) |
-| Read the hospital's audit trail | ✓ | ✓, read only | — | [client-administration.md](client-administration.md) (CA-06) |
-| See every hospital's status, integration health and AI agents | — | — | ✓, read only | [system-administration.md](system-administration.md) |
+| Capability | Client Administrator | Client Manager | Operations Lead | Coordinators | System Administrator | Rule in |
+|---|---|---|---|---|---|---|
+| Configure the hospital: integrations and write-back, clinician access, alert thresholds, sepsis protocol, recording consent | ✓, their hospital | — | — | — | — | [client-administration.md](client-administration.md) |
+| See the hospital's settings, activity and analytics | ✓ | ✓ | Its settings, on Hospitals | Its settings, on Hospitals | Its settings, on Hospitals | [client-administration.md](client-administration.md) |
+| Read the hospital's audit trail | ✓ | ✓, read only | — | — | — | [client-administration.md](client-administration.md) (CA-06) |
+| See Operations, Coverage, Providers, Hospitals, Compliance (its audit trail across hospitals included) and System | — | — | ✓, read only | ✓, read only | ✓, read only | [system-administration.md](system-administration.md), SYA-002 |
+| Post a coverage gap to the Marketplace for a hospital | — (they post their own request, MKT-030) | — | ✓ | — | — | [system-administration.md](system-administration.md), "SYA-042 — Post a gap to the Marketplace" |
+| Assign a clinician by hand, override presence, resolve a credential exception, change a configuration from Intercept's side | — | — | — | — | — | Deferred: [system-administration.md](system-administration.md), "SYA-006 — What waits for its business rules" |
+
+✅ **Resolved:** the Operations Lead and a super admin (ROL-040) post a gap for a hospital. A System Administrator who isn't a super admin sees the gap and its request without the button (ROL-051).
 
 The care plan's authority (View, Contribute, Authorize) is set per hospital, not by role alone; its levels are in [care-plan.md](care-plan.md) ("CPL-070 — Who can do what"), and who gets each is still open there.
 
@@ -264,7 +273,7 @@ The Marketplace's capabilities by side (take a shift, answer a consult offer, po
 
 ✅ **Resolved:** a Marketplace capability can follow another instead of having its own role list: offering an open shift follows posting the request, so whoever answers ROL-OD-03 answers both for the Client Manager.
 
-The Operations Lead, the Coordinators and the Independent Clinician's clinical work have no rows yet: their pages aren't specified (Administration's Operations, Coverage and Providers; the Marketplace for 2027).
+The Independent Clinician's clinical work has no rows yet: its pages aren't specified.
 
 ### ROL-051 — An action the role doesn't have
 
@@ -284,15 +293,11 @@ A role can open the app differently, never with different data: the default Moni
 
 ### ROL-060 — Who the prototype signs in as
 
-The prototype signs in Joanna Smith, an Intensivist at Intercept. **Prototype › Signed in as** switches to another clinician in place, the app staying where it is: James Turner, APP (whose supervised orders wait for a co-signature) and Mark Sullivan, the night intensivist (who receives the handoff). **Prototype › View as specialist** opens the specialist's Consults ([specialty-care-access.md](specialty-care-access.md)). Sign-in is simulated (Requirements §4).
+The prototype opens signed in as Joanna Smith, an Intensivist at Intercept and a super admin (ROL-040). The Sign in page and **Prototype › Signed in as** switch to anyone else ([sign-in.md](sign-in.md), "SGN-030 — Sign in as"): James Turner, APP (whose supervised orders wait for a co-signature); Mark Sullivan, the night intensivist (who receives the handoff); Thomas Garrison, MD, a specialist who takes consults; Ryan Cooper, an Operations Lead (Intercept's Administration and Intercept oversight's Marketplace); and Nancy Hollis, the Client Administrator at Sidney Regional. Sign-in is simulated (Requirements §4).
 
-### ROL-061 — Every workspace, for demos
+### ROL-061 — Each role's own workspaces
 
-The prototype gives the signed-in Intensivist all three workspaces, so the switcher shows in demos; the Requirements Specification allows a role switcher in the prototype (§4) ([account-menu.md](account-menu.md), "ACM-010 — Workspace switcher"). An app passes each user the workspaces ROL-020 gives them.
-
-⚠️ **Discrepancy:** in the prototype an Intensivist has Administration and Marketplace and sees the switcher; ROL-020 gives an Intensivist Clinical only, with no switcher. This is on purpose for demos, and the PRDs describe the product.
-
-⚠️ **Gap:** there's no way to sign in as an administrator, so Administration shows Intercept's Sidebar to a clinician, and nobody sees the hospital's side ([client-administration.md](client-administration.md), CLA-OD-02, which recommends a Client Administrator in Prototype › Signed in as).
+~~The prototype gives the signed-in Intensivist all three workspaces, so the switcher shows in demos.~~ ✅ **Resolved:** in the prototype, as in the product, each person has only the workspaces ROL-020 gives their role. James Turner and Mark Sullivan have Clinical alone and no switcher. Joanna Smith has all three because of the roles they hold (ROL-040), not because the prototype makes an exception. To show a hospital's side or an independent clinician's, sign in as someone who has it.
 
 ## 8. States
 
@@ -322,6 +327,8 @@ The prototype gives the signed-in Intensivist all three workspaces, so the switc
 | ROL-AC-06 | A Critical Care RN sees no Sign, Request specialist or Co-sign anywhere; an APP's order outside their scope shows that it goes to the intensivist (ROL-050, ROL-051). |
 | ROL-AC-07 | A CMO who is an Intensivist and a System Administrator has Clinical and Administration, lands on Monitoring, and as a clinician sees only the hospitals they cover (ROL-040, ROL-041). |
 | ROL-AC-08 | An Independent Clinician sees a hospital's patients during their booked shift there and not after it ends (ROL-034). |
+| ROL-AC-09 | A super admin signs in to Monitoring and switches to the Marketplace (Intercept oversight's Requests) and to Intercept's Administration; no hospital's or independent clinician's own page opens for them (ROL-040, ROL-041). |
+| ROL-AC-10 | An Operations Lead signs in to Administration › Operations and can post a coverage gap to the Marketplace; so can a super admin; a System Administrator who isn't one opens the same gap and finds no such action, not even disabled (ROL-020, ROL-040, ROL-050, ROL-051). |
 
 ## 11. Dependencies
 
@@ -338,9 +345,10 @@ The prototype gives the signed-in Intensivist all three workspaces, so the switc
 | ID | Question | Owner | Affects |
 |---|---|---|---|
 | ROL-OD-01 | ⚠️ **Decision needed:** whether a workspace only ever comes with a role, or an administrator can also grant one on its own. Recommended: only with a role, so access is read from one place. | Intercept | ROL-021 |
-| ROL-OD-02 | 🙋 Which workspaces the Scheduling and Support Coordinators have: Administration only, or the Marketplace too (Coverage › Post to Marketplace). | Intercept | ROL-020 |
+| ROL-OD-02 | 🙋 Which workspaces the Scheduling and Support Coordinators have: Administration only, or the Marketplace too. Until it's answered, neither posts a gap from Coverage (SYA-042). | Intercept | ROL-020 |
 | ROL-OD-03 | 🙋 Whether a Client Manager can post a coverage request: the Marketplace's table lets the hospital side post one ([marketplace.md](marketplace.md), "8. Who can do what"), while §3.9 has the Client Manager read and report only. The answer also decides whether they review an open shift's eligible clinicians and send offers (MKT-044). | Intercept | ROL-020, MKT-030, MKT-044 |
 | ROL-OD-04 | ⚠️ **Assumption:** someone with several roles lands on the workspace of the role they spend most time in. Recommended: confirm, or let each person pick where they land. | Product | ROL-040 |
 | ROL-OD-05 | ⚠️ **Decision needed:** whether an action a role never has is hidden (ROL-051) everywhere, Start intervention for a Critical Care RN included. Recommended: hide it. | Product, Clinical | ROL-051, ESC-OD-03 |
 | ROL-OD-06 | ⚠️ **Assumption:** a change to someone's roles applies at their next sign-in. | Product, Engineering | §8 |
 | ROL-OD-07 | 🙋 Whether the Marketplace Curators are roles of their own or a permission added to an existing role (a hospital's Client Administrator, Intercept's Operations Lead), as §5.18 says some hospitals will do. Recommended: a permission added to an existing role, through role composition. | Intercept | ROL-010, ROL-024 |
+| ROL-OD-08 | ⚠️ **Assumption:** a super admin is an Intensivist who is also a System Administrator and can post a coverage gap, not a role of its own. Recommended: confirm, and say who at Intercept holds both. | Intercept | ROL-040 |

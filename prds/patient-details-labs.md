@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Dec 17, 2026
-Latest update: Two leftover lines that said Lab trends opens on 24h are gone: it opens on Since admission, as "Time range" and PDL-AC-19 say. Why: they predated the Dec 3 decision and contradicted it.
-Recent updates: On Dec 15, 2026, the feature IDs this tab defines took its prefix, `PDL-`. On Dec 3, Lab trends' last time range became "Since admission" (was "Encounter") and the range the chart opens on, with the clinician's pick kept until the day ends: with 24h, most tests had one result in range and read 0% in Relative change.
+Last updated: Dec 30, 2026
+Latest update: every column of Results and Microbiology sorts from its heading, and a third click goes back to the default order ("Sorting" under PDL-040, and PDL-041). Why: what's critical, what's moving the wrong way or what's still pending in a panel can be brought to the top in one click.
+Recent updates: On Dec 17, 2026, two leftover lines that said Lab trends opens on 24h went: it opens on Since admission, as "Time range" and PDL-AC-19 say. On Dec 15, the feature IDs this tab defines took its prefix, `PDL-`. On Dec 3, Lab trends' last time range became "Since admission" (was "Encounter") and the range the chart opens on, with the clinician's pick kept until the day ends.
 Scope: The Labs tab of Patient details in Intercept Live (`LabsSection`, `LabTrends`): the Labs summary, the key labs, Lab trends, the results by panel (PDL-040) and microbiology (PDL-041). Moved out of PRD Patient details §7.
 Purpose: One place for what the Labs tab shows and does, so its order, Lab trends and the results' rules aren't reopened, and the page PRD keeps only the page.
 -->
@@ -21,7 +21,7 @@ Purpose: One place for what the Labs tab shows and does, so its order, Lab trend
 **Source:** `src/layouts/intercept-live/patient-details/sections/labs-section.tsx` (`LabsSection`), `sections/lab-trends.tsx` (`LabTrends`); the Labs summary and key lab tiles are the Overview's `PatientBriefBanner` and `KeyLabTile` (`patient-overview.tsx`); the data shapes (`PatientChart`, `ChartResult`, `ChartCulture`) are in `sections/chart-section.tsx`; rendered by `patient-details.tsx` (`sectionContent`, case `labs`); samples in `patient-details/sample-data/` (`sample-chart.ts`, `sample-labs-brief.ts`, `sample-lab-trends.ts`)
 **Figma:** Intercept-Live "Labs" (`320:9153`)
 **Status:** Draft — built in the prototype, pending clinical and product validation
-**Last updated:** December 17, 2026
+**Last updated:** December 30, 2026
 
 ---
 
@@ -197,6 +197,20 @@ Each panel is named by a grid section, a compact band in the table; the larger p
 - Nothing left to show: "No abnormal results: everything resulted is within range." with **Show all results**, which turns the switch off.
 - Abnormal tests only is the one filter, on the left; search and the group chips are gone, and every panel is named by its grid section.
 
+#### Sorting
+
+Every column sorts: a click on its heading sorts by it, a second reverses it and a third goes back to the default order, as on every table of the app ([marketplace.md](marketplace.md), "MKT-009 — Every column sorts"). The panels stay in their order and each sorts inside itself. Tests in one panel have different units, so their values are never compared: Result and Change sort by what they mean.
+
+- **Test:** A–Z.
+- **Result:** by its flag: Critical, High, Low, then in range. A test with no result is last both ways.
+- **Previous, Collected:** the latest first; "--" last both ways.
+- **Change:** further out of range first, then toward the range, then the ones that aren't flagged; "—" last both ways.
+- **Status:** what can still change first: Pending, Preliminary, Corrected, Final, Cancelled.
+
+✅ **Resolved:** the results and the cultures sort by every column.
+
+⚠️ **Assumption:** sorting Result by its flag, not by its number, is the build's choice; confirm it with the clinicians.
+
 #### Rows
 
 - Results and Microbiology are **read only**: a row is never a button, never selected, and has no menu; nothing in the tables changes Lab trends. Tests reach Lab trends from its legend, Show test and the key lab tiles. Status's "Corrected" still shows what was first reported on hover or focus.
@@ -224,6 +238,7 @@ Cultures with source, collection time and status (No growth to date, Preliminary
 - In the prototype, each culture is a row: the specimen, its status, the latest report (the organism, the summary in words, and once final, each antibiotic's S, I or R, Resistant marked), and when it was collected and last updated. A culture can also be **Pending**.
 - Microbiology stays its own table (its data and reporting differ from Results), right after the results, under the same Abnormal tests only switch, on the results' columns so the two read as one grid: **Specimen** under Test, the **Report** across Result, Previous and Change, **Collected** and **Status** under theirs; at a narrower width it drops the same columns the results do. The status is words (Pending, No growth to date, Preliminary, Final), as the results' Status, not a tag. The report is one plain paragraph: the organism, the summary, then the susceptibilities in words by result ("Susceptible to Vancomycin and Linezolid. Resistant to Oxacillin."). Rows aren't interactive.
 - A culture's report reads as one paragraph, without tags or bold.
+- Its columns sort as the results' do, on their own: **Specimen** A–Z; **Report** with the cultures that grew an organism first; **Collected** the latest first; **Status** Pending, Preliminary, No growth to date, Final.
 - Microbiology lines up with the results' columns, the Report where Result is, and its status is plain words.
 - ⚠️ **Discrepancy:** positive cultures aren't added to the Overview's key labs in the prototype; the key labs come from the record's list.
 
@@ -279,12 +294,13 @@ A key lab tile and a Results row open their test's trend in Lab trends (see "Key
 | PDL-AC-10 | Change shows a trend icon and "+1.9" / "−1.4" / "0" / "—"; its icon is green when the value moved into or toward its range, the flag's color when it moved further out, muted otherwise; a word range ("Negative") never colors it. Hovering or focusing the icon shows a tooltip naming what its color means (Further out of range, Back in range, Toward range, Within range, No change, Not rated) with the test's range. Previous shows the earlier result and when it was taken. |
 | PDL-AC-11 | Lab trends and the results carry no source label; the Labs summary names its sources and their age. |
 | PDL-AC-12 | The Results table's columns are Test (with its range), Result, Previous, Change, Collected and Status; a result without a recorded collection time shows "Resulted …", never a made-up collection time. |
-| PDL-AC-13 | Results and Microbiology are read only: no row is a button or a menu, and nothing in them changes Lab trends. |
+| PDL-AC-13 | Results and Microbiology are read only: no row is a button or a menu (only the headings are, to sort), and nothing in them changes Lab trends. |
 | PDL-AC-14 | Status reads Final, Preliminary, Pending, Corrected or Cancelled; a preliminary result shows its value like a final one; a cancelled test shows "Cancelled" in Result and Status, with the lab's reason on hover or focus, and is never counted as abnormal or pending. |
 | PDL-AC-16 | In Actual values the chart draws one test, the latest picked, and it's the only one selected: only its key lab tile is on, even when another test shares its unit, and Shift+click compares it with the test clicked, never with tests charted earlier. |
 | PDL-AC-17 | Lab trends always has at least one test on: clicking the only one, in the legend or on its key lab tile, keeps it on and switches the chart between Actual values and Relative change; the chart never shows an empty "Select laboratory tests" state while the patient has results. |
 | PDL-AC-18 | "Reset to default view" shows only off the default view and puts back the suggested tests in their opening mode, keeping the range; with many tests on, the chart is tall enough that no end label is cut off or overlaps another. |
 | PDL-AC-19 | Lab trends opens on Since admission (from the hospital admission to now); a range the clinician picks holds for every patient and after a reload the same day, and the next day it opens on Since admission again; a key lab tile's range never changes the pick. |
+| PDL-AC-20 | Given Results or Microbiology, when a column's heading is clicked, then its rows sort by it, inside each panel, a second click reverses them and a third goes back to the default order; the other table doesn't move. |
 
 ## Open Questions
 

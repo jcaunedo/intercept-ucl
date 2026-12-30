@@ -10,6 +10,8 @@ type CurrentUser = {
 	tone?: AvatarFallbackProps["tone"];
 	/** "Intensivist", "Advanced Practice Provider (APP)", "Critical Care RN". */
 	role?: string;
+	/** Has every workspace, and what each role in them can do (PRD Roles ROL-040): posting a coverage gap for a hospital too. */
+	superAdmin?: boolean;
 };
 
 /**

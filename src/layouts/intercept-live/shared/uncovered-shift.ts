@@ -11,4 +11,7 @@ const uncoveredShiftBadgeClassName = "border-dashed border-current bg-transparen
 
 const uncoveredShiftClassName = "border border-dashed border-current bg-transparent";
 
-export { uncoveredShiftBadgeClassName, uncoveredShiftClassName };
+/** Open's color, brand blue, wherever a shift's status is Open; the dashed border takes it too. */
+const openShiftToneClassName = "text-brand";
+
+export { openShiftToneClassName, uncoveredShiftBadgeClassName, uncoveredShiftClassName };

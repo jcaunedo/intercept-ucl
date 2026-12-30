@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Dec 28, 2026
-Latest update: in the active orders, **Status** is the second column, right after the order ("PDR-060 — Active orders"). Why: whether an order is active, collected or still pending is read next to its name, in the place the Patients and Marketplace tables have their status.
-Recent updates: On Dec 15, 2026, a care pathway an alert suggests started showing here while it's undecided, with **Review pathway** ("Care pathways from an alert"); an APP's order that needs supervision routes to the intensivist, who co-signs or declines it here ("PDR-062 — Scope of practice"); and an accepted recommendation goes to the hospital's physician by name and becomes an active order once signed. The same day the active orders became a grid in the Medications tab's format with the app's filter bar.
+Last updated: Dec 30, 2026
+Latest update: every column of the active orders sorts from its heading, inside each type, and a third click goes back to the record's order ("PDR-060 — Active orders"). Why: what isn't under way yet, or was ordered last, can be brought to the top of its type in one click.
+Recent updates: On Dec 28, 2026, **Status** became the second column of the active orders, right after the order, so whether it's active, collected or pending is read next to its name. On Dec 15, a care pathway an alert suggests started showing here while it's undecided, with **Review pathway** ("Care pathways from an alert"); an APP's order that needs supervision came to route to the intensivist, who co-signs or declines it here ("PDR-062 — Scope of practice"); and the active orders became a grid in the Medications tab's format with the app's filter bar.
 Scope: The Orders tab of Patient details in Intercept Live (`OrdersSection`, src/layouts/intercept-live/patient-details/sections/orders-section.tsx): the AI agents' order recommendations and what the clinician decides on them, the patient's active orders from the hospital's EMR, and who may act on them. Moved out of PRD Patient details (§9 "Orders", its PDR-171 row in "3.2.1 Tab review", the Orders row of "Care plan and activity", PDP-AC-11 (now PDR-AC-01), PDP-AC-12 (now PDR-AC-02), PDP-OD-09 (now PDR-OD-01)).
 Purpose: One place for what the Orders tab shows and does, and for the scope-of-practice rules on it, so they aren't spread across the page's PRD or reopened.
 -->
@@ -130,6 +130,7 @@ Active orders aggregated from the hospital EMR: type, details, ordering clinicia
 - ~~The list is a table in a card, each order's details under its name.~~ ✅ **Resolved:** one grid in the Medications tab's format ([patient-details-medications.md](patient-details-medications.md), "What it shows"): the column headings once, each type's name in a band, then a row per order on one line.
 - The columns are **Order**, **Status**, **Details**, **Ordered by** and **Ordered**: each order shows its name, its status as the EMR names it (Active, Collected, Scheduled, Pending), its details ("Vancomycin", "1,250 mg IV every 12 h · pharmacy to dose"), who ordered it and when.
 - ✅ **Resolved:** Status is second, right after the order, as on the Patients and Marketplace tables ([marketplace.md](marketplace.md), "MKT-008 — Status is the second column on every table", which has the full rationale). Whether an order is active, collected or still pending decides whether the rest of the row matters, so it's read next to the name; last, it was the farthest from it and the first column out of view when a narrow grid scrolls sideways.
+- ✅ **Resolved:** every column sorts: a click on its heading sorts by it, a second reverses it and a third goes back to the record's order, as on every table of the app ([marketplace.md](marketplace.md), "MKT-009 — Every column sorts"). The types stay in their order and each sorts inside itself. **Order** and **Details** go A–Z; **Status** puts what isn't under way yet first (Pending, Scheduled, Collected, Active, then any other word the EMR has); **Ordered by** goes by last name; **Ordered** starts with the latest.
 - ⚠️ **Gap:** OE-08 asks the list to reflect each order event from the EMR (new, modified, discontinued, PRN to scheduled, past due, not given). The list shows each order's current status only.
 
 ### Finding an order
@@ -223,6 +224,7 @@ The page's rules apply ([patient-details.md](patient-details.md), "Accessibility
 | PDR-AC-11 | A pathway an alert suggests is listed with its orders while undecided; **Review pathway** opens the Pathway panel with Accept and Decline. |
 | PDR-AC-12 | Signed in as James Turner, APP, **Accept and route** on Sarah Miller's repeat lactate shows "Waiting for Joanna Smith to co-sign", and the lactate isn't in Active orders. |
 | PDR-AC-13 | Signed in as Joanna Smith, Emily Carter's potassium waits first with "Accepted by James Turner, APP"; **Co-sign** sends it on, and once signed it's in Active orders as "James Turner, co-signed by Joanna Smith". |
+| PDR-AC-14 | Given the active orders, when a column's heading is clicked, then the orders sort by it inside each type, a second click reverses them and a third goes back to the record's order. |
 
 ## Open Questions
 

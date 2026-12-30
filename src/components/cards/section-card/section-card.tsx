@@ -3,8 +3,8 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 type SectionCardProps = Omit<React.ComponentProps<"section">, "title"> & {
-	/** The heading. */
-	title: string;
+	/** The heading: text, or a node for a term with a tooltip. */
+	title: React.ReactNode;
 	/** Right of the heading, 12px muted: where the data comes from and how old it is, usually a SourceLabel. */
 	meta?: React.ReactNode;
 	/** A control at the right of the heading row, after `meta`, e.g. a window switch or "New note". */

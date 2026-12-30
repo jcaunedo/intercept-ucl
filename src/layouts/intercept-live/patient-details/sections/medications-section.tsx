@@ -3,11 +3,12 @@ import { ClockIcon } from "lucide-react";
 
 import { Button } from "@/components/buttons/button";
 import { GridSection } from "@/components/data-display/grid-section";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
+import { Table, TableBody, TableCaption, TableCell, TableHeader, TableRow, TableSortHead } from "@/components/data-display/table";
 import { NoData } from "@/components/feedback/no-data";
 import { FilterBar, FilterBarChip, FilterBarFilters } from "@/components/forms/filter-bar";
 import { SearchInput } from "@/components/forms/search-input";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
+import { useTableSort, type SortKey } from "@/lib/hooks/use-table-sort";
 import { cn } from "@/lib/utils";
 
 import { formatDateTime, formatElapsed, formatTime, matchesSearch } from "../section-parts";
@@ -127,13 +128,70 @@ function DueLabel({ at, now }: { at?: string; now: number | null }) {
 const COLUMNS = 6;
 const ruled = "border-l border-border";
 
-type Column = { label: string; span?: number };
+type ContinuousColumn = "drug" | "ordered" | "pump" | "source";
+type ScheduledColumn = "drug" | "dose" | "frequency" | "given" | "due" | "source";
+type PrnColumn = "drug" | "dose" | "frequency" | "given" | "count" | "source";
+type Column<Id extends string> = { id: Id; label: string; span?: number };
 
-const groupColumns: Record<Exclude<GroupId, "all">, Column[]> = {
-	continuous: [{ label: "Medication" }, { label: "Ordered", span: 2 }, { label: "Pump", span: 2 }, { label: "Source" }],
-	scheduled: ["Medication", "Dose · route", "Frequency", "Last given", "Next due", "Source"].map((label) => ({ label })),
-	prn: ["Medication", "Dose · route", "Frequency", "Last given", "In 24 h", "Source"].map((label) => ({ label })),
+const continuousColumns: Column<ContinuousColumn>[] = [
+	{ id: "drug", label: "Medication" },
+	{ id: "ordered", label: "Ordered", span: 2 },
+	{ id: "pump", label: "Pump", span: 2 },
+	{ id: "source", label: "Source" },
+];
+const scheduledColumns: Column<ScheduledColumn>[] = [
+	{ id: "drug", label: "Medication" },
+	{ id: "dose", label: "Dose · route" },
+	{ id: "frequency", label: "Frequency" },
+	{ id: "given", label: "Last given" },
+	{ id: "due", label: "Next due" },
+	{ id: "source", label: "Source" },
+];
+const prnColumns: Column<PrnColumn>[] = [
+	{ id: "drug", label: "Medication" },
+	{ id: "dose", label: "Dose · route" },
+	{ id: "frequency", label: "Frequency" },
+	{ id: "given", label: "Last given" },
+	{ id: "count", label: "In 24 h" },
+	{ id: "source", label: "Source" },
+];
+
+const milligrams: Record<string, number> = { g: 1000, mg: 1, mcg: 0.001 };
+
+/**
+ * What a dose or a rate sorts by: its unit, then its amount (a range's low end), so only amounts in one unit are
+ * compared; g, mg and mcg are one unit. One in words ("Per scale", "Per heparin nomogram") goes after the amounts.
+ */
+function quantityKey(text?: string): SortKey {
+	if (!text) return undefined;
+	const [, amount, prefix, unit] = text.match(/^([\d.,]+)(?:[–-][\d.,]+)?\s*([a-zA-Z]+)(\S*)/) ?? [];
+	if (!amount) return [1, text];
+	const mass = milligrams[prefix];
+	return [0, (mass ? "mg" : prefix) + unit, Number(amount.replaceAll(",", "")) * (mass ?? 1)];
+}
+
+const timeKey = (iso?: string) => (iso ? Date.parse(iso) : undefined);
+const sourceKey = (item: MedicationProvenance) => item.source;
+
+// Last given and In 24 h start from the latest and the most; Next due from the soonest, an overdue dose first.
+const continuousKeys: Record<ContinuousColumn, (item: ContinuousMedication) => SortKey> = {
+	drug: (item) => item.drug,
+	ordered: (item) => quantityKey(item.orderedRate),
+	pump: (item) => quantityKey(item.pumpRate),
+	source: sourceKey,
 };
+const doseKeys = {
+	drug: (item: ScheduledMedication | PrnMedication) => item.drug,
+	dose: (item: ScheduledMedication | PrnMedication) => quantityKey(item.dose),
+	frequency: (item: ScheduledMedication | PrnMedication) => item.frequency,
+	given: (item: ScheduledMedication | PrnMedication) => timeKey(item.lastGivenAt),
+	source: sourceKey,
+};
+const scheduledKeys: Record<ScheduledColumn, (item: ScheduledMedication) => SortKey> = {
+	...doseKeys,
+	due: (item) => timeKey(item.nextDueAt),
+};
+const prnKeys: Record<PrnColumn, (item: PrnMedication) => SortKey> = { ...doseKeys, count: (item) => item.givenLast24h };
 
 const groupCaptions: Record<Exclude<GroupId, "all">, string> = {
 	continuous: "Continuous infusions: ordered rate, pump rate and source",
@@ -147,8 +205,19 @@ const groupEmptyText: Record<Exclude<GroupId, "all">, string> = {
 	prn: "No as-needed medications.",
 };
 
-/** One group's grid: its columns, its name, then its rows, or a line saying it has none. */
-function MedicationGrid({ group, children }: { group: Exclude<GroupId, "all">; children: React.ReactNode }) {
+/** One group's grid: its columns (each sorts the group), its name, then its rows, or a line saying it has none. */
+function MedicationGrid<Id extends string>({
+	group,
+	columns,
+	sortHead,
+	children,
+}: {
+	group: Exclude<GroupId, "all">;
+	columns: Column<Id>[];
+	/** The group's own sort (`useTableSort`). */
+	sortHead: (column: Id) => Pick<React.ComponentProps<typeof TableSortHead>, "sorted" | "onSort">;
+	children: React.ReactNode;
+}) {
 	const headingId = React.useId();
 	return (
 		<section aria-labelledby={headingId} className='@container min-w-0'>
@@ -156,16 +225,17 @@ function MedicationGrid({ group, children }: { group: Exclude<GroupId, "all">; c
 				<TableCaption className='sr-only'>{groupCaptions[group]}</TableCaption>
 				<TableHeader variant='flat'>
 					<TableRow className='hover:bg-transparent'>
-						{groupColumns[group].map((column, index) => (
-							<TableHead
-								key={column.label}
+						{columns.map((column, index) => (
+							<TableSortHead
+								key={column.id}
+								{...sortHead(column.id)}
 								scope='col'
 								colSpan={column.span}
 								// The Labs grid's first column: 300px, 30% of the grid under 1024px.
 								className={cn("font-medium", index === 0 ? "w-[30%] @5xl:w-75" : ruled)}
 							>
 								{column.label}
-							</TableHead>
+							</TableSortHead>
 						))}
 					</TableRow>
 				</TableHeader>
@@ -312,6 +382,10 @@ function MedicationsSection({ medications, onShowPumpValues }: MedicationsSectio
 		scheduled: medications.scheduled.filter((item) => matchesSearch(query, item.drug, item.indication)),
 		prn: medications.prn.filter((item) => matchesSearch(query, item.drug, item.indication)),
 	};
+	// Each grid sorts on its own, and keeps its sort while a chip hides it.
+	const continuousSort = useTableSort<ContinuousColumn>();
+	const scheduledSort = useTableSort<ScheduledColumn>({ first: { given: "descending" } });
+	const prnSort = useTableSort<PrnColumn>({ first: { given: "descending", count: "descending" } });
 	const counts = {
 		continuous: medications.continuous.length,
 		scheduled: medications.scheduled.length,
@@ -354,23 +428,27 @@ function MedicationsSection({ medications, onShowPumpValues }: MedicationsSectio
 				<div className='flex min-w-0 flex-col gap-6'>
 					{shown.map((id) =>
 						// A group the search emptied is left out, so the result reads as one list.
-						query && !filtered[id].length ? null : (
-							<MedicationGrid key={id} group={id}>
-								{id === "continuous"
-									? filtered.continuous.map((item, index) => (
-											<ContinuousRow key={`${item.drug}-${index}`} item={item} now={now} onShowPumpValues={onShowPumpValues} />
-										))
-									: id === "scheduled"
-										? filtered.scheduled.map((item, index) => (
-												<DoseRow key={`${item.drug}-${index}`} item={item} now={now}>
-													<DueLabel at={item.nextDueAt} now={now} />
-												</DoseRow>
-											))
-										: filtered.prn.map((item, index) => (
-												<DoseRow key={`${item.drug}-${index}`} item={item} now={now}>
-													{dosesGiven(item.givenLast24h)}
-												</DoseRow>
-											))}
+						query && !filtered[id].length ? null : id === "continuous" ? (
+							<MedicationGrid key={id} group={id} columns={continuousColumns} sortHead={continuousSort.sortHead}>
+								{continuousSort.sortRows(filtered.continuous, continuousKeys).map((item, index) => (
+									<ContinuousRow key={`${item.drug}-${index}`} item={item} now={now} onShowPumpValues={onShowPumpValues} />
+								))}
+							</MedicationGrid>
+						) : id === "scheduled" ? (
+							<MedicationGrid key={id} group={id} columns={scheduledColumns} sortHead={scheduledSort.sortHead}>
+								{scheduledSort.sortRows(filtered.scheduled, scheduledKeys).map((item, index) => (
+									<DoseRow key={`${item.drug}-${index}`} item={item} now={now}>
+										<DueLabel at={item.nextDueAt} now={now} />
+									</DoseRow>
+								))}
+							</MedicationGrid>
+						) : (
+							<MedicationGrid key={id} group={id} columns={prnColumns} sortHead={prnSort.sortHead}>
+								{prnSort.sortRows(filtered.prn, prnKeys).map((item, index) => (
+									<DoseRow key={`${item.drug}-${index}`} item={item} now={now}>
+										{dosesGiven(item.givenLast24h)}
+									</DoseRow>
+								))}
 							</MedicationGrid>
 						),
 					)}

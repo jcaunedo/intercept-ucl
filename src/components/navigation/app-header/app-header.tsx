@@ -333,9 +333,13 @@ function ThemeIcon({ theme }: { theme: "light" | "dark" }) {
 }
 
 /** `status`: the user's, as the avatar's dot (intercept.ds avatar "Show Dot"). */
-function PersonAvatar({ person, status }: { person: AppHeaderPerson; status?: AccountMenuStatus }) {
+function PersonAvatar({
+	person,
+	status,
+	...props
+}: { person: AppHeaderPerson; status?: AccountMenuStatus } & React.ComponentProps<typeof Avatar>) {
 	return (
-		<Avatar size='md'>
+		<Avatar size='md' {...props}>
 			{person.src ? <AvatarImage src={person.src} alt='' /> : null}
 			<AvatarFallback tone={person.tone}>{person.initials}</AvatarFallback>
 			{status ? <AvatarBadge className={accountMenuStatusDotClassName[status]} /> : null}
@@ -552,7 +556,8 @@ function UserButton({
 	return (
 		<button type='button' className={menuClassName} {...props}>
 			<span className='flex items-center gap-2'>
-				<PersonAvatar person={user} status={status} />
+				{/* The name follows: without a photo, the initials would be read into the button's name. */}
+				<PersonAvatar person={user} status={status} aria-hidden='true' />
 				<span className='flex flex-col items-start'>
 					<span className='text-sm/[19px] font-bold'>
 						{user.name}
@@ -597,9 +602,9 @@ function DefaultActions({
 				<CareTeamPanel variant='intercept' {...teamPanelPlacement} {...careTeamPanel}>
 					<TeamMenu team={team} onOpenTeam={onOpenTeam} />
 				</CareTeamPanel>
-			) : (
+			) : team.length ? (
 				<TeamMenu team={team} onOpenTeam={onOpenTeam} />
-			)}
+			) : null}
 			<div className='flex items-center gap-2'>
 				{themeButton}
 				{onStartHandoff ? (

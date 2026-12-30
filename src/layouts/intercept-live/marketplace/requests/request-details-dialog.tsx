@@ -7,15 +7,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/data-display/a
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
 import { Detail } from "@/components/data-display/detail";
 import { NoData } from "@/components/feedback/no-data";
-import { FieldError } from "@/components/forms/field";
-import { Label } from "@/components/forms/label";
-import { RadioGroup, RadioGroupItem } from "@/components/forms/radio-group";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/overlays/dialog";
 import { Typography } from "@/components/typography/typography";
 import { expandVariants, fadeVariants, revealVariants, useExpandClip, useMotionPreference } from "@/lib/motion";
 import { formatRelativeDate } from "@/lib/relative-date";
 
-import { NoteField, RowForm } from "../../monitoring/triage-queue";
+import { canCancelRequest } from "../marketplace-requests";
+import { ReasonForm } from "../reason-form";
 import {
 	ActivityList,
 	AgreementBadge,
@@ -33,6 +31,7 @@ import {
 	type ConsultOfferStatus,
 	type ConsultRequest,
 	type CoverageRequest,
+	type HospitalContact,
 	type MarketplaceRequest,
 	type RequestAssignee,
 	type RequestClinician,
@@ -52,10 +51,11 @@ const offerStatusWords: Record<ConsultOfferStatus, { label: string; variant: Bad
 	withdrawn: { label: "Withdrawn", variant: "secondary" },
 };
 
-// Why a specialist wasn't added to the hospital's service agreements (⚠️ PRD Marketplace MKT-042, an assumption). Their
-// own words go in `otherReason`'s field, as an escalation's decline (PRD Escalation ESC-014).
+// Why a specialist wasn't added to the hospital's service agreements (⚠️ PRD Marketplace MKT-042, an assumption).
 const notAddedReasons = ["The hospital declined", "The specialist declined", "Terms not agreed"];
-const otherReason = "Something else";
+
+// Why a hospital no longer needs a shift covered (⚠️ PRD Marketplace MKT-031, an assumption).
+const cancelRequestReasons = ["Covered by the hospital's own staff", "No longer needed", "Posted by mistake"];
 
 /* -------------------------------------------------------------------------- */
 /* Parts                                                                      */
@@ -176,10 +176,13 @@ function EligibleClinician({
 function ShiftMatching({
 	request,
 	canReview,
+	own,
 	onSendOffer,
 }: {
 	request: CoverageRequest;
 	canReview: boolean;
+	/** The hospital looks at its own shift: "your hospital's policy". */
+	own?: boolean;
 	onSendOffer: (request: CoverageRequest, clinician: RequestClinician) => void;
 }) {
 	const eligible = request.eligible ?? [];
@@ -201,7 +204,7 @@ function ShiftMatching({
 						<Detail label='Offers sent'>{offered}</Detail>
 					</dl>
 					<p className='text-sm text-muted-foreground'>
-						They see this shift in Open shifts and book it at once, unless the hospital’s policy asks to approve each
+						They see this shift in Open shifts and book it at once, unless {own ? "your" : "the"} hospital’s policy asks to approve each
 						booking.{canReview ? " Send offer asks one of them directly." : ""}
 					</p>
 					{canReview ? (
@@ -295,47 +298,6 @@ function ConsultMatching({ request }: { request: ConsultRequest }) {
 	);
 }
 
-/** Why the specialist isn't added. Nothing is recorded without a reason, as an escalation's decline (ESC-014). */
-function NotAddedForm({ onSubmit, onCancel }: { onSubmit: (reason: string) => void; onCancel: () => void }) {
-	const id = React.useId();
-	const [reason, setReason] = React.useState<string>();
-	const [words, setWords] = React.useState("");
-	// The error waits for the first try, then clears once there's a reason.
-	const [tried, setTried] = React.useState(false);
-	const given = reason === otherReason ? words.trim() : reason;
-	const missing = tried && !given;
-	const groupRef = React.useRef<HTMLFieldSetElement>(null);
-	return (
-		<RowForm
-			submitLabel='Don’t add'
-			onCancel={onCancel}
-			onSubmit={() => {
-				setTried(true);
-				if (given) onSubmit(given);
-				else groupRef.current?.querySelector<HTMLElement>(reason ? "textarea" : "[role=radio]")?.focus();
-			}}
-		>
-			<fieldset ref={groupRef} aria-describedby={missing ? `${id}-error` : undefined} className='flex flex-col gap-3'>
-				<legend className='mb-2 text-xs font-semibold text-muted-foreground'>Why not? (required)</legend>
-				<RadioGroup value={reason} onValueChange={setReason} className='grid gap-2'>
-					{[...notAddedReasons, otherReason].map((option, index) => (
-						<div key={option} className='flex items-center gap-2'>
-							<RadioGroupItem id={`${id}-${index}`} value={option} />
-							<Label htmlFor={`${id}-${index}`} className='font-normal'>
-								{option}
-							</Label>
-						</div>
-					))}
-				</RadioGroup>
-				{reason === otherReason ? <NoteField id={`${id}-words`} label='Your reason' value={words} onChange={setWords} /> : null}
-				{missing ? (
-					<FieldError id={`${id}-error`}>{reason === otherReason ? "Write your reason." : "Choose a reason."}</FieldError>
-				) : null}
-			</fieldset>
-		</RowForm>
-	);
-}
-
 /**
  * A consult taken by a specialist outside the hospital's service agreements (PRD Marketplace MKT-042, Specialty Care
  * Access SCA-029): what that means and, for the Curator (`canProcess`), processing it: the specialist added to the
@@ -421,8 +383,11 @@ function AgreementSection({
 					</div>
 					<AnimatePresence initial={false}>
 						{declining ? (
-							<NotAddedForm
+							<ReasonForm
 								key='not-added'
+								question='Why not?'
+								reasons={notAddedReasons}
+								submitLabel='Don’t add'
 								onCancel={() => setDeclining(false)}
 								onSubmit={(reason) => {
 									setDeclining(false);
@@ -433,6 +398,60 @@ function AgreementSection({
 					</AnimatePresence>
 				</>
 			) : null}
+		</Section>
+	);
+}
+
+/**
+ * The hospital cancels its own shift, with a reason. An open one leaves Open shifts for everyone (PRD Marketplace
+ * MKT-031). One a clinician booked is cancelled too, and the hospital reads what they'll be told before it does (MKT-034).
+ */
+function CancelRequest({
+	request,
+	contact,
+	onCancelRequest,
+}: {
+	request: CoverageRequest;
+	contact?: HospitalContact;
+	onCancelRequest: (reason: string) => void;
+}) {
+	const [cancelling, setCancelling] = React.useState(false);
+	const booked = request.assignee;
+	const words = booked
+		? { title: "Cancel this shift", action: "Cancel shift", keep: "Keep shift" }
+		: { title: "Cancel this request", action: "Cancel request", keep: "Keep request" };
+	return (
+		<Section title={words.title}>
+			<p className='text-sm text-muted-foreground'>
+				{booked
+					? `${booked.name} booked it. They’re told right away, with your reason, other open shifts they can take and who to contact${contact ? `: ${contact.name}, ${contact.phone}` : ""}.`
+					: "If you no longer need it covered. Clinicians stop seeing it in Open shifts."}
+			</p>
+			<div>
+				<Button
+					variant='outline'
+					size='sm'
+					aria-expanded={cancelling}
+					onClick={() => setCancelling((open) => !open)}
+					className='aria-expanded:bg-accent'
+				>
+					<XIcon />
+					{words.action}
+				</Button>
+			</div>
+			<AnimatePresence initial={false}>
+				{cancelling ? (
+					<ReasonForm
+						key='cancel'
+						question='Why are you cancelling it?'
+						reasons={cancelRequestReasons}
+						submitLabel={words.action}
+						cancelLabel={words.keep}
+						onCancel={() => setCancelling(false)}
+						onSubmit={onCancelRequest}
+					/>
+				) : null}
+			</AnimatePresence>
 		</Section>
 	);
 }
@@ -472,14 +491,19 @@ type RequestDetailsDialogProps = {
 	 * hospital's agreements says so, with no action. Intercept oversight does.
 	 */
 	canProcessAgreements?: boolean;
+	/** The hospital cancels its own shift, open or booked, with why (PRD Marketplace MKT-031, MKT-034). Without it, it can't. */
+	onCancelRequest?: (request: CoverageRequest, reason: string) => void;
+	/** The hospital's contact, which a clinician whose shift it cancels is given. */
+	hospitalContact?: HospitalContact;
 };
 
 /**
- * A request's details in a modal, for Intercept oversight: the discipline and unit as its title with the status, then
+ * A request's details in a modal, for Intercept oversight and the hospital that posted it: the discipline and unit as its title with the status, then
  * the request's particulars (type, hospital, when, posted, who it's assigned to); then Matching: an open shift's
  * eligible and available counts, with its clinicians and Send offer behind Review clinicians for someone authorized, or
  * a consult's offers, read only; a consult taken outside the hospital's service agreements, its Agreement, which the
- * Curator processes (`canProcessAgreements`); then Activity, its history newest first.
+ * Curator processes (`canProcessAgreements`); then Activity, its history newest first, and, for the hospital, a way to
+ * cancel its shift until it starts.
  */
 function RequestDetailsDialog({
 	request,
@@ -490,6 +514,8 @@ function RequestDetailsDialog({
 	canReviewClinicians = false,
 	onProcessAgreement,
 	canProcessAgreements = false,
+	onCancelRequest,
+	hospitalContact,
 }: RequestDetailsDialogProps) {
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
@@ -529,6 +555,11 @@ function RequestDetailsDialog({
 								<Detail label='Assigned to'>
 									<Assignee assignee={request.assignee} />
 								</Detail>
+								{request.kind === "coverage" && request.note ? (
+									<div className='col-span-3'>
+										<Detail label='Note for the clinician'>{request.note}</Detail>
+									</div>
+								) : null}
 							</dl>
 
 							{request.kind === "consult" ? (
@@ -547,6 +578,7 @@ function RequestDetailsDialog({
 										key={request.id}
 										request={request}
 										canReview={canReviewClinicians}
+										own={Boolean(onCancelRequest)}
 										onSendOffer={onSendOffer}
 									/>
 								) : null
@@ -555,6 +587,15 @@ function RequestDetailsDialog({
 							)}
 
 							<Activity request={request} />
+
+							{onCancelRequest && request.kind === "coverage" && canCancelRequest(request) ? (
+								<CancelRequest
+									key={`${request.id}-cancel`}
+									request={request}
+									contact={hospitalContact}
+									onCancelRequest={(reason) => onCancelRequest(request, reason)}
+								/>
+							) : null}
 						</div>
 					</>
 				) : null}

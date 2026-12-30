@@ -19,6 +19,7 @@ import {
 	sampleTeam,
 	sampleUser,
 } from "../sample-data/sample-workspace";
+import { sampleAccounts } from "../sample-data/sample-accounts";
 import { sampleClinicianViews, sampleNextShift, sampleNightUser, sampleShiftHandoff } from "./sample-data/sample-shift-handoff";
 import { handoffPatients } from "./shift-handoff-data";
 import {
@@ -67,7 +68,7 @@ const meta = {
 		shiftEndsAt: sampleShiftEndsAt,
 		shift: sampleShift,
 		shiftHandoff: sampleShiftHandoff,
-		clinicianViews: sampleClinicianViews,
+		accounts: sampleAccounts,
 		onResetPrototype: fn(),
 		team: sampleTeam,
 		inbox: { items: sampleInboxItems, onItemAction: fn() },
@@ -301,13 +302,37 @@ export const NoPatients: Story = {
 	},
 };
 
-/** Signing out on shift without a handoff: it says who gets it as it stands, and Start handoff opens the page. */
+/** Signing out on shift without a handoff: it says who gets it as it stands. × stays signed in; Start handoff opens the page. */
 export const SignOutFirst: Story = {
 	play: async ({ canvas, userEvent }) => {
 		await accountMenu(canvas, userEvent, "Joanna Smith", "Sign out");
 		const dialog = within(await screen.findByRole("dialog", { name: "You're still on shift" }));
 		await expect(dialog.getByText(/goes to Mark Sullivan as it stands/)).toBeInTheDocument();
-		await userEvent.click(dialog.getByRole("button", { name: "Start handoff" }));
+		await waitFor(() => expect(dialog.getByRole("button", { name: "Start handoff" })).toHaveFocus());
+		await expect(dialog.getAllByRole("button").map((button) => button.textContent || button.ariaLabel)).toEqual([
+			"Start handoff",
+			"Sign out anyway",
+			"Close",
+		]);
+		await userEvent.click(dialog.getByRole("button", { name: "Close" }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+		await accountMenu(canvas, userEvent, "Joanna Smith", "Sign out");
+		await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Start handoff" }));
+		await expect(await canvas.findByRole("main", { name: "Shift handoff" })).toBeInTheDocument();
+	},
+};
+
+/** Signing out with the handoff sent and not acknowledged: they're still responsible, and can look at it first. */
+export const SignOutWaiting: Story = {
+	beforeEach: () => {
+		sendSample();
+	},
+	play: async ({ canvas, userEvent }) => {
+		await accountMenu(canvas, userEvent, "Joanna Smith", "Sign out");
+		const dialog = within(await screen.findByRole("dialog", { name: "Mark Sullivan hasn't acknowledged yet" }));
+		await expect(dialog.getByRole("button", { name: "Sign out anyway" })).toBeInTheDocument();
+		await userEvent.click(dialog.getByRole("button", { name: "View handoff" }));
 		await expect(await canvas.findByRole("main", { name: "Shift handoff" })).toBeInTheDocument();
 	},
 };

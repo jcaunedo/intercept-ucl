@@ -1,0 +1,29 @@
+import * as React from "react";
+
+/**
+ * Solid life buoy icon: the Active-state counterpart of lucide's `life-buoy` in a SidebarMenuButton. The footer's
+ * Support item. The ring filled, the center and the bands cut out. Fills with `currentColor`, so it takes the item's
+ * color.
+ *
+ * Figma: [intercept.ds › life-buoy-solid](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1934-275)
+ */
+function LifeBuoySolidIcon(props: React.SVGProps<SVGSVGElement>) {
+	return (
+		<svg
+			xmlns="http://www.w3.org/2000/svg"
+			width={24}
+			height={24}
+			viewBox="0 0 24 24"
+			fill="currentColor"
+			aria-hidden="true"
+			{...props}
+		>
+			<path d="M9.95996 15.4404C10.5723 15.8035 11.276 16 12 16C12.7237 16 13.4268 15.8033 14.0391 15.4404C14.0648 15.4737 14.0925 15.5065 14.123 15.5371L19.0371 20.4512C17.069 22.0901 14.5821 23 12 23C9.41763 23 6.93016 22.0904 4.96191 20.4512L9.87695 15.5371C9.90742 15.5066 9.93425 15.4736 9.95996 15.4404Z" />
+			<path d="M8.46289 9.87695C8.49319 9.90725 8.5256 9.93437 8.55859 9.95996C8.19566 10.5722 8 11.2762 8 12C8 12.7235 8.19593 13.4269 8.55859 14.0391C8.52544 14.0648 8.49333 14.0926 8.46289 14.123L3.54785 19.0371C1.90915 17.069 1 14.5819 1 12C1 9.41784 1.90884 6.93008 3.54785 4.96191L8.46289 9.87695Z" />
+			<path d="M20.4512 4.96191C22.0904 6.93016 23 9.41763 23 12C23 14.5821 22.0901 17.069 20.4512 19.0371L15.5371 14.123C15.5065 14.0925 15.4737 14.0648 15.4404 14.0391C15.8033 13.4268 16 12.7237 16 12C16 11.276 15.8035 10.5723 15.4404 9.95996C15.4736 9.93425 15.5066 9.90741 15.5371 9.87695L20.4512 4.96191Z" />
+			<path d="M12 1C14.5819 1 17.069 1.90915 19.0371 3.54785L14.123 8.46289C14.0926 8.49332 14.0648 8.52545 14.0391 8.55859C13.4269 8.19593 12.7235 8 12 8C11.2762 8 10.5722 8.19566 9.95996 8.55859C9.93437 8.5256 9.90725 8.49319 9.87695 8.46289L4.96191 3.54785C6.93008 1.90884 9.41784 1 12 1Z" />
+		</svg>
+	);
+}
+
+export { LifeBuoySolidIcon };

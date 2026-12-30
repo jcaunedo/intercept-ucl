@@ -6,9 +6,9 @@ status: proposed — confirm with Carlos (not yet in Trace Matrix v0.1)
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Dec 28, 2026
-Latest update: every table on the tab that has a status shows it second: **Clinical status** in the problem list, **Status** in the medical history (when it shows) and in the imaging reports. Why: what's active, resolved or still preliminary is read next to its name, in the same place on every table, as on the Orders tab and the Patients and Marketplace tables; the dates line up in the third column.
-Recent updates: On Dec 15, 2026, the feature IDs this tab defines took its prefix, `PDC-`. On Dec 14, the Family contact card got an initials avatar for each contact, and a contact added with its "+" can receive family updates (PRD Family update FAM-011).
+Last updated: Dec 30, 2026
+Latest update: every column of every table on the tab sorts from its heading, each table on its own, and a third click goes back to the default order ("What the tab holds"). Why: a long problem list or history can be read by date or by status in one click.
+Recent updates: On Dec 28, 2026, every table that has a status came to show it second, **Clinical status** in the problem list and **Status** in the medical history and the imaging reports, so what's active, resolved or preliminary is read next to its name. On Dec 15, the feature IDs this tab defines took its prefix, `PDC-`. On Dec 14, the Family contact card got an initials avatar for each contact, and a contact added with its "+" can receive family updates (PRD Family update FAM-011).
 Scope: The Chart tab of Patient details in Intercept Live (`ChartSection`): the rest of the hospital's record beside the labs, namely the reason for admission, problem list, medical, surgical, family and social history, condition-specific information, imaging and diagnostic reports, allergies, code status, family contact, precautions, home medications, functional baseline, immunizations and implanted devices (PDC-042). Moved out of PRD Patient details §7.
 Purpose: One place for what the Chart tab shows and does, and what's still undecided about it, so the page PRD keeps only the page.
 -->
@@ -21,7 +21,7 @@ Purpose: One place for what the Chart tab shows and does, and what's still undec
 **Source:** `src/layouts/intercept-live/patient-details/sections/chart-section.tsx` (`ChartSection`, `chartWithRecord`; also the record's data shapes, `PatientChart`, which the Labs tab reads too); rendered by `patient-details.tsx` (`sectionContent`, case `chart`); samples in `patient-details/sample-data/sample-chart.ts` and `sample-chart-background.ts`
 **Figma:** [Intercept-Live › Chart](https://www.figma.com/design/EKg9ovtsHlQoK3DAS0F5IM/Intercept-Live?node-id=368-20876) (`368:20876`); its new cards hold placeholder text, so their content is proposed here.
 **Status:** Draft — built in the prototype from its first layout; the parts' content is proposed (PDC-OD-01).
-**Last updated:** December 28, 2026
+**Last updated:** December 30, 2026
 
 ---
 
@@ -79,6 +79,10 @@ Labs and Chart are separate tabs: Labs holds results and microbiology; Chart hol
   - **Medical history:** Status, when it shows. A condition's details read differently once it's known to be resolved.
   - **Imaging & diagnostic reports:** Status, before the date. A preliminary read can still change, so the reader knows it before the impression.
   - The date is third in all of them (Onset, Diagnosed, Date), in line with the surgical history's Date and the family history's Age at onset.
+- ✅ **Resolved:** every column of the main column's tables sorts, each table on its own: a click on the heading sorts by it, a second reverses it and a third goes back to the default (the active problems first; the record's order elsewhere), as on every table of the app ([marketplace.md](marketplace.md), "MKT-009 — Every column sorts").
+  - **Onset, Diagnosed, Date:** the latest first, whether the record has a day ("Oct 26") or a year ("2019"); "Childhood" counts as before any year. **Age at onset:** the youngest first.
+  - **Clinical status, Status:** what's being treated now first (Active, Recurrence, Relapse), then Inactive, Remission, Resolved. A report: Preliminary, which can still change, then Final.
+  - The rest is A–Z. A row with nothing in the column is last both ways.
 - Every card in the side column has the same shape: its title with a short line under it (how many, or when it was ordered or assessed), its entries in two columns, the name on the left and its detail or state on the right, and a link where the rest lives (the Medications tab, the Orders tab, the assessment's note).
 - The functional baseline says when and by whom it was assessed, and links to that assessment in the Notes tab, so the clinician can read it whole; the note holds the same baseline.
 - The tab agrees with the rest of the record: the code status is the Patient Header's, the precautions are the active orders' and the fall risk assessment's, and a problem's care plan status is the Care Plan tab's.
@@ -149,6 +153,7 @@ Report text with study, time and status. ℹ️ Viewing images is out of scope h
 | PDC-AC-10 | Each home medication shows "In hospital: Continued / Held / Changed / Stopped", or "Not reconciled" without a decision. |
 | PDC-AC-11 | The functional baseline names when and by whom it was assessed, and View functional assessment opens that note on the Notes tab, which shows the same baseline. |
 | PDC-AC-12 | The medical history shows each condition's diagnosis, clinical details and, when any condition isn't active, its status, right after its name; a condition on the problem list has the same onset and status there. |
+| PDC-AC-13 | Given any table in the main column, when a column's heading is clicked, then its rows sort by it, a second click reverses them and a third goes back to the default order; the other tables don't move. |
 
 ## Open Questions
 

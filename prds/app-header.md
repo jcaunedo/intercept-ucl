@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 9, 2026
 Created by: Julio Caunedo
-Last updated: Dec 23, 2026
-Latest update: under the user's name, the shift countdown ("Shift ends in 4h 23m") shows in Clinical only; in Marketplace and Administration the line names the workspace (HDR-001). Why: the shift is Clinical's, and elsewhere the line now says where the user is.
-Recent updates: On Dec 16, 2026, the app pages' header got a **Start handoff** button between Theme and the user, as intercept.ds draws it (HDR-002), opening the handoff page as the account menu's does. On Dec 14, a patient's page got a **Family updates** button after Care team chat (PRD Family update FAM-020), and its **Messages** button was named **Care team chat** (PRD Clinical communication COM-016). On Dec 9 the PRD was created, recording the header's two forms and that no **Synthetic data** label shows on screen (HDR-010).
+Last updated: Dec 29, 2026
+Latest update: The Sign in page says once that the data is synthetic (HDR-010), and the header has no team or Start handoff for a role without Clinical (HDR-001). Why: DU-05 asks for a label, and a page before the app gives it a place without cluttering the screens.
+Recent updates: On Dec 23, 2026: Under the user's name, the shift countdown ("Shift ends in 4h 23m") shows in Clinical only; in Marketplace and Administration the line names the workspace (HDR-001). On Dec 16, 2026, the app pages' header got a **Start handoff** button between Theme and the user, as intercept.ds draws it (HDR-002), opening the handoff page as the account menu's does.
 Scope: Intercept Live's app header (UCL AppHeader, rendered by the shell in src/layouts/intercept-live/intercept-live.tsx): what it holds on every page and on a patient's page, and whether it labels the data as synthetic (DU-05). The menus and panels it opens have their own PRDs: Account menu, Care team, Census list, Messages, Video consult, Patient details. Sources: documents/specs/design-update-spec.md (DU-05, the demo rules), the Demo Use Cases' demo rules, the Requirements' synthetic-only rule (BR).
 Purpose: Gives the app header one place for its own rules, starting with the answer to DU-05.
 -->
@@ -21,7 +21,7 @@ Purpose: Gives the app header one place for its own rules, starting with the ans
 **Audience:** Intensivists, APPs and Critical Care RNs  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** December 23, 2026
+**Last updated:** December 29, 2026
 
 ---
 
@@ -65,6 +65,8 @@ The app header is the bar at the top of every page. It has two forms: one for th
 | **App pages** (`default`) | The Online badge and the clock | The team on shift, Theme, Start handoff (HDR-002), the signed-in user (PRD Account menu) |
 | **A patient's page** (`patient`) | Back, the census list and Ask Intercept Live buttons, then the breadcrumb (source page › patient's name) | The patient's care team (PRD Care team), Video consult, Care team chat, Family updates (PRD Family update), Create (+) and more (…) (PRD Patient details) |
 
+- **Without Clinical** (an Operations Lead, a specialist, a Client Administrator), the header has no team on shift and no Start handoff: there's no shift ([sign-in.md](sign-in.md), "SGN-021 — Without Clinical, nothing of a patient").
+
 The header is 60px tall and compacts to 52px while the page scrolls. It holds no state: the shell passes the data and handles each button.
 
 - **The line under the user's name:** in Clinical, the shift countdown ("Shift ends in 4h 23m"); in Marketplace and Administration, the workspace's name ("Marketplace", "Administration"). The role stays in the account menu, under the name. On a page outside the sidebars (Profile) it names the workspace on screen.
@@ -82,9 +84,9 @@ On the app's pages, **Start handoff** sits right of Theme, before the user: an o
 
 ### HDR-010 — Synthetic data on screen
 
-No Synthetic data label on screen, so the screens aren't cluttered with labels. The header carries none, on any page; the prototype's data is still all synthetic (BR), and the presenter says so. The Analytics export keeps its line, "Built from synthetic data: not real outcomes" (PRD Outcomes dashboard OUT-020).
+No Synthetic data label on the app's screens, so they aren't cluttered with labels. The header carries none, on any page; the prototype's data is still all synthetic (BR), and the presenter says so. ✅ **Resolved:** the Sign in page says it once, "Synthetic data. No real patients." ([sign-in.md](sign-in.md), "SGN-033 — Synthetic data"). The Analytics export keeps its line, "Built from synthetic data: not real outcomes" (PRD Outcomes dashboard OUT-020).
 
-⚠️ **Risk:** DU-05 and the demo rules ask for the label on every screen; Intercept should confirm that a spoken mention is enough, for screenshots and recordings too.
+⚠️ **Risk:** DU-05 and the demo rules ask for the label on every screen; Intercept should confirm that the Sign in page and a spoken mention are enough, for screenshots and recordings too.
 
 ---
 
@@ -92,7 +94,7 @@ No Synthetic data label on screen, so the screens aren't cluttered with labels. 
 
 | ID | Decision | Owner | Notes |
 |---|---|---|---|
-| HDR-OD-01 | 🙋 Does Intercept accept no on-screen label (DU-05)? | Product, Intercept | Proposed answer: say it once on a login screen, if one is designed, rather than on every screen. The header badge was built and taken out on Dec 9, 2026 |
+| HDR-OD-01 | 🙋 Does Intercept accept the label on the Sign in page alone, not on every screen (DU-05)? | Product, Intercept | A demo that opens straight in the app doesn't show it. The header badge was built and taken out on Dec 9, 2026 |
 
 ---
 

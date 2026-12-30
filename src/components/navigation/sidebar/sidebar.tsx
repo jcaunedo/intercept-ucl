@@ -4,6 +4,7 @@ import * as React from "react";
 import { motion } from "motion/react";
 import { PanelLeftIcon } from "lucide-react";
 
+import { Button } from "@/components/buttons/button";
 import { Logo, LogoSymbol } from "@/components/data-display/logo";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/overlays/dropdown-menu";
 import { SidebarTooltip } from "@/components/overlays/sidebar-tooltip";
@@ -308,12 +309,21 @@ type SidebarNavItem = {
 	pressed?: boolean;
 };
 
+/** The Sidebar's main action, a button over the nav: it does something rather than going somewhere. */
+type SidebarAction = {
+	icon: SidebarIcon;
+	label: string;
+	onClick: () => void;
+};
+
 type SidebarProps = Omit<
 	React.ComponentProps<"div">,
 	"onDrag" | "onDragStart" | "onDragEnd" | "onAnimationStart" | "onAnimationEnd"
 > & {
 	/** Nav items in groups, with a divider between groups. */
 	groups: SidebarNavItem[][];
+	/** The main action, over the nav, e.g. New coverage request. Its icon alone on the collapsed rail, named in a tooltip. */
+	action?: SidebarAction;
 	/** Items pinned to the bottom of the rail, e.g. Documentation and Support. */
 	footerItems?: SidebarNavItem[];
 	/**
@@ -339,12 +349,14 @@ type SidebarProps = Omit<
 /**
  * The app's navigation rail, 280px expanded and 64px collapsed. The width animates on `enterTransition`, clicking
  * anywhere on the rail's empty space toggles it, and hovering the collapsed rail swaps the mark for an expand icon.
- * Each workspace (Clinical, Marketplace, Administration) passes its own `groups`; the rail itself is the same.
+ * Each workspace (Clinical, Marketplace, Administration) passes its own `groups`; the rail itself is the same. `action`
+ * puts one button over them, for the one thing a workspace starts from the Sidebar.
  *
  * Figma: [intercept.ds › sidebar](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1001-544)
  */
 function Sidebar({
 	groups,
+	action,
 	footerItems = [],
 	defaultActiveItem,
 	activeItem: activeItemProp,
@@ -512,6 +524,24 @@ function Sidebar({
 						</div>
 					)}
 
+					{action ? (
+						// Room around it, so it reads apart from the logo and the pages.
+						<div className='w-full pb-1.5'>
+							{collapsed ? (
+								<SidebarTooltip label={action.label}>
+									<Button size='icon-md' aria-label={action.label} onClick={action.onClick}>
+										<action.icon />
+									</Button>
+								</SidebarTooltip>
+							) : (
+								<Button className='w-full' onClick={action.onClick}>
+									<action.icon />
+									{action.label}
+								</Button>
+							)}
+						</div>
+					) : null}
+
 					<nav aria-label='Main' className={cn("flex w-full flex-col gap-2.5", collapsed ? "items-center" : "items-start")}>
 						{groups.map((group, index) => (
 							<React.Fragment key={group[0]?.label ?? index}>
@@ -539,6 +569,7 @@ export {
 	Sidebar,
 	SidebarDivider,
 	SidebarMenuButton,
+	type SidebarAction,
 	type SidebarAlert,
 	type SidebarMenuButtonProps,
 	type SidebarNavItem,

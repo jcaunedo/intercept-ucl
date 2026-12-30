@@ -1,3 +1,6 @@
+import { sampleHospitals } from "../../../sample-data/sample-workspace";
+import { sampleClinicianNetwork } from "../../clinician-network/sample-data/sample-clinician-network";
+import { eligibleClinicians } from "../../marketplace-requests";
 import { sampleShiftClinicians } from "../../sample-data/sample-shift-clinicians";
 import type { CoverageRequest, MarketplaceRequest, RequestAssignee, RequestClinician } from "../requests-panel";
 
@@ -57,7 +60,6 @@ const bridgeportEligible: RequestClinician[] = [
 		id: "brian-walsh",
 		credentials: [nebraska, "Privileged at Bridgeport Valley"],
 		shiftsHere: shiftsWorked("brian-walsh", "bridgeport"),
-		conflict: "Booked at Alliance Community that day",
 	},
 ];
 
@@ -111,11 +113,11 @@ const sampleRequests: MarketplaceRequest[] = [
 		status: "open",
 		postedAt: ago(4 * DAY),
 		eligible: bridgeportEligible,
-		offers: [{ clinicianId: "margaret-simmons", at: ago(2 * DAY), by: "Joanna Smith" }],
+		offers: [{ clinicianId: "margaret-simmons", at: ago(2 * DAY), by: "Ryan Cooper" }],
 		activity: [
 			{ id: "c1-1", at: ago(4 * DAY), text: "Posted by Bridgeport Valley", detail: "Karen Mitchell, Client Manager" },
 			{ id: "c1-2", at: ago(4 * DAY - 1), text: "Shown to 4 eligible clinicians in Open shifts" },
-			{ id: "c1-3", at: ago(2 * DAY), text: "Offer sent to Margaret Simmons, MD", detail: "By Joanna Smith" },
+			{ id: "c1-3", at: ago(2 * DAY), text: "Offer sent to Margaret Simmons, MD", detail: "By Ryan Cooper" },
 		],
 	},
 	{
@@ -162,7 +164,7 @@ const sampleRequests: MarketplaceRequest[] = [
 		assignee: kevinMarsh,
 		activity: [
 			{ id: "c3-1", at: ago(5 * DAY), text: "Posted by Bridgeport Valley", detail: "Karen Mitchell, Client Manager" },
-			{ id: "c3-2", at: ago(4 * DAY + 3 * 60), text: "Offer sent to Kevin Marsh, MD", detail: "By Joanna Smith" },
+			{ id: "c3-2", at: ago(4 * DAY + 3 * 60), text: "Offer sent to Kevin Marsh, MD", detail: "By Ryan Cooper" },
 			{ id: "c3-3", at: ago(4 * DAY + 2 * 60), text: "Booked by Kevin Marsh, MD" },
 		],
 	},
@@ -176,7 +178,7 @@ const sampleRequests: MarketplaceRequest[] = [
 		status: "unfilled",
 		postedAt: ago(4 * DAY - 60),
 		activity: [
-			{ id: "c4-1", at: ago(4 * DAY - 60), text: "Posted by Sidney Regional", detail: "Lisa Morgan, Client Administrator" },
+			{ id: "c4-1", at: ago(4 * DAY - 60), text: "Posted by Sidney Regional", detail: "Nancy Hollis, Client Administrator" },
 			{ id: "c4-2", at: ago(4 * DAY - 61), text: "Shown to 3 eligible clinicians in Open shifts" },
 			{ id: "c4-3", at: c4.start, text: "Shift started with nobody booked" },
 		],
@@ -276,7 +278,8 @@ const laurenBennett: RequestAssignee = { name: "Lauren Bennett, RN", role: "Crit
 const amandaPrice: RequestAssignee = { name: "Amanda Price, RN", role: "Critical Care RN", initials: "AP", tone: 9 };
 const hannahCole: RequestAssignee = { name: "Hannah Cole, RN", role: "Critical Care RN", initials: "HC", tone: 8 };
 const meganBrooks: RequestAssignee = { name: "Megan Brooks, NP", role: "Nurse Practitioner", initials: "MB", tone: 5 };
-const nathanEllis: RequestAssignee = { name: "Nathan Ellis, PA", role: "Physician Assistant", initials: "NE", tone: 1 };
+
+const drGarrison: RequestAssignee = { name: "Thomas Garrison, MD", role: "Cardiologist", initials: "TG", tone: 9 };
 
 const hospitalNames: Record<string, string> = {
 	"regional-west": "Regional West",
@@ -286,26 +289,9 @@ const hospitalNames: Record<string, string> = {
 	chadron: "Chadron Memorial",
 };
 
-/** Who can take a role, for an open shift's eligible clinicians. */
-const poolByRole: Record<string, RequestAssignee[]> = {
-	Intensivist: [kevinMarsh, margaretSimmons, emilyCarter, brianWalsh],
-	"Critical Care RN": [laurenBennett, amandaPrice, hannahCole],
-	APP: [meganBrooks, nathanEllis],
-};
-
-const idOf = (person: RequestAssignee) => person.name.split(",")[0].toLowerCase().replace(/\s+/g, "-");
-
-/**
- * An open shift's eligible clinicians at a hospital: the role's pool, licensed in Nebraska and privileged there (every
- * one of them is, in the Clinician network), with the shifts they've worked there.
- */
+/** A shift's eligible clinicians at a hospital, by the Marketplace's own rule over the Clinician network (MKT-002). */
 const eligibleAt = (hospitalId: string, role: string): RequestClinician[] =>
-	poolByRole[role].map((person) => ({
-		...person,
-		id: idOf(person),
-		credentials: [nebraska, `Privileged at ${hospitalNames[hospitalId]}`],
-		shiftsHere: shiftsWorked(idOf(person), hospitalId),
-	}));
+	eligibleClinicians({ hospitalId, role }, sampleClinicianNetwork, sampleHospitals.find((hospital) => hospital.id === hospitalId));
 
 /** One more shift: `day` from today, `hours` Mountain Time, posted `postedDaysAgo`. */
 function coverage(
@@ -322,6 +308,7 @@ function coverage(
 	const when = shift(day, hours[0], hours[1]);
 	const posted = ago(postedDaysAgo * DAY);
 	const hospital = hospitalNames[hospitalId];
+	const eligible = eligibleAt(hospitalId, role);
 	return {
 		kind: "coverage",
 		id: `req-${id}`,
@@ -332,11 +319,12 @@ function coverage(
 		status,
 		postedAt: posted,
 		assignee,
-		eligible: status === "open" ? eligibleAt(hospitalId, role) : undefined,
+		// A booked one too: it's open again if its clinician cancels.
+		eligible: status === "open" || status === "booked" ? eligible : undefined,
 		activity: [
 			{ id: `${id}-1`, at: posted, text: `Posted by ${hospital}` },
 			...(status === "open"
-				? [{ id: `${id}-2`, at: ago(postedDaysAgo * DAY - 1), text: `Shown to ${poolByRole[role].length} eligible clinicians in Open shifts` }]
+				? [{ id: `${id}-2`, at: ago(postedDaysAgo * DAY - 1), text: `Shown to ${eligible.length} eligible ${eligible.length === 1 ? "clinician" : "clinicians"} in Open shifts` }]
 				: []),
 			...(assignee ? [{ id: `${id}-3`, at: ago(postedDaysAgo * DAY - 6 * 60), text: `Booked by ${assignee.name}` }] : []),
 			...(status === "completed" ? [{ id: `${id}-4`, at: when.end, text: "Shift completed" }] : []),
@@ -346,6 +334,16 @@ function coverage(
 		],
 	};
 }
+
+/** An open shift Ryan Cooper offered to one clinician, `minutes` ago. */
+const offered = (request: CoverageRequest, person: RequestAssignee, clinicianId: string, minutes: number): CoverageRequest => ({
+	...request,
+	offers: [{ clinicianId, at: ago(minutes), by: "Ryan Cooper" }],
+	activity: [
+		...(request.activity ?? []),
+		{ id: `${request.id}-offer`, at: ago(minutes), text: `Offer sent to ${person.name}`, detail: "By Ryan Cooper" },
+	],
+});
 
 const moreShifts: CoverageRequest[] = [
 	coverage("c6", "alliance", "Intensivist", "ICU", -9, [19, 7], "completed", 20, kevinMarsh),
@@ -357,13 +355,27 @@ const moreShifts: CoverageRequest[] = [
 	coverage("c12", "alliance", "Critical Care RN", "ICU", 1, [19, 7], "open", 2),
 	coverage("c13", "chadron", "APP", "Med-Surg", 3, [19, 7], "open", 3),
 	coverage("c14", "regional-west", "Intensivist", "ICU", 4, [19, 7], "booked", 9, margaretSimmons),
-	coverage("c15", "sidney", "Intensivist", "ICU", 5, [7, 19], "booked", 4, emilyCarter),
+	coverage("c15", "sidney", "Intensivist", "ICU", 7, [7, 19], "booked", 4, emilyCarter),
 	coverage("c16", "bridgeport", "Critical Care RN", "Med-Surg", 6, [19, 7], "open", 1),
-	coverage("c17", "alliance", "Intensivist", "ICU", 7, [7, 19], "booked", 7, brianWalsh),
+	// The day of Bridgeport's first open shift, so Brian Walsh can't take that one.
+	coverage("c17", "alliance", "Intensivist", "ICU", 5, [7, 19], "booked", 7, brianWalsh),
 	coverage("c18", "sidney", "Critical Care RN", "Step-down", 8, [7, 19], "open", 2),
 	coverage("c19", "regional-west", "Critical Care RN", "ICU", 10, [7, 19], "booked", 5, amandaPrice),
 	coverage("c20", "chadron", "APP", "ED", 12, [19, 7], "open", 1, undefined),
 	coverage("c21", "bridgeport", "Intensivist", "ICU", 13, [7, 19], "open", 0.5),
+	// Cardiology shifts, for Thomas Garrison's side (Open shifts, My bookings, Schedule): two he worked, two he has booked,
+	// and four open, one at the time of a booking of his and one offered to him.
+	coverage("c22", "chadron", "Cardiologist", "ICU", -8, [7, 19], "completed", 18, drGarrison),
+	coverage("c23", "sidney", "Cardiologist", "ICU", -5, [7, 19], "completed", 14, drGarrison),
+	coverage("c24", "sidney", "Cardiologist", "ICU", 2, [7, 19], "booked", 6, drGarrison),
+	coverage("c25", "alliance", "Cardiologist", "ICU", 4, [7, 19], "booked", 5, drGarrison),
+	coverage("c26", "bridgeport", "Cardiologist", "ED", 4, [7, 19], "open", 1.5),
+	{
+		...coverage("c27", "sidney", "Cardiologist", "Step-down", 6, [7, 19], "open", 1),
+		note: "Telemetry and Step-down rounds. Echo on site until 5:00 PM.",
+	},
+	offered(coverage("c28", "chadron", "Cardiologist", "ICU", 9, [19, 7], "open", 2), drGarrison, "garrison", 3 * 60),
+	coverage("c29", "regional-west", "Cardiologist", "ICU", 11, [7, 19], "open", 0.8),
 ];
 
 sampleRequests.push(...moreShifts);

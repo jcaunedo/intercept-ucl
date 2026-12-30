@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 17, 2026
 Created by: Julio Caunedo
-Last updated: Dec 16, 2026
-Latest update: a handed-over item has **Open** in place of **Accept** (INB-023), and a handoff waiting to be acknowledged shows at the top of To do, its Review handoff opening in a new tab (INB-050), now that the shift handoff is built. Why: acknowledging the handoff already takes its items over, so accepting each one asked twice.
-Recent updates: On Dec 15, 2026, an APP's order waiting for the intensivist's co-signature came in as its own kind, **To co-sign** (INB-001), and a suggested order became the patient's own order recommendation, with **Decline order** asking why (INB-023). On Dec 14, a message from a patient's family began coming in as its own kind, **Family message** (PRD Family update FAM-021).
+Last updated: Dec 30, 2026
+Latest update: every column sorts from its heading, on To do and Done, and a third click goes back to the default order; the Sort menu and the headings always agree (INB-031). Why: a long queue can be lined up by patient or by type, not only by what's most urgent.
+Recent updates: On Dec 16, 2026, a handed-over item got **Open** in place of **Accept** (INB-023), since acknowledging the handoff already takes its items over, and a handoff waiting to be acknowledged came to show at the top of To do (INB-050). On Dec 15, an APP's order waiting for the intensivist's co-signature came in as its own kind, **To co-sign** (INB-001), and declining a suggested order came to ask why (INB-023).
 Scope: Intercept Live's Inbox page in the Clinical workspace (src/layouts/intercept-live/inbox/: InboxPanel and its sample items): what's in the queue, To do and Done, the order, each kind's actions, filters, sorting, several at once, and how its alerts relate to Monitoring's. Sources: documents/Intercept Live — Left Nav Spec.md (Inbox), the System Specification §6.21 Work Management and Inbox and §5.6, PRD Sidebar NAV-020 and NAV-042, intercept.ds Inbox table (`1531:7584`).
 Purpose: Records what the first Inbox layout does, so the team can confirm or change it, and lists what's still open.
 -->
@@ -21,7 +21,7 @@ Purpose: Records what the first Inbox layout does, so the team can confirm or ch
 **Audience:** Intensivists and APPs; Critical Care RNs for the work their role gets (INB-OD-05)  
 **Version:** 0.1  
 **Status:** Draft — a first layout in the prototype, pending product validation with Intercept  
-**Last updated:** December 16, 2026
+**Last updated:** December 30, 2026
 
 ---
 
@@ -134,7 +134,7 @@ A blue dot (intercept.ds `inbox-unread`) before an item that's new: an alert act
 
 ### INB-020 — Order
 
-By priority (default): Critical alerts, then High alerts and high-priority items (a suggested order with a deadline, a failed write-back), then Medium alerts, then routine items, then Low alerts; within each, due soonest, then newest. **Newest** and **Due soonest** are the other sorts. Done is always newest first.
+By priority (default): Critical alerts, then High alerts and high-priority items (a suggested order with a deadline, a failed write-back), then Medium alerts, then routine items, then Low alerts; within each, due soonest, then newest. **Newest** and **Due soonest** are the menu's other sorts, and every column sorts from its heading (INB-031). ~~Done is always newest first.~~ ✅ **Resolved:** Done starts with the latest done, and its headings sort too.
 
 ### INB-021 — Due and overdue
 
@@ -173,7 +173,18 @@ On To do, an **Unread** chip comes first, right after the search: the new items 
 
 ### INB-031 — Sort
 
-On To do: **Priority** (default), **Newest**, **Due soonest** (INB-020).
+On To do, a menu: **Priority** (default), **Newest**, **Due soonest** (INB-020).
+
+On To do and Done, every column's heading sorts too: a click sorts by it, a second reverses it and a third goes back to the default (Priority on To do; the latest done first on Done), as on every table of the app ([marketplace.md](marketplace.md), "MKT-009 — Every column sorts"):
+
+- **Patient:** by last name, A–Z; an item without a patient is last both ways.
+- **Item:** by its title, A–Z.
+- **Type:** in the filter chips' order, alerts first and by severity (Critical, High, Medium, Low).
+- **Received**, or **Done:** the latest first.
+
+The menu and the headings are one choice, so they always agree: **Newest** is Received with the latest first, and while a heading gives an order the menu doesn't offer, the menu names it (**Patient**, **Item**, **Type**, or **Oldest** for Received the other way).
+
+✅ **Resolved:** every column sorts, and the third click goes back to the default.
 
 ### INB-040 — Several at once
 
@@ -225,6 +236,7 @@ The Clinical Sidebar's **Inbox** (NAV-020). A shared link opens it with `?page=i
 | INB-AC-07 | A message from Margaret Hayes's daughter is an unread Family message row; Reply opens Margaret's page with the family update panel, the message above a reply labeled "Reply to Karen Hayes" (INB-023; PRD Family update FAM-021). |
 | INB-AC-08 | Accept on Sarah Miller's repeat lactate moves it to Done, and her Orders tab has it accepted and sent for signature (INB-001, INB-023). |
 | INB-AC-09 | James Turner's potassium order for Emily Carter is To co-sign for Joanna Smith; Review opens it in Orders, and co-signed there it's in Done (INB-001). |
+| INB-AC-10 | Given To do, when a column's heading is clicked, then the items sort by it and the Sort menu names that order; a second click reverses it and a third goes back to Priority. On Done, the third goes back to the latest done first (INB-031). |
 
 ## 8. Open decisions
 

@@ -4,10 +4,11 @@ import { CopyIcon, EllipsisIcon, MoveRightIcon, TrendingDownIcon, TrendingUpIcon
 import { Button } from "@/components/buttons/button";
 import { GridSection } from "@/components/data-display/grid-section";
 import { labTileFlags } from "@/components/data-display/lab-tile";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow, TableSortHead } from "@/components/data-display/table";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/overlays/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/overlays/tooltip";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
+import { useTableSort, type SortKey } from "@/lib/hooks/use-table-sort";
 import { formatDayLabel } from "@/lib/relative-date";
 import { cn } from "@/lib/utils";
 
@@ -363,6 +364,34 @@ function StatusCell({ result }: { result: LabResult }) {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Sorting                                                                    */
+/* -------------------------------------------------------------------------- */
+
+type SortColumn = "test" | "result" | "previous" | "change" | "collected" | "status";
+
+// Tests don't share a unit, so their values never compare: Result and Change sort by what they mean, as their colors
+// read (the worst first), Previous by when it was taken.
+const flagOrder: LabResultFlag[] = ["critical", "high", "low"];
+/** What can still change first. */
+const statusOrder: LabResultStatus[] = ["pending", "preliminary", "corrected", "resulted", "cancelled"];
+
+const timeOf = (iso: string | undefined) => (iso ? Date.parse(iso) : undefined);
+
+/** What each column sorts by. Nothing in the column (`undefined`): last both ways. */
+const sortKeys: Record<SortColumn, (result: LabResult) => SortKey> = {
+	test: (result) => result.name,
+	result: (result) => (hasResult(result) ? (result.flag ? flagOrder.indexOf(result.flag) : flagOrder.length) : undefined),
+	previous: (result) => timeOf(result.previous?.at),
+	change: (result) => {
+		const change = labResultChange(result);
+		if (!change?.comparable) return undefined;
+		return change.worse ? 0 : change.better ? 1 : 2;
+	},
+	collected: (result) => timeOf(result.collectedAt ?? (hasResult(result) ? result.resultedAt : undefined)),
+	status: (result) => (result.status === "none" ? undefined : statusOrder.indexOf(result.status ?? "resulted")),
+};
+
+/* -------------------------------------------------------------------------- */
 /* LabResultsTable                                                            */
 /* -------------------------------------------------------------------------- */
 
@@ -410,6 +439,12 @@ function useLabResultsTableColumns(ref: React.RefObject<HTMLElement | null>) {
 	return labResultsTableColumns(useWidth(ref));
 }
 
+/** The table's rows while they sort: a result with its group. */
+type Entry = { result: LabResult; group: LabResultGroup };
+const entryKeys = Object.fromEntries(
+	Object.entries(sortKeys).map(([column, key]) => [column, (entry: Entry) => key(entry.result)]),
+) as Record<SortColumn, (entry: Entry) => SortKey>;
+
 type LabResultsTableProps = Omit<React.ComponentProps<"div">, "children"> & {
 	/** The results, by panel, in the order to show. Each panel is a row group headed by its name. */
 	groups: LabResultGroup[];
@@ -425,6 +460,13 @@ type LabResultsTableProps = Omit<React.ComponentProps<"div">, "children"> & {
 	 * outside the table already names them (the Labs tab's chips).
 	 */
 	groupHeadings?: boolean;
+	/**
+	 * Every heading sorts, in a loop: a first click sorts by the column (Result: critical, high, low, then in range; Change:
+	 * further out of range first; Previous and Collected: the latest), the second reverses it, the third goes back to
+	 * the order given. Each group sorts inside itself; with `groupHeadings` off, the whole table sorts as one list.
+	 * @default false
+	 */
+	sortable?: boolean;
 	/**
 	 * Read by screen readers over the table.
 	 * @default "Lab results by group"
@@ -444,7 +486,7 @@ type LabResultsTableProps = Omit<React.ComponentProps<"div">, "children"> & {
 
 /**
  * Lab results as a grid: Test (its range on the right), Result (its flag in words), Previous (and when), Change,
- * Collected and Status, then a "…" menu per row when the page gives it items (`rowOf`'s `actions`, `onCopyResult`);
+ * Collected and Status, each sortable with `sortable`, then a "…" menu per row when the page gives it items (`rowOf`'s `actions`, `onCopyResult`);
  * without them it's read only. Columns after the first have rules between them; Previous, Status, then Change and
  * Collected hide on a narrow container, never the test or its result. Times update each minute. For one result on its
  * own (a key labs panel), use LabTile; for a lab's values as a line over time beside the vitals, TimelineGrid; for an
@@ -453,10 +495,11 @@ type LabResultsTableProps = Omit<React.ComponentProps<"div">, "children"> & {
  * Figma: [intercept.ds › labs-results-grid](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1757-17347)
  */
 function LabResultsTable({
-	groups,
+	groups: given,
 	rowOf,
 	onCopyResult,
 	groupHeadings = true,
+	sortable = false,
 	caption = "Lab results by group",
 	moreLabel = "More actions",
 	copyLabel = "Copy result",
@@ -464,14 +507,21 @@ function LabResultsTable({
 	...props
 }: LabResultsTableProps) {
 	const now = useCurrentMinute();
-	const rows = groups.map((group) => group.results.map((result) => rowOf?.(result, group)));
+	const { sort, sortHead, sortRows } = useTableSort<SortColumn>({ first: { previous: "descending", collected: "descending" } });
+	// Each result keeps the group it came from, for `rowOf`: without headings, a sort runs across the groups.
+	const entries = given.map((group) => ({ name: group.name, rows: group.results.map((result) => ({ result, group })) }));
+	const sections = (sort && !groupHeadings ? [{ name: "", rows: entries.flatMap((entry) => entry.rows) }] : entries).map((section) => ({
+		name: section.name,
+		rows: sortRows(section.rows, entryKeys).map(({ result, group }) => ({ result, group, row: rowOf?.(result, group) })),
+	}));
+	const rows = sections.flatMap((section) => section.rows.map(({ row }) => row));
 	// The mark's slot is kept on every row once one row has a mark or a toggle, so every name starts at the same place.
-	const markers = rows.some((group) => group.some((row) => !!row?.marker || !!row?.onToggle));
+	const markers = rows.some((row) => !!row?.marker || !!row?.onToggle);
 	const ref = React.useRef<HTMLDivElement>(null);
 	const width = useWidth(ref);
 	const { testClassName, ...visible } = labResultsTableColumns(width);
 	// The "…" column, Figma's, shows only when some row has something in its menu.
-	const menu = !!onCopyResult || rows.some((group) => group.some((row) => !!row?.actions?.length));
+	const menu = !!onCopyResult || rows.some((row) => !!row?.actions?.length);
 	const columns = 2 + (menu ? 1 : 0) + Object.values(visible).filter(Boolean).length;
 
 	const copy = (result: LabResult) => {
@@ -482,6 +532,17 @@ function LabResultsTable({
 		);
 	};
 
+	const heading = (column: SortColumn, label: string, className: string) =>
+		sortable ? (
+			<TableSortHead scope='col' className={className} {...sortHead(column)}>
+				{label}
+			</TableSortHead>
+		) : (
+			<TableHead scope='col' className={className}>
+				{label}
+			</TableHead>
+		);
+
 	return (
 		<div ref={ref} data-slot='lab-results-table' className={cn("min-w-0", className)} {...props}>
 			<TooltipProvider>
@@ -490,32 +551,12 @@ function LabResultsTable({
 					<TableCaption className='sr-only'>{caption}</TableCaption>
 					<TableHeader variant='flat'>
 						<TableRow className='hover:bg-transparent'>
-							<TableHead scope='col' className={cn(testClassName, head)}>
-								Test
-							</TableHead>
-							<TableHead scope='col' className={headRuled}>
-								Result
-							</TableHead>
-							{visible.previous ? (
-								<TableHead scope='col' className={headRuled}>
-									Previous
-								</TableHead>
-							) : null}
-							{visible.change ? (
-								<TableHead scope='col' className={headRuled}>
-									Change
-								</TableHead>
-							) : null}
-							{visible.collected ? (
-								<TableHead scope='col' className={headRuled}>
-									Collected
-								</TableHead>
-							) : null}
-							{visible.status ? (
-								<TableHead scope='col' className={headRuled}>
-									Status
-								</TableHead>
-							) : null}
+							{heading("test", "Test", cn(testClassName, head))}
+							{heading("result", "Result", headRuled)}
+							{visible.previous ? heading("previous", "Previous", headRuled) : null}
+							{visible.change ? heading("change", "Change", headRuled) : null}
+							{visible.collected ? heading("collected", "Collected", headRuled) : null}
+							{visible.status ? heading("status", "Status", headRuled) : null}
 							{menu ? (
 								<TableHead scope='col' className='w-11 pl-2 last:pr-2'>
 									<span className='sr-only'>Actions</span>
@@ -523,24 +564,24 @@ function LabResultsTable({
 							) : null}
 						</TableRow>
 					</TableHeader>
-					{groups.map((group, g) => (
-						<TableBody key={group.name}>
-							{groupHeadings && group.name ? (
+					{sections.map((section) => (
+						<TableBody key={section.name}>
+							{groupHeadings && section.name ? (
 								// A grid section (intercept.ds `labs-results-grid-with-sections` `1760:1555`): a 24px band with the
 								// group's name, across every column.
 								<TableRow className='hover:bg-transparent'>
 									<GridSection asChild>
 										<th scope='rowgroup' colSpan={columns}>
-											{group.name}
+											{section.name}
 										</th>
 									</GridSection>
 								</TableRow>
 							) : null}
-							{group.results.map((result, r) => (
+							{section.rows.map(({ result, group, row }) => (
 								<LabResultRow
-									key={result.name}
+									key={`${group.name}-${result.name}`}
 									result={result}
-									row={rows[g][r]}
+									row={row}
 									now={now}
 									markers={markers}
 									visible={visible}

@@ -1,11 +1,12 @@
 import * as React from "react";
 
 import { formatLabTime, LabResultsTable, useLabResultsTableColumns } from "@/components/data-display/lab-results-table";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
+import { Table, TableBody, TableCaption, TableCell, TableHeader, TableRow, TableSortHead } from "@/components/data-display/table";
 import { Button } from "@/components/buttons/button";
 import { NoData } from "@/components/feedback/no-data";
 import { Switch } from "@/components/forms/switch";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
+import { useTableSort } from "@/lib/hooks/use-table-sort";
 import { scrollContainerOf } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +40,9 @@ const cultureStatuses: Record<ChartCulture["status"], string> = {
 	preliminary: "Preliminary",
 	final: "Final",
 };
+
+/** The order Status sorts in: what can still change first, as the results grid's. */
+const cultureStatusOrder: ChartCulture["status"][] = ["pending", "preliminary", "no-growth", "final"];
 
 const susceptibilityLabels = {
 	S: "Susceptible",
@@ -83,8 +87,8 @@ const ruled = "border-l border-border";
 
 /**
  * Every panel in one UCL LabResultsTable (intercept.ds `labs-results-grid`, Nov 30, 2026): Test (its range on the
- * right), Result, Previous, Change, Collected and Status. Read only (Nov 30, 2026, user's call): no row selects or
- * charts anything, and there's no row menu; tests reach Lab trends from its legend, Show test and the key lab tiles.
+ * right), Result, Previous, Change, Collected and Status, each sorting inside its panel. Read only (Nov 30, 2026,
+ * user's call): no row selects or charts anything, and there's no row menu; tests reach Lab trends from its legend, Show test and the key lab tiles.
  */
 function ResultsTable({ panels }: { panels: ChartResultPanel[] }) {
 	// Each panel under a grid section (Intercept-Live `359:12541`, Nov 30, 2026, user's call), the compact 24px band that
@@ -92,6 +96,7 @@ function ResultsTable({ panels }: { panels: ChartResultPanel[] }) {
 	return (
 		<LabResultsTable
 			groups={panels}
+			sortable
 			caption='Results by group: result, previous result, change, collection time and status'
 		/>
 	);
@@ -108,32 +113,40 @@ function CulturesTable({ cultures, now }: { cultures: ChartCulture[]; now: numbe
 	const ref = React.useRef<HTMLDivElement>(null);
 	const columns = useLabResultsTableColumns(ref);
 	const reportSpan = 1 + (columns.previous ? 1 : 0) + (columns.change ? 1 : 0);
+	const { sortHead, sortRows } = useTableSort<"specimen" | "report" | "collected" | "status">({ first: { collected: "descending" } });
+	const rows = sortRows(cultures, {
+		specimen: (culture) => culture.specimen,
+		// The ones that grew an organism first, by its name.
+		report: (culture) => [hasGrowth(culture) ? 0 : 1, cultureReport(culture)],
+		collected: (culture) => Date.parse(culture.collectedAt),
+		status: (culture) => cultureStatusOrder.indexOf(culture.status),
+	});
 	return (
 		<div ref={ref} className='min-w-0'>
 			<Table size='sm' className='table-fixed [--table-head-h:2.125rem] [--table-head-py:0]'>
 				<TableCaption className='sr-only'>Cultures: latest report, when collected and status</TableCaption>
 				<TableHeader variant='flat'>
 					<TableRow className='hover:bg-transparent'>
-						<TableHead scope='col' className={cn(columns.testClassName, "font-medium")}>
+						<TableSortHead scope='col' className={cn(columns.testClassName, "font-medium")} {...sortHead("specimen")}>
 							Specimen
-						</TableHead>
-						<TableHead scope='col' colSpan={reportSpan} className={cn("font-medium", ruled)}>
+						</TableSortHead>
+						<TableSortHead scope='col' colSpan={reportSpan} className={cn("font-medium", ruled)} {...sortHead("report")}>
 							Report
-						</TableHead>
+						</TableSortHead>
 						{columns.collected ? (
-							<TableHead scope='col' className={cn("font-medium", ruled)}>
+							<TableSortHead scope='col' className={cn("font-medium", ruled)} {...sortHead("collected")}>
 								Collected
-							</TableHead>
+							</TableSortHead>
 						) : null}
 						{columns.status ? (
-							<TableHead scope='col' className={cn("font-medium", ruled)}>
+							<TableSortHead scope='col' className={cn("font-medium", ruled)} {...sortHead("status")}>
 								Status
-							</TableHead>
+							</TableSortHead>
 						) : null}
 					</TableRow>
 				</TableHeader>
 				<TableBody>
-					{cultures.map((culture) => (
+					{rows.map((culture) => (
 						<TableRow key={`${culture.specimen}-${culture.collectedAt}`} className='hover:bg-transparent'>
 							<TableCell className='whitespace-normal'>{culture.specimen}</TableCell>
 							{/* The report wraps: it's the one long column. */}

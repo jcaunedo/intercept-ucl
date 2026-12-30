@@ -100,7 +100,7 @@ export const WithAccountMenu: Story = {
 			onStatusChange: fn(),
 			workspaces: [
 				{ id: "clinical", label: "Clinical", description: "Patients, alerts and messages" },
-				{ id: "marketplace", label: "Marketplace", description: "Open shifts and coverage requests", tag: "Preview" },
+				{ id: "marketplace", label: "Marketplace", description: "Open shifts and coverage requests" },
 				{ id: "administration", label: "Administration", description: "Operations, coverage and providers" },
 			],
 			workspace: "clinical",

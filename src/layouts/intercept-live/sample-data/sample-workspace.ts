@@ -11,24 +11,58 @@ import type { PanelHospital } from "../shared/patient-panel";
 
 // Each hospital's record system (`ehr`) is the Demo Use Cases' site table, so the census reads from four systems at once
 // (Scenario 5, step 1): a badge on every card says which.
+// All five are in western Nebraska, on Mountain Time.
+const nebraska = { state: "Nebraska", timeZone: "America/Denver" };
+
+// Each one's contact for its Marketplace shifts (PRD Marketplace MKT-034), in fiction's 555-01xx range.
 const sampleHospitals: PanelHospital[] = [
 	// The hub (Demo Use Cases: "Regional West, Scottsbluff: hub; tele-critical-care command center", on Epic): its own ICU
 	// is on the console too. Added Nov 17, 2026 (user's call) for Scenario 5, so the census has five sites and four EHRs.
-	{ id: "regional-west", name: "Regional West", ehr: "Epic" },
+	{
+		id: "regional-west",
+		name: "Regional West",
+		ehr: "Epic",
+		...nebraska,
+		contact: { name: "Staffing office", phone: "(308) 555-0154", email: "staffing@regionalwest.example" },
+	},
 	// A critical access hospital about 40 miles from the hub, with no ICU: one RN on the inpatient side at night, an APP
 	// on call from home, the hub's tele-RN and intensivist covering remotely (Demo Use Cases, Scenario 4). Five patients
 	// on Med-Surg, a swing bed, observation and the ED (Nov 6, 2026, user's call). Was Harbor Point General until Nov 6,
 	// 2026 (user's call); its ICU patients moved to Sidney.
-	{ id: "bridgeport", name: "Bridgeport Valley", ehr: "TruBridge" },
+	{
+		id: "bridgeport",
+		name: "Bridgeport Valley",
+		ehr: "TruBridge",
+		...nebraska,
+		contact: { name: "Staffing office", phone: "(308) 555-0153", email: "staffing@bridgeportvalley.example" },
+	},
 	// A critical access hospital: an ED with an ED physician and two nurses at night, a small med-surg floor under
 	// tele-ICU coverage (Demo Use Cases, Scenario 2). Was Mercy West Hospital until Nov 4, 2026 (user's call).
-	{ id: "alliance", name: "Alliance Community", ehr: "Cerner" },
+	{
+		id: "alliance",
+		name: "Alliance Community",
+		ehr: "Cerner",
+		...nebraska,
+		contact: { name: "Staffing office", phone: "(308) 555-0152", email: "staffing@alliancecommunity.example" },
+	},
 	// A spoke hospital: an ED that boards patients when the inpatient unit is full, two nurses and a hospitalist APP
 	// (Demo Use Cases, Scenario 3). Was CVMC until Nov 6, 2026 (user's call).
-	{ id: "sidney", name: "Sidney Regional", ehr: "Meditech" },
+	{
+		id: "sidney",
+		name: "Sidney Regional",
+		ehr: "Meditech",
+		...nebraska,
+		contact: { name: "Nancy Hollis", role: "Client Administrator", phone: "(308) 555-0150", email: "nancy.hollis@sidneyregional.example" },
+	},
 	// A 25-bed critical access hospital: one RN on the floor at night, the family physician on call from home (Demo Use
 	// Cases, Scenario 1).
-	{ id: "chadron", name: "Chadron Memorial", ehr: "Meditech" },
+	{
+		id: "chadron",
+		name: "Chadron Memorial",
+		ehr: "Meditech",
+		...nebraska,
+		contact: { name: "Staffing office", phone: "(308) 555-0151", email: "staffing@chadronmemorial.example" },
+	},
 ];
 
 const sampleUser: AppHeaderUser = {

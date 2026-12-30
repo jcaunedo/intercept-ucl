@@ -8,6 +8,8 @@ import {
 	AvatarImage,
 	type AvatarFallbackProps,
 } from "@/components/data-display/avatar";
+import { Counter } from "@/components/data-display/counter";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/overlays/tooltip";
 import {
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
@@ -38,16 +40,27 @@ type AccountMenuWorkspace = {
 	label: string;
 	/** One line under the label, what the workspace is for. */
 	description?: string;
-	/** A small outlined label after the name, e.g. "Preview". */
+	/** A small outlined label after the name, e.g. "Intercept only". */
 	tag?: string;
+};
+
+/** A hospital or call queue of the shift that opens the user's shifts there. */
+type AccountMenuShiftItem = {
+	label: string;
+	/** The user's upcoming shifts there, in a Counter at the row's end (read "17 upcoming shifts"). */
+	count?: number;
+	/** Opens them, and closes the menu. Without it, the row is text. */
+	onSelect?: () => void;
 };
 
 /** The shift the user is on: what they cover now. */
 type AccountMenuShift = {
-	/** The hospitals they cover, by name. */
-	hospitals: string[];
-	/** The call queues that route to them, e.g. "Tele-ICU nights". */
-	callQueues?: string[];
+	/** The hospitals they cover: a name alone is text; an item with `onSelect` is a menu item. */
+	hospitals: Array<string | AccountMenuShiftItem>;
+	/** The call queues that route to them, e.g. "Tele-ICU nights". As `hospitals`. */
+	callQueues?: Array<string | AccountMenuShiftItem>;
+	/** What a call queue is, in a tooltip on the heading, and read with the group. */
+	callQueuesDescription?: string;
 	/** When it ends, preformatted, e.g. "Ends in 7h 58m". */
 	ends?: string;
 };
@@ -150,7 +163,8 @@ function RowValue({ children }: { children: React.ReactNode }) {
  * The signed-in user's menu, from their name in the app header: who they are and their status, then the workspace
  * switcher (from two workspaces), Status, My shift and Start handoff, Preferences, Profile & credentials, Keyboard
  * shortcuts and Sign out. Each part shows only with its data or handler, and two need both: Status its `status` and
- * `onStatusChange`, Start handoff its `shift` and `onStartHandoff`. The menu holds no state of its own. For any other
+ * `onStatusChange`, Start handoff its `shift` and `onStartHandoff`. My shift's hospitals and call queues are text, or menu
+ * items with a count when they have an `onSelect`. The menu holds no state of its own. For any other
  * menu of actions or options, use DropdownMenu, which this is built on.
  *
  * Figma: none yet (PRD Account menu, ACM-001).
@@ -213,7 +227,7 @@ function AccountMenu({
 						<DropdownMenuLabel>Workspace</DropdownMenuLabel>
 						<DropdownMenuRadioGroup value={workspace} onValueChange={onWorkspaceChange}>
 							{workspaces.map((item) => (
-								<DropdownMenuRadioItem key={item.id} value={item.id} className='items-start'>
+								<DropdownMenuRadioItem key={item.id} value={item.id}>
 									<span className='flex min-w-0 flex-col'>
 										<span className='flex items-center gap-2'>
 											{item.label}
@@ -275,7 +289,7 @@ function AccountMenu({
 							{shift.ends && <DropdownMenuLabel className='text-sm text-foreground'>{shift.ends}</DropdownMenuLabel>}
 							<ShiftList label='Hospitals' items={shift.hospitals} />
 							{shift.callQueues && shift.callQueues.length > 0 && (
-								<ShiftList label='Call queues' items={shift.callQueues} />
+								<ShiftList label='Call queues' description={shift.callQueuesDescription} items={shift.callQueues} />
 							)}
 						</DropdownMenuSubContent>
 					</DropdownMenuSub>
@@ -370,16 +384,75 @@ function AccountMenu({
 	);
 }
 
-// What the shift covers: a heading and its lines, read as a group (they're information, not menu items).
-function ShiftList({ label, items }: { label: string; items: string[] }) {
+// What the shift covers: a heading and its lines, read as a group. Lines that open the user's shifts there are menu items;
+// without a handler they're information, so plain text.
+function ShiftList({
+	label,
+	description,
+	items,
+}: {
+	label: string;
+	description?: string;
+	items: Array<string | AccountMenuShiftItem>;
+}) {
 	const id = React.useId();
+	const descriptionId = description ? `${id}-description` : undefined;
+	// The heading isn't focusable: a menu's arrow keys only stop at its items. So the tooltip is for the pointer, and
+	// screen readers get the description with the group.
+	const heading = (
+		<>
+			<DropdownMenuLabel>
+				{description ? (
+					<TooltipProvider>
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<span id={id} className='underline decoration-border-defined decoration-dotted underline-offset-4'>
+									{label}
+								</span>
+							</TooltipTrigger>
+							<TooltipContent side='top' arrow className='max-w-72'>
+								{description}
+							</TooltipContent>
+						</Tooltip>
+					</TooltipProvider>
+				) : (
+					<span id={id}>{label}</span>
+				)}
+			</DropdownMenuLabel>
+			{description && (
+				<span id={descriptionId} hidden>
+					{description}
+				</span>
+			)}
+		</>
+	);
+	const rows = items.map((item) => (typeof item === "string" ? { label: item } : item));
+	if (rows.some((row) => row.onSelect))
+		return (
+			<DropdownMenuGroup aria-labelledby={id} aria-describedby={descriptionId} className='pb-1'>
+				{heading}
+				{rows.map((row) => (
+					<DropdownMenuItem key={row.label} disabled={!row.onSelect} onSelect={row.onSelect}>
+						<span className='truncate'>{row.label}</span>
+						{row.count !== undefined && (
+							<>
+								<Counter variant='secondary' count={row.count} className='ml-auto' aria-hidden='true' />
+								<span className='sr-only'>
+									, {row.count} upcoming {row.count === 1 ? "shift" : "shifts"}
+								</span>
+							</>
+						)}
+					</DropdownMenuItem>
+				))}
+			</DropdownMenuGroup>
+		);
 	return (
-		<div role='group' aria-labelledby={id} className='flex flex-col pb-1'>
-			<DropdownMenuLabel id={id}>{label}</DropdownMenuLabel>
+		<div role='group' aria-labelledby={id} aria-describedby={descriptionId} className='flex flex-col pb-1'>
+			{heading}
 			<ul className='flex flex-col'>
-				{items.map((item) => (
-					<li key={item} className='px-2 py-1 text-sm'>
-						{item}
+				{rows.map((row) => (
+					<li key={row.label} className='px-2 py-1 text-sm'>
+						{row.label}
 					</li>
 				))}
 			</ul>
@@ -394,6 +467,7 @@ export {
 	accountMenuStatusDotClassName,
 	accountMenuStatusLabels,
 	type AccountMenuShift,
+	type AccountMenuShiftItem,
 	type AccountMenuStatus,
 	type AccountMenuUser,
 	type AccountMenuWorkspace,

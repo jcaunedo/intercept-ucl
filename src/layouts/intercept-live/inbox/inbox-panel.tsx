@@ -36,10 +36,11 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/overlays/dropdown-menu";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableSortHead } from "@/components/data-display/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/navigation/tabs";
 import { Typography } from "@/components/typography/typography";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
+import { useTableSort, type SortKey } from "@/lib/hooks/use-table-sort";
 import { expandVariants, fadeVariants, useMotionPreference } from "@/lib/motion";
 import { formatRelativeDate } from "@/lib/relative-date";
 import { cn } from "@/lib/utils";
@@ -197,6 +198,13 @@ const primaryActions: Record<InboxItemKind, { label: string; opens?: boolean }> 
 type SortBy = "priority" | "newest" | "due";
 const sortLabels: Record<SortBy, string> = { priority: "Priority", newest: "Newest", due: "Due soonest" };
 
+type InboxColumn = "patient" | "item" | "type" | "at";
+/**
+ * What the Sort menu calls an order only a heading gives, while it's on. The time's latest first is the menu's Newest, so
+ * only its other direction is here.
+ */
+const columnSortLabels: Record<InboxColumn, string> = { patient: "Patient", item: "Item", type: "Type", at: "Oldest" };
+
 /* -------------------------------------------------------------------------- */
 /* Rows                                                                       */
 /* -------------------------------------------------------------------------- */
@@ -266,12 +274,11 @@ function itemRow(item: InboxItem): Row {
 	};
 }
 
-const compareRows: Record<SortBy, (a: Row, b: Row) => number> = {
+const compareRows: Record<"priority" | "due", (a: Row, b: Row) => number> = {
 	priority: (a, b) =>
 		a.rank - b.rank ||
 		Date.parse(a.dueAt ?? "9999") - Date.parse(b.dueAt ?? "9999") ||
 		Date.parse(b.receivedAt) - Date.parse(a.receivedAt),
-	newest: (a, b) => Date.parse(b.receivedAt) - Date.parse(a.receivedAt),
 	due: (a, b) =>
 		Date.parse(a.dueAt ?? "9999") - Date.parse(b.dueAt ?? "9999") || a.rank - b.rank,
 };
@@ -322,7 +329,29 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, records = noRecor
 	const [filters, setFilters] = React.useState<ReadonlySet<InboxFilter>>(new Set());
 	// Unread, the chip before the kinds (Nov 17, 2026, user's call): the new items only, with any kinds picked. To do only.
 	const [unreadOnly, setUnreadOnly] = React.useState(false);
-	const [sortBy, setSortBy] = React.useState<SortBy>("priority");
+	// To do's order: Priority or Due soonest, until a column sorts it. The Sort menu and the headings are one choice:
+	// Newest is Received's latest first, and a heading's own order shows in the menu while it's on (INB-031).
+	const [order, setOrder] = React.useState<keyof typeof compareRows>("priority");
+	const todoSort = useTableSort<InboxColumn>({ first: { at: "descending" } });
+	const doneSort = useTableSort<InboxColumn>({ initial: { column: "at", direction: "descending" } });
+	const sortHead = (column: InboxColumn) => {
+		const head = (tab === "todo" ? todoSort : doneSort).sortHead(column);
+		return {
+			...head,
+			onSort: () => {
+				head.onSort();
+				// The loop's third click goes back to the page's default, Priority, whatever the menu had.
+				if (tab === "todo") setOrder("priority");
+			},
+		};
+	};
+	const newestFirst = todoSort.sort?.column === "at" && todoSort.sort.direction === "descending";
+	const columnSort = todoSort.sort && !newestFirst ? todoSort.sort.column : undefined;
+	const sortBy: SortBy | InboxColumn = columnSort ?? (newestFirst ? "newest" : order);
+	const pickSort = (next: SortBy) => {
+		todoSort.setSort(next === "newest" ? { column: "at", direction: "descending" } : null);
+		setOrder(next === "newest" ? "priority" : next);
+	};
 	const [selected, setSelected] = React.useState<ReadonlySet<string>>(new Set());
 	// What the clinician did here, over the data, until the app sends the items back.
 	const [doneHere, setDoneHere] = React.useState<Record<string, string>>({});
@@ -349,7 +378,7 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, records = noRecor
 	const needle = query.trim().toLowerCase();
 	const ofKinds = source.filter((row) => !filters.size || filters.has(row.filter));
 	const unreadCount = ofKinds.filter((row) => row.unread).length;
-	const shown = ofKinds
+	const matching = ofKinds
 		.filter((row) => tab !== "todo" || !unreadOnly || row.unread)
 		.filter((row) => {
 			if (!needle) return true;
@@ -358,8 +387,23 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, records = noRecor
 				.join(" ")
 				.toLowerCase()
 				.includes(needle);
-		})
-		.sort(tab === "done" ? (a, b) => Date.parse(b.done!.at) - Date.parse(a.done!.at) : compareRows[sortBy]);
+		});
+	const rowPatient = (row: Row) => (row.patientId ? patientById.get(row.patientId) : undefined);
+	const sortKeys: Record<InboxColumn, (row: Row) => SortKey> = {
+		// By last name, as every list of people. An item without a patient is last.
+		patient: (row) => [rowPatient(row)?.lastName, rowPatient(row)?.firstName],
+		item: (row) => row.title,
+		// In the chips' order, the alerts by severity.
+		type: (row) => [filterOrder.indexOf(row.filter), row.rank, row.badge.label],
+		at: (row) => Date.parse(row.done?.at ?? row.receivedAt),
+	};
+	const shown =
+		tab === "todo"
+			? todoSort.sortRows(matching.sort(compareRows[order]), sortKeys)
+			: doneSort.sortRows(
+					matching.sort((a, b) => Date.parse(b.done!.at) - Date.parse(a.done!.at)),
+					sortKeys,
+				);
 	const selectedRows = shown.filter((row) => selected.has(row.id));
 
 	/** Decides a suggested order on the patient's record, so their Orders tab has it too. */
@@ -510,7 +554,7 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, records = noRecor
 					</FilterBarFilters>
 					{tab === "todo" ? (
 						<FilterBarControls>
-							<Select value={sortBy} onValueChange={(value) => setSortBy(value as SortBy)}>
+							<Select value={sortBy} onValueChange={(value) => (value in sortLabels ? pickSort(value as SortBy) : undefined)}>
 								<SelectTrigger aria-label='Sort' className='w-40'>
 									<SelectValue />
 								</SelectTrigger>
@@ -520,6 +564,7 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, records = noRecor
 											{sortLabels[key]}
 										</SelectItem>
 									))}
+									{columnSort ? <SelectItem value={columnSort}>{columnSortLabels[columnSort]}</SelectItem> : null}
 								</SelectContent>
 							</Select>
 						</FilterBarControls>
@@ -579,9 +624,11 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, records = noRecor
 						</colgroup>
 						<TableHeader variant='flat'>
 							<TableRow className='hover:bg-transparent'>
-								<TableHead>
-									<div className='flex items-center gap-3'>
-										{tab === "todo" ? (
+								<TableSortHead
+									scope='col'
+									{...sortHead("patient")}
+									leading={
+										tab === "todo" ? (
 											<Checkbox
 												aria-label='Select every item'
 												checked={allSelected ? true : selectedRows.length ? "indeterminate" : false}
@@ -589,14 +636,21 @@ function InboxPanel({ items: itemsProp, alerts = [], patients, records = noRecor
 													setSelected(checked === true ? new Set(shown.map((row) => row.id)) : new Set())
 												}
 											/>
-										) : null}
-										Patient
-									</div>
-								</TableHead>
-								<TableHead>Item</TableHead>
-								<TableHead>Type</TableHead>
-								<TableHead>{tab === "todo" ? "Received" : "Done"}</TableHead>
-								<TableHead>
+										) : undefined
+									}
+								>
+									Patient
+								</TableSortHead>
+								<TableSortHead scope='col' {...sortHead("item")}>
+									Item
+								</TableSortHead>
+								<TableSortHead scope='col' {...sortHead("type")}>
+									Type
+								</TableSortHead>
+								<TableSortHead scope='col' {...sortHead("at")}>
+									{tab === "todo" ? "Received" : "Done"}
+								</TableSortHead>
+								<TableHead scope='col'>
 									<span className='sr-only'>Actions</span>
 								</TableHead>
 							</TableRow>

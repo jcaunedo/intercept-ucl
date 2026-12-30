@@ -90,6 +90,7 @@ Each PRD has its own prefix. The same prefix with a suffix numbers the PRD's oth
 | `ESC-` | Escalation (`prds/escalation.md`; the numbers it skips were concerns, `CNC-` since the same day, before any sync) | Dec 17, 2026 |
 | `CNC-` | Clinician concerns (`prds/clinician-concerns.md`) | Dec 17, 2026 |
 | `ROL-` | Roles (`prds/roles.md`) | Dec 22, 2026 |
+| `SGN-` | Sign in (`prds/sign-in.md`) | Dec 29, 2026 |
 
 This table is the only list of the repo's prefixes: other docs point here.
 
@@ -181,16 +182,16 @@ Who uses Intercept Live, and what PRDs call them. Each role's workspaces, hospit
 
 | User type | Where they meet Intercept Live | Can / can't (Requirements §4) | Called in PRDs |
 | --- | --- | --- | --- |
-| **Intensivist** | Clinical workspace. The primary and most loaded user; the prototype's signed-in user is one (`sample-workspace.ts`) | View patients; acknowledge, escalate and resolve alerts; raise concerns; chat; sign notes and orders; confirm or exclude sepsis; request consults; message. Can't see hospitals outside their scope | the intensivist |
+| **Intensivist** | Clinical workspace. The primary and most loaded user; the prototype's signed-in user is one, and a super admin with every workspace (`sample-workspace.ts`, `sample-accounts.ts`; prds/roles.md ROL-040) | View patients; acknowledge, escalate and resolve alerts; raise concerns; chat; sign notes and orders; confirm or exclude sepsis; request consults; message. Can't see hospitals outside their scope | the intensivist |
 | **Advanced Practice Provider (APP)** | Clinical workspace | As the intensivist, except orders that need supervising sign-off go to the intensivist | the APP |
 | **Critical Care RN** | Clinical workspace | View; acknowledge; escalate to the intensivist or APP; message; raise concerns. Can't sign orders | the Critical Care RN |
 | **Specialist (consult)** | One consult encounter | View the consult packet, join the session, return a recommendation. Can't browse the census | the specialist |
-| **System Administrator**, **Client Administrator**, **Client Manager** | Administration workspace: [prds/system-administration.md](prds/system-administration.md) for the first, [prds/client-administration.md](prds/client-administration.md) for the other two | Requirements §4 | by their name |
+| **Operations Lead**, **Scheduling** and **Support Coordinators**, **System Administrator**, **Client Administrator**, **Client Manager** | Administration workspace: [prds/system-administration.md](prds/system-administration.md) for Intercept's (all but the last two), [prds/client-administration.md](prds/client-administration.md) for the other two | Requirements §4 | by their name |
 | **Hospital Bedside Nurse** | No UI of their own: reached through the hospital's messaging and the bedside camera | Counterparty, not a user | the bedside nurse |
 | **Family / patient representative** | No UI of their own; only in some scenarios | Counterparty, not a user | the family |
 | **Demo Operator** | The simulator, internal | Start, stop and reset scenarios; inject events. Never shown externally or named in product copy | — |
 
-Not prototype users: Scheduling Coordinator, Support Coordinator and Operations Lead (deferred modules), and the Independent Clinician (Marketplace, 2027).
+Not prototype users: Scheduling Coordinator and Support Coordinator (deferred modules), and the Independent Clinician (Marketplace, 2027) except as a specialist. The Operations Lead is one for Intercept oversight's Marketplace. Who the prototype signs in as: [prds/sign-in.md](prds/sign-in.md), SGN-030.
 
 **How PRDs use this:**
 

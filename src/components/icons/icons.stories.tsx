@@ -1,31 +1,54 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
+	BadgeCheckIcon,
+	BookOpenTextIcon,
 	BoxIcon,
 	BriefcaseBusinessIcon,
+	BuildingIcon,
+	CalendarCheckIcon,
+	CalendarClockIcon,
 	CalendarIcon,
 	ChartColumnIcon,
 	CircleUserIcon,
+	ContactIcon,
 	EyeIcon,
 	FileTextIcon,
 	HeartCrackIcon,
 	HouseIcon,
 	InboxIcon,
 	LayoutGridIcon,
+	LifeBuoyIcon,
+	ListCheckIcon,
 	MessageCircleIcon,
 	MessageCircleMoreIcon,
+	MessageCircleTextIcon,
+	PlugIcon,
+	RadarIcon,
+	SettingsIcon,
+	ShieldCheckIcon,
 	ShieldIcon,
+	SlidersHorizontalIcon,
 	SparklesIcon,
 	SquareActivityIcon,
+	StethoscopeIcon,
 	TriangleAlertIcon,
+	UserCheckIcon,
 	UsersIcon,
+	WalletIcon,
 } from "lucide-react";
 
+import { BadgeCheckSolidIcon } from "./badge-check-solid-icon";
+import { BookOpenTextSolidIcon } from "./book-open-text-solid-icon";
 import { BoxSolidIcon } from "./box-solid-icon";
+import { CalendarCheckSolidIcon } from "./calendar-check-solid-icon";
+import { CalendarClockSolidIcon } from "./calendar-clock-solid-icon";
 import { CalendarSolidIcon } from "./calendar-solid-icon";
 import { ChartColumnSolidIcon } from "./chart-column-solid-icon";
 import { CircleAlertFilledIcon } from "./circle-alert-filled-icon";
 import { CircleUserSolidIcon } from "./circle-user-solid-icon";
+import { ContactSolidIcon } from "./contact-solid-icon";
 import { BriefcaseBusinessSolidIcon } from "./briefcase-business-solid-icon";
+import { BuildingSolidIcon } from "./building-solid-icon";
 import { ColumnsLeftAlignedIcon } from "./columns-left-aligned-icon";
 import { ColumnsRightAlignedIcon } from "./columns-right-aligned-icon";
 import { AiSparkleIcon } from "./ai-sparkle-icon";
@@ -36,20 +59,31 @@ import { HeartCrackSolidIcon } from "./heart-crack-solid-icon";
 import { HomeSolidIcon } from "./home-solid-icon";
 import { InboxSolidIcon } from "./inbox-solid-icon";
 import { LayoutGridSolidIcon } from "./layout-grid-solid-icon";
+import { LifeBuoySolidIcon } from "./life-buoy-solid-icon";
+import { ListCheckSolidIcon } from "./list-check-solid-icon";
 import { MessageCircleMoreSolidIcon } from "./message-circle-more-solid-icon";
 import { MessageCircleSolidIcon } from "./message-circle-solid-icon";
+import { MessageCircleTextSolidIcon } from "./message-circle-text-solid-icon";
+import { PlugSolidIcon } from "./plug-solid-icon";
+import { RadarSolidIcon } from "./radar-solid-icon";
+import { SettingsSolidIcon } from "./settings-solid-icon";
+import { ShieldCheckSolidIcon } from "./shield-check-solid-icon";
 import { MonitorViewExpandedIcon } from "./monitor-view-expanded-icon";
 import { MonitorViewMinimalIcon } from "./monitor-view-minimal-icon";
 import { MonitorViewMinimizedIcon } from "./monitor-view-minimized-icon";
 import { ShieldSolidIcon } from "./shield-solid-icon";
+import { SlidersHorizontalSolidIcon } from "./sliders-horizontal-solid-icon";
 import { SparklesSolidIcon } from "./sparkles-solid-icon";
 import { SquareActivitySolidIcon } from "./square-activity-solid-icon";
 import { SlashCommandIcon } from "./slash-command-icon";
 import { SquareFilledIcon } from "./square-filled-icon";
+import { StethoscopeSolidIcon } from "./stethoscope-solid-icon";
 import { TriangleAlertSolidIcon } from "./triangle-alert-solid-icon";
+import { UserCheckSolidIcon } from "./user-check-solid-icon";
 import { PanelRightAltIcon } from "./panel-right-alt-icon";
 import { UnreadIcon } from "./unread-icon";
 import { UsersSolidIcon } from "./users-solid-icon";
+import { WalletSolidIcon } from "./wallet-solid-icon";
 import { MessageFamilyIcon } from "./message-family-icon";
 
 // Each solid icon beside its lucide outline. Most replace the outline while a SidebarMenuButton is active;
@@ -73,6 +107,23 @@ const pairs = [
 	["briefcase-business", BriefcaseBusinessIcon, BriefcaseBusinessSolidIcon],
 	["users", UsersIcon, UsersSolidIcon],
 	["file-text", FileTextIcon, FileTextSolidIcon],
+	["stethoscope", StethoscopeIcon, StethoscopeSolidIcon],
+	["calendar-clock", CalendarClockIcon, CalendarClockSolidIcon],
+	["calendar-check", CalendarCheckIcon, CalendarCheckSolidIcon],
+	["badge-check", BadgeCheckIcon, BadgeCheckSolidIcon],
+	["wallet", WalletIcon, WalletSolidIcon],
+	["message-circle-text", MessageCircleTextIcon, MessageCircleTextSolidIcon],
+	["list-check", ListCheckIcon, ListCheckSolidIcon],
+	["radar", RadarIcon, RadarSolidIcon],
+	["contact", ContactIcon, ContactSolidIcon],
+	["building", BuildingIcon, BuildingSolidIcon],
+	["shield-check", ShieldCheckIcon, ShieldCheckSolidIcon],
+	["settings", SettingsIcon, SettingsSolidIcon],
+	["user-check", UserCheckIcon, UserCheckSolidIcon],
+	["plug", PlugIcon, PlugSolidIcon],
+	["sliders-horizontal", SlidersHorizontalIcon, SlidersHorizontalSolidIcon],
+	["book-open-text", BookOpenTextIcon, BookOpenTextSolidIcon],
+	["life-buoy", LifeBuoyIcon, LifeBuoySolidIcon],
 ] as const;
 
 const meta = {

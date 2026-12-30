@@ -9,9 +9,11 @@ import { sampleAlertDetails, samplePatientConsults } from "../alert-panel/sample
 import { sampleEscalationTargets, sampleMonitoringAlerts, sampleMonitoringPatients } from "../monitoring/sample-data/sample-monitoring";
 import { samplePatientRecords } from "../patient-details/sample-data/sample-patient-details";
 import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser } from "../sample-data/sample-workspace";
-import { sampleClinicianViews, sampleShiftHandoff } from "../shift-handoff/sample-data/sample-shift-handoff";
+import { sampleAccounts } from "../sample-data/sample-accounts";
+import { sampleShiftHandoff } from "../shift-handoff/sample-data/sample-shift-handoff";
 import { sampleDraftQuickRequest } from "../sample-data/sample-quick-request-drafter";
 import { sampleSavedQuickRequests } from "../sample-data/sample-quick-requests";
+import { sampleAdministration } from "../administration/sample-data/sample-administration";
 import { sampleClinicianNetwork } from "../marketplace/clinician-network/sample-data/sample-clinician-network";
 import { sampleServiceAgreements } from "../marketplace/contracts/sample-data/sample-service-agreements";
 import { sampleRequests } from "../marketplace/requests/sample-data/sample-requests";
@@ -78,6 +80,7 @@ const meta = {
 		marketplaceRequests: { requests: sampleRequests },
 		clinicianNetwork: { clinicians: sampleClinicianNetwork },
 		serviceAgreements: { agreements: sampleServiceAgreements },
+		administration: sampleAdministration,
 		// The Sidebar's Messages: every thread with the bedside, across the hospitals.
 		messages: {
 			conversations: sampleMessageConversations,
@@ -614,7 +617,7 @@ export const Sort: Story = {
 
 /**
  * The column headers sort, as shadcn's data table: a click sorts by the column (its arrow and `aria-sort` say how), a
- * second click reverses it, and the Sort menu follows. Status orders by level of care, most intensive first; Clinical
+ * second click reverses it, a third goes back to Recently viewed, and the Sort menu follows. Status orders by level of care, most intensive first; Clinical
  * context by how many flags, most first.
  */
 export const SortByColumn: Story = {
@@ -624,6 +627,7 @@ export const SortByColumn: Story = {
 		const firstRow = () => table.getAllByRole("row")[1];
 		const byName = [...directory].sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName));
 		await expect(header("Patient")).toHaveAttribute("aria-sort", "none");
+		const byDefault = within(firstRow()).getAllByRole("cell")[0].textContent ?? "";
 
 		await userEvent.click(table.getByRole("button", { name: "Patient" }));
 		await waitFor(() => expect(header("Patient")).toHaveAttribute("aria-sort", "ascending"));
@@ -634,6 +638,11 @@ export const SortByColumn: Story = {
 		await waitFor(() => expect(header("Patient")).toHaveAttribute("aria-sort", "descending"));
 		const last = byName[byName.length - 1];
 		await expect(firstRow()).toHaveTextContent(`${last.lastName}, ${last.firstName}`);
+
+		await userEvent.click(table.getByRole("button", { name: "Patient" }));
+		await waitFor(() => expect(header("Patient")).toHaveAttribute("aria-sort", "none"));
+		await expect(firstRow()).toHaveTextContent(byDefault);
+		await expect(canvas.getByRole("combobox", { name: "Sort by" })).toHaveTextContent("Recently viewed");
 
 		await userEvent.click(table.getByRole("button", { name: "Status" }));
 		await waitFor(() => expect(header("Status")).toHaveAttribute("aria-sort", "ascending"));
@@ -885,9 +894,10 @@ function LiveDirectory(props: React.ComponentProps<typeof Patients>) {
 					familyTextsFailShortcut(familyTextsFail, setFamilyTextsFail),
 				]}
 				onResetPrototype={resetPrototype}
-				// Prototype › View as the hub's APP, whose supervised orders wait for a co-signature, or the night intensivist,
-				// who gets the handoff.
-				clinicianViews={sampleClinicianViews}
+				// The Sign in page's people, and Prototype › View as: each with only their own role's workspaces.
+				accounts={sampleAccounts}
+				defaultAccountId={location.defaultAccountId}
+				defaultOwnAppPage={location.defaultOwnAppPage}
 				defaultWorkspace={location.defaultWorkspace}
 				defaultPage={location.defaultPage}
 				defaultPatient={location.defaultPatient}

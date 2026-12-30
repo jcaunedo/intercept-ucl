@@ -17,6 +17,7 @@ import {
 	ListCheckIcon,
 	MenuIcon,
 	MessageCircleTextIcon,
+	PlusIcon,
 	RadarIcon,
 	SettingsIcon,
 	ShieldCheckIcon,
@@ -26,14 +27,24 @@ import {
 	UsersIcon,
 } from "lucide-react";
 
+import { BookOpenTextSolidIcon } from "@/components/icons/book-open-text-solid-icon";
 import { BriefcaseBusinessSolidIcon } from "@/components/icons/briefcase-business-solid-icon";
+import { BuildingSolidIcon } from "@/components/icons/building-solid-icon";
 import { FileTextSolidIcon } from "@/components/icons/file-text-solid-icon";
 import { UsersSolidIcon } from "@/components/icons/users-solid-icon";
+import { CalendarCheckSolidIcon } from "@/components/icons/calendar-check-solid-icon";
 import { CalendarSolidIcon } from "@/components/icons/calendar-solid-icon";
 import { ChartColumnSolidIcon } from "@/components/icons/chart-column-solid-icon";
 import { CircleUserSolidIcon } from "@/components/icons/circle-user-solid-icon";
+import { ContactSolidIcon } from "@/components/icons/contact-solid-icon";
 import { HomeSolidIcon } from "@/components/icons/home-solid-icon";
 import { InboxSolidIcon } from "@/components/icons/inbox-solid-icon";
+import { LifeBuoySolidIcon } from "@/components/icons/life-buoy-solid-icon";
+import { ListCheckSolidIcon } from "@/components/icons/list-check-solid-icon";
+import { MessageCircleTextSolidIcon } from "@/components/icons/message-circle-text-solid-icon";
+import { RadarSolidIcon } from "@/components/icons/radar-solid-icon";
+import { SettingsSolidIcon } from "@/components/icons/settings-solid-icon";
+import { ShieldCheckSolidIcon } from "@/components/icons/shield-check-solid-icon";
 import { SparklesSolidIcon } from "@/components/icons/sparkles-solid-icon";
 import { SquareActivitySolidIcon } from "@/components/icons/square-activity-solid-icon";
 import {
@@ -45,7 +56,7 @@ import {
 import { Sidebar, SidebarMenuButton, type SidebarNavItem } from "./sidebar";
 
 // Each workspace passes its own items (intercept.ds `sidebar` Role=Clinical, Marketplace, Administration; Left Nav Spec,
-// PRD Sidebar). Solid icons show while an item is active; items without one keep their outline icon. lucide has no AI
+// PRD Sidebar). Solid icons show while an item is active. lucide has no AI
 // icon for Ask Intercept; Sparkles stands in.
 const ask: SidebarNavItem = { icon: SparklesIcon, activeIcon: SparklesSolidIcon, label: "Ask Intercept" };
 
@@ -54,8 +65,8 @@ const clinicalGroups: SidebarNavItem[][] = [
 	[
 		{ icon: SquareActivityIcon, activeIcon: SquareActivitySolidIcon, label: "Monitoring" },
 		{ icon: InboxIcon, activeIcon: InboxSolidIcon, label: "Inbox" },
-		{ icon: MessageCircleTextIcon, label: "Messages" },
-		{ icon: ListCheckIcon, label: "Protocols" },
+		{ icon: MessageCircleTextIcon, activeIcon: MessageCircleTextSolidIcon, label: "Messages" },
+		{ icon: ListCheckIcon, activeIcon: ListCheckSolidIcon, label: "Protocols" },
 	],
 	[
 		{ icon: CircleUserIcon, activeIcon: CircleUserSolidIcon, label: "Patients" },
@@ -79,14 +90,14 @@ const marketplaceGroups: SidebarNavItem[][] = [
 const administrationGroups: SidebarNavItem[][] = [
 	[ask],
 	[
-		{ icon: RadarIcon, label: "Operations" },
-		{ icon: CalendarCheckIcon, label: "Coverage" },
-		{ icon: ContactIcon, label: "Providers" },
-		{ icon: BuildingIcon, label: "Hospitals" },
+		{ icon: RadarIcon, activeIcon: RadarSolidIcon, label: "Operations" },
+		{ icon: CalendarCheckIcon, activeIcon: CalendarCheckSolidIcon, label: "Coverage" },
+		{ icon: ContactIcon, activeIcon: ContactSolidIcon, label: "Providers" },
+		{ icon: BuildingIcon, activeIcon: BuildingSolidIcon, label: "Hospitals" },
 	],
 	[
-		{ icon: ShieldCheckIcon, label: "Compliance" },
-		{ icon: SettingsIcon, label: "System" },
+		{ icon: ShieldCheckIcon, activeIcon: ShieldCheckSolidIcon, label: "Compliance" },
+		{ icon: SettingsIcon, activeIcon: SettingsSolidIcon, label: "System" },
 	],
 ];
 
@@ -95,8 +106,8 @@ const onResetPrototype = fn();
 
 // Prototype opens a menu above itself: the prototype's scenarios, then "Reset prototype" after a divider.
 const footerItems: SidebarNavItem[] = [
-	{ icon: BookOpenTextIcon, label: "Documentation" },
-	{ icon: LifeBuoyIcon, label: "Support" },
+	{ icon: BookOpenTextIcon, activeIcon: BookOpenTextSolidIcon, label: "Documentation" },
+	{ icon: LifeBuoyIcon, activeIcon: LifeBuoySolidIcon, label: "Support" },
 	{
 		icon: MenuIcon,
 		label: "Prototype",
@@ -157,6 +168,33 @@ export const Collapsed: Story = {
 /** The Marketplace workspace, hospital side: it lands on Requests. */
 export const Marketplace: Story = {
 	args: { className: "h-full", groups: marketplaceGroups, defaultActiveItem: "Requests" },
+};
+
+/**
+ * `action`, one button over the nav for the thing a workspace starts from the Sidebar: the hospital's New coverage
+ * request. Collapsed, its icon alone, the label in a tooltip.
+ */
+export const WithAction: Story = {
+	args: {
+		className: "h-full",
+		groups: marketplaceGroups,
+		defaultActiveItem: "Requests",
+		action: { icon: PlusIcon, label: "New coverage request", onClick: fn() },
+	},
+	render: (args) => (
+		<div className='flex gap-6'>
+			<Sidebar {...args} />
+			<Sidebar {...args} defaultCollapsed />
+		</div>
+	),
+	play: async ({ args, canvas, userEvent }) => {
+		const [open, rail] = await canvas.findAllByRole("button", { name: "New coverage request" });
+		await userEvent.click(open);
+		await userEvent.click(rail);
+		await expect(args.action?.onClick).toHaveBeenCalledTimes(2);
+		// The button does something: it doesn't change the page or collapse the rail.
+		await expect(canvas.getAllByRole("button", { name: /^Requests/ })[0]).toHaveAttribute("aria-current", "page");
+	},
 };
 
 /** The Administration workspace, Intercept's side: it lands on Operations. */

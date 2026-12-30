@@ -147,6 +147,31 @@ export const ReadOnly: Story = {
 /** No group titles (`groupHeadings={false}`), as the Labs tab shows it under its group chips. */
 export const WithoutGroupHeadings: Story = { args: { groupHeadings: false, onCopyResult: undefined } };
 
+/**
+ * Sortable headings (`sortable`), as the Labs tab: each panel sorts inside itself. Result sorts by its flag, critical
+ * first and in range last, since tests in different units don't compare; a test with no result is last both ways. The
+ * third click goes back to the order given.
+ */
+export const Sortable: Story = {
+	args: { sortable: true, onCopyResult: undefined },
+	play: async ({ canvasElement }) => {
+		const table = within(within(canvasElement).getByRole("table"));
+		const names = () => table.getAllByRole("row").slice(1).map((row) => row.firstElementChild?.textContent ?? "");
+		const given = names();
+		const result = table.getByRole("columnheader", { name: "Result" });
+		const click = () => userEvent.click(within(result).getByRole("button"));
+		await click();
+		await expect(result).toHaveAttribute("aria-sort", "ascending");
+		await expect(names()[0]).toBe("Chemistry");
+		await click();
+		await expect(result).toHaveAttribute("aria-sort", "descending");
+		await expect(names().at(-1)).toMatch(/^Fibrinogen/);
+		await click();
+		await expect(result).toHaveAttribute("aria-sort", "none");
+		await expect(names()).toEqual(given);
+	},
+};
+
 /** One panel: its heading still names it. */
 export const OneGroup: Story = { args: { groups: [groups[0]] } };
 

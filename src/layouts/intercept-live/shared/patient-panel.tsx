@@ -65,6 +65,11 @@ type PanelHospital = {
 	 * Scenario 5, step 1). Without it, no badge.
 	 */
 	ehr?: string;
+	/** The state it's in ("Nebraska") and its time zone (IANA), for the Marketplace's shifts there (PRD Marketplace MKT-002). */
+	state?: string;
+	timeZone?: string;
+	/** Who answers a clinician's questions about its Marketplace shifts (PRD Marketplace MKT-034). */
+	contact?: { name: string; role?: string; phone: string; email?: string };
 };
 
 type PanelPatient = Pick<
@@ -1297,7 +1302,9 @@ function useGrouping(groupedView: GroupedView, onViewChange: () => void) {
 
 /**
  * The page's Sort by choice, `initial` to start. Inside the shell it's kept there, per page, so it holds when the user
- * switches pages or opens a patient and comes back (`usePagePreferences`); a page on its own keeps it itself.
+ * switches pages or opens a patient and comes back (`usePagePreferences`); a page on its own keeps it itself. The last
+ * value is a column header's click, the same loop as every table's (`useTableSort`): its sort, that sort backwards, then
+ * `initial`. The header of `initial` itself only alternates.
  */
 function useSortBy(page: SortPage, initial: SortOrderId) {
 	const preferences = usePagePreferences();
@@ -1312,7 +1319,12 @@ function useSortBy(page: SortPage, initial: SortOrderId) {
 		else setOwnSortBy(next);
 		setReversed(false);
 	};
-	return [sortBy, setSortBy, reversed, setReversed] as const;
+	const sortByColumn = (order: SortOrderId) => {
+		if (order !== sortBy) setSortBy(order);
+		else if (!reversed) setReversed(true);
+		else setSortBy(initial);
+	};
+	return [sortBy, setSortBy, reversed, sortByColumn] as const;
 }
 
 /**

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { CalendarClockIcon, StethoscopeIcon, type LucideIcon } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/data-display/avatar";
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
@@ -13,8 +14,9 @@ import {
 	type SpecialistConsultStatus,
 	type SpecialistConsultUrgency,
 } from "../../alert-panel/specialist-consult";
-import { uncoveredShiftBadgeClassName } from "../../shared/uncovered-shift";
+import { openShiftToneClassName, uncoveredShiftBadgeClassName } from "../../shared/uncovered-shift";
 import { StatusBadgeTooltip } from "../../shared/status-badge-tooltip";
+import { disciplineName } from "../discipline";
 
 // Marketplace › Requests' shared pieces (PRD Marketplace MKT-040): the request's data shapes, its words, and the cells
 // the table and the request's details both show, so a status, a shift's hours or a clinician read the same in both.
@@ -23,7 +25,37 @@ import { StatusBadgeTooltip } from "../../shared/status-badge-tooltip";
 /* -------------------------------------------------------------------------- */
 
 /** A hospital in the network, for the tabs and the Hospital column. */
-type RequestsHospital = { id: string; name: string };
+type RequestsHospital = {
+	id: string;
+	name: string;
+	/** The state it's in, by name: a clinician needs its license to work there (PRD Marketplace MKT-002). */
+	state?: string;
+	/** Its time zone (IANA): a request it posts is in its own hours. */
+	timeZone?: string;
+	/** Who answers a clinician's questions about its shifts (PRD Marketplace MKT-034). */
+	contact?: HospitalContact;
+};
+
+/** Whom to call or write to at a hospital about a shift. */
+type HospitalContact = {
+	/** A person or an office: "Nancy Hollis", "Staffing office". */
+	name: string;
+	/** "Client Administrator". */
+	role?: string;
+	/** Formatted: "(308) 555-0150". */
+	phone: string;
+	email?: string;
+};
+
+/** The hospital cancelled a shift a clinician had booked (PRD Marketplace MKT-034): what that clinician is told. */
+type BookingCancellation = {
+	/** Who had it. */
+	clinician: RequestAssignee;
+	at: string;
+	reason: string;
+	/** When the clinician opened the message; none while it's unread. */
+	seenAt?: string;
+};
 
 /**
  * A coverage request's status (⚠️ PRD Marketplace MKT-OD-09, an assumption): Open (posted, nobody booked), Awaiting
@@ -103,7 +135,7 @@ type ConsultOffer = {
 /** A hospital's request to cover a shift (PRD Marketplace MKT-030). */
 type CoverageRequest = RequestBase & {
 	kind: "coverage";
-	/** "Intensivist", "Critical Care RN", "APP". */
+	/** "Intensivist", "Critical Care RN", "APP"; shown through `disciplineName`. */
 	role: string;
 	/** "ICU", "Step-down", "ED". */
 	unit: string;
@@ -112,11 +144,19 @@ type CoverageRequest = RequestBase & {
 	end: string;
 	/** The hospital's time zone (IANA), so the shift reads in its own hours: "7:00 AM – 7:00 PM MT". */
 	timeZone: string;
+	/** What the hospital wrote for the clinician: "Two patients on pressors expected". */
+	note?: string;
 	status: CoverageRequestStatus;
 	/** Who could take it, for the details' Matching while it's open (PRD Marketplace MKT-044). */
 	eligible?: RequestClinician[];
 	/** The offers Intercept oversight already sent. */
 	offers?: ShiftOffer[];
+	/** Cancelled by the hospital after a clinician booked it. */
+	cancellation?: BookingCancellation;
+	/** The shift in Administration › Coverage it was posted from (PRD System Administration SYA-042). */
+	slotId?: string;
+	/** Who at Intercept posted it on the hospital's behalf. None: the hospital posted it. */
+	postedBy?: { name: string; role?: string };
 };
 
 /** A specialist consult, listed as a request (PRD Marketplace MKT-OD-13; its statuses are Specialty Care Access's). */
@@ -164,15 +204,17 @@ type ConsultAgreement = {
 /**
  * Each coverage status's word, tone and meaning (PRD Marketplace MKT-031; the meaning shows in the badge's tooltip).
  * `dashed`: nobody is on the shift (Open, Unfilled), so it's drawn as the calendars draw one, a dashed outline in its
- * tone with no fill (`uncoveredShiftBadgeClassName`), on its badge and on the calendar.
+ * tone with no fill (`uncoveredShiftBadgeClassName`), on its badge and on the calendar. `className`: a color of its own,
+ * over the variant's: Open is brand blue.
  */
 const coverageStatusWords: Record<
 	CoverageRequestStatus,
-	{ label: string; variant: BadgeProps["variant"]; meaning: string; dashed?: boolean }
+	{ label: string; variant: BadgeProps["variant"]; meaning: string; dashed?: boolean; className?: string }
 > = {
 	open: {
 		label: "Open",
-		variant: "yellow",
+		variant: "blue",
+		className: openShiftToneClassName,
 		dashed: true,
 		meaning: "Posted and waiting for coverage. No clinician has booked it yet.",
 	},
@@ -191,6 +233,33 @@ const kindWords: Record<MarketplaceRequest["kind"], string> = {
 	coverage: "Shift coverage",
 	consult: "Specialist consult",
 };
+
+/** Each type's icon on its quick filter, on Requests and Clinician network alike. A consult's is the app's, as the Inbox's filter. */
+const kindIcons: Record<MarketplaceRequest["kind"], LucideIcon> = {
+	coverage: CalendarClockIcon,
+	consult: StethoscopeIcon,
+};
+
+/**
+ * Status's order when a table sorts by it (PRD Marketplace MKT-040): how far along a request is, a shift's and a
+ * consult's steps together. Waiting for someone first, then taken, then done, then ended with nobody.
+ */
+const statusOrder: MarketplaceRequest["status"][] = [
+	"open",
+	"requested",
+	"awaiting",
+	"matched",
+	"booked",
+	"accepted",
+	"in-session",
+	"delivered",
+	"completed",
+	"closed",
+	"unfilled",
+	"none-available",
+	"cancelled",
+];
+const statusSortKey = (request: MarketplaceRequest) => statusOrder.indexOf(request.status);
 
 /**
  * Waiting to be fulfilled: nobody has taken it yet, and it can still be taken: a shift Open or Awaiting approval, a
@@ -215,10 +284,13 @@ const hasAgreementToProcess = (request: MarketplaceRequest): request is ConsultR
 	request.kind === "consult" && Boolean(request.agreement) && !request.agreement?.outcome;
 
 /** The expertise needed: a shift's role ("Intensivist"), a consult's specialty ("Neurology"). */
-const requestDiscipline = (request: MarketplaceRequest) => (request.kind === "coverage" ? request.role : request.specialty);
+/** What a request needs, in full: "Advanced Practice Provider (APP)", "Neurology". */
+const requestDiscipline = (request: MarketplaceRequest) => (request.kind === "coverage" ? disciplineName(request.role) : request.specialty);
 
 /** "Kevin Marsh, MD" → "Marsh", for the alphabetical order. */
 const lastName = (person: RequestAssignee) => person.name.split(",")[0].trim().split(/\s+/).at(-1) ?? person.name;
+/** What a table sorts a person by: last name, then the whole name. Nobody ("—"): last (`useTableSort`). */
+const lastNameKey = (person?: RequestAssignee | null) => (person ? [lastName(person), person.name] : undefined);
 /** By last name, then by the whole name. */
 const byLastName = (a: RequestAssignee, b: RequestAssignee) => lastName(a).localeCompare(lastName(b)) || a.name.localeCompare(b.name);
 
@@ -282,9 +354,10 @@ function ConsultUrgency({ urgency }: { urgency: SpecialistConsultUrgency }) {
 function RequestStatus({ request }: { request: MarketplaceRequest }) {
 	const words = request.kind === "coverage" ? coverageStatusWords[request.status] : consultStatusWords[request.status];
 	const dashed = "dashed" in words && words.dashed === true;
+	const tone = request.kind === "coverage" ? coverageStatusWords[request.status].className : undefined;
 	return (
 		<StatusBadgeTooltip lines={[words.meaning]}>
-			<Badge variant={words.variant} size='xs' className={cn(dashed && uncoveredShiftBadgeClassName)}>
+			<Badge variant={words.variant} size='xs' className={cn(dashed && uncoveredShiftBadgeClassName, tone)}>
 				{words.label}
 			</Badge>
 		</StatusBadgeTooltip>
@@ -333,7 +406,8 @@ function Assignee({ assignee }: { assignee?: RequestAssignee }) {
 /** What has happened to a request or an agreement, newest first (PRD Marketplace MKT-043): a dot per step, joined by a rule. */
 function ActivityList({ activity = [] }: { activity?: RequestActivity[] }) {
 	if (!activity.length) return <NoData>Nothing recorded yet</NoData>;
-	const newestFirst = [...activity].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+	// Reversed first, so of two steps in the same moment the later one is on top.
+	const newestFirst = [...activity].reverse().sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 	return (
 		<ol className='flex flex-col'>
 			{newestFirst.map((item, index) => (
@@ -371,6 +445,8 @@ function Posted({ at }: { at: string }) {
 export {
 	ActivityList,
 	byLastName,
+	lastNameKey,
+	statusSortKey,
 	withSubspecialty,
 	AgreementBadge,
 	Assignee,
@@ -380,6 +456,7 @@ export {
 	hasAgreementToProcess,
 	isOpenShift,
 	isWaiting,
+	kindIcons,
 	kindWords,
 	Posted,
 	RequestDiscipline,
@@ -387,6 +464,8 @@ export {
 	RequestStatus,
 	ShiftWhen,
 	type AgreementOutcome,
+	type BookingCancellation,
+	type HospitalContact,
 	type ConsultAgreement,
 	type ConsultOffer,
 	type ConsultOfferStatus,

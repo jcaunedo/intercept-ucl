@@ -31,6 +31,14 @@ import { RadioGroup, RadioGroupItem } from "@/components/forms/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/forms/select";
 import { Textarea } from "@/components/forms/textarea";
 import { AiSparkleIcon } from "@/components/icons/ai-sparkle-icon";
+import { BadgeCheckSolidIcon } from "@/components/icons/badge-check-solid-icon";
+import { BookOpenTextSolidIcon } from "@/components/icons/book-open-text-solid-icon";
+import { CalendarCheckSolidIcon } from "@/components/icons/calendar-check-solid-icon";
+import { CalendarClockSolidIcon } from "@/components/icons/calendar-clock-solid-icon";
+import { CalendarSolidIcon } from "@/components/icons/calendar-solid-icon";
+import { LifeBuoySolidIcon } from "@/components/icons/life-buoy-solid-icon";
+import { StethoscopeSolidIcon } from "@/components/icons/stethoscope-solid-icon";
+import { WalletSolidIcon } from "@/components/icons/wallet-solid-icon";
 import { AppHeader } from "@/components/navigation/app-header";
 import { Sidebar, type SidebarNavItem } from "@/components/navigation/sidebar";
 import { Typography } from "@/components/typography/typography";
@@ -46,8 +54,14 @@ import {
 	SpecialistConsultCard,
 	type SpecialistConsultUrgency,
 } from "../alert-panel/specialist-consult";
+import { LocationStateProvider, type LocationState } from "../location-state";
+import type { NetworkClinician } from "../marketplace/clinician-network/clinician-network-panel";
+import { cancelledBookings, useMarketplaceRequests } from "../marketplace/marketplace-requests";
+import type { MarketplaceRequest, RequestsHospital } from "../marketplace/requests/requests-parts";
+import { useOwnAppPage, type OwnAppLocation } from "../own-app-location";
 import { LiveDot } from "../shared/call-parts";
 import { StatusBadgeTooltip } from "../shared/status-badge-tooltip";
+import { WorkspaceNotice, type WorkspaceNoticeContent } from "../shared/workspace-notice";
 import { pageConsultStatus, pageSpecialistConsult } from "../specialist-request/page-consult";
 import { emergentHeadStart, type NetworkSpecialist, type SpecialistNetwork } from "../specialist-request/specialist-ranking";
 import {
@@ -65,6 +79,9 @@ import {
 	type RecommendationDraft,
 } from "../specialist-request/specialist-request-store";
 import { useLayoutSidebar } from "../use-layout-sidebar";
+import { BookingsSchedulePage } from "./bookings-schedule-page";
+import { CredentialsPage } from "./credentials-page";
+import { MyBookingsPage, OpenShiftsPage } from "./shift-pages";
 
 // The specialist's side of a consult (PRD Specialty Care Access §4.3, SCA-030 to SCA-033, and §4.5): the independent
 // clinician's Marketplace workspace, landing on **Consults** (PRD Sidebar NAV-022). Offers first, an Emergent one
@@ -72,7 +89,7 @@ import { useLayoutSidebar } from "../use-layout-sidebar";
 // needs to decide (SCA-031); once accepted, the patient and the consult packet (SCA-030), the video consult with the
 // bedside (SCA-041), and the recommendation to write and deliver (SCA-050, SCA-051), starting from the AI Notetaker's
 // draft (SCA-043). A closed consult leaves the specialist their recommendations and nothing of the patient's record
-// (SCA-032). The prototype reaches it from Prototype › View as specialist; the consults are the same ones the
+// (SCA-032). The prototype reaches it by signing in as one, or from Prototype › View as; the consults are the same ones the
 // requesting clinician's page shows (`specialist-request-store.ts`), so each side sees the other's changes at once.
 
 /* -------------------------------------------------------------------------- */
@@ -756,8 +773,8 @@ function ConsultsPage({ specialist, network }: { specialist: NetworkSpecialist; 
 
 type SpecialistWorkspacePage = "Consults" | "Open shifts" | "My bookings" | "Schedule" | "Credentials" | "Earnings";
 
-// The other pages of the independent clinician's sidebar, empty in the prototype (NAV-022). No rates or earnings are
-// shown in this phase (SC-09).
+// The independent clinician's other pages (NAV-022) as they are with nothing on them. Earnings stays this way: no rates or
+// earnings are shown in this phase (SC-09).
 const otherPages: Record<Exclude<SpecialistWorkspacePage, "Consults">, { title: string; description: string }> = {
 	"Open shifts": { title: "No open shifts", description: "Shifts you're eligible for will appear here." },
 	"My bookings": { title: "No bookings", description: "Shifts you've booked will appear here." },
@@ -766,93 +783,168 @@ const otherPages: Record<Exclude<SpecialistWorkspacePage, "Consults">, { title: 
 	Earnings: { title: "Not shown in this phase", description: "Earnings will appear here once the Marketplace launches." },
 };
 
+const pageNames: SpecialistWorkspacePage[] = ["Consults", "Open shifts", "My bookings", "Schedule", "Credentials", "Earnings"];
+
 type SpecialistWorkspaceProps = {
 	/** The specialist signed in. */
 	specialist: NetworkSpecialist;
 	network: SpecialistNetwork;
+	/**
+	 * The Marketplace's hospitals, every request, and its clinicians, the specialist among them by id: with them, Open
+	 * shifts, My bookings, Schedule and Credentials show the specialist's own. Without them, empty states.
+	 */
+	marketplace?: { hospitals: RequestsHospital[]; requests?: MarketplaceRequest[]; clinicians?: NetworkClinician[] };
 	/** Preformatted, e.g. "Wed Oct 21 · 4:54 PM". */
 	clock: string;
 	theme?: "light" | "dark";
 	onToggleTheme?: () => void;
+	onSignOut?: () => void;
 	/** The Sidebar's Prototype menu, the same as the clinician's (prototype only). */
 	prototypeMenu?: React.ReactNode;
+	/** The page the address opens on, and where it's kept. */
+	location?: OwnAppLocation;
 };
 
+const noRequests: MarketplaceRequest[] = [];
+
 /**
- * The independent clinician's Marketplace workspace for a specialist who takes consults (PRD Sidebar NAV-022): the
- * Sidebar's Consults first, where it lands, then Open shifts, My bookings, Schedule, Credentials and Earnings (empty in
- * the prototype). The Consults item shows a dot while offers wait, red for an Emergent one.
+ * The independent clinician's Marketplace workspace for a specialist who takes consults (PRD Sidebar NAV-022; PRD
+ * Marketplace §5): the Sidebar's Consults first, where it lands, then Open shifts, My bookings, Schedule, Credentials and
+ * Earnings (not shown in this phase). The Consults item shows a dot while offers wait, red for an Emergent one.
  */
-function SpecialistWorkspace({ specialist, network, clock, theme, onToggleTheme, prototypeMenu }: SpecialistWorkspaceProps) {
+function SpecialistWorkspace({
+	specialist,
+	network,
+	marketplace,
+	clock,
+	theme,
+	onToggleTheme,
+	onSignOut,
+	prototypeMenu,
+	location,
+}: SpecialistWorkspaceProps) {
 	const { sidebarCollapsed, handleSidebarCollapsedChange } = useLayoutSidebar(true);
-	const [page, setPage] = React.useState<SpecialistWorkspacePage>("Consults");
+	const { page, visit, openPage, store, href } = useOwnAppPage(pageNames, "Consults", location);
+	const [notice, setNotice] = React.useState<WorkspaceNoticeContent>();
+	const goTo = (next: SpecialistWorkspacePage, state?: LocationState) => {
+		setNotice(undefined);
+		openPage(next, state);
+	};
+	const clinician = marketplace?.clinicians?.find((person) => person.id === specialist.id);
+	// The shifts hospitals cancelled on them and they haven't read about (PRD Marketplace MKT-034): said on every page, until
+	// they open it. Closing the line leaves the Sidebar's dot.
+	const requests = useMarketplaceRequests(marketplace?.requests ?? noRequests);
+	const unread = clinician ? cancelledBookings(requests, clinician.name).filter((shift) => !shift.cancellation?.seenAt) : [];
+	const [closed, setClosed] = React.useState<string[]>([]);
+	const toSay = unread.filter((shift) => !closed.includes(shift.id));
+	const cancelledNotice = ((): WorkspaceNoticeContent | undefined => {
+		const [shift] = toSay;
+		if (!shift) return undefined;
+		if (toSay.length > 1)
+			return {
+				tone: "warning",
+				text: `${toSay.length} of your shifts were cancelled.`,
+				action: { label: "See them in My bookings", onSelect: () => goTo("My bookings") },
+			};
+		const hospital = marketplace?.hospitals.find((entry) => entry.id === shift.hospitalId)?.name ?? "The hospital";
+		const day = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: shift.timeZone });
+		return {
+			tone: "warning",
+			text: `${hospital} cancelled your shift on ${day.format(new Date(shift.start))}.`,
+			action: { label: "See why and other shifts", onSelect: () => goTo("My bookings", { shift: shift.id }) },
+		};
+	})();
 	const entries = useSpecialistConsultEntries(specialist.id);
 	const offers = entries.filter((entry) => entry.place === "offer");
 	const emergent = offers.some((entry) => entry.item.request.urgency === "emergent");
 
 	const groups: SidebarNavItem[][] = [
 		[
-			{ icon: StethoscopeIcon, label: "Consults", navigateTo: "Consults", alert: emergent ? "critical" : offers.length ? "unread" : undefined },
-			{ icon: CalendarClockIcon, label: "Open shifts", navigateTo: "Open shifts" },
-			{ icon: CalendarCheckIcon, label: "My bookings", navigateTo: "My bookings" },
-			{ icon: CalendarIcon, label: "Schedule", navigateTo: "Schedule" },
+			{ icon: StethoscopeIcon, activeIcon: StethoscopeSolidIcon, label: "Consults", navigateTo: "Consults", alert: emergent ? "critical" : offers.length ? "unread" : undefined },
+			{ icon: CalendarClockIcon, activeIcon: CalendarClockSolidIcon, label: "Open shifts", navigateTo: "Open shifts" },
+			{ icon: CalendarCheckIcon, activeIcon: CalendarCheckSolidIcon, label: "My bookings", navigateTo: "My bookings", alert: unread.length ? "unread" : undefined },
+			{ icon: CalendarIcon, activeIcon: CalendarSolidIcon, label: "Schedule", navigateTo: "Schedule" },
 		],
 		[
-			{ icon: BadgeCheckIcon, label: "Credentials", navigateTo: "Credentials" },
-			{ icon: WalletIcon, label: "Earnings", navigateTo: "Earnings" },
+			{ icon: BadgeCheckIcon, activeIcon: BadgeCheckSolidIcon, label: "Credentials", navigateTo: "Credentials" },
+			{ icon: WalletIcon, activeIcon: WalletSolidIcon, label: "Earnings", navigateTo: "Earnings" },
 		],
 	];
 	const footerItems: SidebarNavItem[] = [
-		{ icon: BookOpenTextIcon, label: "Documentation" },
-		{ icon: LifeBuoyIcon, label: "Support" },
+		{ icon: BookOpenTextIcon, activeIcon: BookOpenTextSolidIcon, label: "Documentation" },
+		{ icon: LifeBuoyIcon, activeIcon: LifeBuoySolidIcon, label: "Support" },
 		...(prototypeMenu ? [{ icon: MenuIcon, label: "Prototype", menu: prototypeMenu }] : []),
 	];
 
+	const shiftPage = () => {
+		if (!marketplace || !clinician) return undefined;
+		const props = { clinician, hospitals: marketplace.hospitals, requests: marketplace.requests ?? noRequests, onNotice: setNotice };
+		const openShiftLink = (shift?: string) => ({
+			href: href?.("Open shifts", { shift }),
+			onSelect: () => goTo("Open shifts", { shift }),
+		});
+		if (page === "Open shifts") return <OpenShiftsPage {...props} onOpenBookings={() => goTo("My bookings")} />;
+		if (page === "My bookings") return <MyBookingsPage {...props} openShiftLink={openShiftLink} />;
+		if (page === "Schedule") return <BookingsSchedulePage {...props} openShiftLink={openShiftLink} />;
+		if (page === "Credentials") return <CredentialsPage credentials={clinician.credentials} />;
+		return undefined;
+	};
+
 	return (
-		<div className='flex h-screen bg-background-subtle'>
-			<Sidebar
-				groups={groups}
-				footerItems={footerItems}
-				activeItem={page}
-				onNavigate={(navigateTo) => setPage(navigateTo as SpecialistWorkspacePage)}
-				collapsed={sidebarCollapsed}
-				onCollapsedChange={handleSidebarCollapsedChange}
-				className='h-full'
-			/>
-			<div
-				className={cn(
-					"relative flex min-w-0 flex-1 flex-col overflow-hidden bg-background",
-					sidebarCollapsed ? "rounded-l-2xl shadow-[0_0_26px_0_oklch(0_0_0/16%)]" : "",
-				)}
-			>
-				<AppHeader
-					clock={clock}
-					team={[]}
-					user={{
-						name: specialist.name,
-						initials: specialist.initials,
-						src: specialist.photo,
-						tone: specialist.tone,
-						shiftEnds: "Taking consults",
-						role: specialist.subspecialty ?? specialist.specialty,
-					}}
-					theme={theme}
-					onToggleTheme={onToggleTheme}
+		<LocationStateProvider value={store}>
+			<div className='flex h-screen bg-background-subtle'>
+				<Sidebar
+					groups={groups.map((group) => group.map((item) => ({ ...item, href: item.navigateTo && href?.(item.navigateTo) })))}
+					footerItems={footerItems}
+					activeItem={page}
+					onNavigate={(navigateTo) => goTo(navigateTo as SpecialistWorkspacePage)}
+					collapsed={sidebarCollapsed}
+					onCollapsedChange={handleSidebarCollapsedChange}
+					className='h-full'
 				/>
-				{page === "Consults" ? (
-					<ConsultsPage specialist={specialist} network={network} />
-				) : (
-					<main className='relative flex flex-1 flex-col p-6'>
-						<Typography as='h1' size='2xl' weight='bold'>
-							{page}
-						</Typography>
-						<div className='flex flex-1 items-center justify-center'>
-							<EmptyState icon={<InfoIcon />} title={otherPages[page].title} description={otherPages[page].description} />
+				<div
+					className={cn(
+						"relative flex min-w-0 flex-1 flex-col overflow-hidden bg-background",
+						sidebarCollapsed ? "rounded-l-2xl shadow-[0_0_26px_0_oklch(0_0_0/16%)]" : "",
+					)}
+				>
+					<AppHeader
+						clock={clock}
+						team={[]}
+						user={{
+							name: specialist.name,
+							initials: specialist.initials,
+							src: specialist.photo,
+							tone: specialist.tone,
+							shiftEnds: "Taking consults",
+							role: specialist.subspecialty ?? specialist.specialty,
+						}}
+						// One workspace, so no switcher (PRD Roles ROL-020).
+						accountMenu={onSignOut ? { onSignOut } : undefined}
+						theme={theme}
+						onToggleTheme={onToggleTheme}
+					/>
+					<WorkspaceNotice notice={cancelledNotice} onClose={() => setClosed((ids) => [...ids, ...toSay.map((shift) => shift.id)])} />
+					<WorkspaceNotice notice={notice} onClose={() => setNotice(undefined)} />
+					{page === "Consults" ? (
+						<ConsultsPage specialist={specialist} network={network} />
+					) : (
+						<div key={visit} className='flex min-h-0 flex-1 flex-col overflow-y-auto'>
+							{shiftPage() ?? (
+								<main className='relative flex flex-1 flex-col p-6'>
+									<Typography as='h1' size='2xl' weight='bold'>
+										{page}
+									</Typography>
+									<div className='flex flex-1 items-center justify-center'>
+										<EmptyState icon={<InfoIcon />} title={otherPages[page].title} description={otherPages[page].description} />
+									</div>
+								</main>
+							)}
 						</div>
-					</main>
-				)}
+					)}
+				</div>
 			</div>
-		</div>
+		</LocationStateProvider>
 	);
 }
 

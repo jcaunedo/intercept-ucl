@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import { Button } from "@/components/buttons/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/data-display/avatar";
 import { Badge } from "@/components/data-display/badge";
-import { LogoSymbol } from "@/components/data-display/logo";
+import { Logo } from "@/components/data-display/logo";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { NoData } from "@/components/feedback/no-data";
 import { Label } from "@/components/forms/label";
@@ -140,19 +140,26 @@ function ShiftHandoffPage({ incoming, ...props }: ShiftHandoffPageProps) {
 	return <OutgoingView {...props} handoff={own} onDone={() => setReading(false)} />;
 }
 
-/** The page's frame: its own header (a way back, then what the clinician does here) over one centered column. */
+/**
+ * The page's frame: its own header over one centered column. The header has the logo, then on the right how far along the
+ * handoff is, Close and what the clinician does here. Opened in place, the way back is on the left instead of Close.
+ */
 function HandoffFrame({
 	backTo,
 	onBack,
 	active = true,
-	header,
+	status,
+	action,
 	children,
 	label,
 }: {
 	backTo?: string;
 	onBack: () => void;
 	active?: boolean;
-	header?: React.ReactNode;
+	/** How far along it is, before Close. */
+	status?: React.ReactNode;
+	/** What the clinician does here (Send handoff), last. */
+	action?: React.ReactNode;
 	children: React.ReactNode;
 	/** The page's name, for its landmark. */
 	label: string;
@@ -175,13 +182,26 @@ function HandoffFrame({
 		>
 			<header className='sticky top-0 z-20 flex min-h-15 items-center justify-between gap-4 border-b border-border bg-background px-6 py-2'>
 				<div className='flex shrink-0 items-center gap-4'>
-					<Button variant='ghost' onClick={onBack} className='-ml-3'>
-						{backTo ? <ArrowLeftIcon aria-hidden='true' /> : <XIcon aria-hidden='true' />}
-						{backTo ?? "Close"}
-					</Button>
-					<LogoSymbol aria-hidden='true' className='hidden h-5 sm:block' />
+					{backTo ? (
+						<Button variant='ghost' onClick={onBack} className='-ml-3'>
+							<ArrowLeftIcon aria-hidden='true' />
+							{backTo}
+						</Button>
+					) : null}
+					<Logo className='hidden sm:block' />
 				</div>
-				<div className='flex items-center gap-4'>{header}</div>
+				<div className='flex items-center gap-4'>
+					{status}
+					<div className='flex shrink-0 items-center gap-2 empty:hidden'>
+						{backTo ? null : (
+							<Button variant='outline' onClick={onBack} className='max-sm:w-9 max-sm:px-0!'>
+								<XIcon aria-hidden='true' />
+								<span className='max-sm:sr-only'>Close</span>
+							</Button>
+						)}
+						{action}
+					</div>
+				</div>
 			</header>
 			<motion.main
 				aria-label={label}
@@ -379,20 +399,19 @@ function OutgoingView({
 			backTo={sent ? "Handoff sent" : backTo}
 			onBack={sent ? onDone : onBack}
 			active={active}
-			header={
+			status={
 				sent || !patients.length ? null : (
-					<>
-						<p role='status' className='text-sm text-muted-foreground'>
-							{reviewed} of {patients.length} reviewed
-						</p>
-						<Button
-							disabled={!main || blocked.length > 0}
-							onClick={() => (unreviewed.length ? setConfirming(true) : send())}
-						>
-							<SendIcon aria-hidden='true' />
-							Send handoff
-						</Button>
-					</>
+					<p role='status' className='text-sm text-muted-foreground'>
+						{reviewed} of {patients.length} reviewed
+					</p>
+				)
+			}
+			action={
+				sent || !patients.length ? null : (
+					<Button disabled={!main || blocked.length > 0} onClick={() => (unreviewed.length ? setConfirming(true) : send())}>
+						<SendIcon aria-hidden='true' />
+						Send handoff
+					</Button>
 				)
 			}
 		>
@@ -763,28 +782,30 @@ function IncomingHandoffView({
 			backTo={backTo}
 			onBack={onBack}
 			active={active}
-			header={
+			status={
 				delivery.acknowledgedAt ? (
 					<p className='flex items-center gap-1.5 text-sm font-medium text-foreground'>
 						<CircleCheckIcon aria-hidden='true' className='size-4 text-success' />
 						Acknowledged {formatTime(delivery.acknowledgedAt)}
 					</p>
 				) : (
-					<>
-						<p id={reasonId} role='status' className='text-sm text-muted-foreground'>
-							{remaining ? (
-								<>
-									<span className='max-md:sr-only'>Open each patient to acknowledge · </span>
-									{patients.length - remaining} of {patients.length} opened
-								</>
-							) : (
-								`All ${patients.length} opened`
-							)}
-						</p>
-						<Button disabled={remaining > 0} aria-describedby={reasonId} onClick={() => setConfirming(true)}>
-							Acknowledge handoff
-						</Button>
-					</>
+					<p id={reasonId} role='status' className='text-sm text-muted-foreground'>
+						{remaining ? (
+							<>
+								<span className='max-lg:sr-only'>Open each patient to acknowledge · </span>
+								{patients.length - remaining} of {patients.length} opened
+							</>
+						) : (
+							`All ${patients.length} opened`
+						)}
+					</p>
+				)
+			}
+			action={
+				delivery.acknowledgedAt ? null : (
+					<Button disabled={remaining > 0} aria-describedby={reasonId} onClick={() => setConfirming(true)}>
+						Acknowledge handoff
+					</Button>
 				)
 			}
 		>

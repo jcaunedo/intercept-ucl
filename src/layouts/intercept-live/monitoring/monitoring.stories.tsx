@@ -16,9 +16,11 @@ import { sampleDraftQuickRequest } from "../sample-data/sample-quick-request-dra
 import { sampleSavedQuickRequests } from "../sample-data/sample-quick-requests";
 import { samplePatientRecords } from "../patient-details/sample-data/sample-patient-details";
 import { sampleHospitals, sampleShift, sampleShiftEndsAt, sampleTeam, sampleUser } from "../sample-data/sample-workspace";
-import { sampleClinicianViews, sampleShiftHandoff } from "../shift-handoff/sample-data/sample-shift-handoff";
+import { sampleAccounts } from "../sample-data/sample-accounts";
+import { sampleShiftHandoff } from "../shift-handoff/sample-data/sample-shift-handoff";
 import type { HandoffPatient } from "../shift-handoff/shift-handoff-data";
 import { resetShiftHandoffs, sendShiftHandoff } from "../shift-handoff/shift-handoff-store";
+import { sampleAdministration } from "../administration/sample-data/sample-administration";
 import { sampleClinicianNetwork } from "../marketplace/clinician-network/sample-data/sample-clinician-network";
 import { sampleServiceAgreements } from "../marketplace/contracts/sample-data/sample-service-agreements";
 import { sampleRequests } from "../marketplace/requests/sample-data/sample-requests";
@@ -74,6 +76,8 @@ const meta = {
 		marketplaceRequests: { requests: sampleRequests },
 		clinicianNetwork: { clinicians: sampleClinicianNetwork },
 		serviceAgreements: { agreements: sampleServiceAgreements },
+		// Intercept's Administration: its six pages.
+		administration: sampleAdministration,
 		// The Sidebar's Messages: every thread with the bedside, across the hospitals.
 		messages: {
 			conversations: sampleMessageConversations,
@@ -1452,7 +1456,7 @@ export const List: Story = {
 
 /**
  * The List's column headers sort, as the Patients table's (DESIGN.md "Tables sort by their column headers"): a click sorts
- * by the column (a vital highest first), the next reverses it. The Sort menu names a column sort while it's on, and
+ * by the column (a vital highest first), the second reverses it, the third goes back to Last name. The Sort menu names a column sort while it's on, and
  * picking Last name there returns to it.
  */
 export const ListSortByColumn: Story = {
@@ -1470,6 +1474,11 @@ export const ListSortByColumn: Story = {
 
 		await userEvent.click(table.getByRole("button", { name: "HR bpm" }));
 		await waitFor(() => expect(header(/^HR/)).toHaveAttribute("aria-sort", "ascending"));
+
+		await userEvent.click(table.getByRole("button", { name: "HR bpm" }));
+		await waitFor(() => expect(header(/^HR/)).toHaveAttribute("aria-sort", "none"));
+		await expect(header(/^Patient/)).toHaveAttribute("aria-sort", "ascending");
+		await expect(sort).toHaveTextContent("Last name");
 
 		await userEvent.click(table.getByRole("button", { name: "Alert" }));
 		await waitFor(() => expect(header(/^Alert/)).toHaveAttribute("aria-sort", "descending"));
@@ -1599,9 +1608,10 @@ function LiveMonitoring(props: MonitoringProps) {
 					familyTextsFailShortcut(familyTextsFail, setFamilyTextsFail),
 				]}
 				onResetPrototype={resetPrototype}
-				// Prototype › View as the hub's APP, whose supervised orders wait for a co-signature, or the night intensivist,
-				// who gets the handoff.
-				clinicianViews={sampleClinicianViews}
+				// The Sign in page's people, and Prototype › View as: each with only their own role's workspaces.
+				accounts={sampleAccounts}
+				defaultAccountId={location.defaultAccountId}
+				defaultOwnAppPage={location.defaultOwnAppPage}
 				defaultWorkspace={location.defaultWorkspace}
 				defaultPage={location.defaultPage}
 				defaultPatient={location.defaultPatient}

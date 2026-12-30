@@ -1,23 +1,19 @@
 import * as React from "react";
-import { LogInIcon } from "lucide-react";
+import { XIcon } from "lucide-react";
 
 import { Button } from "@/components/buttons/button";
-import { Logo } from "@/components/data-display/logo";
-import { EmptyState } from "@/components/feedback/empty-state";
+import { CircleAlertFilledIcon } from "@/components/icons/circle-alert-filled-icon";
 import {
 	Dialog,
 	DialogClose,
 	DialogContent,
 	DialogDescription,
-	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 } from "@/components/overlays/dialog";
-import { cn } from "@/lib/utils";
 import { KeyboardKey } from "./shared/keyboard-key";
 
-// What the account menu opens (PRD Account menu): Keyboard shortcuts, the check before signing out on shift, and the
-// signed-out screen.
+// What the account menu opens (PRD Account menu): Keyboard shortcuts, and the check before signing out on shift.
 
 /** The key that opens Keyboard shortcuts from anywhere outside a text field. */
 const shortcutsKey = "?";
@@ -107,7 +103,9 @@ function useShortcutsKey(open: () => void) {
 /**
  * Sign out while on shift (PRD Account menu ACM-060, Shift handoff HND-023): hand off first, so the next clinician has
  * what they need. Signing out anyway is allowed: the handoff goes as it stands, marked so. Once it's sent, it says who
- * hasn't acknowledged it yet, since the clinician stays responsible until they do.
+ * hasn't acknowledged it yet, since the clinician stays responsible until they do. The × (or Escape) stays signed in.
+ *
+ * Figma: [intercept.ds › log-out-on-shift](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1928-625)
  */
 function SignOutDialog({
 	open,
@@ -129,63 +127,59 @@ function SignOutDialog({
 }) {
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className='w-[480px]' showCloseButton={false}>
-				<DialogHeader>
-					<DialogTitle>{waitingOn ? `${waitingOn} hasn't acknowledged yet` : "You're still on shift"}</DialogTitle>
-					<DialogDescription>
-						{waitingOn
-							? "You're responsible for your patients until your handoff is acknowledged."
-							: recipient
-								? `Hand off your patients before you sign out. If you don't, your handoff goes to ${recipient} as it stands, marked as not sent by you.`
-								: "Hand off your patients before you sign out, so the next clinician has what they need. No one is on the next shift yet."}
-					</DialogDescription>
-				</DialogHeader>
-				<DialogFooter>
-					<DialogClose asChild>
-						<Button variant={onStartHandoff ? "ghost" : "neutral"} className={cn(!onStartHandoff && "order-last")}>
-							{waitingOn ? "Stay signed in" : "Cancel"}
-						</Button>
-					</DialogClose>
-					<Button
-						variant='outline'
-						onClick={() => {
-							onOpenChange(false);
-							onSignOut();
-						}}
-					>
-						Sign out anyway
-					</Button>
-					{onStartHandoff ? (
+			<DialogContent className='w-[420px] border border-border bg-card' showCloseButton={false}>
+				{/* 20px in from the window's edges, its 1px border included. */}
+				<div className='flex flex-col gap-4 overflow-y-auto px-[19px] pt-[19px] pb-[23px]'>
+					<div className='flex flex-col'>
+						<CircleAlertFilledIcon className='mb-[5px] size-10 text-destructive' />
+						<DialogTitle className='pr-0 text-xl'>
+							{waitingOn ? `${waitingOn} hasn't acknowledged yet` : "You're still on shift"}
+						</DialogTitle>
+						<DialogDescription className='text-foreground'>
+							{waitingOn
+								? "You're responsible for your patients until your handoff is acknowledged."
+								: recipient
+									? `Hand off your patients before you sign out. If you don't, your handoff goes to ${recipient} as it stands, marked as not sent by you.`
+									: "Hand off your patients before you sign out, so the next clinician has what they need. No one is on the next shift yet."}
+						</DialogDescription>
+					</div>
+					<div className='flex gap-2'>
+						{onStartHandoff ? (
+							<Button
+								className='flex-1'
+								onClick={() => {
+									onOpenChange(false);
+									onStartHandoff();
+								}}
+							>
+								{waitingOn ? "View handoff" : "Start handoff"}
+							</Button>
+						) : (
+							<DialogClose asChild>
+								<Button className='flex-1'>Stay signed in</Button>
+							</DialogClose>
+						)}
 						<Button
+							variant='destructive'
+							className='flex-1'
 							onClick={() => {
 								onOpenChange(false);
-								onStartHandoff();
+								onSignOut();
 							}}
 						>
-							{waitingOn ? "View handoff" : "Start handoff"}
+							Sign out anyway
 						</Button>
-					) : null}
-				</DialogFooter>
+					</div>
+				</div>
+				{/* Last, so the handoff's button has the focus as it opens. */}
+				<DialogClose asChild>
+					<Button variant='ghost' size='icon-md' aria-label='Close' className='absolute top-[11px] right-[13px]'>
+						<XIcon />
+					</Button>
+				</DialogClose>
 			</DialogContent>
 		</Dialog>
 	);
 }
 
-/** After Sign out: the app's mark and a way back in. */
-function SignedOutScreen({ onSignIn }: { onSignIn: () => void }) {
-	return (
-		<main className='relative flex h-screen flex-col items-center bg-background-subtle px-6'>
-			<Logo className='mt-16' />
-			<EmptyState
-				className='absolute inset-0 px-6'
-				title="You're signed out"
-				description='Sign in to get back to your patients.'
-				buttonLabel='Sign in'
-				buttonIcon={<LogInIcon aria-hidden='true' />}
-				buttonProps={{ onClick: onSignIn }}
-			/>
-		</main>
-	);
-}
-
-export { KeyboardShortcutsDialog, SignedOutScreen, SignOutDialog, shortcutsKey, useShortcutsKey };
+export { KeyboardShortcutsDialog, SignOutDialog, shortcutsKey, useShortcutsKey };

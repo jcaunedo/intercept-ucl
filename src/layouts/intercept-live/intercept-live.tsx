@@ -25,26 +25,36 @@ import {
 	Undo2Icon,
 	UsersIcon,
 } from "lucide-react";
-import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 
+import { BookOpenTextSolidIcon } from "@/components/icons/book-open-text-solid-icon";
 import { BriefcaseBusinessSolidIcon } from "@/components/icons/briefcase-business-solid-icon";
+import { BuildingSolidIcon } from "@/components/icons/building-solid-icon";
 import { FileTextSolidIcon } from "@/components/icons/file-text-solid-icon";
 import { UsersSolidIcon } from "@/components/icons/users-solid-icon";
+import { CalendarCheckSolidIcon } from "@/components/icons/calendar-check-solid-icon";
 import { CalendarSolidIcon } from "@/components/icons/calendar-solid-icon";
 import { ChartColumnSolidIcon } from "@/components/icons/chart-column-solid-icon";
 import { CircleUserSolidIcon } from "@/components/icons/circle-user-solid-icon";
+import { ContactSolidIcon } from "@/components/icons/contact-solid-icon";
 import { InboxSolidIcon } from "@/components/icons/inbox-solid-icon";
+import { LifeBuoySolidIcon } from "@/components/icons/life-buoy-solid-icon";
+import { ListCheckSolidIcon } from "@/components/icons/list-check-solid-icon";
+import { MessageCircleTextSolidIcon } from "@/components/icons/message-circle-text-solid-icon";
+import { RadarSolidIcon } from "@/components/icons/radar-solid-icon";
+import { SettingsSolidIcon } from "@/components/icons/settings-solid-icon";
+import { ShieldCheckSolidIcon } from "@/components/icons/shield-check-solid-icon";
 import { SparklesSolidIcon } from "@/components/icons/sparkles-solid-icon";
 import { SquareActivitySolidIcon } from "@/components/icons/square-activity-solid-icon";
 import { EmptyState } from "@/components/feedback/empty-state";
-import { muteToasts, toast, Toaster } from "@/components/feedback/sonner";
+import { muteToasts, setToastKept, toast, Toaster } from "@/components/feedback/sonner";
 import {
 	AppHeader,
 	type AppHeaderPatientProps,
 	type AppHeaderPerson,
 	type AppHeaderUser,
 } from "@/components/navigation/app-header";
-import type { AccountMenuProps, AccountMenuShift, AccountMenuStatus } from "@/components/navigation/account-menu";
+import type { AccountMenuProps, AccountMenuShift, AccountMenuShiftItem, AccountMenuStatus } from "@/components/navigation/account-menu";
 import { Sidebar, type SidebarAlert, type SidebarNavItem } from "@/components/navigation/sidebar";
 import type { CareTeamPanelGroup } from "@/components/overlays/care-team-panel";
 import { TagsPopoverActionsProvider } from "@/components/overlays/tags-popover";
@@ -68,12 +78,13 @@ import {
 } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-import { KeyboardShortcutsDialog, SignedOutScreen, SignOutDialog, shortcutsKey, useShortcutsKey } from "./account-dialogs";
+import { KeyboardShortcutsDialog, SignOutDialog, shortcutsKey, useShortcutsKey } from "./account-dialogs";
 import { canCompletePathways, PathwayCompletionProvider } from "./alert-panel/care-pathway";
 import { ConsultSessionProvider } from "./alert-panel/consult-session";
 import type { MonitorView } from "./monitoring/view-controls";
 import type { TriageAlert } from "./monitoring/triage-queue";
 import { withCareTeamActions, type PatientCareTeamGroup } from "./shared/care-team";
+import { HospitalWorkspace, type HospitalMarketplace } from "./hospital-workspace/hospital-workspace";
 import { HuddleCall, type HuddleInvite, type HuddlePatient, type HuddlePerson } from "./huddle/huddle-call";
 import { fallPathwayActions } from "./shared/flag-details";
 import {
@@ -86,8 +97,10 @@ import { avatarTone, patientInitials } from "./shared/patient-avatar";
 import { usePatientTone } from "./shared/patient-tones";
 import { CensusListPanel, type CensusListEntry } from "./census-list-panel";
 import { CurrentUserProvider } from "./current-user";
+import { callQueuesMeaning } from "./shared/call-queues-term";
 import { QuickRequestsProvider, type QuickRequest, type QuickRequestDrafter } from "./shared/quick-requests";
 import { LocationStateProvider, useLocationStateStore, type LocationState } from "./location-state";
+import type { OwnAppLocation } from "./own-app-location";
 import { PagePreferencesProvider, type PagePreferences } from "./page-preferences";
 import {
 	PatientNavigationProvider,
@@ -95,7 +108,10 @@ import {
 	type NewMessageRecipient,
 	type NewMessageRequest,
 	type PatientNavigation,
+	type ScheduleRequest,
 } from "./patient-navigation";
+import { isUpcomingShift, ownShifts, useScheduleChanges } from "./schedule/schedule-shifts";
+import type { ScheduleShift } from "./schedule/schedule-calendar";
 import {
 	PageHidesToastsProvider,
 	PagePanelSlotProvider,
@@ -127,6 +143,7 @@ import {
 	useIncomingHandoffs,
 	useShiftHandoff,
 } from "./shift-handoff/shift-handoff-store";
+import { SignIn, type SignInAccount } from "./sign-in/sign-in";
 import { SpecialistWorkspace } from "./specialist-workspace/specialist-workspace";
 
 // A patient's details reveal at twice Reveal's duration (1 s; Oct 31, 2026, user's call), so the page change reads. On
@@ -157,9 +174,8 @@ const clinicalGroups: SidebarNavItem[][] = [
 	[
 		{ icon: SquareActivityIcon, activeIcon: SquareActivitySolidIcon, label: "Monitoring", navigateTo: "Monitoring" },
 		{ icon: InboxIcon, activeIcon: InboxSolidIcon, label: "Inbox", navigateTo: "Inbox" },
-		// intercept.ds `message-circle-text` (Dec 14, 2026); it has no solid pair, so the outline stays when current (DESIGN.md "Sidebar").
-		{ icon: MessageCircleTextIcon, label: "Messages", navigateTo: "Messages" },
-		{ icon: ListCheckIcon, label: "Protocols", navigateTo: "Protocols" },
+		{ icon: MessageCircleTextIcon, activeIcon: MessageCircleTextSolidIcon, label: "Messages", navigateTo: "Messages" },
+		{ icon: ListCheckIcon, activeIcon: ListCheckSolidIcon, label: "Protocols", navigateTo: "Protocols" },
 	],
 	[
 		{ icon: CircleUserIcon, activeIcon: CircleUserSolidIcon, label: "Patients", navigateTo: "Patients" },
@@ -183,14 +199,14 @@ const marketplaceGroups: SidebarNavItem[][] = [
 const administrationGroups: SidebarNavItem[][] = [
 	askGroup,
 	[
-		{ icon: RadarIcon, label: "Operations", navigateTo: "Operations" },
-		{ icon: CalendarCheckIcon, label: "Coverage", navigateTo: "Coverage" },
-		{ icon: ContactIcon, label: "Providers", navigateTo: "Providers" },
-		{ icon: BuildingIcon, label: "Hospitals", navigateTo: "Hospitals" },
+		{ icon: RadarIcon, activeIcon: RadarSolidIcon, label: "Operations", navigateTo: "Operations" },
+		{ icon: CalendarCheckIcon, activeIcon: CalendarCheckSolidIcon, label: "Coverage", navigateTo: "Coverage" },
+		{ icon: ContactIcon, activeIcon: ContactSolidIcon, label: "Providers", navigateTo: "Providers" },
+		{ icon: BuildingIcon, activeIcon: BuildingSolidIcon, label: "Hospitals", navigateTo: "Hospitals" },
 	],
 	[
-		{ icon: ShieldCheckIcon, label: "Compliance", navigateTo: "Compliance" },
-		{ icon: SettingsIcon, label: "System", navigateTo: "System" },
+		{ icon: ShieldCheckIcon, activeIcon: ShieldCheckSolidIcon, label: "Compliance", navigateTo: "Compliance" },
+		{ icon: SettingsIcon, activeIcon: SettingsSolidIcon, label: "System", navigateTo: "System" },
 	],
 ];
 
@@ -201,10 +217,10 @@ type AppHeaderAccountMenu = Omit<AccountMenuProps, "children" | "user">;
 type InterceptLiveWorkspace = "Clinical" | "Marketplace" | "Administration";
 
 // Each workspace's sidebar and its line in the account menu. Each lands on its first page (Monitoring, Requests,
-// Operations). Marketplace carries "Preview" while its Phase 2 scope is confirmed (Left Nav Spec).
-const workspaceNav: Record<InterceptLiveWorkspace, { description: string; tag?: string; groups: SidebarNavItem[][] }> = {
+// Operations). None has a tag: the Left Nav Spec's "Preview" on Marketplace isn't followed (PRD Account menu ACM-010).
+const workspaceNav: Record<InterceptLiveWorkspace, { description: string; groups: SidebarNavItem[][] }> = {
 	Clinical: { description: "Patients, alerts and messages", groups: clinicalGroups },
-	Marketplace: { description: "Open shifts and coverage requests", tag: "Preview", groups: marketplaceGroups },
+	Marketplace: { description: "Open shifts and coverage requests", groups: marketplaceGroups },
 	Administration: { description: "Operations, coverage and providers", groups: administrationGroups },
 };
 
@@ -231,9 +247,31 @@ function landingPage(workspace: InterceptLiveWorkspace) {
 	return workspaceNav[workspace].groups.flat().find((item) => item.navigateTo)?.navigateTo as InterceptLivePage;
 }
 
+const clinicalOnly: InterceptLiveWorkspace[] = ["Clinical"];
+
+/** An account's workspaces, its landing one first. */
+const workspacesOf = (account: SignInAccount) => account.workspaces ?? clinicalOnly;
+
+/** Whether an account opens an app of its own (the specialist's, a hospital's) instead of this shell's workspaces. */
+const hasOwnApp = (account: SignInAccount) => Boolean(account.specialistId || account.hospital);
+
+/** Whether someone with these workspaces has the page; one outside the sidebars (Profile) is everyone's. */
+function canOpenPage(workspaces: InterceptLiveWorkspace[], page: string) {
+	const workspace = workspaceOf(page);
+	return !workspace || workspaces.includes(workspace);
+}
+
+/** Takes every toast away, the kept ones too (a ringing call): they were for whoever was signed in. */
+function dropToasts() {
+	for (const { id } of toast.getToasts()) {
+		setToastKept(id, false);
+		toast.dismiss(id);
+	}
+}
+
 const navFooter: SidebarNavItem[] = [
-	{ icon: BookOpenTextIcon, label: "Documentation" },
-	{ icon: LifeBuoyIcon, label: "Support" },
+	{ icon: BookOpenTextIcon, activeIcon: BookOpenTextSolidIcon, label: "Documentation" },
+	{ icon: LifeBuoyIcon, activeIcon: LifeBuoySolidIcon, label: "Support" },
 ];
 
 // Every page (each workspace's Sidebar pages, then Profile), with the empty state it shows when a layout doesn't render it. Ask Intercept isn't a page (it
@@ -461,16 +499,6 @@ type TeamOnShiftPerson = AppHeaderPerson & {
 	presence?: "online" | "away" | "offline";
 };
 
-/** Another clinician the prototype can be seen as (Prototype › Signed in as). */
-type ClinicianView = {
-	user: AppHeaderUser;
-	/** After "View as": "James Turner, APP". */
-	label: string;
-	/** Their own shift's end and handoff, when it isn't the signed-in clinician's shift. */
-	shiftEndsAt?: string;
-	shiftHandoff?: ShiftHandoffSource;
-};
-
 /** The handoff on screen: the clinician's own, or the one they received, by its sender's name. */
 type HandoffView = { from?: string };
 
@@ -500,8 +528,8 @@ type InterceptLiveProps = {
 	 */
 	onTeamAction?: (action: TeamOnShiftAction, person: { name: string; role?: string }) => void;
 	/**
-	 * The workspaces the user has, switched from the account menu (PRD Account menu ACM-010). All three by default: the
-	 * prototype shows the switcher for demos. With one, there's no switcher.
+	 * The workspaces `user`'s role gives them (PRD Roles ROL-020), switched from the account menu (PRD Account menu
+	 * ACM-010). By default their account's (`accounts`), else Clinical alone, a clinician's; with one, there's no switcher.
 	 */
 	workspaces?: InterceptLiveWorkspace[];
 	/**
@@ -514,6 +542,11 @@ type InterceptLiveProps = {
 	 * `shiftEndsAt`'s countdown. Without it, the user is off shift: no My shift, and Sign out doesn't ask to hand off.
 	 */
 	shift?: Omit<AccountMenuShift, "ends">;
+	/**
+	 * The Schedule page's shifts and hospitals. With them, each of `shift`'s hospitals and call queues counts the user's
+	 * upcoming shifts there and opens Schedule › My shifts on them (PRD Account menu ACM-030). Without them, they're text.
+	 */
+	shiftSchedule?: { shifts: ScheduleShift[]; openShifts?: ScheduleShift[]; hospitals: { id: string; name: string }[] };
 	/** Unread messages. From 1, the Sidebar's Messages item shows a flashing brand dot (`navAlerts.Messages` wins). */
 	unreadMessages: number;
 	/**
@@ -581,17 +614,28 @@ type InterceptLiveProps = {
 	 * tab, and in place without an address.
 	 */
 	locationHref?: (location: {
-		page: InterceptLivePage;
-		/** The workspace the page opens in: its own, or the one on screen for a page outside the sidebars (Profile). */
-		workspace: InterceptLiveWorkspace;
+		/** Who's signed in, when it isn't `user` (their account's id), so the new tab opens as them. */
+		accountId?: string;
+		/** A Sidebar page, or with `accountId` a page of a specialist's or a hospital's own app ("My bookings"). */
+		page: string;
+		/**
+		 * The workspace the page opens in: its own, or the one on screen for a page outside the sidebars (Profile). None
+		 * for a page of an app of its own.
+		 */
+		workspace?: InterceptLiveWorkspace;
 		patientId?: string;
 		handoff?: boolean;
 		handoffFrom?: string;
+		/** What the page opens with, in a specialist's or a hospital's own app. */
+		state?: LocationState;
 	}) => string | undefined;
 	onLocationChange?: (location: {
-		/** The workspace on screen (the account menu's), whose Sidebar shows. */
-		workspace: InterceptLiveWorkspace;
-		page: InterceptLivePage;
+		/** Who's signed in, when it isn't `user`: their account's id. */
+		accountId?: string;
+		/** The workspace on screen (the account menu's), whose Sidebar shows. None in a specialist's or a hospital's own app. */
+		workspace?: InterceptLiveWorkspace;
+		/** The page on screen; in a specialist's or a hospital's own app, one of its own ("My bookings"). */
+		page?: string;
 		patientId?: string;
 		/** The alert open over it (the alert modal), if any, and whether it was opened with its video consult calling. */
 		alert?: { patientId: string; consult?: boolean };
@@ -639,12 +683,28 @@ type InterceptLiveProps = {
 	 */
 	specialistWorkspace?: { network: SpecialistNetwork };
 	/**
-	 * Other clinicians the prototype can be seen as: the Prototype menu's **Signed in as** group has **View as** each one,
-	 * and **Back to** `user`. The app stays where it is, with their role: an APP's supervised orders wait for the
-	 * intensivist's co-signature (PRD Patient details — Orders PDR-062), and the next shift's clinician gets the handoff
-	 * sent to them (PRD Shift handoff).
+	 * The Marketplace's hospitals, requests, clinicians and agreements, for the apps of their own: a specialist's Open
+	 * shifts, My bookings, Schedule and Credentials, and a hospital's Marketplace (PRD Marketplace §5, §6). The same
+	 * requests Intercept oversight's pages show. Without it, those pages are empty states.
 	 */
-	clinicianViews?: ClinicianView[];
+	marketplace?: HospitalMarketplace;
+	/**
+	 * Everyone the prototype can sign in as (PRD Sign in SGN-030), `user` among them or not: the Sign in page lists them,
+	 * and the Prototype menu's **Signed in as** group has **View as** each one, and **Back to** `user`. Each sees only
+	 * their own role's workspaces (PRD Roles ROL-020). Between clinicians the app stays where it is, with their role: an
+	 * APP's supervised orders wait for the intensivist's co-signature (PRD Patient details — Orders PDR-062), and the next
+	 * shift's clinician gets the handoff sent to them (PRD Shift handoff).
+	 */
+	accounts?: SignInAccount[];
+	/**
+	 * Who's signed in from the start, by account id, e.g. from a shared link; `user` by default. A page `user` doesn't
+	 * have (Marketplace › Requests) opens as the first account that does.
+	 */
+	defaultAccountId?: string;
+	/** The page a link opens on in `defaultAccountId`'s own app (a specialist's, a hospital's), in any case: "my bookings". */
+	defaultOwnAppPage?: string;
+	/** Starts on the Sign in page. */
+	defaultSignedOut?: boolean;
 	/**
 	 * The shift handoff (PRD Shift handoff): the clinician's patients as they stand and who comes on next
 	 * (`useShiftHandoffData`). With it, Start handoff, in the header, the account menu and when signing out, opens the
@@ -791,20 +851,21 @@ function InterceptLive({
 	shiftEndsAt: signedInShiftEndsAt,
 	team: teamOnShift,
 	onTeamAction,
-	workspaces = allWorkspaces,
+	workspaces: givenWorkspaces,
 	defaultWorkspace,
-	shift,
+	shift: signedInShift,
+	shiftSchedule,
 	unreadMessages,
 	urgentMessages = false,
 	pages,
-	defaultPage = "Monitoring",
+	defaultPage: requestedPage = "Monitoring",
 	renderPatientDetails,
 	renderAlert,
 	alerts,
-	defaultPatient,
-	defaultAlert,
+	defaultPatient: requestedPatient,
+	defaultAlert: requestedAlert,
 	defaultHandoff = false,
-	defaultLocationState,
+	defaultLocationState: requestedState,
 	onLocationChange,
 	locationHref: locationHrefIn,
 	askIntercept,
@@ -814,24 +875,62 @@ function InterceptLive({
 	prototype: prototypeShortcuts = [],
 	onResetPrototype,
 	specialistWorkspace,
-	clinicianViews,
+	marketplace,
+	accounts,
+	defaultAccountId,
+	defaultOwnAppPage,
+	defaultSignedOut = false,
 	shiftHandoff: signedInShiftHandoff,
 	navAlerts,
 	children,
 }: InterceptLiveProps) {
-	// Prototype › View as {clinician}: the app as theirs, the signed-in clinician on the team (in their place, when they
-	// were on it).
-	const [viewingAs, setViewingAs] = React.useState<string | null>(null);
-	const clinicianView = clinicianViews?.find((view) => view.user.name === viewingAs);
-	const user = clinicianView?.user ?? signedInUser;
-	const shiftEndsAt = clinicianView?.shiftEndsAt ?? signedInShiftEndsAt;
-	const viewedShift = clinicianView?.shiftHandoff;
-	const ownShiftHandoff = React.useMemo(
-		() => signedInShiftHandoff && { ...signedInShiftHandoff, ...viewedShift },
-		[signedInShiftHandoff, viewedShift],
+	// `user`'s own, from their account when it isn't said.
+	const signedInAccount = accounts?.find((item) => item.user.name === signedInUser.name);
+	const signedInWorkspaces = givenWorkspaces ?? signedInAccount?.workspaces ?? clinicalOnly;
+	// Signed in as someone else (the Sign in page, or Prototype › View as), by name: the app as theirs, with `user` on the
+	// team when it's another clinician (in their place, when they were on it).
+	const [viewingAs, setViewingAs] = React.useState<string | null>(() => {
+		const requested =
+			accounts?.find((item) => item.id === defaultAccountId) ??
+			// A link to a page `user`'s role doesn't have opens as someone whose role does.
+			(canOpenPage(signedInWorkspaces, requestedPage)
+				? undefined
+				: accounts?.find((item) => !hasOwnApp(item) && canOpenPage(workspacesOf(item), requestedPage)));
+		return requested && requested.user.name !== signedInUser.name ? requested.user.name : null;
+	});
+	const account =
+		viewingAs === null || viewingAs === signedInUser.name
+			? undefined
+			: accounts?.find((item) => item.user.name === viewingAs);
+	// A specialist or a hospital's administrator has an app of their own, over this one, which stays `user`'s underneath.
+	const accountInShell = account && !hasOwnApp(account) ? account : undefined;
+	// A link to a page of that app: its page and view are the app's, not this one's underneath. Used once.
+	const [ownAppLink, setOwnAppLink] = React.useState(() =>
+		account && hasOwnApp(account) ? { accountId: account.id, page: defaultOwnAppPage, state: requestedState } : undefined,
 	);
+	const [opensOwnApp] = React.useState(Boolean(ownAppLink));
+	const defaultLocationState = opensOwnApp ? undefined : requestedState;
+	const user = accountInShell?.user ?? signedInUser;
+	const workspaces = accountInShell ? workspacesOf(accountInShell) : signedInWorkspaces;
+	const { superAdmin } = accountInShell ?? signedInAccount ?? {};
+	const currentUser = React.useMemo(() => ({ ...user, superAdmin }), [user, superAdmin]);
+	// Without Clinical there's no shift, and nothing of a patient: no team, handoff, clinical chat, alerts or toasts
+	// (PRD Sign in SGN-021).
+	const isClinical = workspaces.includes("Clinical");
+	const shift = isClinical ? signedInShift : undefined;
+	const shiftEndsAt = isClinical ? (accountInShell?.shiftEndsAt ?? signedInShiftEndsAt) : undefined;
+	const viewedShift = accountInShell?.shiftHandoff;
+	const ownShiftHandoff = React.useMemo(
+		() => (isClinical && signedInShiftHandoff ? { ...signedInShiftHandoff, ...viewedShift } : undefined),
+		[isClinical, signedInShiftHandoff, viewedShift],
+	);
+	// Where the app opens: the page asked for when the role has it, else where the role lands.
+	const defaultPage = canOpenPage(workspaces, requestedPage) || (!accountInShell && !opensOwnApp) ? requestedPage : landingPage(workspaces[0]);
+	const defaultPatient = isClinical && !opensOwnApp ? requestedPatient : undefined;
+	const defaultAlert = isClinical && !opensOwnApp ? requestedAlert : undefined;
 	const { theme, toggleTheme } = useDocumentTheme();
-	const [signedOut, setSignedOut] = React.useState(false);
+	// The Sign in page: from the start, or after signing out (which it then says).
+	const [signedOut, setSignedOut] = React.useState<false | "start" | "signed-out">(defaultSignedOut ? "start" : false);
 	// Start handoff and Review handoff open the page in a new tab (PRD Shift handoff HND-013). This may be that tab: it then hands off the app's patients as they stand there, as the clinician and in the theme the app shows.
 	const handoffWindow = useHandoffWindow({
 		opensHandoff: Boolean(defaultHandoff),
@@ -839,7 +938,7 @@ function InterceptLive({
 		onSignedOut: () => {
 			if (handoffWindow.isHandoffWindow) handoffWindow.close();
 			else setHandoffView(null);
-			setSignedOut(true);
+			setSignedOut("signed-out");
 		},
 		onAcknowledged: (from, count) => toastTakenOver(from, count),
 		onAsk: (from, patientId) => askWhoHandedOff(from, patientId),
@@ -857,6 +956,7 @@ function InterceptLive({
 		if (sentTheme && sentTheme !== themeRef.current) toggleTheme();
 	}, [sentTheme, toggleTheme]);
 	const team = React.useMemo(() => {
+		if (!isClinical) return [];
 		if (user === signedInUser) return teamOnShift;
 		const signedInPerson: TeamOnShiftPerson = {
 			name: signedInUser.name,
@@ -869,7 +969,7 @@ function InterceptLive({
 		return teamOnShift.some((person) => person.name === user.name)
 			? teamOnShift.map((person) => (person.name === user.name ? signedInPerson : person))
 			: [signedInPerson, ...teamOnShift];
-	}, [teamOnShift, user, signedInUser]);
+	}, [teamOnShift, user, signedInUser, isClinical]);
 	// Collapsed to the rail by default, and always at lg (1024) and below.
 	const { sidebarCollapsed, handleSidebarCollapsedChange } = useLayoutSidebar(true);
 	// The app's avatar colors (`shared/patient-tones.tsx`), for the chat's patient chip.
@@ -878,7 +978,9 @@ function InterceptLive({
 	// The workspace on screen: the one the page belongs to, kept on a page outside the sidebars (Profile). Switching it
 	// in the account menu lands on its first page (PRD Account menu ACM-010).
 	const [workspace, setWorkspace] = React.useState<InterceptLiveWorkspace>(
-		() => workspaceOf(defaultPage) ?? defaultWorkspace ?? "Clinical",
+		() =>
+			workspaceOf(defaultPage) ??
+			(defaultWorkspace && workspaces.includes(defaultWorkspace) ? defaultWorkspace : workspaces[0]),
 	);
 	React.useEffect(() => {
 		const pageWorkspace = workspaceOf(page);
@@ -888,9 +990,13 @@ function InterceptLive({
 	const locationHref = React.useMemo(
 		() =>
 			locationHrefIn &&
-			((location: Omit<Parameters<typeof locationHrefIn>[0], "workspace">) =>
-				locationHrefIn({ ...location, workspace: workspaceOf(location.page) ?? workspace })),
-		[locationHrefIn, workspace],
+			((location: Omit<Parameters<typeof locationHrefIn>[0], "workspace" | "accountId">) =>
+				locationHrefIn({
+					...location,
+					accountId: accountInShell?.id,
+					workspace: workspaceOf(location.page) ?? workspace,
+				})),
+		[locationHrefIn, workspace, accountInShell?.id],
 	);
 	// The account menu's settings (PRD Account menu): the user's status, how Monitoring opens, and whether alerts ping.
 	const [status, setStatus] = React.useState<AccountMenuStatus>("available");
@@ -1019,6 +1125,7 @@ function InterceptLive({
 		[toggleLeftPanel, shownNavAlerts, workspace, chatOpen, locationHref],
 	);
 	// The specialist's side of a consult (Prototype › Specialist consult): who's viewed, by id, or none for the clinician.
+	// A specialist who signed in shows theirs the same way.
 	const [specialistView, setSpecialistView] = React.useState<string | null>(null);
 	const allSpecialistRequests = useAllSpecialistRequests();
 	const specialistsAnswer = useSpecialistsAnswerOnTheirOwn();
@@ -1037,9 +1144,13 @@ function InterceptLive({
 		const { specialists } = specialistWorkspace.network;
 		return specialists.find((specialist) => specialist.id === id) ?? specialists[0];
 	}, [specialistWorkspace, allSpecialistRequests]);
-	const viewedSpecialist = specialistView
-		? specialistWorkspace?.network.specialists.find((specialist) => specialist.id === specialistView)
+	const shownSpecialistId = specialistView ?? account?.specialistId;
+	const viewedSpecialist = shownSpecialistId
+		? specialistWorkspace?.network.specialists.find((specialist) => specialist.id === shownSpecialistId)
 		: undefined;
+	const viewedHospital = specialistView ? undefined : account?.hospital;
+	// Someone else's app is on screen, over this one.
+	const otherApp = Boolean(viewedSpecialist || viewedHospital);
 	React.useEffect(() => {
 		setSpecialistViewOn(Boolean(viewedSpecialist));
 		return () => setSpecialistViewOn(false);
@@ -1055,7 +1166,7 @@ function InterceptLive({
 	}, [allSpecialistRequests, openPatientIdForOrders]);
 	// Placing an order needs the patient's page, which has the order to place (the hospital's EHR, in the prototype).
 	const ehrOrderShortcuts: PrototypeShortcut[] =
-		openPatientIdForOrders && !viewedSpecialist
+		openPatientIdForOrders && !otherApp
 			? [
 					{
 						group: "Specialist consult",
@@ -1082,23 +1193,68 @@ function InterceptLive({
 						: []),
 				]
 			: [];
-	const viewClinician = (name: string | null) => {
-		setViewingAs(name);
+	// Goes on as someone else; none: back to `user`. Between clinicians the app stays where it is. It lands on the role's
+	// first page when they've just signed in (`fresh`), or when the role doesn't have the page on screen.
+	const goAs = (next: SignInAccount | undefined, { fresh = false } = {}) => {
+		const other = next && next.user.name !== signedInUser.name ? next : undefined;
+		const nextWorkspaces = other && !hasOwnApp(other) ? workspacesOf(other) : signedInWorkspaces;
+		setSpecialistView(null);
+		setViewingAs(other?.user.name ?? null);
 		setHandoffView(null);
+		if (fresh || !nextWorkspaces.includes(workspace)) {
+			setOpenPatient(null);
+			setOpenAlert(null);
+			setLeftPanel(null);
+			setHuddle(null);
+			setWorkspace(nextWorkspaces[0]);
+			setPage(landingPage(nextWorkspaces[0]));
+		}
+		// The last person's patients leave the screen with them.
+		if (other?.hospital) {
+			setOpenAlert(null);
+			setHuddle(null);
+		}
+		if (fresh || other?.hospital || !nextWorkspaces.includes("Clinical")) dropToasts();
+	};
+	// Everyone the Sign in page lists: `user` too, when the accounts don't have them.
+	const signInAccounts: SignInAccount[] = accounts?.some((item) => item.user.name === signedInUser.name)
+		? accounts
+		: [
+				{
+					id: "user",
+					user: signedInUser,
+					label: signedInUser.name,
+					email: "",
+					organization: "Intercept",
+					workspaces: signedInWorkspaces,
+				},
+				...(accounts ?? []),
+			];
+	const signInAs = (next: SignInAccount) => {
+		goAs(next, { fresh: true });
+		setStatus("available");
+		setSignedOut(false);
+	};
+	// Mock of the organization's sign-in: a moment, then the account with that email, if there's one.
+	const continueWithEmail = async (email: string) => {
+		await new Promise((resolve) => window.setTimeout(resolve, 900));
+		const found = signInAccounts.find((item) => item.email && item.email === email.toLowerCase());
+		if (found) signInAs(found);
+		return Boolean(found);
 	};
 	const waitingEscalations = useWaitingEscalations(alerts ?? noAlerts);
 	const clinicianShortcuts: PrototypeShortcut[] =
-		clinicianViews?.length && (prototypeShortcuts.length || onResetPrototype)
+		accounts?.length && (prototypeShortcuts.length || onResetPrototype)
 			? [
-					...clinicianViews
-						.filter((view) => view !== clinicianView)
-						.map((view) => ({
+					...accounts
+						.filter((item) => item !== account && item.user.name !== signedInUser.name)
+						.map((item) => ({
 							group: "Signed in as",
-							label: `View as ${view.label}`,
-							onSelect: () => viewClinician(view.user.name),
+							label: `View as ${item.label}`,
+							onSelect: () => goAs(item),
 						})),
-					...(clinicianView
-						? [{ group: "Signed in as", label: `Back to ${signedInUser.name}`, onSelect: () => viewClinician(null) }]
+					...(account
+						? [{ group: "Signed in as", label: `Back to ${signedInUser.name}`, onSelect: () => goAs(undefined) }]
 						: []),
 					// The other side of a sent handoff, without switching to it.
 					...(ownHandoff?.deliveries ?? [])
@@ -1135,18 +1291,25 @@ function InterceptLive({
 				? [
 						...prototypeShortcuts,
 						...ehrOrderShortcuts,
-						viewedSpecialist
-							? {
-									group: "Specialist consult",
-									label: `Back to ${user.name}`,
-									onSelect: () => setSpecialistView(null),
-								}
-							: {
-									group: "Specialist consult",
-									label: `View as ${latestConsultSpecialist.name}`,
-									onSelect: () => setSpecialistView(latestConsultSpecialist.id),
-									keepsSpecialistView: true,
-								},
+						...(specialistView
+							? [
+									{
+										group: "Specialist consult",
+										label: `Back to ${user.name}`,
+										onSelect: () => setSpecialistView(null),
+									},
+								]
+							: // A specialist with an account is under Signed in as.
+								accounts?.some((item) => item.specialistId === latestConsultSpecialist.id)
+								? []
+								: [
+										{
+											group: "Specialist consult",
+											label: `View as ${latestConsultSpecialist.name}`,
+											onSelect: () => setSpecialistView(latestConsultSpecialist.id),
+											keepsSpecialistView: true,
+										},
+									]),
 						{
 							group: "Specialist consult",
 							label: "Specialists answer on their own",
@@ -1157,7 +1320,7 @@ function InterceptLive({
 					]
 				: prototypeShortcuts,
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- ehrOrderShortcuts follows openEhrOrder and the open patient.
-		[prototypeShortcuts, onResetPrototype, specialistWorkspace, latestConsultSpecialist, viewedSpecialist, specialistsAnswer, user.name, openEhrOrder, openPatientIdForOrders],
+		[prototypeShortcuts, onResetPrototype, specialistWorkspace, latestConsultSpecialist, specialistView, otherApp, accounts, specialistsAnswer, user.name, openEhrOrder, openPatientIdForOrders],
 	);
 	const prototype = [...specialistShortcuts, ...clinicianShortcuts];
 	// A recommendation delivered toasts the requesting clinician (SCA-051); Review opens the patient's Orders, where its
@@ -1190,6 +1353,10 @@ function InterceptLive({
 	const prototypeGroups = [...new Set(prototype.map((shortcut) => shortcut.group))];
 	const openShortcut = (shortcut: PrototypeShortcut) => {
 		if (!shortcut.keepsSpecialistView) setSpecialistView(null);
+		// A scenario or a view is a clinician's: anyone without the page goes back to `user`.
+		const opensPlace = shortcut.page || shortcut.patientId || shortcut.alert;
+		if (opensPlace && account && (hasOwnApp(account) || !canOpenPage(workspaces, shortcut.page ?? "Monitoring")))
+			goAs(undefined);
 		if (shortcut.page) {
 			setPage(shortcut.page);
 			setHandoffView(null);
@@ -1257,7 +1424,6 @@ function InterceptLive({
 		: navFooter;
 	// The header sticks to the top of the canvas and tightens once the canvas scrolls; back at the top it relaxes.
 	const canvasRef = React.useRef<HTMLDivElement>(null);
-	const { scrollY } = useScroll({ container: canvasRef });
 	const [headerCompact, setHeaderCompact] = React.useState(false);
 	// The page's scroll position, restored on Back from a patient's details (PRD PDP-AC-04). It's kept from the scroll
 	// events while the page shows, not read when a patient opens: by then React's focus restore may have moved it. The
@@ -1268,10 +1434,18 @@ function InterceptLive({
 	// On a patient's page the app header scrolls with the page (`patientHeaderClassName`; PRD Patient details PDP-016,
 	// Dec 22, 2026, user's call): it moves out as the page scrolls down and back in as it reaches the top, exactly with
 	// the scroll, with nothing of its own to animate.
-	useMotionValueEvent(scrollY, "change", (y) => {
+	// The canvas's own scroll event, not Motion's `useScroll`: the canvas isn't there while signed out or on a hospital's
+	// side, and `useScroll` throws on a container missing at first and never follows a new one.
+	const handleCanvasScroll = (event: React.UIEvent<HTMLDivElement>) => {
+		const y = event.currentTarget.scrollTop;
 		setHeaderCompact(y > 0);
 		if (!patientWasOpen.current) pageScroll.current = y;
-	});
+	};
+	// A canvas that comes back starts at its top.
+	const canvasMounted = !signedOut && !viewedHospital;
+	React.useEffect(() => {
+		if (canvasMounted) setHeaderCompact((canvasRef.current?.scrollTop ?? 0) > 0);
+	}, [canvasMounted]);
 	React.useLayoutEffect(() => {
 		const canvas = canvasRef.current;
 		if (!canvas) return;
@@ -1310,8 +1484,28 @@ function InterceptLive({
 	const handoffOpen = Boolean(handoffView && shiftHandoff);
 	const handoffFrom = handoffOpen ? handoffView?.from : undefined;
 	const locationState = JSON.stringify({ ...reportedLocation, side: shownSide });
+	const accountId = account?.id;
+	const inOwnApp = account ? hasOwnApp(account) : false;
+	// Where the app of its own is, which it reports; none until it has.
+	const [ownAppPlace, setOwnAppPlace] = React.useState<{ accountId: string; page: string; state: LocationState }>();
+	const ownAppLocation: OwnAppLocation | undefined = account && {
+		page: ownAppLink?.accountId === account.id ? ownAppLink.page : undefined,
+		state: ownAppLink?.accountId === account.id ? ownAppLink.state : undefined,
+		onChange: (place) => {
+			setOwnAppLink(undefined);
+			setOwnAppPlace({ accountId: account.id, ...place });
+		},
+		href: (target, state) => locationHrefIn?.({ accountId: account.id, page: target, state }),
+	};
+	const ownPlace = ownAppPlace?.accountId === accountId ? ownAppPlace : undefined;
 	React.useEffect(() => {
+		if (signedOut) return;
+		if (inOwnApp) {
+			if (ownPlace) onLocationChangeRef.current?.(ownPlace);
+			return;
+		}
 		onLocationChangeRef.current?.({
+			accountId,
 			workspace,
 			page,
 			patientId: openPatientId ?? undefined,
@@ -1320,7 +1514,7 @@ function InterceptLive({
 			handoffFrom,
 			state: JSON.parse(locationState) as LocationState,
 		});
-	}, [workspace, page, openPatientId, alertPatientId, alertConsult, handoffOpen, handoffFrom, locationState]);
+	}, [signedOut, accountId, inOwnApp, ownPlace, workspace, page, openPatientId, alertPatientId, alertConsult, handoffOpen, handoffFrom, locationState]);
 	// Each patient whose details open, from a page or stepped to, for the pages' Recently viewed sort.
 	const [viewedAt, setViewedAt] = React.useState<Record<string, string>>({});
 	React.useEffect(() => {
@@ -1347,6 +1541,9 @@ function InterceptLive({
 	// A hospital tab's alert count, clicked on any page: Monitoring, on that tab, with Active alerts on.
 	const [activeAlertsRequest, setActiveAlertsRequest] = React.useState<ActiveAlertsRequest | null>(null);
 	const hasMonitoring = Boolean(pages.Monitoring);
+	// A hospital or call queue in the account menu's My shift, clicked: Schedule, on the user's shifts there (ACM-030).
+	const [scheduleRequest, setScheduleRequest] = React.useState<ScheduleRequest | null>(null);
+	const scheduleChanges = useScheduleChanges();
 	// A new message to start (the care team panels' Message): Messages, with the person and patient picked (MSG-025).
 	const [newMessageRequest, setNewMessageRequest] = React.useState<NewMessageRequest | null>(null);
 	const hasMessages = Boolean(pages.Messages);
@@ -1374,6 +1571,8 @@ function InterceptLive({
 				: undefined,
 			activeAlertsRequest,
 			clearActiveAlertsRequest: () => setActiveAlertsRequest(null),
+			scheduleRequest,
+			clearScheduleRequest: () => setScheduleRequest(null),
 			openPatient: (patientId, list, options) => {
 				if (!renderPatientDetails) return;
 				setOpenPatient({ id: patientId, list, consult: options?.consult, pathway: options?.pathway, section: options?.section });
@@ -1446,6 +1645,7 @@ function InterceptLive({
 			newMessageRequest,
 			pages,
 			activeAlertsRequest,
+			scheduleRequest,
 			alertPatientId,
 			shiftHandoff,
 			seedLocation,
@@ -1503,7 +1703,16 @@ function InterceptLive({
 	// narrowest. The title before comes back on unmount.
 	// The handoff page is on screen: opened, and no patient over it.
 	const handoffOnScreen = handoffOpen && !patientView;
-	const documentTitle = patientView ? patientView.name : handoffOnScreen ? "Handoff" : page;
+	// Signed in with an app of their own, it names its own page (`SpecialistWorkspace`, `HospitalWorkspace`).
+	const documentTitle = signedOut
+		? "Sign in"
+		: otherApp
+			? undefined
+			: patientView
+				? patientView.name
+				: handoffOnScreen
+					? "Handoff"
+					: page;
 	// First, so it keeps the title from before the prototype set its own.
 	React.useEffect(() => {
 		const previous = document.title;
@@ -1512,7 +1721,7 @@ function InterceptLive({
 		};
 	}, []);
 	React.useEffect(() => {
-		document.title = documentTitle;
+		if (documentTitle) document.title = documentTitle;
 	}, [documentTitle]);
 	// Opening a patient reveals the details (MOTION.md Reveal: a fade and an 8px rise, over 1 s; Oct 31, 2026, user's
 	// call, it was a Glide from the right). Back slides right (Glide): the details leave to the right and the page comes
@@ -1593,7 +1802,8 @@ function InterceptLive({
 		handoffWindow.signedOut();
 		if (handoffWindow.isHandoffWindow) handoffWindow.close();
 		setHandoffView(null);
-		setSignedOut(true);
+		dropToasts();
+		setSignedOut("signed-out");
 	};
 	const shiftText = shiftHandoff && shiftLine(shiftHandoff.shiftName, shiftEndsAt, currentMinute ?? Date.now());
 	const incomingHandoff = handoffView?.from
@@ -1607,6 +1817,34 @@ function InterceptLive({
 		if (shift && shiftHandoff && !handedOff) setSignOutOpen(true);
 		else signOut();
 	};
+	// My shift's hospitals and call queues, each with the user's upcoming shifts there, opening Schedule on them.
+	const ownUpcomingShifts =
+		shiftSchedule && currentMinute !== null
+			? ownShifts(shiftSchedule.shifts, shiftSchedule.openShifts ?? [], scheduleChanges).filter((item) =>
+					isUpcomingShift(item, currentMinute),
+				)
+			: undefined;
+	const openMyShifts = (request: Omit<ScheduleRequest, "key">) => {
+		navigation.openPage?.("Schedule");
+		setScheduleRequest((current) => ({ ...request, key: (current?.key ?? 0) + 1 }));
+	};
+	const shiftCoverage = (item: string | AccountMenuShiftItem, kind: "hospital" | "queue"): string | AccountMenuShiftItem => {
+		const label = typeof item === "string" ? item : item.label;
+		if (!shiftSchedule || !pages.Schedule) return item;
+		if (kind === "queue")
+			return {
+				label,
+				count: ownUpcomingShifts?.filter((own) => own.callQueues?.includes(label)).length,
+				onSelect: () => openMyShifts({ callQueue: label }),
+			};
+		const hospitalId = shiftSchedule.hospitals.find((hospital) => hospital.name === label)?.id;
+		if (!hospitalId) return item;
+		return {
+			label,
+			count: ownUpcomingShifts?.filter((own) => own.hospitalIds.includes(hospitalId)).length,
+			onSelect: () => openMyShifts({ hospitalId }),
+		};
+	};
 	// The account menu the user's name opens (PRD Account menu).
 	const accountMenu: AppHeaderAccountMenu = {
 		status,
@@ -1615,7 +1853,6 @@ function InterceptLive({
 			id,
 			label: id,
 			description: workspaceNav[id].description,
-			tag: workspaceNav[id].tag,
 		})),
 		workspace,
 		onWorkspaceChange: (id) => {
@@ -1625,17 +1862,29 @@ function InterceptLive({
 			setWorkspace(next);
 			setPage(landingPage(next));
 		},
-		shift: shift ? { ...shift, ends: shownUser.shiftEnds } : undefined,
+		shift: shift
+			? {
+					hospitals: shift.hospitals.map((item) => shiftCoverage(item, "hospital")),
+					callQueues: shift.callQueues?.map((item) => shiftCoverage(item, "queue")),
+					callQueuesDescription: callQueuesMeaning.join(" "),
+					ends: shownUser.shiftEnds,
+				}
+			: undefined,
 		onStartHandoff: shiftHandoff ? startHandoff : undefined,
 		preferences: {
 			theme,
 			onThemeChange: (next) => {
 				if (next !== theme) toggleTheme();
 			},
-			monitoringView: monitorView,
-			onMonitoringViewChange: setMonitorView,
-			alertSounds,
-			onAlertSoundsChange: setAlertSounds,
+			// Monitoring's view and the alerts' ping are a clinician's.
+			...(isClinical
+				? {
+						monitoringView: monitorView,
+						onMonitoringViewChange: setMonitorView,
+						alertSounds,
+						onAlertSoundsChange: setAlertSounds,
+					}
+				: {}),
 		},
 		onOpenProfile: () => {
 			setOpenPatient(null);
@@ -1647,12 +1896,20 @@ function InterceptLive({
 		onSignOut: askToSignOut,
 	};
 
-	if (signedOut) return <SignedOutScreen onSignIn={() => setSignedOut(false)} />;
+	if (signedOut)
+		return (
+			<SignIn
+				signedOut={signedOut === "signed-out"}
+				onContinue={continueWithEmail}
+				accounts={signInAccounts}
+				onSelectAccount={signInAs}
+			/>
+		);
 
 	return (
 		<LocationStateProvider value={locationStore}>
-		{/* The signed-in clinician, for their avatar on the messages they send in every thread. */}
-		<CurrentUserProvider value={user}>
+		{/* Who's signed in: their avatar on the messages they send in every thread, and what they may do. */}
+		<CurrentUserProvider value={currentUser}>
 		{/* The clinician's own quick requests (saved, and a thread's Add command), offered in every thread for the session. */}
 		<QuickRequestsProvider saved={savedQuickRequests} draft={draftQuickRequest}>
 		<PatientNavigationProvider value={navigation}>
@@ -1666,23 +1923,44 @@ function InterceptLive({
 				<PagePanelSlotProvider value={panelSlot}>
 					<PageHidesToastsProvider value={setPanelHidesToasts}>
 						<PatientHeaderActionsProvider value={setPatientHeaderActions}>
-							{/* The specialist's side (Prototype › View as specialist): over the clinician's, which stays mounted, as it was. */}
+							{/* The specialist's side (signed in as one, or Prototype › View as): over the clinician's, which stays mounted, as it was. */}
 							{viewedSpecialist && specialistWorkspace ? (
 								<SpecialistWorkspace
+									key={viewedSpecialist.id}
 									specialist={viewedSpecialist}
 									network={specialistWorkspace.network}
+									marketplace={marketplace}
+									location={specialistView ? undefined : ownAppLocation}
 									clock={shownClock}
 									theme={theme}
 									onToggleTheme={toggleTheme}
+									onSignOut={signOut}
+									prototypeMenu={prototypeMenu}
+								/>
+							) : null}
+							{/* The hospital's side, for its administrator: in the clinician's place, not over it, so nothing of a patient or of
+							    another hospital is on the page (PRD Roles ROL-030). */}
+							{viewedHospital && account ? (
+								<HospitalWorkspace
+									key={account.id}
+									user={account.user}
+									hospital={viewedHospital}
+									marketplace={marketplace}
+									location={ownAppLocation}
+									clock={shownClock}
+									theme={theme}
+									onToggleTheme={toggleTheme}
+									onSignOut={signOut}
 									prototypeMenu={prototypeMenu}
 								/>
 							) : null}
 							{/* Under the handoff the app stays as it was, its scroll included; `invisible` takes it from the keyboard and
 							    screen readers too. */}
+							{viewedHospital ? null : (
 							<div
 								className={cn(
 									"flex h-screen bg-background-subtle",
-									viewedSpecialist && "hidden",
+									otherApp && "hidden",
 									handoffOnScreen && "invisible",
 								)}
 							>
@@ -1705,6 +1983,8 @@ function InterceptLive({
 	
 								{/* Global: opens on every page, between the Sidebar and the page. */}
 								<AskInterceptPanel
+									// Its own conversation for a role with no patients, which never has the clinicians' (MKT-006).
+									key={isClinical ? "clinical" : "operational"}
 									open={chatOpen}
 									onOpenChange={setChatOpen}
 									carded={sidebarCollapsed}
@@ -1718,12 +1998,12 @@ function InterceptLive({
 										openPatientId: openPatientId ?? undefined,
 										shiftEndsAt,
 									}}
-									respond={askIntercept}
-									notice={askInterceptNotice}
+									respond={isClinical ? askIntercept : undefined}
+									notice={isClinical ? askInterceptNotice : undefined}
 									onRemovePatientContext={chatInPatientContext ? () => setChatPatient(null) : undefined}
 									opener={chatOpener}
-									onOpenPatient={renderPatientDetails ? (patientId) => navigation.openPatient(patientId) : undefined}
-									onOpenAlert={renderAlert ? (patientId, alertId) => navigation.openAlert(patientId, alertId) : undefined}
+									onOpenPatient={renderPatientDetails && isClinical ? (patientId) => navigation.openPatient(patientId) : undefined}
+									onOpenAlert={renderAlert && isClinical ? (patientId, alertId) => navigation.openAlert(patientId, alertId) : undefined}
 								/>
 	
 								{/* On a patient's page: the list they were opened from, else the page's, to switch patient (PRD PDP-015). */}
@@ -1748,6 +2028,7 @@ function InterceptLive({
 								    stay right when it's scrolled. */}
 								<motion.div
 									ref={canvasRef}
+									onScroll={handleCanvasScroll}
 									layoutScroll
 									className={cn(
 										"relative flex min-w-0 flex-1 flex-col overflow-y-auto bg-background transition-[border-radius,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
@@ -1908,13 +2189,14 @@ function InterceptLive({
 								    `contents`, so the panel is a flex item of this row. */}
 								<div ref={setPanelSlot} className='contents' />
 							</div>
+							)}
 							{/* The shift handoff: full page, no Sidebar (PRD Shift handoff HND-012). It stays mounted under a patient opened
 							    from it, so Back finds it as it was. */}
 							{handoffView?.from && handoffWindow.isHandoffWindow && !handoffWindow.synced ? (
 								// Its own tab, before the app has sent the handoff: never the clinician's own in its place.
 								<div aria-busy='true' className='fixed inset-0 z-30 bg-background' />
 							) : handoffView && shiftHandoff ? (
-								<div className={cn("fixed inset-0 z-30", (!handoffOnScreen || viewedSpecialist) && "invisible")}>
+								<div className={cn("fixed inset-0 z-30", (!handoffOnScreen || otherApp) && "invisible")}>
 									<ShiftHandoffPage
 										key={`${user.name}:${handoffView.from ?? ""}`}
 										clinician={user}
@@ -1963,15 +2245,16 @@ function InterceptLive({
 									/>
 								</div>
 							) : null}
-							{shiftHandoff ? (
+							{shiftHandoff && !viewedHospital ? (
 								<HandoffNotices
 									clinician={user.name}
 									onReview={(from) => openHandoffPage(from)}
 									reviewing={handoffView?.from ?? reviewedInWindow}
 								/>
 							) : null}
-							{children}
-							{alertView ? (
+							{/* The alerts' toasts and the clinical forms: a clinician's only. */}
+							{isClinical && !viewedHospital ? children : null}
+							{alertView && !viewedHospital ? (
 								<React.Fragment key={openAlert?.key}>{alertView}</React.Fragment>
 							) : null}
 							{/* The app's one toast region: alert toasts and any other message. Hidden while the alert modal, a patient's
@@ -2029,7 +2312,8 @@ function InterceptLive({
 										workspace === "Marketplace" ||
 										panelsHidingToasts > 0 ||
 										(huddle && !huddle.minimized) ||
-										viewedSpecialist,
+										!isClinical ||
+										otherApp,
 								)}
 								// A dragged paused notice goes back to its place on another page or patient (Nov 25, 2026, user's call).
 								noticeResetKey={`${page}:${openPatient?.id ?? ""}`}
@@ -2053,7 +2337,6 @@ export {
 	interceptLivePages,
 	allWorkspaces as interceptLiveWorkspaces,
 	type AlertControls,
-	type ClinicianView,
 	type InterceptLivePage,
 	type InterceptLiveProps,
 	type InterceptLiveWorkspace,

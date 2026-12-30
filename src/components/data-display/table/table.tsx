@@ -2,6 +2,7 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from "lucide-react";
 
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/overlays/tooltip";
 import { cn } from "@/lib/utils";
 
 // The table's size sets its cells' height, padding and distance from the row's edges as variables, so a part (the
@@ -132,7 +133,10 @@ type TableSortDirection = "ascending" | "descending";
 type TableSortHeadProps = Omit<React.ComponentProps<"th">, "onClick"> & {
 	/** How the table is sorted by this column; `undefined` while another column (or nothing) sorts it. */
 	sorted?: TableSortDirection;
-	/** The header was clicked: sort by this column, or reverse it when it already sorts the table. */
+	/**
+	 * The header was clicked. The page moves this column's sort one step on: its first direction, the other one, then no
+	 * sort, back to the table's default order.
+	 */
 	onSort: () => void;
 	/**
 	 * `right` for a column of numbers, so the label sits over its right-aligned values.
@@ -144,27 +148,41 @@ type TableSortHeadProps = Omit<React.ComponentProps<"th">, "onClick"> & {
 	 * every row.
 	 */
 	leading?: React.ReactNode;
+	/**
+	 * What the heading means, for a term people may not know, in a tooltip on the sort button's hover and focus. The
+	 * heading takes a dotted underline. Several children are a line each.
+	 */
+	tooltip?: React.ReactNode;
 };
 
 /**
  * A column heading that sorts the table, as shadcn's data table: the heading with the sort's state after it (up and
  * down chevrons while the column doesn't sort the table, an arrow for its direction while it does). The heading and its
  * icon are the button, with no fill or padding of their own, so the label lines up with the column's values; the
- * chevrons darken on hover. A click calls `onSort`; the page decides the order (a first click sorts by the column, the
- * next reverses it). The cell carries `aria-sort`, so screen readers hear how the table is sorted. `leading` puts a
- * control before the heading (a select-all checkbox), outside the button.
+ * chevrons darken on hover. A click calls `onSort`; the page decides the order, looping: a first click sorts by the
+ * column, the second reverses it, the third goes back to the table's default order. The cell carries `aria-sort`, so
+ * screen readers hear how the table is sorted. The label takes the cell's weight (`font-medium` in `className`).
+ * `leading` puts a control before the heading (a select-all checkbox), outside the button. `tooltip` explains the
+ * heading; don't put a tooltip's trigger in the children, a control inside the button.
  *
  * Figma: [intercept.ds › sortable-column-header](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1816-20276)
  */
-function TableSortHead({ sorted, onSort, align = "left", leading, className, children, ...props }: TableSortHeadProps) {
+function TableSortHead({ sorted, onSort, align = "left", leading, tooltip, className, children, ...props }: TableSortHeadProps) {
 	const Icon = sorted === "ascending" ? ArrowUpIcon : sorted === "descending" ? ArrowDownIcon : ChevronsUpDownIcon;
-	const button = (
+	const sortButton = (
 		<button
 			type='button'
 			onClick={onSort}
-			className='group/sort inline-flex max-w-full cursor-pointer items-center gap-1 rounded-sm align-middle font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+			className={cn(
+				"group/sort flex w-fit max-w-full cursor-pointer items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+				align === "right" && !leading && "ml-auto",
+			)}
 		>
-			<span className='truncate'>{children}</span>
+			<span
+				className={cn("truncate", tooltip && "underline decoration-border-defined decoration-dotted underline-offset-4")}
+			>
+				{children}
+			</span>
 			<Icon
 				aria-hidden='true'
 				className={cn(
@@ -173,6 +191,18 @@ function TableSortHead({ sorted, onSort, align = "left", leading, className, chi
 				)}
 			/>
 		</button>
+	);
+	const button = tooltip ? (
+		<TooltipProvider>
+			<Tooltip>
+				<TooltipTrigger asChild>{sortButton}</TooltipTrigger>
+				<TooltipContent side='top' arrow className='flex max-w-md flex-col gap-0.5 font-normal'>
+					{tooltip}
+				</TooltipContent>
+			</Tooltip>
+		</TooltipProvider>
+	) : (
+		sortButton
 	);
 	return (
 		<TableHead

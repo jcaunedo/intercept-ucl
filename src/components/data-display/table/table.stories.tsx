@@ -53,16 +53,19 @@ type Sort<K extends string> = { column: K; direction: TableSortDirection } | nul
 
 /**
  * A table's sort, as a page keeps it: a first click on a heading sorts by its column in that column's own direction
- * (names A–Z, numbers and dates highest or newest first), the next click reverses it. `order` sorts the rows.
+ * (names A–Z, numbers and dates highest or newest first), the second reverses it, the third goes back to `initial`, the
+ * table's default order. `order` sorts the rows.
  */
 function useColumnSort<K extends string>(initial: Sort<K> = null) {
 	const [sort, setSort] = React.useState<Sort<K>>(initial);
 	const sortedBy = (column: K) => (sort?.column === column ? sort.direction : undefined);
 	const sortBy = (column: K, first: TableSortDirection) => () =>
 		setSort((current) =>
-			current?.column === column
-				? { column, direction: current.direction === "ascending" ? "descending" : "ascending" }
-				: { column, direction: first },
+			current?.column !== column
+				? { column, direction: first }
+				: current.direction === first
+					? { column, direction: first === "ascending" ? "descending" : "ascending" }
+					: initial,
 		);
 	const order = <T,>(items: T[], value: (item: T, column: K) => string | number) => {
 		if (!sort) return items;
@@ -373,9 +376,51 @@ export const Medium: Story = {
 };
 
 /**
+ * `tooltip`: a heading that's a term people may not know explains itself on the sort button's hover and focus, on a
+ * dotted underline. One button does both.
+ */
+export const SortableWithTooltip: Story = {
+	render: function Render() {
+		const [sorted, setSorted] = React.useState<TableSortDirection>();
+		return (
+			<Table size='md'>
+				<TableHeader variant='flat'>
+					<TableRow className='hover:bg-transparent'>
+						<TableSortHead
+							scope='col'
+							sorted={sorted}
+							onSort={() => setSorted(sorted === "ascending" ? "descending" : "ascending")}
+							tooltip='The hospitals that have cleared this clinician to treat patients there.'
+						>
+							Privileged at
+						</TableSortHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{(sorted === "descending" ? ["Sidney Regional", "Alliance Community"] : ["Alliance Community", "Sidney Regional"]).map((name) => (
+						<TableRow key={name}>
+							<TableCell>{name}</TableCell>
+						</TableRow>
+					))}
+				</TableBody>
+			</Table>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const button = canvas.getByRole("button", { name: "Privileged at" });
+		await userEvent.tab();
+		await expect(button).toHaveFocus();
+		await expect(await within(document.body).findByRole("tooltip")).toHaveTextContent("cleared this clinician");
+		await userEvent.click(button);
+		await expect(canvas.getByRole("columnheader")).toHaveAttribute("aria-sort", "ascending");
+	},
+};
+
+/**
  * Sortable columns (TableSortHead), as shadcn's data table: the heading and the sort's state after it are the button (no
  * fill or padding), chevrons while another column sorts the table, an arrow for the direction while this one does; `aria-sort` on the cell. A
- * click sorts by the column, the next reverses it. A column of numbers takes `align='right'`. The standard for every
+ * click sorts by the column, the second reverses it, the third goes back to the table's default order. A column of numbers takes `align='right'`. The standard for every
  * data table whose rows can be ordered (DESIGN.md "Tables sort by their column headers").
  */
 export const Sortable: Story = {
@@ -393,6 +438,10 @@ export const Sortable: Story = {
 		await expect(header("NEWS2")).toHaveAttribute("aria-sort", "ascending");
 		await expect(canvas.getAllByRole("row")[1]).toHaveTextContent("Brandt, Kayla");
 		await expect(header("Patient")).toHaveAttribute("aria-sort", "none");
+		// The third click: back to the default order, here by name.
+		await userEvent.click(canvas.getByRole("button", { name: "NEWS2" }));
+		await expect(header("NEWS2")).toHaveAttribute("aria-sort", "none");
+		await expect(header("Patient")).toHaveAttribute("aria-sort", "ascending");
 	},
 };
 

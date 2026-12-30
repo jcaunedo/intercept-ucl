@@ -60,6 +60,32 @@ export const Default: Story = {
 };
 
 /**
+ * Each table sorts by its headings, on its own: a click sorts by the column (the highest first for a number), the second
+ * reverses it, the third goes back to the report's order. A hospital with no revenue to keep is last both ways.
+ */
+export const Sorting: Story = {
+	play: async ({ canvas, userEvent }) => {
+		const hospitals = within(await canvas.findByRole("table", { name: "By hospital" }));
+		const names = () => hospitals.getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[0].textContent ?? "");
+		const byDefault = names();
+		const revenue = hospitals.getByRole("columnheader", { name: "Revenue kept" });
+		for (const direction of ["descending", "ascending"]) {
+			await userEvent.click(within(revenue).getByRole("button"));
+			await expect(revenue).toHaveAttribute("aria-sort", direction);
+			await expect(names().at(-1)).toMatch(/hub$/);
+		}
+		await userEvent.click(within(revenue).getByRole("button"));
+		await expect(revenue).toHaveAttribute("aria-sort", "none");
+		await expect(names()).toEqual(byDefault);
+
+		// By last name, as every list of people.
+		const events = within(canvas.getByRole("table", { name: "Events this month includes" }));
+		await userEvent.click(events.getByRole("button", { name: "Patient" }));
+		await expect(events.getAllByRole("row")[1]).toHaveTextContent("Margaret Hayes");
+	},
+};
+
+/**
  * By payer: every metric's table shows each payer's pilot value and its change from that payer's own baseline. A site
  * measure (coverage hours) isn't a patient's, so it shows "—" there.
  */

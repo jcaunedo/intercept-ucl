@@ -17,7 +17,8 @@ import { Typography } from "@/components/typography/typography";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
 import { cn } from "@/lib/utils";
 
-import { uncoveredShiftBadgeClassName } from "../shared/uncovered-shift";
+import { CallQueuesTerm } from "../shared/call-queues-term";
+import { openShiftToneClassName, uncoveredShiftBadgeClassName } from "../shared/uncovered-shift";
 import type { PanelHospital } from "../shared/patient-panel";
 
 /* -------------------------------------------------------------------------- */
@@ -277,7 +278,15 @@ function ShiftDetails({ shift, hospitals, requested, bookingApproval, onAction, 
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
 			<PopoverTrigger asChild>{children}</PopoverTrigger>
-			<PopoverContent align='start' className='flex w-80 flex-col gap-4'>
+			<PopoverContent
+				align='start'
+				className='flex w-80 flex-col gap-4'
+				// Focus goes to the details themselves: on Call queues, the first stop, it would open its tooltip each time.
+				onOpenAutoFocus={(event) => {
+					event.preventDefault();
+					(event.currentTarget as HTMLElement | null)?.focus();
+				}}
+			>
 				<div className='flex items-start gap-3'>
 					<span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", kind.chip)}>
 						<Icon className='size-4' aria-hidden />
@@ -290,9 +299,9 @@ function ShiftDetails({ shift, hospitals, requested, bookingApproval, onAction, 
 							{status ? (
 								// An open shift's Open is the dashed badge every view gives it; anything else is neutral.
 								<Badge
-									variant={status === "Open" ? "yellow" : "secondary"}
+									variant={status === "Open" ? "blue" : "secondary"}
 									size='xs'
-									className={cn(status === "Open" && uncoveredShiftBadgeClassName)}
+									className={cn(status === "Open" && [uncoveredShiftBadgeClassName, openShiftToneClassName])}
 								>
 									{status}
 								</Badge>
@@ -317,7 +326,9 @@ function ShiftDetails({ shift, hospitals, requested, bookingApproval, onAction, 
 						</dd>
 						{shift.callQueues?.length ? (
 							<>
-								<dt className='text-muted-foreground'>Call queues</dt>
+								<dt className='text-muted-foreground'>
+									<CallQueuesTerm />
+								</dt>
 								<dd>{shift.callQueues.join(", ")}</dd>
 							</>
 						) : null}
@@ -376,6 +387,19 @@ type ViewProps = {
 // A day shows this many chips, then "+n more", which opens the day.
 const MAX_CHIPS = 3;
 
+/** The weekday names over a month's columns, on Schedule and on Requests' calendar. */
+function MonthWeekdays({ week }: { week: Date[] }) {
+	return (
+		<div className='grid grid-cols-7 border-b border-border bg-background-subtle' aria-hidden>
+			{week.map((day) => (
+				<div key={day.getDay()} className='border-border px-3 py-2 text-sm font-semibold not-last:border-r'>
+					{day.toLocaleDateString("en-US", { weekday: "short" })}
+				</div>
+			))}
+		</div>
+	);
+}
+
 /** The month as a grid of weeks, each day with its shifts as chips. Days outside the month are muted. */
 function MonthView({
 	month,
@@ -390,13 +414,7 @@ function MonthView({
 	const weeks = monthWeeks(month);
 	return (
 		<div className='flex min-h-0 flex-1 flex-col overflow-hidden rounded-card border border-border'>
-			<div className='grid grid-cols-7 border-b border-border bg-background-subtle' aria-hidden>
-				{weeks[0].map((day) => (
-					<div key={day.getDay()} className='px-3 py-2 text-xs font-medium text-muted-foreground'>
-						{day.toLocaleDateString("en-US", { weekday: "short" })}
-					</div>
-				))}
-			</div>
+			<MonthWeekdays week={weeks[0]} />
 			<ol className='grid flex-1 auto-rows-fr grid-cols-7' aria-label={month.toLocaleDateString("en-US", { month: "long", year: "numeric" })}>
 				{weeks.flat().map((day, index) => {
 					const dayShifts = shifts.filter((shift) => showsOnDay(shift, day));
@@ -719,6 +737,7 @@ export {
 	HOUR_HEIGHT,
 	MiniCalendar,
 	MonthView,
+	MonthWeekdays,
 	TimeGridView,
 	addDays,
 	addMonths,

@@ -2,9 +2,10 @@ import * as React from "react";
 import { ChevronRightIcon } from "lucide-react";
 
 import { Button } from "@/components/buttons/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableSortHead } from "@/components/data-display/table";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { Typography } from "@/components/typography/typography";
+import { useTableSort } from "@/lib/hooks/use-table-sort";
 
 import { usePatientNavigation } from "../patient-navigation";
 
@@ -37,6 +38,12 @@ const count = (value: number, one: string, many: string) => `${value} ${value ==
 function ProtocolsPanel({ protocols }: ProtocolsPanelProps) {
 	const navigation = usePatientNavigation();
 	const headingId = React.useId();
+	const { sortHead, sortRows } = useTableSort<"name" | "patients" | "alerts">({ first: { patients: "descending", alerts: "descending" } });
+	const rows = sortRows(protocols, {
+		name: (protocol) => protocol.name,
+		patients: (protocol) => protocol.patients,
+		alerts: (protocol) => protocol.alerts,
+	});
 	return (
 		<main className='flex flex-1 flex-col gap-6 p-6'>
 			<Typography as='h1' id={headingId} size='2xl' weight='bold'>
@@ -45,17 +52,23 @@ function ProtocolsPanel({ protocols }: ProtocolsPanelProps) {
 			{protocols.length ? (
 				<Table size='md' aria-labelledby={headingId}>
 					<TableHeader variant='flat'>
-						<TableRow>
-							<TableHead>Protocol</TableHead>
-							<TableHead className='text-right'>Patients</TableHead>
-							<TableHead className='text-right'>Active alerts</TableHead>
-							<TableHead>
+						<TableRow className='hover:bg-transparent'>
+							<TableSortHead scope='col' {...sortHead("name")}>
+								Protocol
+							</TableSortHead>
+							<TableSortHead scope='col' align='right' {...sortHead("patients")}>
+								Patients
+							</TableSortHead>
+							<TableSortHead scope='col' align='right' {...sortHead("alerts")}>
+								Active alerts
+							</TableSortHead>
+							<TableHead scope='col'>
 								<span className='sr-only'>Actions</span>
 							</TableHead>
 						</TableRow>
 					</TableHeader>
 					<TableBody>
-						{protocols.map((protocol) => (
+						{rows.map((protocol) => (
 							<TableRow key={protocol.id}>
 								<TableCell>
 									<div className='flex flex-col'>

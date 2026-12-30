@@ -23,9 +23,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Month by default: "Previous month", "Next month", Today. */
+/** Month by default: "Previous month", Today, "Next month", in that order. */
 export const Default: Story = {
 	play: async ({ canvas, args, userEvent }) => {
+		const names = canvas.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent);
+		await expect(names).toEqual(["Previous month", "Today", "Next month"]);
 		await userEvent.click(canvas.getByRole("button", { name: "Previous month" }));
 		await expect(args.onPrevious).toHaveBeenCalledTimes(1);
 		await userEvent.click(canvas.getByRole("button", { name: "Next month" }));

@@ -8,7 +8,8 @@ const DAY_SHIFT = { start: 8, hours: 12 };
 const NIGHT_SHIFT = { start: 20, hours: 12 };
 const ON_CALL = { start: 17, hours: 15 };
 
-const allHospitals = ["bridgeport", "alliance", "sidney", "chadron"];
+// The five of the account menu's My shift (`sampleShift`).
+const allHospitals = ["regional-west", "bridgeport", "alliance", "sidney", "chadron"];
 
 /** A date `offset` days from today at `hour` (local time), as an ISO string. */
 function at(offset: number, hour: number) {

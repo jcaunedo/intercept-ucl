@@ -311,9 +311,8 @@ function PatientsPanel({
 	const [admittedOnly, setAdmittedOnly] = React.useState(false);
 	const [filters, setFilters] = React.useState<PatientFilters>({});
 	const [query, setQuery] = React.useState("");
-	const [sortBy, setSortBy, sortReversed, setSortReversed] = useSortBy("patients", "viewed");
-	// A column header: its sort, or the same sort backwards when it's already the sort (PRD Patients CEN-013).
-	const sortByColumn = (order: SortOrderId) => (order === sortBy ? setSortReversed(!sortReversed) : setSortBy(order));
+	// A column header sorts by it, then backwards, then back to Recently viewed (PRD Patients CEN-013).
+	const [sortBy, setSortBy, sortReversed, sortByColumn] = useSortBy("patients", "viewed");
 	// Table by default on a desktop; cards where a table can't fit (below md), until the clinician picks one.
 	const wide = useMediaQuery(mediaAbove("md"));
 	const [viewChoice, setViewChoice] = React.useState<DirectoryView | null>(null);

@@ -6,10 +6,10 @@ status: proposed — confirm with Albert and Intercept
 <!--
 Created: Dec 16, 2026
 Created by: Julio Caunedo
-Last updated: Dec 22, 2026
-Latest update: CLA-010 links to the new PRD Roles for the hospital's roles' workspaces (ROL-020) and for what someone without the role sees (ROL-022).
-Recent updates: On Dec 19, 2026, Client Administration was deferred to a later phase while this phase works on the Clinical workspace (CLA-OD-01). On Dec 17, the settings a hospital makes for escalation and for a clinician's concern were linked to the PRDs Escalation and Clinician concerns. The PRD was created on Dec 16.
-Scope: Client Administration in Intercept Live: where a hospital's own administrator sets how the platform works at that hospital. Integrations and write-back, clinician access, alert thresholds, the hospital's sepsis protocol, recording consent and the audit trail. Nothing is built; the prototype has only Intercept's side of the workspace.
+Last updated: Dec 29, 2026
+Latest update: Intercept's side of Administration is back in this phase; the hospital's side, this PRD's, stays deferred (§1).
+Recent updates: Earlier on Dec 29, 2026, the prototype came to sign in as a hospital's Client Administrator and show the hospital's Sidebar, with empty Administration pages (CLA-010), and its Marketplace pages were built (PRD Marketplace §6). On Dec 22, 2026, CLA-010 came to link to the new PRD Roles. On Dec 19, 2026, Client Administration was deferred to a later phase (CLA-OD-01).
+Scope: Client Administration in Intercept Live: where a hospital's own administrator sets how the platform works at that hospital. Integrations and write-back, clinician access, alert thresholds, the hospital's sepsis protocol, recording consent and the audit trail. The prototype has the hospital's Sidebar, with empty pages.
 Purpose: Turns CA-01 to CA-06 into pages that can be designed, and gives the hospital settings other PRDs rely on one owner, so each one is defined once.
 -->
 
@@ -21,8 +21,8 @@ Purpose: Turns CA-01 to CA-06 into pages that can be designed, and gives the hos
 **Audience:** The Client Administrator (Spec §3.8), who sets up their own hospital, and the Client Manager (§3.9), who sees the same pages and changes nothing  
 **Description:** Where a hospital decides what connects to Intercept, who can see its patients, when Intercept alerts, and which protocol it follows.  
 **Figma:** none. intercept.ds `sidebar` draws only Intercept's side of Administration (NAV-OD-03)  
-**Status:** Draft, deferred to a later phase (§1). Nothing built, the hospital's Sidebar included. Every ⚠️ **Assumption:** and **Decision needed:** below is listed in §13  
-**Last updated:** December 22, 2026
+**Status:** Draft, deferred to a later phase (§1). The hospital's Sidebar opens in the prototype, with empty pages. Every ⚠️ **Assumption:** and **Decision needed:** below is listed in §13  
+**Last updated:** December 29, 2026
 
 ---
 
@@ -32,7 +32,7 @@ Each client hospital works its own way: its protocols, its rules on recording, h
 
 What matters most is the link between a setting and a clinician's screen. When the administrator at Sidney Regional turns off order write-back, the intensivist signing an order for a Sidney patient reads **Send to the hospital team** instead. That's the workflow to show end to end (WF-10).
 
-✅ **Resolved:** deferred to a later phase. This phase works on the Clinical workspace; nothing here is built until then, and the prototype keeps only Intercept's side of the workspace. This PRD stays as the definition for when the work is picked up (December client meeting).
+✅ **Resolved:** deferred to a later phase. This phase works on the Clinical workspace; nothing here is built until then. Intercept's side of the workspace isn't deferred any more ([system-administration.md](system-administration.md), "1. Overview"); this side stays so. This PRD stays as the definition for when the work is picked up (December client meeting).
 
 ℹ️ Related specs: Intercept's side of the workspace is in [system-administration.md](system-administration.md); the Sidebar's items in [sidebar.md](sidebar.md) ("NAV-021 — Administration items"); the workspace switch in [account-menu.md](account-menu.md) ("ACM-010 — Workspace switcher"). What each setting changes for the clinician belongs to the PRD of that screen, linked in each section.
 
@@ -119,7 +119,9 @@ A Client Administrator has Administration and Marketplace; a Client Manager sees
 
 Each page has its own link. Opening one from another hospital, or without the role, says "You don't have access to this page" and shows nothing of it ([roles.md](roles.md), "ROL-022 — Opening a workspace or page without the role").
 
-⚠️ **Gap:** the prototype's Administration shows Intercept's Sidebar only. To show WF-10, it needs a way to be the hospital's administrator and then the clinician. ⚠️ **Decision needed (CLA-OD-02):** recommended: a Client Administrator in Prototype › **Signed in as**, as James Turner, APP is today.
+✅ **Resolved:** the prototype signs in as Nancy Hollis, the Client Administrator at Sidney Regional, from the Sign in page or Prototype › **Signed in as** ([sign-in.md](sign-in.md), "SGN-030 — Sign in as"), so WF-10 can go from the hospital's administrator to the clinician.
+
+⚠️ **Not built:** the pages themselves: each shows its empty state, under the hospital's name.
 
 ### CLA-011 — Analytics
 
@@ -385,7 +387,6 @@ The Client Manager sees each setting as text, not a disabled control, and one li
 
 | ID | Question | Owner | Affects |
 |---|---|---|---|
-| CLA-OD-02 | ⚠️ **Decision needed:** how the prototype becomes the hospital's administrator. Recommended: Prototype › Signed in as. | Product | CLA-010 |
 | CLA-OD-03 | ⚠️ **Assumption:** a change applies to new work only; what's under way keeps the setting it started with. | Clinical | CLA-002 |
 | CLA-OD-04 | ⚠️ **Assumption:** thresholds need a named authorizer too, stated by the administrator. Whether the leader has to approve in the app. | Clinical, Intercept | CLA-003 |
 | CLA-OD-05 | ⚠️ **Decision needed:** Analytics stays as "Not shown in this phase", or is hidden. Recommended: stays. | Product | CLA-011 |
@@ -408,6 +409,7 @@ The Client Manager sees each setting as text, not a disabled control, and one li
 Their rules are in the sections named here; the IDs stay so they're never reused.
 
 - **CLA-OD-01** → 1. Overview
+- **CLA-OD-02** → CLA-010
 
 ## 14. Dependencies
 

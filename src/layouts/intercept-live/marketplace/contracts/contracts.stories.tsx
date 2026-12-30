@@ -56,6 +56,30 @@ export const Default: Story = {
 	},
 };
 
+/** Every column sorts from its heading, on the list and on an agreement's specialists. */
+export const Sorting: Story = {
+	play: async ({ canvas, userEvent }) => {
+		const table = within(await canvas.findByRole("table", { name: "Service agreements" }));
+		const row = (index: number) => table.getAllByRole("row").slice(1).at(index)!;
+		const sortBy = (name: string) => userEvent.click(table.getByRole("button", { name }));
+		await sortBy("Specialists");
+		await expect(row(0)).toHaveTextContent("7 specialists");
+		await sortBy("To process");
+		await expect(row(0)).toHaveTextContent("1 agreement");
+		await sortBy("Status");
+		await expect(row(0)).toHaveTextContent("Expires in 24 days");
+		await sortBy("Status");
+		await expect(row(-1)).toHaveTextContent("Expires in 24 days");
+		await sortBy("Started");
+		await expect(table.getByRole("columnheader", { name: "Started" })).toHaveAttribute("aria-sort", "descending");
+
+		await userEvent.click(table.getByRole("button", { name: "Sidney Regional" }));
+		const specialists = within(await canvas.findByRole("table", { name: "Specialists within the agreement" }));
+		await userEvent.click(specialists.getByRole("button", { name: "Covered since" }));
+		await expect(specialists.getByRole("columnheader", { name: "Covered since" })).toHaveAttribute("aria-sort", "descending");
+	},
+};
+
 /**
  * One record with Requests: Chadron's agreement to process opens Requests on it, and once the Curator adds the
  * specialist they're within Chadron's agreement here too, with a line in its Activity.

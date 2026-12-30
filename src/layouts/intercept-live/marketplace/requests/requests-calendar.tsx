@@ -2,7 +2,6 @@ import * as React from "react";
 import { MoonIcon, SunIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/forms/select";
 import { CalendarNavigation } from "@/components/navigation/calendar-navigation";
 import { Tabs, TabsList, TabsTrigger } from "@/components/navigation/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/overlays/tooltip";
@@ -14,6 +13,7 @@ import {
 	FIRST_HOUR_IN_VIEW,
 	HOUR,
 	HOUR_HEIGHT,
+	MonthWeekdays,
 	addDays,
 	formatTime,
 	isSameDay,
@@ -21,10 +21,9 @@ import {
 	startOfDay,
 	startOfWeek,
 } from "../../schedule/schedule-calendar";
-import { useLocationState } from "../../location-state";
 import { uncoveredShiftClassName } from "../../shared/uncovered-shift";
 import { periodKey, periodTitle, stepPeriod, viewLabels, type ScheduleView } from "../../schedule/schedule-panel";
-import { coverageStatusWords, type CoverageRequest, type CoverageRequestStatus } from "./requests-parts";
+import { coverageStatusWords, requestDiscipline, type CoverageRequest, type CoverageRequestStatus } from "./requests-parts";
 
 // Marketplace › Requests' Calendar view (PRD Marketplace MKT-040): the shift coverage requests on Schedule's calendar
 // (Month, Week, Day), each in its status's color. Consults aren't on it: a consult is for now, not for a day's shift.
@@ -46,7 +45,10 @@ const chipTones: Record<string, string> = {
 	secondary: "bg-neutral-muted text-muted-foreground line-through decoration-muted-foreground/60",
 };
 
-const statusTone = (status: CoverageRequestStatus) => chipTones[coverageStatusWords[status].variant ?? "secondary"];
+const statusTone = (status: CoverageRequestStatus) => {
+	const { variant, className } = coverageStatusWords[status];
+	return cn(chipTones[variant ?? "secondary"], className);
+};
 
 /** Nobody on the shift (Open, Unfilled): dashed, as Schedule draws an open shift (`coverageStatusWords[…].dashed`). */
 const isDashed = (status: CoverageRequestStatus) => coverageStatusWords[status].dashed === true;
@@ -60,16 +62,6 @@ const shiftTone = (status: CoverageRequestStatus, surface?: "background") =>
 	isDashed(status)
 		? cn(statusTone(status), uncoveredShiftClassName, surface === "background" && "bg-background")
 		: statusTone(status);
-
-/**
- * The statuses the status filter always lists, each with its color; Awaiting approval only where a hospital approves
- * each booking (MKT-021), so it joins them only when a shift has it.
- */
-const filterStatuses: CoverageRequestStatus[] = ["open", "booked", "completed", "unfilled", "cancelled"];
-
-/** A `status` from the address: All statuses or a coverage status the app knows. */
-const parseStatusFilter = (value: string) =>
-	value === "all" || value in coverageStatusWords ? (value as "all" | CoverageRequestStatus) : undefined;
 
 const time = (iso: string) => new Date(iso).getTime();
 
@@ -103,6 +95,18 @@ function wallClock(iso: string, timeZone: string) {
 }
 
 /**
+ * Whether a shift is in the period on screen, as the calendar places it: on Month, its start is on one of the month's own
+ * days (not the next month's first days in the last week); on Week and Day, any of its hours are. The page counts its
+ * title and its quick filters with it.
+ */
+function isInPeriod(request: CoverageRequest, view: RequestsCalendarView, date: Date) {
+	if (view === "month") return shiftDayKey(request).startsWith(dayKey(date).slice(0, 7));
+	const from = view === "week" ? startOfWeek(date) : startOfDay(date);
+	const to = addDays(from, view === "week" ? 7 : 1);
+	return wallClock(request.start, request.timeZone) < to && wallClock(request.end, request.timeZone) > from;
+}
+
+/**
  * Schedule's day or night icon (sun, moon) for a shift, from its start in its hospital's hours: from 5 AM to before
  * 5 PM it's a day shift. A request has no kind of its own; this keeps the chips and blocks drawn as Schedule's.
  */
@@ -133,7 +137,10 @@ const shortHospital = (name: string) => (name.startsWith("Regional") ? name : na
 
 /** A shift request's accessible name: role, unit, hospital, hours, status and who's booked. */
 const shiftRequestLabel = (request: CoverageRequest, hospitalName: string) =>
-	`${request.role}, ${request.unit}, ${hospitalName}, ${shiftHours(request, "longGeneric")}, ${coverageStatusWords[request.status].label}${request.assignee ? `, ${request.assignee.name}` : ""}`;
+	`${requestDiscipline(request)}, ${request.unit}, ${hospitalName}, ${shiftHours(request, "longGeneric")}, ${coverageStatusWords[request.status].label}${request.assignee ? `, ${request.assignee.name}` : ""}`;
+
+/** Whether a shift says who's booked: not on a clinician's own schedule, where it's always them. */
+const ShowAssigneeContext = React.createContext(true);
 
 /** The whole request in a tooltip over a chip or a block. */
 function ShiftRequestTooltip({
@@ -145,17 +152,18 @@ function ShiftRequestTooltip({
 	hospitalName: string;
 	children: React.ReactElement;
 }) {
+	const showAssignee = React.useContext(ShowAssigneeContext);
 	return (
 		<Tooltip>
 			<TooltipTrigger asChild>{children}</TooltipTrigger>
 			<TooltipContent side='top' className='flex max-w-72 flex-col items-start gap-0.5'>
 				<span className='font-semibold'>
-					{request.role} · {request.unit} · {hospitalName}
+					{requestDiscipline(request)} · {request.unit} · {hospitalName}
 				</span>
 				<span>{shiftHours(request, "longGeneric")}</span>
 				<span>
 					{coverageStatusWords[request.status].label}
-					{request.assignee ? ` · ${request.assignee.name}` : ""}
+					{showAssignee && request.assignee ? ` · ${request.assignee.name}` : ""}
 				</span>
 			</TooltipContent>
 		</Tooltip>
@@ -177,6 +185,7 @@ function ShiftRequestChip({
 	showHospital: boolean;
 	onOpen: () => void;
 }) {
+	const showAssignee = React.useContext(ShowAssigneeContext);
 	const Icon = shiftIcon(request);
 	// Schedule's chip (`ShiftChip`): the day or night icon, then the start and the label, one medium line.
 	return (
@@ -193,14 +202,16 @@ function ShiftRequestChip({
 			>
 				<Icon className='size-3 shrink-0' aria-hidden />
 				<span className='truncate'>
-					{startHour(request)} {request.role}
-					{showHospital ? ` · ${shortHospital(hospitalName)}` : null}
+					{startHour(request)}{" "}
+					{showAssignee
+						? [request.role, showHospital && shortHospital(hospitalName)].filter(Boolean).join(" · ")
+						: // Their own schedule: always their discipline, so where comes first.
+							`${shortHospital(hospitalName)} · ${request.unit}`}
 				</span>
 			</button>
 		</ShiftRequestTooltip>
 	);
 }
-
 
 /* -------------------------------------------------------------------------- */
 /* Month                                                                      */
@@ -234,13 +245,7 @@ function MonthGrid({ month, shifts, today, hospitalName, showHospital, onOpenReq
 
 	return (
 		<div className='flex min-h-0 flex-1 flex-col overflow-hidden rounded-card border border-border'>
-			<div className='grid grid-cols-7 border-b border-border bg-background-subtle' aria-hidden>
-				{weeks[0].map((day) => (
-					<div key={day.getDay()} className='px-3 py-2 text-xs text-muted-foreground'>
-						{day.toLocaleDateString("en-US", { weekday: "short" })}
-					</div>
-				))}
-			</div>
+			<MonthWeekdays week={weeks[0]} />
 			<ol className='grid flex-1 auto-rows-fr grid-cols-7' aria-label={month.toLocaleDateString("en-US", { month: "long", year: "numeric" })}>
 				{weeks.flat().map((day, index) => {
 					const dayShifts = byDay.get(dayKey(day)) ?? [];
@@ -356,7 +361,16 @@ function daySegments(shifts: CoverageRequest[], day: Date): Segment[] {
  * hospital's hours (a night shift runs into the next day's column), side by side where shifts overlap. No line for
  * now: the hospitals keep different clocks, so no one time is now on every column.
  */
-function TimeGrid({ days, shifts, today, hospitalName, showHospital, onOpenRequest }: GridProps & { days: Date[] }) {
+function TimeGrid({
+	days,
+	shifts,
+	today,
+	hospitalName,
+	showHospital,
+	onOpenRequest,
+	background,
+}: GridProps & { days: Date[]; background?: RequestsCalendarProps["background"] }) {
+	const showAssignee = React.useContext(ShowAssigneeContext);
 	const scrollRef = React.useRef<HTMLDivElement>(null);
 	React.useLayoutEffect(() => {
 		if (scrollRef.current) scrollRef.current.scrollTop = (FIRST_HOUR_IN_VIEW - 0.5) * HOUR_HEIGHT;
@@ -409,6 +423,15 @@ function TimeGrid({ days, shifts, today, hospitalName, showHospital, onOpenReque
 								key={day.toISOString()}
 								className='relative border-l border-border bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_47px,var(--color-border)_47px,var(--color-border)_48px)]'
 							>
+								{background?.hoursOn(day).map(({ from, to }) => (
+									<div
+										key={from}
+										className='absolute inset-x-0 border-l-2 border-badge-teal-foreground bg-badge-teal/60 px-2 py-1 text-xs text-badge-teal-foreground'
+										style={{ top: from * HOUR_HEIGHT, height: (to - from) * HOUR_HEIGHT }}
+									>
+										{background.label}
+									</div>
+								))}
 								{daySegments(shifts, day).map(({ request, from, to, continues, lane, lanes }) => {
 									const name = hospitalName(request.hospitalId);
 									const words = coverageStatusWords[request.status];
@@ -437,15 +460,16 @@ function TimeGrid({ days, shifts, today, hospitalName, showHospital, onOpenReque
 												<span className='flex items-center gap-1 font-semibold'>
 													<Icon className='size-3 shrink-0' aria-hidden />
 													<span className='truncate'>
-														{request.role}
-														{showHospital ? ` · ${shortHospital(name)}` : null}
+														{showAssignee
+															? [request.role, showHospital && shortHospital(name)].filter(Boolean).join(" · ")
+															: `${shortHospital(name)} · ${request.unit}`}
 														{continues ? " (cont.)" : null}
 													</span>
 												</span>
 												<span className='truncate'>{shiftHours(request)}</span>
 												<span className='truncate'>
 													{words.label}
-													{request.assignee ? ` · ${request.assignee.name}` : ""}
+													{showAssignee && request.assignee ? ` · ${request.assignee.name}` : ""}
 												</span>
 											</button>
 										</ShiftRequestTooltip>
@@ -478,14 +502,54 @@ type RequestsCalendarProps = {
 	/** On All hospitals: each shift names its hospital. */
 	showHospital: boolean;
 	onOpenRequest: (id: string) => void;
+	/** Who's booked, on each shift: `false` on a clinician's own schedule, where a shift says its hospital and unit first. */
+	showAssignee?: boolean;
+	/** Hours shaded behind the shifts on Week and Day, in hours of the day: when a clinician takes consults. */
+	background?: { label: string; hoursOn: (day: Date) => { from: number; to: number }[] };
+	/**
+	 * The period's title and the controls over the calendar: `false` on Requests, whose own title names the period and
+	 * whose filter row or title row holds `RequestsCalendarControls`.
+	 */
+	toolbar?: boolean;
+};
+
+type RequestsCalendarControlsProps = Pick<RequestsCalendarProps, "view" | "onViewChange" | "date" | "onDateChange" | "today"> & {
+	className?: string;
 };
 
 /**
- * Requests' Calendar view (PRD Marketplace MKT-040), as Schedule's: the period's title; on the right its arrows and Today, Day / Week / Month and a status filter whose options carry each
- * status's color (there's no legend). Each period glides in from its side. Month: each day its shifts as chips
- * (at most three, then "+n more", which opens the day, as does its date). Week and Day: each shift a block on the
- * hours, in its hospital's own time. A shift opens the request's details. Consults aren't on it, and it doesn't count
- * them: the filter bar’s consults-only chips are muted while it shows, and open the table on their view.
+ * What moves the calendar: Previous / Today / Next, then Day / Week / Month. In the calendar's own toolbar, or on
+ * Requests in the filters' row, left of the Table / Calendar toggle (at the title's right on a narrower page).
+ */
+function RequestsCalendarControls({ view, onViewChange, date, onDateChange, today, className }: RequestsCalendarControlsProps) {
+	return (
+		<div className={cn("flex flex-wrap items-center gap-2", className)}>
+			<CalendarNavigation
+				unit={view}
+				onPrevious={() => onDateChange(stepPeriod(view, date, -1))}
+				onNext={() => onDateChange(stepPeriod(view, date, 1))}
+				onToday={() => onDateChange(today)}
+			/>
+			<Tabs value={view} onValueChange={(value) => onViewChange(value as RequestsCalendarView)}>
+				<TabsList aria-label='Calendar view'>
+					{(Object.keys(viewLabels) as RequestsCalendarView[]).map((key) => (
+						<TabsTrigger key={key} value={key}>
+							{viewLabels[key]}
+						</TabsTrigger>
+					))}
+				</TabsList>
+			</Tabs>
+		</div>
+	);
+}
+
+/**
+ * Requests' Calendar view (PRD Marketplace MKT-040), as Schedule's. With `toolbar`, the period's title and its controls
+ * over it; Requests shows both itself. Each period glides in from its side. Month: each day its shifts as chips (at most
+ * three, then "+n more", which opens the day, as does its date). Week and Day: each shift a block on the hours, in its
+ * hospital's own time. Each shift is in its status's colors, the whole request in its tooltip, and opens the request's
+ * details. Consults aren't on it: the filter bar's consults-only chips are muted while it shows, and open the table on
+ * their view.
  */
 function RequestsCalendar({
 	shifts,
@@ -497,118 +561,78 @@ function RequestsCalendar({
 	hospitalName,
 	showHospital,
 	onOpenRequest,
+	showAssignee = true,
+	background,
+	toolbar = true,
 }: RequestsCalendarProps) {
 	const { prefersReducedMotion } = useMotionPreference();
 	// Which way the calendar glides: forward (1) from the right, back (-1) from the left.
-	const [direction, setDirection] = React.useState<1 | -1>(1);
-	const goTo = (next: Date) => {
-		setDirection(next >= date ? 1 : -1);
-		onDateChange(next);
-	};
-	// The status filter ("All statuses" or one status); it narrows every view, and the address keeps it (`status`).
-	// Figma dropped the legend, so each option carries its status's color.
-	const [status, setStatus] = useLocationState<"all" | CoverageRequestStatus>("status", "all", parseStatusFilter);
-	const statusOptions = React.useMemo(() => {
-		const present = new Set(shifts.map((shift) => shift.status));
-		return [...filterStatuses, ...[...present].filter((key) => !filterStatuses.includes(key))];
-	}, [shifts]);
-	const shown = React.useMemo(() => (status === "all" ? shifts : shifts.filter((shift) => shift.status === status)), [shifts, status]);
-	const gridProps = { shifts: shown, today, hospitalName, showHospital, onOpenRequest };
+	// Worked out from the date itself, since the controls that change it can sit outside the calendar.
+	const [{ last, direction }, setMove] = React.useState<{ last: Date; direction: 1 | -1 }>({ last: date, direction: 1 });
+	if (date !== last) setMove({ last: date, direction: date >= last ? 1 : -1 });
+	const gridProps = { shifts, today, hospitalName, showHospital, onOpenRequest };
 
 	return (
 		// The shifts' tooltips; the shell has no provider of its own, as the hospital tabs bring theirs.
-		<TooltipProvider>
-			<div className='flex flex-1 flex-col gap-4'>
-				{/* The period on the left; moving, the view and the status filter on the right. */}
-				<div className='flex flex-wrap items-center justify-between gap-x-6 gap-y-3'>
-					<Typography as='h2' size='xl' weight='semibold' aria-live='polite'>
-						{periodTitle(view, date)}
-					</Typography>
-					<div className='flex flex-wrap items-center gap-3'>
-						<CalendarNavigation
-							unit={view}
-							onPrevious={() => goTo(stepPeriod(view, date, -1))}
-							onNext={() => goTo(stepPeriod(view, date, 1))}
-							onToday={() => goTo(today)}
-						/>
-						<Tabs value={view} onValueChange={(value) => onViewChange(value as RequestsCalendarView)}>
-							<TabsList aria-label='Calendar view'>
-								{(Object.keys(viewLabels) as RequestsCalendarView[]).map((key) => (
-									<TabsTrigger key={key} value={key}>
-										{viewLabels[key]}
-									</TabsTrigger>
-								))}
-							</TabsList>
-						</Tabs>
-						<Select value={status} onValueChange={(value) => setStatus(value as typeof status)}>
-							<SelectTrigger aria-label='Status' className='w-60'>
-								<SelectValue />
-							</SelectTrigger>
-							{/* Under the trigger, as the app's other toolbar selects: item-aligned moved the list to put the picked
-							    status over the trigger, so it opened somewhere else each time and covered the view toggle. */}
-							<SelectContent position='popper' align='end'>
-								<SelectItem value='all'>All statuses</SelectItem>
-								{statusOptions.map((key) => (
-									<SelectItem key={key} value={key}>
-										{/* A dot in the chip's text color: the pale chip fills alone don't read at this size. Open's and
-										    Unfilled's are dashed rings, as those shifts are drawn. */}
-										<span
-											aria-hidden='true'
-											className={cn(
-												"size-2.5 shrink-0 rounded-full",
-												statusTone(key),
-												isDashed(key) ? uncoveredShiftClassName : "bg-current",
-											)}
-										/>
-										{coverageStatusWords[key].label}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
+		<ShowAssigneeContext.Provider value={showAssignee}>
+			<TooltipProvider>
+				<div className='flex flex-1 flex-col gap-4'>
+					{toolbar ? (
+						<div className='flex flex-wrap items-center justify-between gap-x-6 gap-y-3'>
+							<Typography as='h2' size='xl' weight='semibold' aria-live='polite'>
+								{periodTitle(view, date)}
+							</Typography>
+							<RequestsCalendarControls view={view} onViewChange={onViewChange} date={date} onDateChange={onDateChange} today={today} />
+						</div>
+					) : null}
+
+					{/* Each period glides in from the side it's in (Glide); a fade under reduced motion. Clipped sideways only, so
+					    the calendar keeps its minimum height and the page scrolls below it on a short screen. The page itself
+					    scrolls (unlike Schedule's, whose calendar fills a fixed column), so Week and Day take the screen's height
+					    below what's over them, and their hours scroll inside, opening at 6 AM as Schedule's. */}
+					<div
+						className={cn(
+							"relative flex flex-col overflow-x-clip",
+							view === "month"
+								? "min-h-[36rem] flex-1"
+								: toolbar
+									? "h-[max(24rem,calc(100dvh-20rem))]"
+									: "h-[max(24rem,calc(100dvh-16.75rem))]",
+						)}
+					>
+						<AnimatePresence mode='popLayout' initial={false} custom={direction}>
+							<motion.div
+								key={periodKey(view, date)}
+								custom={direction}
+								variants={prefersReducedMotion ? fadeVariants : slideVariants}
+								initial='initial'
+								animate='animate'
+								exit='exit'
+								className='flex min-h-0 flex-1 flex-col'
+							>
+								{view === "month" ? (
+									<MonthGrid
+										{...gridProps}
+										month={date}
+										onOpenDay={(day) => {
+											onDateChange(day);
+											onViewChange("day");
+										}}
+									/>
+								) : (
+									<TimeGrid
+										{...gridProps}
+										background={background}
+										days={view === "week" ? Array.from({ length: 7 }, (_, index) => addDays(startOfWeek(date), index)) : [date]}
+									/>
+								)}
+							</motion.div>
+						</AnimatePresence>
 					</div>
 				</div>
-
-				{/* Each period glides in from the side it's in (Glide); a fade under reduced motion. Clipped sideways only, so
-				    the calendar keeps its minimum height and the page scrolls below it on a short screen. The page itself
-				    scrolls (unlike Schedule's, whose calendar fills a fixed column), so Week and Day take the screen's height
-				    below the bar, and their hours scroll inside, opening at 6 AM as Schedule's. */}
-				<div
-					className={cn(
-						"relative flex flex-col overflow-x-clip",
-						view === "month" ? "min-h-[36rem] flex-1" : "h-[max(24rem,calc(100dvh-20rem))]",
-					)}
-				>
-					<AnimatePresence mode='popLayout' initial={false} custom={direction}>
-						<motion.div
-							key={periodKey(view, date)}
-							custom={direction}
-							variants={prefersReducedMotion ? fadeVariants : slideVariants}
-							initial='initial'
-							animate='animate'
-							exit='exit'
-							className='flex min-h-0 flex-1 flex-col'
-						>
-							{view === "month" ? (
-								<MonthGrid
-									{...gridProps}
-									month={date}
-									onOpenDay={(day) => {
-										goTo(day);
-										onViewChange("day");
-									}}
-								/>
-							) : (
-								<TimeGrid
-									{...gridProps}
-									days={view === "week" ? Array.from({ length: 7 }, (_, index) => addDays(startOfWeek(date), index)) : [date]}
-								/>
-							)}
-						</motion.div>
-					</AnimatePresence>
-				</div>
-			</div>
-		</TooltipProvider>
+			</TooltipProvider>
+		</ShowAssigneeContext.Provider>
 	);
 }
 
-export { RequestsCalendar, type RequestsCalendarProps, type RequestsCalendarView };
+export { isInPeriod, RequestsCalendar, RequestsCalendarControls, type RequestsCalendarProps, type RequestsCalendarView };

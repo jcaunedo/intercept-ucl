@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 25, 2026
 Created by: Julio Caunedo
-Last updated: Dec 15, 2026
-Latest update: the three groups are now grids in the Labs tab's format, with their columns lined up and where each row comes from in its own Source column ("What it shows"); and the group tabs and the search box are now the app's filter bar ("Finding a medication"). Why: the same kind of data and the same control should look and work the same way on every tab, and a row now takes one line, so more medications fit on the screen.
-Recent updates: Earlier on Dec 15, 2026, the feature IDs this tab defines took its prefix, `PDM-` (PD-050 → PDM-050), before the first ID sync with Cowork. On Dec 11, source names UCL's NoData, now a library component.
+Last updated: Dec 30, 2026
+Latest update: every column of the three groups sorts from its heading, each group on its own, and a third click goes back to the record's order ("Sorting"). Why: what's due next, or what was given most, can be read in one click.
+Recent updates: On Dec 15, 2026, the three groups became grids in the Labs tab's format, with where each row comes from in its own Source column ("What it shows"), and the group tabs and the search box became the app's filter bar ("Finding a medication"), so the same data and the same control work the same way on every tab. The same day, the feature IDs this tab defines took its prefix, `PDM-`, before the first ID sync with Cowork.
 Scope: The Medications tab of Patient details in Intercept Live (`MedicationsSection`, src/layouts/intercept-live/patient-details/sections/medications-section.tsx): the patient's active medications from the hospital's record, by group, with search, and what the clinician can do from them. Moved out of PRD Patient details (§8 "Medications", its PDP-170 row in "3.2.1 Tab review", PDP-OD-08 (now PDM-OD-01)).
 Purpose: One place for what the Medications tab shows and does, so its rules and open questions aren't spread across the page's PRD or reopened.
 -->
@@ -71,6 +71,17 @@ What each one shows:
 - ~~**Group tabs** over the tables, with a **Find a medication** field beside them.~~ ✅ **Resolved:** the filter bar every other list uses (Timeline, Care Plan, Patients, Monitoring, Inbox): a search icon that opens into a field, then the filter chips.
 - **Filter chips:** **All**, **Continuous infusions**, **Scheduled** and **As needed**, each with how many it holds ("Scheduled · 5"). One is on at a time, All to start. All shows the three groups; another chip shows only its group, and clicking it again goes back to All. The counts are the totals, whatever the search.
 - **Search medications** narrows every group by name (and by an infusion's concentration or a medication's indication) as the clinician types. A group the search empties is left out, so the result reads as one list; when nothing matches: 'No medications match "xyz".'
+
+## Sorting
+
+Each group sorts on its own, by any of its columns: a click on the heading sorts by it, a second reverses it and a third goes back to the record's order, as on every table of the app ([marketplace.md](marketplace.md), "MKT-009 — Every column sorts"). A group keeps its sort while another chip hides it.
+
+- **Medication, Frequency, Source:** A–Z, the hours in number order ("Every 6 h" before "Every 12 h").
+- **Dose · route, Ordered, Pump:** by unit, then by amount within it (a range by its low end), since amounts in different units don't compare; g, mg and mcg are one unit. One in words ("Per scale", "Per heparin nomogram") comes after them.
+- **Last given:** the latest first; "Not given" is last both ways. **In 24 h:** the most doses first.
+- **Next due:** the soonest first, so an overdue dose leads.
+
+✅ **Resolved:** the three groups sort by every column.
 
 ## Pump values
 
@@ -135,6 +146,7 @@ The page's rules apply ([patient-details.md](patient-details.md), "Accessibility
 | PDM-AC-06 | Typing in **Search medications** leaves out groups with no match; with no match anywhere, the tab says so with the search text. |
 | PDM-AC-07 | **Pump values** on an infusion opens the Timeline. |
 | PDM-AC-08 | A patient with no medication data shows "No medications yet"; an empty group says it's empty under its name. |
+| PDM-AC-09 | Given a group, when a column's heading is clicked, then its rows sort by it, a second click reverses them and a third goes back to the record's order; the other groups don't move. |
 
 ## Open Questions
 

@@ -12,9 +12,10 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/overlays/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
+import { Table, TableBody, TableCell, TableHeader, TableRow, TableSortHead } from "@/components/data-display/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/navigation/tabs";
 import { Typography } from "@/components/typography/typography";
+import { useTableSort, type SortKey } from "@/lib/hooks/use-table-sort";
 import { fadeVariants } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -223,9 +224,40 @@ function StatTile({ metric, baseline }: { metric: OutcomeMetric; baseline: strin
 	);
 }
 
+/**
+ * What a metric sorts by in a column of values. A section mixes units, so its metrics sort by unit first, then by size:
+ * hours are only compared with hours. Without a value, last.
+ */
+const valueKey = (metric: OutcomeMetric, value: number | null | undefined): SortKey =>
+	value === null || value === undefined ? undefined : [metric.format, value];
+
+/** The change's size and sign, as shown; New has no size, so it's last. */
+const changeKey = (metric: OutcomeMetric): SortKey => {
+	const { baseline, pilot } = metric.overall;
+	return valueKey(metric, baseline === null || formatChange(metric.overall, metric.format, metric.better).direction === "new" ? undefined : pilot - baseline);
+};
+
 /** One section's metrics: overall (baseline, pilot, change) or by the breakdown's groups (each group's pilot and change). */
 function SectionTable({ section, breakdown }: { section: OutcomeSection; breakdown?: OutcomeBreakdown }) {
 	const id = React.useId();
+	// The columns are the breakdown's groups, by id, or Baseline, Pilot and Change: numbers, the highest first.
+	const groupKeys = breakdown?.groups.map((group) => [
+		group.id,
+		(metric: OutcomeMetric) => valueKey(metric, metric.by?.[breakdown.id]?.[group.id]?.pilot),
+	]);
+	const keys: Record<string, (metric: OutcomeMetric) => SortKey> = {
+		metric: (metric) => metric.label,
+		...(groupKeys
+			? Object.fromEntries(groupKeys)
+			: {
+					baseline: (metric: OutcomeMetric) => valueKey(metric, metric.overall.baseline),
+					pilot: (metric: OutcomeMetric) => valueKey(metric, metric.overall.pilot),
+					change: changeKey,
+				}),
+	};
+	const { sortHead, sortRows } = useTableSort<string>({
+		first: Object.fromEntries(Object.keys(keys).map((column) => [column, column === "metric" ? "ascending" : "descending"])),
+	});
 	return (
 		<section aria-labelledby={id} className='flex flex-col gap-3'>
 			<div className='flex flex-col gap-0.5'>
@@ -238,25 +270,33 @@ function SectionTable({ section, breakdown }: { section: OutcomeSection; breakdo
 			</div>
 			<Table size='md' aria-labelledby={id}>
 				<TableHeader variant='flat'>
-					<TableRow>
-						<TableHead className='w-[32%]'>Metric</TableHead>
+					<TableRow className='hover:bg-transparent'>
+						<TableSortHead scope='col' className='w-[32%]' {...sortHead("metric")}>
+							Metric
+						</TableSortHead>
 						{breakdown ? (
 							breakdown.groups.map((group) => (
-								<TableHead key={group.id} className='text-right'>
+								<TableSortHead key={group.id} scope='col' align='right' {...sortHead(group.id)}>
 									{group.label}
-								</TableHead>
+								</TableSortHead>
 							))
 						) : (
 							<>
-								<TableHead className='text-right'>Baseline</TableHead>
-								<TableHead className='text-right'>Pilot</TableHead>
-								<TableHead className='text-right'>Change</TableHead>
+								<TableSortHead scope='col' align='right' {...sortHead("baseline")}>
+									Baseline
+								</TableSortHead>
+								<TableSortHead scope='col' align='right' {...sortHead("pilot")}>
+									Pilot
+								</TableSortHead>
+								<TableSortHead scope='col' align='right' {...sortHead("change")}>
+									Change
+								</TableSortHead>
 							</>
 						)}
 					</TableRow>
 				</TableHeader>
 				<TableBody>
-					{section.metrics.map((metric) => (
+					{sortRows(section.metrics, keys).map((metric) => (
 						<TableRow key={metric.id}>
 							<TableCell className='whitespace-normal'>
 								<div className='flex flex-col gap-0.5'>
@@ -306,6 +346,15 @@ function SectionTable({ section, breakdown }: { section: OutcomeSection; breakdo
 /** Each hospital's share of the month: the transfers it kept, their cost avoided, the revenue it kept. */
 function HospitalsTable({ hospitals }: { hospitals: OutcomeHospital[] }) {
 	const id = React.useId();
+	const { sortHead, sortRows } = useTableSort<"name" | "transfers" | "costs" | "revenue">({
+		first: { transfers: "descending", costs: "descending", revenue: "descending" },
+	});
+	const rows = sortRows(hospitals, {
+		name: (hospital) => hospital.name,
+		transfers: (hospital) => hospital.transfersRetained,
+		costs: (hospital) => hospital.costAvoided,
+		revenue: (hospital) => hospital.revenueRetained ?? undefined,
+	});
 	return (
 		<section aria-labelledby={id} className='flex flex-col gap-3'>
 			<Typography as='h3' id={id} size='base' weight='semibold'>
@@ -313,15 +362,23 @@ function HospitalsTable({ hospitals }: { hospitals: OutcomeHospital[] }) {
 			</Typography>
 			<Table size='sm' aria-labelledby={id}>
 				<TableHeader variant='flat'>
-					<TableRow>
-						<TableHead>Hospital</TableHead>
-						<TableHead className='text-right'>Transfers kept</TableHead>
-						<TableHead className='text-right'>Transfer costs avoided</TableHead>
-						<TableHead className='text-right'>Revenue kept</TableHead>
+					<TableRow className='hover:bg-transparent'>
+						<TableSortHead scope='col' {...sortHead("name")}>
+							Hospital
+						</TableSortHead>
+						<TableSortHead scope='col' align='right' {...sortHead("transfers")}>
+							Transfers kept
+						</TableSortHead>
+						<TableSortHead scope='col' align='right' {...sortHead("costs")}>
+							Transfer costs avoided
+						</TableSortHead>
+						<TableSortHead scope='col' align='right' {...sortHead("revenue")}>
+							Revenue kept
+						</TableSortHead>
 					</TableRow>
 				</TableHeader>
 				<TableBody>
-					{hospitals.map((hospital) => (
+					{rows.map((hospital) => (
 						<TableRow key={hospital.id}>
 							<TableCell>
 								{hospital.name}
@@ -349,6 +406,13 @@ function HospitalsTable({ hospitals }: { hospitals: OutcomeHospital[] }) {
 /** The demo's scenarios in the month, as each wrote its events to the outcomes layer. */
 function ScenariosTable({ scenarios }: { scenarios: OutcomeScenarioEvent[] }) {
 	const id = React.useId();
+	const { sortHead, sortRows } = useTableSort<"patient" | "written" | "payer">();
+	const rows = sortRows(scenarios, {
+		// By last name, as every list of people.
+		patient: (event) => [event.patient.split(" ").at(-1), event.patient],
+		written: (event) => event.written,
+		payer: (event) => event.payer,
+	});
 	return (
 		<section aria-labelledby={id} className='flex flex-col gap-3'>
 			<div className='flex flex-col gap-0.5'>
@@ -361,14 +425,20 @@ function ScenariosTable({ scenarios }: { scenarios: OutcomeScenarioEvent[] }) {
 			</div>
 			<Table size='md' aria-labelledby={id}>
 				<TableHeader variant='flat'>
-					<TableRow>
-						<TableHead>Patient</TableHead>
-						<TableHead>What was written</TableHead>
-						<TableHead>Payer</TableHead>
+					<TableRow className='hover:bg-transparent'>
+						<TableSortHead scope='col' {...sortHead("patient")}>
+							Patient
+						</TableSortHead>
+						<TableSortHead scope='col' {...sortHead("written")}>
+							What was written
+						</TableSortHead>
+						<TableSortHead scope='col' {...sortHead("payer")}>
+							Payer
+						</TableSortHead>
 					</TableRow>
 				</TableHeader>
 				<TableBody>
-					{scenarios.map((event) => (
+					{rows.map((event) => (
 						<TableRow key={event.id}>
 							<TableCell>
 								<div className='flex flex-col gap-0.5'>

@@ -8,11 +8,9 @@ import {
 	Table,
 	TableBody,
 	TableCell,
-	TableHead,
 	TableHeader,
 	TableRow,
 	TableSortHead,
-	type TableSortDirection,
 } from "@/components/data-display/table";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { NoData } from "@/components/feedback/no-data";
@@ -21,14 +19,18 @@ import { SearchInput } from "@/components/forms/search-input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/navigation/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/overlays/tooltip";
 import { Typography } from "@/components/typography/typography";
+import { useTableSort } from "@/lib/hooks/use-table-sort";
 
 import { useLocationState } from "../../location-state";
 import { SegmentedToggle } from "../../monitoring/view-controls";
 import { StatusBadgeTooltip } from "../../shared/status-badge-tooltip";
+import { TermTooltip } from "../../shared/term-tooltip";
 import { expiresLabel, formatFullDate } from "../expiry";
 import {
 	Assignee,
 	byLastName,
+	lastNameKey,
+	kindIcons,
 	kindWords,
 	withSubspecialty,
 	type MarketplaceRequest,
@@ -36,8 +38,8 @@ import {
 	type RequestsHospital,
 } from "../requests/requests-parts";
 
-// Marketplace › Clinician network, Intercept oversight's side (PRD Marketplace MKT-041): every independent clinician in
-// the Marketplace, those who take shifts and those who take consults, with their licenses, where they're privileged, the
+// Marketplace › Clinician network (PRD Marketplace MKT-041), Intercept oversight's side, and with `ownHospital` a
+// hospital's (MKT-032): every independent clinician in the Marketplace, those who take shifts and those who take consults, with their licenses, where they're privileged, the
 // work they've done at each hospital and any flag Credentialing raised on them. Read only, with no rates (SC-09). Built
 // as Requests is: the hospital bar, the summary, search and quick views, and a Table / Cards toggle.
 
@@ -50,9 +52,36 @@ import {
  * expires soon or has expired, no hospital privileges yet, or no board certification in their specialty.
  */
 type ClinicianFlag =
-	| { kind: "expires" | "expired"; /** "Nebraska license", "Privileges at Chadron Memorial". */ credential: string; /** ISO 8601. */ on: string }
+	| {
+			kind: "expires" | "expired";
+			/** "Nebraska license", "Privileges at Chadron Memorial". */
+			credential: string;
+			/** ISO 8601. */
+			on: string;
+			/** For privileges, the hospital they're at: another hospital's side doesn't show the flag. */
+			hospitalId?: string;
+	  }
 	| { kind: "no-privileges" }
 	| { kind: "not-board-certified"; specialty: string };
+
+/** One of a clinician's credentials, for their own Credentials page (PRD Marketplace MKT-024). */
+type ClinicianCredential = {
+	id: string;
+	kind: "license" | "privileges" | "board";
+	/** "Nebraska", "Sidney Regional", "Cardiology". */
+	name: string;
+	/** ISO 8601. */
+	expiresOn: string;
+};
+
+/** The hours a clinician takes consults on a day of the week, in 24-hour time; an end at or before the start is the next day's. */
+type ConsultHours = {
+	/** 0 is Sunday. */
+	day: number;
+	/** "18:00". */
+	from: string;
+	to: string;
+};
 
 /** One independent clinician in the Marketplace. */
 type NetworkClinician = RequestAssignee & {
@@ -61,6 +90,8 @@ type NetworkClinician = RequestAssignee & {
 	subspecialty?: string;
 	/** What they take: shift coverage, specialist consults or both. */
 	works: MarketplaceRequest["kind"][];
+	/** The disciplines they cover on a shift, as requests name them: "Intensivist", "Cardiologist". */
+	covers?: string[];
 	/** The states they're licensed in, by name: "Nebraska". */
 	licensedIn: string[];
 	/** The hospitals they're privileged at, by id. */
@@ -70,12 +101,20 @@ type NetworkClinician = RequestAssignee & {
 	/** The consults they've done at each hospital, by id. */
 	consultsAt?: Record<string, number>;
 	flags?: ClinicianFlag[];
+	/** Each credential with its expiry, and their consult hours: for their own side only (MKT-023, MKT-024). */
+	credentials?: ClinicianCredential[];
+	consultHours?: ConsultHours[];
 };
 
 type ClinicianNetworkPanelProps = {
 	hospitals: RequestsHospital[];
 	/** Every independent clinician, in any order: the panel orders them. */
 	clinicians: NetworkClinician[];
+	/**
+	 * The hospital's side (PRD Marketplace MKT-032): the clinicians privileged there alone, with what they've done there
+	 * and nothing of the other hospitals they work at. Without it, Intercept oversight's side.
+	 */
+	ownHospital?: RequestsHospital;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -126,8 +165,8 @@ const isFlagged = (clinician: NetworkClinician) => Boolean(clinician.flags?.leng
 
 /** The quick views, one at a time, All when none: what they take, or whether Credentialing flagged them. */
 const quickViews = [
-	{ id: "coverage", label: kindWords.coverage, matches: (clinician: NetworkClinician) => clinician.works.includes("coverage") },
-	{ id: "consults", label: kindWords.consult, matches: (clinician: NetworkClinician) => clinician.works.includes("consult") },
+	{ id: "coverage", label: kindWords.coverage, icon: kindIcons.coverage, matches: (clinician: NetworkClinician) => clinician.works.includes("coverage") },
+	{ id: "consults", label: kindWords.consult, icon: kindIcons.consult, matches: (clinician: NetworkClinician) => clinician.works.includes("consult") },
 	{ id: "flagged", label: "Flagged", matches: isFlagged },
 ] as const;
 
@@ -159,15 +198,18 @@ function workDone(clinician: NetworkClinician, hospitalId: string) {
 const workDoneText = ({ shifts, consults }: ReturnType<typeof workDone>) =>
 	[shifts ? plural(shifts, "shift") : "", consults ? plural(consults, "consult") : ""].filter(Boolean).join(" · ");
 
-/** The sort: a column and its direction, or none (flagged first, then by last name). */
-type ClinicianSort = { column: "name" | "work"; direction: TableSortDirection } | null;
+type ClinicianSortColumn = "name" | "flags" | "takes" | "licensed" | "privileged" | "work";
 
-function sortClinicians(clinicians: NetworkClinician[], sort: ClinicianSort, hospitalId: string) {
-	if (!sort) return [...clinicians].sort((a, b) => Number(isFlagged(b)) - Number(isFlagged(a)) || byLastName(a, b));
-	const sign = sort.direction === "ascending" ? 1 : -1;
-	if (sort.column === "name") return [...clinicians].sort((a, b) => sign * byLastName(a, b));
-	return [...clinicians].sort((a, b) => sign * (workDone(a, hospitalId).total - workDone(b, hospitalId).total) || byLastName(a, b));
-}
+/** Flagged first, then by last name. */
+const flaggedFirst = (a: NetworkClinician, b: NetworkClinician) => Number(isFlagged(b)) - Number(isFlagged(a)) || byLastName(a, b);
+
+/** Flags' order: what keeps the clinician from work first, then what expires, the soonest first. */
+const flagOrder: ClinicianFlag["kind"][] = ["expired", "not-board-certified", "expires", "no-privileges"];
+/** A clinician's most serious flag; none without one, so they stay last. */
+const flagSortKey = ({ flags = [] }: NetworkClinician) =>
+	flags
+		.map((flag) => [flagOrder.indexOf(flag.kind), "on" in flag ? new Date(flag.on).getTime() : 0])
+		.sort((a, b) => a[0] - b[0] || a[1] - b[1])[0];
 
 /* -------------------------------------------------------------------------- */
 /* Parts                                                                      */
@@ -262,6 +304,9 @@ function ClinicianFlags({ flags, now }: { flags?: ClinicianFlag[]; now: number }
 /** What the clinician takes, one per line: "Shift coverage", "Specialist consult". */
 const worksText = (clinician: NetworkClinician) => clinician.works.map((kind) => kindWords[kind]);
 
+/** What "Privileged at" means, in the tooltip of the table's heading and of the cards' label. */
+const privilegedAtLines = ["The hospitals that have cleared this clinician to treat patients there.", "Each hospital decides for itself."];
+
 /** The hospitals they're privileged at, by name, in alphabetical order. */
 const privilegedNames = (clinician: NetworkClinician, hospitalName: (id: string) => string) =>
 	clinician.privilegedAt.map(hospitalName).filter(Boolean).sort((a, b) => a.localeCompare(b));
@@ -270,17 +315,28 @@ const privilegedNames = (clinician: NetworkClinician, hospitalName: (id: string)
 // Marketplace Requests"); Privileged at gets the most, since its hospitals wrap. Flags take the second place, where the other Marketplace tables have
 // Status: what needs attention, right after who it's about (PRD Marketplace MKT-008).
 const columnClassNames = ["w-[21%]", "w-[16%]", "w-[12%]", "w-[13%]", "w-[26%]", "w-[12%]"];
+// The hospital's side, without Privileged at: everyone on it is privileged there.
+const ownColumnClassNames = ["w-[28%]", "w-[21%]", "w-[18%]", "w-[18%]", "w-0", "w-[15%]"];
+
+/** A clinician as one hospital sees them: no flag about their privileges at another. */
+const seenFrom = (hospitalId: string) => (clinician: NetworkClinician): NetworkClinician => ({
+	...clinician,
+	flags: clinician.flags?.filter((flag) => !("hospitalId" in flag) || !flag.hospitalId || flag.hospitalId === hospitalId),
+});
 
 function ClinicianRow({
 	clinician,
 	hospitalId,
 	hospitalName,
 	now,
+	own,
 }: {
 	clinician: NetworkClinician;
 	hospitalId: string;
 	hospitalName: (id: string) => string;
 	now: number;
+	/** On the hospital's own side: nothing of where else they're privileged. */
+	own: boolean;
 }) {
 	const done = workDoneText(workDone(clinician, hospitalId));
 	const privileged = privilegedNames(clinician, hospitalName);
@@ -303,7 +359,9 @@ function ClinicianRow({
 				</div>
 			</TableCell>
 			<TableCell className='whitespace-normal'>{clinician.licensedIn.join(", ")}</TableCell>
-			<TableCell className='whitespace-normal'>{privileged.length ? privileged.join(", ") : <Nothing label='None' />}</TableCell>
+			{own ? null : (
+				<TableCell className='whitespace-normal'>{privileged.length ? privileged.join(", ") : <Nothing label='None' />}</TableCell>
+			)}
 			<TableCell className='whitespace-nowrap'>{done || <Nothing label='None yet' />}</TableCell>
 		</TableRow>
 	);
@@ -315,11 +373,14 @@ function ClinicianCard({
 	hospitalId,
 	hospitalName,
 	now,
+	own,
 }: {
 	clinician: NetworkClinician;
 	hospitalId: string;
 	hospitalName: (id: string) => string;
 	now: number;
+	/** On the hospital's own side: nothing of where else they're privileged. */
+	own: boolean;
 }) {
 	const done = workDoneText(workDone(clinician, hospitalId));
 	const privileged = privilegedNames(clinician, hospitalName);
@@ -333,7 +394,7 @@ function ClinicianCard({
 				<Detail label='Takes'>{worksText(clinician).join(", ")}</Detail>
 				<Detail label={hospitalId === "all" ? "Worked" : "Worked here"}>{done || "None yet"}</Detail>
 				<Detail label='Licensed in'>{clinician.licensedIn.join(", ")}</Detail>
-				<Detail label='Privileged at'>{privileged.length ? privileged.join(", ") : "None yet"}</Detail>
+				{own ? null : <Detail label={<TermTooltip lines={privilegedAtLines}>Privileged at</TermTooltip>}>{privileged.length ? privileged.join(", ") : "None yet"}</Detail>}
 			</dl>
 		</li>
 	);
@@ -353,16 +414,22 @@ const gridClassName =
  * (All, Shift coverage, Specialist consult, Flagged; one at a time, in the address as `view`) with the Table / Cards
  * toggle at the row's right end (`layout`), then the clinicians, flagged first, then by last name. The table sorts by
  * Clinician and Worked. Worked counts the shifts and consults done across the network, or at the hospital whose tab is
- * picked. Read only: nothing opens, and no rates show (SC-09).
+ * picked. Read only: nothing opens, and no rates show (SC-09). With `ownHospital`, the same for the clinicians privileged
+ * at that hospital, without the bar or Privileged at.
  */
-function ClinicianNetworkPanel({ hospitals, clinicians }: ClinicianNetworkPanelProps) {
-	const [hospitalId, setHospitalId] = useLocationState<string>("hospital", "all", (value) =>
-		hospitals.some((hospital) => hospital.id === value) ? value : undefined,
+function ClinicianNetworkPanel({ hospitals, clinicians: everyClinician, ownHospital }: ClinicianNetworkPanelProps) {
+	const [tab, setHospitalId] = useLocationState<string>("hospital", "all", (value) =>
+		!ownHospital && hospitals.some((hospital) => hospital.id === value) ? value : undefined,
 	);
+	const hospitalId = ownHospital?.id ?? tab;
+	const clinicians = ownHospital
+		? everyClinician.filter((clinician) => clinician.privilegedAt.includes(ownHospital.id)).map(seenFrom(ownHospital.id))
+		: everyClinician;
+	const columns = ownHospital ? ownColumnClassNames : columnClassNames;
 	const [view, setView] = useLocationState<QuickViewId>("view", "all", parseQuickView);
 	const [layout, setLayout] = useLocationState<ClinicianNetworkLayout>("layout", "table", parseLayout);
 	const [query, setQuery] = React.useState("");
-	const [sort, setSort] = React.useState<ClinicianSort>(null);
+	const { sortHead, sortRows } = useTableSort<ClinicianSortColumn>({ first: { work: "descending" } });
 	// When the page opened: a flag's "Expires in 23 days" counts from it.
 	const [now] = React.useState(() => Date.now());
 
@@ -371,7 +438,7 @@ function ClinicianNetworkPanel({ hospitals, clinicians }: ClinicianNetworkPanelP
 
 	const inTab = clinicians.filter((clinician) => hospitalId === "all" || clinician.privilegedAt.includes(hospitalId));
 	const search = query.trim().toLowerCase();
-	const visible = sortClinicians(
+	const visible = sortRows(
 		inTab.filter((clinician) => {
 			const quickView = quickViews.find((item) => item.id === view);
 			if (quickView && !quickView.matches(clinician)) return false;
@@ -381,41 +448,34 @@ function ClinicianNetworkPanel({ hospitals, clinicians }: ClinicianNetworkPanelP
 				clinician.role,
 				clinician.subspecialty ?? "",
 				...clinician.licensedIn,
-				...privilegedNames(clinician, hospitalName),
+				...(ownHospital ? [] : privilegedNames(clinician, hospitalName)),
 			]
 				.join(" ")
 				.toLowerCase()
 				.includes(search);
-		}),
-		sort,
-		hospitalId,
+		}).sort(flaggedFirst),
+		{
+			name: lastNameKey,
+			flags: flagSortKey,
+			takes: (clinician) => worksText(clinician).join(", "),
+			licensed: (clinician) => clinician.licensedIn.join(", ") || undefined,
+			privileged: (clinician) => privilegedNames(clinician, hospitalName).join(", ") || undefined,
+			work: (clinician) => workDone(clinician, hospitalId).total,
+		},
 	);
 
 	// The summary, Requests' convention: the clinicians shown and where they can work, bold, then how many are flagged.
-	const singleHospital = hospitals.find((hospital) => hospital.id === hospitalId);
+	const singleHospital = ownHospital ?? hospitals.find((hospital) => hospital.id === hospitalId);
 	const shownHospitalCount = new Set(visible.flatMap((clinician) => clinician.privilegedAt)).size;
 	const flaggedCount = visible.filter(isFlagged).length;
 
-	const sortBy = (column: "name" | "work") =>
-		setSort((current) => ({
-			column,
-			// First click: names A to Z, the most work first; the next click reverses it.
-			direction:
-				current?.column === column
-					? current.direction === "ascending"
-						? "descending"
-						: "ascending"
-					: column === "name"
-						? "ascending"
-						: "descending",
-		}));
-	const sortedAs = (column: "name" | "work") => (sort?.column === column ? sort.direction : undefined);
-
 	return (
 		<div className='flex min-w-0 flex-1 flex-col'>
-			<div className='flex items-center border-b border-border pr-6 pl-4'>
-				<NetworkHospitalTabs hospitals={alphabetical} clinicians={clinicians} value={hospitalId} onValueChange={setHospitalId} />
-			</div>
+			{ownHospital ? null : (
+				<div className='flex items-center border-b border-border pr-6 pl-4'>
+					<NetworkHospitalTabs hospitals={alphabetical} clinicians={clinicians} value={hospitalId} onValueChange={setHospitalId} />
+				</div>
+			)}
 
 			<main className='@container flex flex-1 flex-col gap-6 p-6'>
 				<Typography as='h1' size='2xl' weight='regular' aria-live='polite'>
@@ -443,6 +503,7 @@ function ClinicianNetworkPanel({ hospitals, clinicians }: ClinicianNetworkPanelP
 								onPressedChange={(pressed) => setView(pressed ? item.id : "all")}
 								count={inTab.filter(item.matches).length}
 							>
+								{"icon" in item ? <item.icon aria-hidden='true' /> : null}
 								{item.label}
 							</FilterBarChip>
 						))}
@@ -462,6 +523,7 @@ function ClinicianNetworkPanel({ hospitals, clinicians }: ClinicianNetworkPanelP
 									hospitalId={hospitalId}
 									hospitalName={hospitalName}
 									now={now}
+									own={Boolean(ownHospital)}
 								/>
 							))}
 						</ul>
@@ -469,22 +531,24 @@ function ClinicianNetworkPanel({ hospitals, clinicians }: ClinicianNetworkPanelP
 						<Table size='md' aria-label='Clinicians' className='min-w-[64rem]'>
 							<TableHeader variant='flat'>
 								<TableRow className='hover:bg-transparent'>
-									<TableSortHead scope='col' className={columnClassNames[0]} sorted={sortedAs("name")} onSort={() => sortBy("name")}>
+									<TableSortHead scope='col' className={columns[0]} {...sortHead("name")}>
 										Clinician
 									</TableSortHead>
-									<TableHead scope='col' className={columnClassNames[1]}>
+									<TableSortHead scope='col' className={columns[1]} {...sortHead("flags")}>
 										Flags
-									</TableHead>
-									<TableHead scope='col' className={columnClassNames[2]}>
+									</TableSortHead>
+									<TableSortHead scope='col' className={columns[2]} {...sortHead("takes")}>
 										Takes
-									</TableHead>
-									<TableHead scope='col' className={columnClassNames[3]}>
+									</TableSortHead>
+									<TableSortHead scope='col' className={columns[3]} {...sortHead("licensed")}>
 										Licensed in
-									</TableHead>
-									<TableHead scope='col' className={columnClassNames[4]}>
-										Privileged at
-									</TableHead>
-									<TableSortHead scope='col' className={columnClassNames[5]} sorted={sortedAs("work")} onSort={() => sortBy("work")}>
+									</TableSortHead>
+									{ownHospital ? null : (
+										<TableSortHead scope='col' className={columns[4]} {...sortHead("privileged")} tooltip={privilegedAtLines.map((line) => <span key={line}>{line}</span>)}>
+											Privileged at
+										</TableSortHead>
+									)}
+									<TableSortHead scope='col' className={columns[5]} {...sortHead("work")}>
 										{hospitalId === "all" ? "Worked" : "Worked here"}
 									</TableSortHead>
 								</TableRow>
@@ -497,6 +561,7 @@ function ClinicianNetworkPanel({ hospitals, clinicians }: ClinicianNetworkPanelP
 										hospitalId={hospitalId}
 										hospitalName={hospitalName}
 										now={now}
+										own={Boolean(ownHospital)}
 									/>
 								))}
 							</TableBody>
@@ -509,7 +574,11 @@ function ClinicianNetworkPanel({ hospitals, clinicians }: ClinicianNetworkPanelP
 						<EmptyState
 							icon={<UsersIcon />}
 							title='No clinicians yet'
-							description='Clinicians who take Marketplace shifts will appear here, with their credentials.'
+							description={
+								ownHospital
+									? "Clinicians who can work at your hospital will appear here, with their credentials."
+									: "Clinicians who take Marketplace shifts will appear here, with their credentials."
+							}
 						/>
 					</div>
 				)}
@@ -518,4 +587,11 @@ function ClinicianNetworkPanel({ hospitals, clinicians }: ClinicianNetworkPanelP
 	);
 }
 
-export { ClinicianNetworkPanel, type ClinicianFlag, type ClinicianNetworkPanelProps, type NetworkClinician };
+export {
+	ClinicianNetworkPanel,
+	type ClinicianCredential,
+	type ClinicianFlag,
+	type ClinicianNetworkPanelProps,
+	type ConsultHours,
+	type NetworkClinician,
+};

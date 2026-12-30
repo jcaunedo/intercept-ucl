@@ -31,6 +31,8 @@ import { MessagesPanel, type MessagesPanelProps } from "../messages/messages-pan
 import { withBedsideConversations } from "../messages/bedside-conversations";
 import { SharedConversationsProvider } from "../messages/shared-conversations";
 import { ClinicianNetworkPanel, type ClinicianNetworkPanelProps } from "../marketplace/clinician-network/clinician-network-panel";
+import { administrationPages } from "../administration/administration-pages";
+import type { AdministrationData } from "../administration/administration-data";
 import { ContractsPanel, type ContractsPanelProps } from "../marketplace/contracts/contracts-panel";
 import { useNetworkWithAgreements } from "../marketplace/processed-agreements";
 import { RequestsPanel, type RequestsPanelProps } from "../marketplace/requests/requests-panel";
@@ -130,6 +132,8 @@ type PatientsProps = Omit<InterceptLiveProps, "pages" | "defaultPage" | "shiftHa
 		clinicianNetwork?: Omit<ClinicianNetworkPanelProps, "hospitals">;
 		/** Each hospital's service agreement. With them, the Marketplace's Contracts & billing lists them, with no amounts (PRD Marketplace MKT-045). */
 		serviceAgreements?: Omit<ContractsPanelProps, "hospitals" | "requests">;
+		/** What Intercept's Administration shows. With it, the Administration workspace's six pages open (PRD System Administration). */
+		administration?: AdministrationData;
 		/** Every conversation, one per person at the hospitals. With them, the Sidebar's Messages opens the inbox (PRD Messages MSG-018). */
 		messages?: Omit<MessagesPanelProps, "hospitals">;
 		/**
@@ -186,6 +190,7 @@ function Patients({
 	marketplaceRequests,
 	clinicianNetwork,
 	serviceAgreements,
+	administration,
 	messages: messagesProp,
 	inbox,
 	analytics,
@@ -286,6 +291,15 @@ function Patients({
 				<InterceptLive
 					{...shell}
 					shiftHandoff={handoff}
+					// For the account menu's My shift: its hospitals and call queues open the user's shifts there.
+					shiftSchedule={schedule ? { shifts: schedule.shifts, openShifts: schedule.openShifts, hospitals } : undefined}
+					// The Marketplace for the specialist's and the hospital's apps: the same requests its own pages show.
+					marketplace={{
+						hospitals,
+						requests: marketplaceRequests?.requests,
+						clinicians: clinicianNetwork?.clinicians,
+						agreements: serviceAgreements?.agreements,
+					}}
 					// The specialist's side of a consult, from the Prototype menu (PRD Specialty Care Access §4.3).
 					specialistWorkspace={
 						shell.specialistWorkspace ??
@@ -358,6 +372,14 @@ function Patients({
 						"Clinician network": clinicianNetwork ? (
 							<ClinicianNetworkPanel hospitals={hospitals} {...clinicianNetwork} />
 						) : undefined,
+						...(administration
+							? administrationPages({
+									...administration,
+									hospitals,
+									requests: marketplaceRequests?.requests ?? [],
+									clinicians: clinicianNetwork?.clinicians ?? [],
+								})
+							: null),
 						"Contracts & billing": serviceAgreements ? (
 							<ContractsPanel hospitals={hospitals} requests={marketplaceRequests?.requests} {...serviceAgreements} />
 						) : undefined,

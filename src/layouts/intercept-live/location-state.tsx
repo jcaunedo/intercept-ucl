@@ -13,16 +13,22 @@ import * as React from "react";
  * | `side`        | The left panel: `chat` (Ask Intercept Live) or `patients`     | `InterceptLive`           |
  * | `feed`        | `1` while the page's live feed is open                        | Census and Monitoring     |
  * | `filters`     | `1` while the page's Filters panel is open                    | Census and Monitoring     |
- * | `view`        | Marketplace › Requests' quick view other than All: `coverage`, `consults` (Shift coverage, Specialist consult), `open-shifts`, `waiting`, `agreements`; Clinician network's: `coverage`, `consults`, `flagged`; Contracts & billing's: `expiring`, `expired` | `RequestsPanel`, `ClinicianNetworkPanel`, `ContractsPanel` |
- * | `hospital`    | The Marketplace pages' hospital tab other than All hospitals, by id | `RequestsPanel`, `ClinicianNetworkPanel`, `ContractsPanel` |
- * | `layout`      | `calendar` while Marketplace › Requests shows its calendar, `cards` while Clinician network shows its cards (the table is each one's default) | `RequestsPanel`, `ClinicianNetworkPanel` |
- * | `period`      | The Requests calendar's view other than Month: `week`, `day`; only while the calendar shows | `RequestsPanel` |
- * | `status`      | The Requests calendar's status filter other than All statuses: `open`, `booked`, `completed`… | `RequestsCalendar` |
+ * | `view`        | Marketplace › Requests' quick view other than All: `coverage`, `consults` (Shift coverage, Specialist consult), `open-shifts`, `waiting`, `agreements`; Clinician network's: `coverage`, `consults`, `flagged`; Contracts & billing's: `expiring`, `expired`; the Administration pages' own | `RequestsPanel`, `ClinicianNetworkPanel`, `ContractsPanel`, the Administration pages |
+ * | `hospital`    | The Marketplace pages', Coverage's and Compliance's hospital tab other than All hospitals, by id | `RequestsPanel`, `ClinicianNetworkPanel`, `ContractsPanel`, `CoveragePanel`, `CompliancePanel` |
+ * |               | On Schedule, its Hospitals filter: the hospitals still checked, by id, or `none` | `SchedulePanel` |
+ * | `layout`      | `calendar` while Marketplace › Requests shows its calendar, `cards` while Clinician network shows its cards, `list` on Coverage, `matrix` on Providers (each one's other view is its default) | `RequestsPanel`, `ClinicianNetworkPanel`, `CoveragePanel`, `ProvidersPanel` |
+ * | `queue`       | Schedule's Call queues filter: the queues still checked, by name in lower case, or `none` | `SchedulePanel` |
+ * | `period`      | The Requests calendar's view other than Month: `week`, `day`; only while the calendar shows. A clinician's Schedule's too | `RequestsPanel`, `BookingsSchedulePage` |
+ * | `shift`       | The shift open on a clinician's Open shifts, My bookings or Schedule, by id | `useShiftDialog` |
+ * | `request`     | The request whose details are open on Marketplace › Requests, by id | `RequestsPanel` |
+ * | `record`      | What's open on an Administration page: a Coverage shift, a provider, a hospital or an agent, by id | The Administration pages |
+ *
+ * A specialist's and a hospital's own apps keep their page and views the same way (`own-app-location.ts`).
  *
  * Lists are comma-separated. The shell reports them with the rest of the location (`onLocationChange`'s `state`), and
  * takes the ones a shared link opens with as `defaultLocationState`.
  */
-const locationStateKeys = ["tab", "panels", "alertPanels", "side", "feed", "filters", "view", "hospital", "layout", "period", "status"] as const;
+const locationStateKeys = ["tab", "panels", "alertPanels", "side", "feed", "filters", "view", "hospital", "queue", "layout", "period", "shift", "request", "record"] as const;
 
 type LocationStateKey = (typeof locationStateKeys)[number];
 type LocationState = Partial<Record<LocationStateKey, string>>;

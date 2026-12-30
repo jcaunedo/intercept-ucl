@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/data-display/a
 import { Badge } from "@/components/data-display/badge";
 import { ImagingRow } from "@/components/data-display/imaging-row";
 import { SourceLabel } from "@/components/data-display/source-label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
+import { Table, TableBody, TableCell, TableHeader, TableRow, TableSortHead } from "@/components/data-display/table";
 import { NoData } from "@/components/feedback/no-data";
 import { Field, FieldGroup, FieldLabel } from "@/components/forms/field";
 import { Input } from "@/components/forms/input";
@@ -23,6 +23,7 @@ import {
 import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from "@/components/overlays/popover";
 import { TagsPopover, type TagsPopoverDetails } from "@/components/overlays/tags-popover";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
+import { useTableSort } from "@/lib/hooks/use-table-sort";
 import { formatRelativeDate } from "@/lib/relative-date";
 import { cn } from "@/lib/utils";
 
@@ -312,6 +313,9 @@ const problemStatusLabels: Record<ChartProblemStatus, string> = {
 	remission: "Remission",
 	resolved: "Resolved",
 };
+
+/** The order a Status column sorts in: what the team is treating now first. */
+const statusOrder = Object.keys(problemStatusLabels) as ChartProblemStatus[];
 
 const problemTypeLabels = { acute: "Acute", chronic: "Chronic" } as const;
 
@@ -729,7 +733,20 @@ const ruled = "border-l border-border";
 // The problem list's grid, which the history tables share (user's calls: Problem a little wider; the other four "all
 // the same size"): Problem 300px, then Clinical status, Onset, Type and Care plan sharing the rest equally. The status is
 // second and the date third in every table of the Chart, so both read down one line (PRD Chart).
-const problemWidth = "w-75";
+// The four need 127px each, "Clinical status" with its sort icon, so in a card too narrow for both it's Problem that
+// gives way, down to 152px: its names wrap. `cqw`, not a percentage: a fixed table ignores a calc() with one.
+const problemWidth = "w-[clamp(9.5rem,calc(100cqw-31.75rem),18.75rem)]";
+
+/** The Chart's tables: the problem list's grid, sized by the card it's in. */
+function ChartTable({ children }: { children: React.ReactNode }) {
+	return (
+		<div className='@container'>
+			<Table size='sm' className='min-w-[41.25rem] table-fixed [--table-head-h:2.125rem] [--table-head-py:0]'>
+				{children}
+			</Table>
+		</div>
+	);
+}
 
 
 /** The row's history button: when the problem was noted and each change of its clinical status, in a popover. */
@@ -772,28 +789,53 @@ function ProblemHistory({ problem, now }: { problem: ChartProblem; now: number |
 	);
 }
 
+/**
+ * What a date on the chart sorts by, as the record writes it: "2016", "Oct 26" (within the last year), "Today". One from
+ * the patient's early years ("Childhood", "Age 12") comes before any year; one that can't be read is last.
+ */
+function chartDateKey(text: string | undefined, now: number | null) {
+	if (!text) return undefined;
+	if (/^(childhood|age )/i.test(text)) return Number.NEGATIVE_INFINITY;
+	const today = now ?? Date.now();
+	if (/^today$/i.test(text)) return today;
+	if (/^\d{4}$/.test(text)) return new Date(Number(text), 0).getTime();
+	if (/\d{4}/.test(text)) return Date.parse(text) || undefined;
+	const year = new Date(today).getFullYear();
+	const at = Date.parse(`${text} ${year}`);
+	if (Number.isNaN(at)) return undefined;
+	return at > today ? Date.parse(`${text} ${year - 1}`) : at;
+}
+
 /** The problem list as a table (Intercept-Live `365:10605`): active problems first, then the rest. */
 function ProblemTable({ problems, now }: { problems: ChartProblem[]; now: number | null }) {
-	const ordered = [...problems.filter(isActiveProblem), ...problems.filter((problem) => !isActiveProblem(problem))];
+	const { sortHead, sortRows } = useTableSort<"name" | "status" | "onset" | "type" | "carePlan">({ first: { onset: "descending" } });
+	const ordered = sortRows([...problems.filter(isActiveProblem), ...problems.filter((problem) => !isActiveProblem(problem))], {
+		name: (problem) => problem.name,
+		status: (problem) => statusOrder.indexOf(problem.status),
+		onset: (problem) => chartDateKey(problem.onset, now),
+		type: (problem) => problem.type,
+		carePlan: (problem) => problem.carePlan && carePlanLabels[problem.carePlan],
+	});
 	return (
-		<Table size='sm' className='min-w-[40rem] table-fixed [--table-head-h:2.125rem] [--table-head-py:0]'>
+		<ChartTable>
 			<TableHeader variant='flat'>
 				<TableRow className='hover:bg-transparent'>
-					<TableHead scope='col' className={cn(problemWidth, "font-medium")}>
+					<TableSortHead scope='col' className={cn(problemWidth, "font-medium")} {...sortHead("name")}>
 						Problem
-					</TableHead>
-					<TableHead scope='col' className={cn("font-medium", ruled)}>
+					</TableSortHead>
+					{/* 4px after the icon, not the cells' 12: the longest heading fits its 127px. */}
+					<TableSortHead scope='col' className={cn("pr-1 font-medium", ruled)} {...sortHead("status")}>
 						Clinical status
-					</TableHead>
-					<TableHead scope='col' className={cn("font-medium", ruled)}>
+					</TableSortHead>
+					<TableSortHead scope='col' className={cn("font-medium", ruled)} {...sortHead("onset")}>
 						Onset
-					</TableHead>
-					<TableHead scope='col' className={cn("font-medium", ruled)}>
+					</TableSortHead>
+					<TableSortHead scope='col' className={cn("font-medium", ruled)} {...sortHead("type")}>
 						Type
-					</TableHead>
-					<TableHead scope='col' className={cn("font-medium", ruled)}>
+					</TableSortHead>
+					<TableSortHead scope='col' className={cn("font-medium", ruled)} {...sortHead("carePlan")}>
 						Care plan
-					</TableHead>
+					</TableSortHead>
 				</TableRow>
 			</TableHeader>
 			<TableBody>
@@ -819,12 +861,12 @@ function ProblemTable({ problems, now }: { problems: ChartProblem[]; now: number
 					);
 				})}
 			</TableBody>
-		</Table>
+		</ChartTable>
 	);
 }
 
 /** A row of a history table: a condition, a procedure, a relative's condition, a report, a social history topic. */
-type HistoryRow = { name: React.ReactNode; date?: React.ReactNode; detail?: React.ReactNode; status?: React.ReactNode; added?: boolean };
+type HistoryRow = { name: string; date?: string; detail?: string; status?: ChartProblemStatus; added?: boolean };
 
 /**
  * The Chart's tables (the medical, surgical and family history, imaging reports, social history, condition-specific
@@ -837,16 +879,28 @@ type HistoryRow = { name: React.ReactNode; date?: React.ReactNode; detail?: Reac
 function HistoryTable({
 	rows,
 	columns,
+	now,
 }: {
 	rows: HistoryRow[];
 	/** The headings; leave out `date` for a table without one, `status` for one without a status column. */
 	columns: { name: string; date?: string; detail: string; status?: string };
+	/** To read the dates' years by, for a table with dates; without it they're ages, and sort from the youngest. */
+	now?: number | null;
 }) {
+	const { sortHead, sortRows } = useTableSort<"name" | "status" | "date" | "detail">({
+		first: { date: now === undefined ? "ascending" : "descending" },
+	});
+	const sorted = sortRows(rows, {
+		name: (row) => row.name,
+		status: (row) => row.status && statusOrder.indexOf(row.status),
+		date: (row) => (now === undefined ? row.date && Number(row.date) : chartDateKey(row.date, now)),
+		detail: (row) => row.detail,
+	});
 	const nameSpan = columns.status ? 1 : 2;
 	const detailSpan = columns.date ? 2 : 3;
 
 	return (
-		<Table size='sm' className='min-w-[40rem] table-fixed [--table-head-h:2.125rem] [--table-head-py:0]'>
+		<ChartTable>
 			<colgroup>
 				<col className={problemWidth} />
 				<col />
@@ -856,26 +910,26 @@ function HistoryTable({
 			</colgroup>
 			<TableHeader variant='flat'>
 				<TableRow className='hover:bg-transparent'>
-					<TableHead scope='col' colSpan={nameSpan} className='font-medium'>
+					<TableSortHead scope='col' colSpan={nameSpan} className='font-medium' {...sortHead("name")}>
 						{columns.name}
-					</TableHead>
+					</TableSortHead>
 					{columns.status ? (
-						<TableHead scope='col' className={cn("font-medium", ruled)}>
+						<TableSortHead scope='col' className={cn("font-medium", ruled)} {...sortHead("status")}>
 							{columns.status}
-						</TableHead>
+						</TableSortHead>
 					) : null}
 					{columns.date ? (
-						<TableHead scope='col' className={cn("font-medium", ruled)}>
+						<TableSortHead scope='col' className={cn("font-medium", ruled)} {...sortHead("date")}>
 							{columns.date}
-						</TableHead>
+						</TableSortHead>
 					) : null}
-					<TableHead scope='col' colSpan={detailSpan} className={cn("font-medium", ruled)}>
+					<TableSortHead scope='col' colSpan={detailSpan} className={cn("font-medium", ruled)} {...sortHead("detail")}>
 						{columns.detail}
-					</TableHead>
+					</TableSortHead>
 				</TableRow>
 			</TableHeader>
 			<TableBody>
-				{rows.map((row, index) => (
+				{sorted.map((row, index) => (
 					<TableRow key={index} className='hover:bg-transparent'>
 						<TableCell colSpan={nameSpan} className='whitespace-normal'>
 							<span className='flex flex-wrap items-center gap-x-2 gap-y-1'>
@@ -883,7 +937,7 @@ function HistoryTable({
 								{row.added ? <AddedBadge /> : null}
 							</span>
 						</TableCell>
-						{columns.status ? <TableCell className={ruled}>{row.status ?? "—"}</TableCell> : null}
+						{columns.status ? <TableCell className={ruled}>{row.status ? problemStatusLabels[row.status] : "—"}</TableCell> : null}
 						{columns.date ? <TableCell className={cn("whitespace-normal", ruled)}>{row.date ?? "—"}</TableCell> : null}
 						<TableCell colSpan={detailSpan} className={cn("whitespace-normal", ruled)}>
 							{row.detail ?? "—"}
@@ -891,7 +945,7 @@ function HistoryTable({
 					</TableRow>
 				))}
 			</TableBody>
-		</Table>
+		</ChartTable>
 	);
 }
 
@@ -958,8 +1012,15 @@ const reportParts = (report: ChartImagingReport) =>
  * Study under Problem, Status under Clinical status, Date under Onset and the rest.
  */
 function ImagingTable({ reports, now }: { reports: ChartImagingReport[]; now: number | null }) {
+	const { sortHead, sortRows } = useTableSort<"study" | "status" | "date">({ first: { date: "descending" } });
+	const sorted = sortRows(reports, {
+		study: (report) => report.study,
+		// A preliminary read can still change, so it's first, as in Labs.
+		status: (report) => (report.status === "final" ? 1 : 0),
+		date: (report) => Date.parse(report.performedAt),
+	});
 	return (
-		<Table size='sm' className='min-w-[40rem] table-fixed [--table-head-h:2.125rem] [--table-head-py:0]'>
+		<ChartTable>
 			<colgroup>
 				<col className={problemWidth} />
 				<col />
@@ -969,19 +1030,19 @@ function ImagingTable({ reports, now }: { reports: ChartImagingReport[]; now: nu
 			</colgroup>
 			<TableHeader variant='flat'>
 				<TableRow className='hover:bg-transparent'>
-					<TableHead scope='col' className='font-medium'>
+					<TableSortHead scope='col' className='font-medium' {...sortHead("study")}>
 						Study
-					</TableHead>
-					<TableHead scope='col' className={cn("font-medium", ruled)}>
+					</TableSortHead>
+					<TableSortHead scope='col' className={cn("font-medium", ruled)} {...sortHead("status")}>
 						Status
-					</TableHead>
-					<TableHead scope='col' colSpan={3} className={cn("font-medium", ruled)}>
+					</TableSortHead>
+					<TableSortHead scope='col' colSpan={3} className={cn("font-medium", ruled)} {...sortHead("date")}>
 						Date
-					</TableHead>
+					</TableSortHead>
 				</TableRow>
 			</TableHeader>
 			<TableBody>
-				{reports.map((report) => (
+				{sorted.map((report) => (
 					<ImagingRow
 						key={`${report.study}-${report.performedAt}`}
 						spans={{ study: 1, status: 1, date: 3 }}
@@ -996,7 +1057,7 @@ function ImagingTable({ reports, now }: { reports: ChartImagingReport[]; now: nu
 					/>
 				))}
 			</TableBody>
-		</Table>
+		</ChartTable>
 	);
 }
 
@@ -1353,9 +1414,9 @@ function ChartSection({
 									rows={medical.map((condition) => ({
 										...condition,
 										date: condition.diagnosed,
-										status: condition.status ? problemStatusLabels[condition.status] : undefined,
 									}))}
 									columns={{ name: "Condition", date: "Diagnosed", detail: "Clinical details", status: needsStatus(medical) ? "Status" : undefined }}
+									now={now}
 								/>
 							</div>
 						) : (
@@ -1371,7 +1432,7 @@ function ChartSection({
 					<ChartCard title='Surgical history' className='pb-5' {...addProps("surgical")}>
 						{surgical.length ? (
 							<div className='mt-3'>
-								<HistoryTable rows={surgical} columns={{ name: "Procedure", date: "Date", detail: "Details" }} />
+								<HistoryTable rows={surgical} columns={{ name: "Procedure", date: "Date", detail: "Details" }} now={now} />
 							</div>
 						) : (
 							<NoData>No surgical history recorded.</NoData>

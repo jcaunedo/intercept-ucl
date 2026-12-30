@@ -1,7 +1,7 @@
 import type { AppHeaderUser } from "@/components/navigation/app-header";
 
-import type { ClinicianView } from "../../intercept-live";
 import { sampleAppUser, sampleHospitals, sampleShiftEndsAt, sampleUser } from "../../sample-data/sample-workspace";
+import type { SignInAccount } from "../../sign-in/sign-in";
 import type { ShiftHandoffSource } from "../shift-handoff-data";
 import type { HandoffRecipient } from "../shift-handoff-store";
 
@@ -36,10 +36,19 @@ const sampleNightUser: AppHeaderUser = {
 	shiftEnds: "Shift ends at 8:00 AM",
 };
 
-/** Prototype › Signed in as: the hub's APP on the same shift, and the night intensivist who takes over. */
-const sampleClinicianViews: ClinicianView[] = [
-	{ user: sampleAppUser, label: "James Turner, APP" },
+/** The other clinicians the prototype can sign in as: the hub's APP on the same shift, and the night intensivist who takes over. */
+const sampleClinicianViews: SignInAccount[] = [
 	{
+		id: "james-turner",
+		user: sampleAppUser,
+		label: "James Turner, APP",
+		email: "james.turner@intercept.example",
+		organization: "Intercept",
+	},
+	{
+		id: "mark-sullivan",
+		email: "mark.sullivan@intercept.example",
+		organization: "Intercept",
 		user: sampleNightUser,
 		label: "Mark Sullivan, next shift",
 		shiftEndsAt: nightEndsAt,

@@ -1,6 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
+import { sampleClinicianNetwork } from "../marketplace/clinician-network/sample-data/sample-clinician-network";
+import { resetMarketplaceRequests } from "../marketplace/marketplace-requests";
+import type { CoverageRequest } from "../marketplace/requests/requests-parts";
+import { sampleRequests } from "../marketplace/requests/sample-data/sample-requests";
+import { sampleHospitals } from "../sample-data/sample-workspace";
 import { sampleSpecialistNetwork, sampleSpecialistRequestDrafts } from "../specialist-request/sample-data/sample-specialist-network";
 import { sampleDraftRecommendation } from "../specialist-request/sample-data/sample-specialist-recommendations";
 import {
@@ -155,5 +160,236 @@ export const WriteRecommendation: Story = {
 		await userEvent.click(canvas.getByRole("button", { name: "Offer to reassess" }));
 		const offered = await canvas.findByText("Thomas Garrison, MD offered to reassess");
 		await visible(offered);
+	},
+};
+
+/* -------------------------------------------------------------------------- */
+/* Shifts (PRD Marketplace §5): Thomas Garrison takes them as well as consults */
+/* -------------------------------------------------------------------------- */
+
+const shifts = (page: string, requests = sampleRequests) =>
+	({
+		args: {
+			specialist: specialist("garrison"),
+			marketplace: { hospitals: sampleHospitals, requests, clinicians: sampleClinicianNetwork },
+			clock: "Tue Dec 29 · 9:12 AM",
+			location: { page },
+		},
+		beforeEach: () => {
+			resetSpecialistRequests();
+			resetMarketplaceRequests();
+		},
+	}) satisfies Partial<Story>;
+
+const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+const rowOf = (canvas: ReturnType<typeof within>, text: string) =>
+	canvas.getAllByRole("row").find((row: HTMLElement) => row.textContent?.includes(text))!;
+
+/**
+ * Open shifts (MKT-021): only what he can take, soonest first. One at the time of a shift he booked says so and can't be
+ * booked. Book this shift books it at once, and it moves to My bookings.
+ */
+export const OpenShifts: Story = {
+	...shifts("Open shifts"),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await visible(await canvas.findByRole("heading", { level: 1, name: "4 open shifts · 1 offered to you" }));
+		// Nothing outside his discipline.
+		await expect(canvas.queryByText("Intensivist")).not.toBeInTheDocument();
+
+		await userEvent.click(within(rowOf(canvas, "Bridgeport Valley")).getByRole("button"));
+		const taken = within(await screen.findByRole("dialog", { name: "Cardiologist · ED" }));
+		await expect(taken.getByText("At the same time as your shift at Alliance Community. You can’t book both.")).toBeInTheDocument();
+		await expect(taken.queryByRole("button", { name: "Book this shift" })).not.toBeInTheDocument();
+		await userEvent.keyboard("{Escape}");
+		await closed();
+
+		await userEvent.click(within(rowOf(canvas, "Sidney Regional")).getByRole("button"));
+		const shift = within(await screen.findByRole("dialog", { name: "Cardiologist · Step-down" }));
+		await expect(shift.getByText("Telemetry and Step-down rounds. Echo on site until 5:00 PM.")).toBeInTheDocument();
+		await userEvent.click(shift.getByRole("button", { name: "Book this shift" }));
+		await closed();
+		await expect(canvas.getByRole("heading", { level: 1, name: "3 open shifts · 1 offered to you" })).toBeInTheDocument();
+		await userEvent.click(await canvas.findByRole("button", { name: "View in My bookings" }));
+		await visible(await canvas.findByRole("heading", { level: 1, name: "3 upcoming bookings · 2 past" }));
+	},
+};
+
+/** Every column of Open shifts and My bookings sorts from its heading; on My bookings, inside each group. */
+export const SortingShifts: Story = {
+	...shifts("Open shifts"),
+	play: async ({ canvas, userEvent }) => {
+		const table = within(await canvas.findByRole("table", { name: "Open shifts" }));
+		const row = (index: number) => table.getAllByRole("row").slice(1).at(index)!;
+		// Every one is Open: the one offered to them first.
+		await userEvent.click(table.getByRole("button", { name: "Status" }));
+		await expect(row(0)).toHaveTextContent("Offered to you");
+		await userEvent.click(table.getByRole("button", { name: "Status" }));
+		await expect(row(-1)).toHaveTextContent("Offered to you");
+		for (const name of ["Discipline", "Hospital", "When"]) {
+			await userEvent.click(table.getByRole("button", { name }));
+			await expect(table.getByRole("columnheader", { name })).toHaveAttribute("aria-sort", "ascending");
+		}
+	},
+};
+
+/** My bookings (MKT-022): Cancel booking, with why, up to 24 hours before it starts; the shift is open again. */
+export const CancelBooking: Story = {
+	...shifts("My bookings"),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await visible(await canvas.findByRole("heading", { level: 1, name: "2 upcoming bookings · 2 past" }));
+		await userEvent.click(within(rowOf(canvas, "Alliance Community")).getByRole("button"));
+		const dialog = within(await screen.findByRole("dialog", { name: "Cardiologist · ICU" }));
+		await userEvent.click(dialog.getByRole("button", { name: "Cancel booking" }));
+		const submit = () => dialog.getAllByRole("button", { name: "Cancel booking" }).at(-1)!;
+		await userEvent.click(submit());
+		await expect(await dialog.findByText("Choose a reason.")).toBeInTheDocument();
+		await userEvent.click(dialog.getByRole("radio", { name: "Schedule conflict" }));
+		await userEvent.click(submit());
+		await closed();
+		await expect(canvas.getByRole("heading", { level: 1, name: "1 upcoming booking · 2 past" })).toBeInTheDocument();
+		await expect(canvas.getByText("Booking cancelled. The shift at Alliance Community is open again.")).toBeInTheDocument();
+		await userEvent.click(canvas.getByRole("button", { name: "Open shifts" }));
+		await visible(await canvas.findByRole("heading", { level: 1, name: "5 open shifts · 1 offered to you" }));
+	},
+};
+
+const inTenHours = (request: CoverageRequest): CoverageRequest => ({
+	...request,
+	start: new Date(Date.now() + 10 * 3_600_000).toISOString(),
+	end: new Date(Date.now() + 22 * 3_600_000).toISOString(),
+});
+
+/** A shift that starts in less than 24 hours: no Cancel booking, and who to contact instead. */
+export const TooLateToCancel: Story = {
+	...shifts(
+		"My bookings",
+		sampleRequests
+			.filter((request) => request.kind === "coverage" && request.id === "req-c24")
+			.map((request) => inTenHours(request as CoverageRequest)),
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await visible(await canvas.findByRole("heading", { level: 1, name: "1 upcoming booking · 0 past" }));
+		await userEvent.click(within(rowOf(canvas, "Sidney Regional")).getByRole("button"));
+		const dialog = within(await screen.findByRole("dialog"));
+		await expect(dialog.getByText(/^This shift starts in less than 24 hours.*contact Sidney Regional now\.$/)).toBeInTheDocument();
+		await expect(dialog.getByRole("link", { name: "Call Nancy Hollis, (308) 555-0150" })).toBeInTheDocument();
+		await expect(dialog.queryByRole("button", { name: "Cancel booking" })).not.toBeInTheDocument();
+	},
+};
+
+const cancelledByHospital = (request: CoverageRequest): CoverageRequest => ({
+	...request,
+	status: "cancelled",
+	assignee: undefined,
+	cancellation: {
+		clinician: request.assignee!,
+		at: new Date(Date.now() - 12 * 60_000).toISOString(),
+		reason: "Covered by the hospital's own staff",
+	},
+});
+
+const withCancelledShift = sampleRequests.map((request) =>
+	request.kind === "coverage" && request.id === "req-c24" ? cancelledByHospital(request) : request,
+);
+
+/**
+ * The hospital cancelled a shift he booked (MKT-034): a line on whatever page he's on, and My bookings' dot, until he
+ * opens it. The message says why, offers the open shifts closest in time, each a link, and who to contact.
+ */
+export const ShiftCancelledByHospital: Story = {
+	...shifts("Open shifts", withCancelledShift),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(await canvas.findByText(/^Sidney Regional cancelled your shift on /)).toBeInTheDocument();
+		await expect(canvas.getByRole("button", { name: "My bookings, Unread" })).toBeInTheDocument();
+		await userEvent.click(canvas.getByRole("button", { name: "See why and other shifts" }));
+
+		const message = within(await screen.findByRole("dialog", { name: "Cardiologist · ICU" }));
+		await expect(message.getByText("Covered by the hospital's own staff")).toBeInTheDocument();
+		await expect(message.getByRole("link", { name: "Call Nancy Hollis, (308) 555-0150" })).toHaveAttribute("href", "tel:3085550150");
+		await expect(message.getByRole("link", { name: /^Email Nancy Hollis/ })).toHaveAttribute("href", expect.stringMatching(/^mailto:/));
+		// Three he can take; not Bridgeport's, at the time of his Alliance shift.
+		const others = within(message.getByRole("list")).getAllByRole("link");
+		await expect(others).toHaveLength(3);
+		await expect(message.queryByText("Bridgeport Valley")).not.toBeInTheDocument();
+		await expect(message.queryByRole("button", { name: "Cancel booking" })).not.toBeInTheDocument();
+		// Read: the line and the dot go.
+		await waitFor(() => expect(canvas.queryByText(/^Sidney Regional cancelled your shift on /)).not.toBeInTheDocument());
+
+		// A link opens that shift in Open shifts, ready to book.
+		await userEvent.click(others[0]);
+		const other = within(await screen.findByRole("dialog", { name: "Cardiologist · Step-down" }));
+		await userEvent.click(other.getByRole("button", { name: "Book this shift" }));
+		await closed();
+		await userEvent.click(canvas.getByRole("button", { name: "My bookings" }));
+		await visible(await canvas.findByRole("heading", { level: 1, name: "2 upcoming bookings · 1 cancelled · 2 past" }));
+		await expect(canvas.getByRole("rowheader", { name: "Cancelled by the hospital" })).toBeInTheDocument();
+	},
+};
+
+/** The same with nothing else he can take: it says so, and Open shifts and the contact stay. */
+export const ShiftCancelledNoOthers: Story = {
+	...shifts(
+		"My bookings",
+		withCancelledShift.filter((request) => request.id === "req-c24"),
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await visible(await canvas.findByRole("heading", { level: 1, name: "0 upcoming bookings · 1 cancelled · 0 past" }));
+		await userEvent.click(within(rowOf(canvas, "Sidney Regional")).getByRole("button"));
+		const message = within(await screen.findByRole("dialog"));
+		await expect(message.getByText(/^None right now/)).toBeInTheDocument();
+		await expect(message.getByRole("link", { name: "See all open shifts" })).toBeInTheDocument();
+		await expect(message.getByRole("link", { name: /^Call Nancy Hollis/ })).toBeInTheDocument();
+	},
+};
+
+/** A link to a shift someone else has taken since: Open shifts says so and shows what's left. */
+export const LinkToTakenShift: Story = {
+	...shifts("Open shifts"),
+	args: { ...shifts("Open shifts").args, location: { page: "Open shifts", state: { shift: "req-c25" } } },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(await canvas.findByText(/^That shift is no longer open\./)).toBeInTheDocument();
+		await expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	},
+};
+
+/** Schedule (MKT-023): his shifts on the calendar, over the hours he takes consults, which he sets a day at a time. */
+export const Schedule: Story = {
+	...shifts("Schedule"),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await visible(await canvas.findByRole("heading", { level: 1, name: "Schedule" }));
+		await userEvent.click(canvas.getByRole("tab", { name: "Week" }));
+		await waitFor(() => expect(canvas.getAllByText("Consult hours").length).toBeGreaterThan(5));
+		const saturday = canvas.getByRole("switch", { name: "Saturday" });
+		await expect(saturday).not.toBeChecked();
+		await userEvent.click(saturday);
+		await expect(canvas.getByLabelText("Saturday, from")).toHaveValue("08:00");
+		await waitFor(() => expect(canvas.getAllByText("Consult hours")).toHaveLength(7));
+	},
+};
+
+/** Credentials (MKT-024): what lets him work, read only, the ones expiring first in each group. */
+export const Credentials: Story = {
+	...shifts("Credentials"),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await visible(await canvas.findByRole("heading", { level: 1, name: "7 credentials · 1 expiring" }));
+		await expect(rowOf(canvas, "Regional West")).toHaveTextContent("Expires in 26 days");
+	},
+};
+
+/** Earnings: not shown in this phase (SC-09). */
+export const Earnings: Story = {
+	...shifts("Earnings"),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await visible(await canvas.findByRole("heading", { level: 1, name: "Earnings" }));
+		await expect(canvas.queryByText(/\$/)).not.toBeInTheDocument();
 	},
 };

@@ -212,7 +212,7 @@ export const Labs: Story = {
 		const results = within(canvas.getByRole("region", { name: "Results" }));
 		const grid = () => within(results.getAllByRole("table")[0]);
 		await expect(grid().getByRole("cell", { name: /Lactate/ })).toBeVisible();
-		await expect(grid().queryAllByRole("button")).toHaveLength(0);
+		await expect(canvasElement.querySelectorAll("[aria-label='Results'] tbody button")).toHaveLength(0);
 		// Each panel under its grid section (a 24px band); the cultures are their own region.
 		await expect(results.queryByRole("heading")).toBeNull();
 		await expect(within(results.getAllByRole("table")[0]).getByRole("rowheader", { name: "Chemistry" })).toBeVisible();
@@ -227,6 +227,38 @@ export const Labs: Story = {
 		// No search or group chips: every panel is in the grid, each under its grid section.
 		await expect(results.queryByRole("searchbox")).toBeNull();
 		await expect(within(results.getAllByRole("table")[0]).getByRole("rowheader", { name: "Hematology" })).toBeVisible();
+	},
+};
+
+/**
+ * The results and the cultures sort by their headings, each table on its own: a click sorts by the column, the second
+ * reverses it, the third goes back to the default. The panels stay in place, each sorting inside itself: Result puts the
+ * critical and flagged tests first, Status what can still change.
+ */
+export const LabsSorting: Story = {
+	args: { section: "labs" },
+	play: async ({ canvasElement }) => {
+		const results = within(await within(canvasElement).findByRole("region", { name: "Results" }));
+		const [grid, cultures] = results.getAllByRole("table").map((table) => within(table));
+		const rows = (table: typeof grid) => table.getAllByRole("row").slice(1).map((row) => row.textContent ?? "");
+		const panels = () => grid.getAllByRole("rowheader").map((head) => head.textContent);
+		const byDefault = { grid: rows(grid), cultures: rows(cultures), panels: panels() };
+
+		const result = grid.getByRole("columnheader", { name: "Result" });
+		await userEvent.click(within(result).getByRole("button"));
+		await expect(result).toHaveAttribute("aria-sort", "ascending");
+		await expect(rows(grid)[1]).toMatch(/Critical|High|Low/);
+		await expect(panels()).toEqual(byDefault.panels);
+		await expect(rows(cultures)).toEqual(byDefault.cultures);
+		await userEvent.click(within(result).getByRole("button"));
+		await expect(result).toHaveAttribute("aria-sort", "descending");
+		await userEvent.click(within(result).getByRole("button"));
+		await expect(result).toHaveAttribute("aria-sort", "none");
+		await expect(rows(grid)).toEqual(byDefault.grid);
+
+		await userEvent.click(cultures.getByRole("button", { name: "Status" }));
+		await expect(rows(cultures)[0]).toMatch(/Pending$/);
+		await expect(rows(cultures).at(-1)).toMatch(/Final$/);
 	},
 };
 
@@ -334,6 +366,35 @@ export const ChartPastCondition: Story = {
 		const cells = within(medical.getByRole("row", { name: /Gestational diabetes/ })).getAllByRole("cell");
 		await expect(cells[1]).toHaveTextContent("Resolved");
 		await expect(cells[2]).toHaveTextContent("1998");
+	},
+};
+
+/**
+ * The Chart's tables sort by their headings, each on its own. Onset reads the record's dates ("Dec 28", "2019"): the latest
+ * first, then the earliest, then back to the default, the active problems first.
+ */
+export const ChartSorting: Story = {
+	args: { ...patientTab("p1"), section: "chart" },
+	play: async ({ canvasElement }) => {
+		const table = within(await within(canvasElement).findByRole("region", { name: "Problem list" }));
+		const column = (index: number) =>
+			table
+				.getAllByRole("row")
+				.slice(1)
+				.map((row) => within(row).getAllByRole("cell")[index].textContent ?? "");
+		const byDefault = column(0);
+		const onset = table.getByRole("columnheader", { name: "Onset" });
+		const click = () => userEvent.click(within(onset).getByRole("button"));
+		await click();
+		await expect(onset).toHaveAttribute("aria-sort", "descending");
+		await expect(column(2)[0]).toMatch(/^[A-Z][a-z]{2} \d+$/);
+		await expect(column(2).at(-1)).toBe("1998");
+		await click();
+		await expect(onset).toHaveAttribute("aria-sort", "ascending");
+		await expect(column(2)[0]).toBe("1998");
+		await click();
+		await expect(onset).toHaveAttribute("aria-sort", "none");
+		await expect(column(0)).toEqual(byDefault);
 	},
 };
 
@@ -455,8 +516,63 @@ export const Discharge: Story = {
 /** Medications: infusions, scheduled and as-needed medications, read only from the hospital's record. */
 export const Medications: Story = { args: { section: "medications" } };
 
+/**
+ * Each medication grid sorts on its own: a click sorts by the column, the second reverses it, the third goes back to the
+ * record's order. Doses in g, mg and mcg compare as one unit; one in words ("Per scale") comes after them.
+ */
+export const MedicationsSorting: Story = {
+	args: { section: "medications" },
+	play: async ({ canvasElement }) => {
+		const grid = within(await within(canvasElement).findByRole("region", { name: "Scheduled" }));
+		const drugs = () => grid.getAllByRole("cell").filter((cell) => (cell as HTMLTableCellElement).cellIndex === 0).map((cell) => cell.textContent ?? "");
+		const byDefault = drugs();
+		const dose = grid.getByRole("columnheader", { name: "Dose · route" });
+		await userEvent.click(within(dose).getByRole("button"));
+		await expect(dose).toHaveAttribute("aria-sort", "ascending");
+		const place = (drug: string) => drugs().findIndex((text) => text.startsWith(drug));
+		await expect(place("Azithromycin")).toBeLessThan(place("Vancomycin"));
+		await expect(place("Vancomycin")).toBeLessThan(place("Aztreonam"));
+		await expect(drugs().at(-1)).toMatch(/^Insulin lispro/);
+		await userEvent.click(within(dose).getByRole("button"));
+		await expect(dose).toHaveAttribute("aria-sort", "descending");
+		await userEvent.click(within(dose).getByRole("button"));
+		await expect(dose).toHaveAttribute("aria-sort", "none");
+		await expect(drugs()).toEqual(byDefault);
+		// The soonest due first: the overdue heparin.
+		await userEvent.click(grid.getByRole("button", { name: "Next due" }));
+		await expect(drugs()[0]).toMatch(/^Heparin/);
+	},
+};
+
 /** Orders: recommendations first, then active orders. */
 export const Orders: Story = { args: { section: "orders" } };
+
+/**
+ * The active orders sort by their headings, inside each type: a click sorts by the column (Ordered: the latest first), the
+ * second reverses it, the third goes back to the record's order.
+ */
+export const OrdersSorting: Story = {
+	args: { section: "orders" },
+	play: async ({ canvasElement }) => {
+		const active = within(await within(canvasElement).findByRole("region", { name: "Active orders" }));
+		const names = () => active.getAllByRole("row").slice(1).map((row) => row.firstElementChild?.textContent ?? "");
+		// The rows of the first type, up to the next type's band.
+		const firstType = () => within(active.getAllByRole("rowgroup")[1]).getAllByRole("row").slice(1).map((row) => row.firstElementChild?.textContent ?? "");
+		const byDefault = names();
+		const order = active.getByRole("columnheader", { name: "Order" });
+		const click = () => userEvent.click(within(order).getByRole("button"));
+		const alphabetical = [...firstType()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+		await click();
+		await expect(order).toHaveAttribute("aria-sort", "ascending");
+		await expect(firstType()).toEqual(alphabetical);
+		await click();
+		await expect(order).toHaveAttribute("aria-sort", "descending");
+		await expect(firstType()).toEqual([...alphabetical].reverse());
+		await click();
+		await expect(order).toHaveAttribute("aria-sort", "none");
+		await expect(names()).toEqual(byDefault);
+	},
+};
 
 /** Notes: the note list and the open note, edge to edge, with New note. */
 export const Notes: Story = {

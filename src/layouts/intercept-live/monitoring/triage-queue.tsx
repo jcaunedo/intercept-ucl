@@ -327,12 +327,15 @@ function RowForm({
 	onSubmit,
 	submitLabel,
 	submitDisabled,
+	cancelLabel = "Cancel",
 	onCancel,
 	children,
 }: {
 	onSubmit: () => void;
 	submitLabel: string;
 	submitDisabled?: boolean;
+	/** What leaves the form as it was; its own words where the form itself cancels something ("Keep booking"). */
+	cancelLabel?: string;
 	onCancel: () => void;
 	children: React.ReactNode;
 }) {
@@ -355,7 +358,7 @@ function RowForm({
 				{children}
 				<div className='flex justify-end gap-2'>
 					<Button type='button' variant='ghost' size='sm' onClick={onCancel}>
-						Cancel
+						{cancelLabel}
 					</Button>
 					<Button type='submit' size='sm' disabled={submitDisabled}>
 						{submitLabel}

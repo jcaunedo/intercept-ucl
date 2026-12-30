@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Nov 16, 2026
 Created by: Julio Caunedo
-Last updated: Dec 23, 2026
-Latest update: ACM-001 says the line under the trigger's name is the shift countdown in Clinical only, and the workspace's name elsewhere (PRD App header HDR-001).
-Recent updates: On Dec 22, 2026, ACM-010 came to link to the new PRD Roles for which workspaces each role has (ROL-020). On Dec 21, the address came to name the workspace on screen before the page (ACM-010), so a link to Marketplace or Administration opens there. On Dec 16, Start handoff came to open the handoff page in a new tab and became an app header button too (ACM-031), and signing out came to say who gets an unsent handoff (ACM-060).
+Last updated: Dec 29, 2026
+Latest update: **Call queues** says what it means in a tooltip, and how Intercept splits its queues became an open question (ACM-030, ACM-OD-08). Why: the queue names shown are ours, and the specification describes queues by hospital.
+Recent updates: On Dec 29, 2026, My shift's hospitals and call queues became links with a count of the user's upcoming shifts there, each opening Schedule on them (ACM-030), the check before signing out on shift was redesigned (an alert icon, Start handoff first, Sign out anyway in red, × in place of Cancel; ACM-060), switching to Administration came to open a built page, Operations (ACM-010), the Marketplace lost its **Preview** tag, the switcher came to show for Joanna Smith, a super admin with all three workspaces (PRD Roles ROL-040), and to list only the workspaces the person's role has (ACM-010); Sign out came to lead to the new Sign in page (ACM-060).
 Scope: The account menu the user's name opens in the app header (UCL AccountMenu, AppHeader `accountMenu`): who's signed in, the workspace switcher, status, the shift and its handoff, preferences, profile, keyboard shortcuts and sign out. Sources: documents/Intercept Live — Left Nav Spec.md (workspaces, switcher, "Status and user"), the System Specification §5.1, §6.12, §6.21, and the Requirements Specification.
 Purpose: Records what the menu holds and why, the decision to move the workspace switcher into it, and what's still open.
 -->
@@ -21,7 +21,7 @@ Purpose: Records what the menu holds and why, the decision to move the workspace
 **Audience:** Every signed-in user. Intensivists, APPs and Critical Care RNs use it in the Clinical workspace; users with more than one workspace (an Operations Lead covering APP shifts, a CMO or CNO with admin rights, an Independent Clinician, Client and System Administrators) also switch workspaces with it  
 **Version:** 0.1  
 **Status:** Draft — pending product validation with Intercept  
-**Last updated:** December 23, 2026
+**Last updated:** December 29, 2026
 
 ---
 
@@ -65,7 +65,7 @@ It also holds the **workspace switcher** (Clinical, Marketplace, Administration)
 | Use case | Story |
 |---|---|
 | **Step away** | The clinician sets **Away** for a break; the bedside sees it (CC-05). |
-| **Check what I cover** | **My shift** lists the hospitals and call queues routed to them, and when the shift ends. |
+| **Check what I cover** | **My shift** lists the hospitals and call queues routed to them, with their upcoming shifts in each, and when the shift ends. Picking Chadron Memorial opens Schedule on their shifts there. |
 | **Hand off** | At the end of the shift, **Start handoff** opens the handoff page: their patients, sickest first, each drafted, to review and send (HO-01). |
 | **Switch to admin work** | An Operations Lead picks **Administration**; the Sidebar and landing page change, the hospital filter doesn't. |
 | **Make Monitoring mine** | An RN sets Monitoring to open in **Full view** (waveforms); an intensivist picks **Minimal view** (cards). |
@@ -78,7 +78,7 @@ From top to bottom, a rule between each group:
 | Part | What it shows |
 |---|---|
 | **Who's signed in** | Avatar with the status dot on its corner, name, then role and status ("Intensivist · Available"). No organization name: switching workspace isn't switching organization (Left Nav Spec). Not clickable. |
-| **Workspace** | A heading, then each workspace: its name, its one line, a tag ("Preview"), a check on the current one (ACM-010). |
+| **Workspace** | A heading, then each workspace: its name, its one line, a check on the current one (ACM-010). |
 | **Status**, **My shift**, **Start handoff** | Status (its dot, "Status", the current status, ›), My shift (stethoscope, "My shift", "4 hospitals", ›), Start handoff (ACM-020, ACM-030, ACM-031). |
 | **Preferences**, **Profile & credentials**, **Keyboard shortcuts** | Preferences ›, Profile & credentials, Keyboard shortcuts with its key, "?" (ACM-040, ACM-050, ACM-051). |
 | **Sign out** | (ACM-060) |
@@ -98,17 +98,18 @@ The user's name, with their avatar and "Shift ends in 7h 45m" (in Clinical; the 
 
 The workspaces the user has, each with its one line, and a check on the current one. Picking one closes the menu and switches the whole workspace: its Sidebar items and its landing page (Clinical → Monitoring, Marketplace → Requests, Administration → Operations). It never changes the hospital in view or the user's organization.
 
-| Workspace | One line | Tag |
-|---|---|---|
-| Clinical | Patients, alerts and messages | — |
-| Marketplace | Open shifts and coverage requests | Preview (while its Phase 2 scope is confirmed) |
-| Administration | Operations, coverage and providers | — |
+| Workspace | One line |
+|---|---|
+| Clinical | Patients, alerts and messages |
+| Marketplace | Open shifts and coverage requests |
+| Administration | Operations, coverage and providers |
 
+- ~~Marketplace carries a "Preview" tag while its Phase 2 scope is confirmed (Left Nav Spec).~~ ✅ **Resolved:** no workspace carries a tag. Whether the Marketplace is in Phase 2 is still open ([marketplace.md](marketplace.md), MKT-OD-01); the menu doesn't say so.
 - Shown only with two workspaces or more: people with one never see it (Left Nav Spec). Which workspaces each role has is in [roles.md](roles.md) ("ROL-020 — Which workspaces each role has").
 - The switcher is in the account menu, not at the top of the Sidebar as the Left Nav Spec draws it. The Sidebar starts at Ask Intercept Live for everyone (PRD Sidebar NAV-011).
 - The address names the workspace on screen, before the page (`?workspace=marketplace&page=requests`), so a reload or a shared link opens the same workspace. A Sidebar page always opens in its own workspace; the address's workspace decides only for a page outside the sidebars (Profile). ✅ **Resolved:** switching workspace updates the address with it.
-- The prototype gives the user all three workspaces, so the switcher shows in demos (Requirements Specification §4 allows a role switcher in the prototype). An app passes the user's own (`workspaces`).
-- ⚠️ **Gap:** the Marketplace and Administration pages are empty states in the prototype, and the Marketplace shown is Intercept's oversight side (Requests, Open shifts, Clinician network · Contracts & billing), not the hospital's or the independent clinician's (PRD Sidebar NAV-022).
+- ~~The prototype gives the user all three workspaces, so the switcher shows in demos.~~ ✅ **Resolved:** the switcher lists only the workspaces the person's role has, in the prototype too. An Intensivist with no other role never sees it; the Operations Lead, the Client Administrator and a super admin (Joanna Smith) do ([roles.md](roles.md), "ROL-040 — One person, several roles"; [sign-in.md](sign-in.md), "SGN-020 — Each role sees only its own").
+- ⚠️ **Gap:** a hospital's Administration pages are empty states in the prototype (PRD Client Administration); Intercept's are built (PRD System Administration).
 - ⚠️ **Gap:** switching doesn't change what Ask Intercept Live can see yet (Left Nav Spec: the clinical data agent in Clinical, the operational one elsewhere), and search isn't built.
 - ⚠️ **Decision needed:** the switch's keyboard shortcut; the Left Nav Spec asks for one and doesn't pick the key (ACM-OD-05).
 
@@ -130,7 +131,17 @@ A submenu with **Available** (green), **Busy** (red) and **Away** (amber), the c
 
 ### ACM-030 — My shift
 
-Shown while the user is on shift. A submenu: when the shift ends ("Shift ends in 7h 44m", the header's countdown), the **Hospitals** they cover, and the **Call queues** routed to them (Spec §6.12). Its row shows how many hospitals. Information only, nothing to click.
+Shown while the user is on shift. A submenu: when the shift ends ("Shift ends in 7h 44m", the header's countdown), the **Hospitals** they cover, and the **Call queues** routed to them (Spec §6.12). Its row shows how many hospitals. ~~Information only, nothing to click.~~
+
+✅ **Resolved:** each hospital and call queue is a link to the user's own shifts there, with how many are coming up:
+
+- **The count** is the user's upcoming shifts at that hospital, or that answer that queue: the one under way and every one after it on their schedule, drafts included, time off aside. A shift that covers several hospitals counts in each. It's the number Schedule then shows, and it follows what they do there (booking an open shift adds one).
+- **Picking one** closes the menu and opens **Schedule › My shifts** on those shifts alone, from any workspace or page ([schedule.md](schedule.md), "SCH-041 — Filtered from My shift"). Marketplace › Requests isn't the place for it: it lists the hospitals' requests, not the user's shifts.
+- Where the app has no Schedule page, they stay text.
+
+✅ **Resolved:** **Call queues** has a dotted underline and a tooltip saying what it means: "Shared phone lines for calls from hospitals. Each call rings whoever is on shift and assigned to its queue." It's the same wherever the term heads something: here, Schedule's filter and shift details ([schedule.md](schedule.md)) and Administration › Operations ([system-administration.md](system-administration.md), "SYA-062 — Queues, coverage ahead and onboarding").
+
+- 🙋 **Open question:** how Intercept splits its call queues in TeleCloud: by hospital, by type of call, or both (ACM-OD-08)? Tele-ICU, Rapid response and Bedside support are sample names. The specification names no queue and describes one phone number per hospital and "per-hospital call-queue management" (Spec §6.13), with a queue "configured for that hospital tonight" (Spec §7). Split by hospital, this list would mostly repeat **Hospitals**, and so would Schedule's Call queues filter.
 
 ### ACM-031 — Start handoff
 
@@ -171,9 +182,10 @@ Opens a window listing every shortcut the app has, by where it works (Anywhere, 
 
 ### ACM-060 — Sign out
 
-Signs the user out. On shift, it asks first: "You're still on shift. Hand off your patients before you sign out, so the next clinician has what they need." with **Cancel**, **Sign out anyway** and **Start handoff** (ACM-031); it names who gets the handoff as it stands if they sign out anyway (HND-023). With the handoff sent and not acknowledged, it asks "Mark Sullivan hasn't acknowledged yet", since they're responsible until then (HND-024), with **Stay signed in** and **Sign out anyway**. Nothing is asked once everyone who takes over has acknowledged, or with no patients to hand off. Signed out, the app shows "You're signed out" with **Sign in**.
+Signs the user out. On shift, it asks first: "You're still on shift. Hand off your patients before you sign out, so the next clinician has what they need." with **Start handoff** (ACM-031), the main choice, and **Sign out anyway** in red; **×** or Escape stays signed in. It names who gets the handoff as it stands if they sign out anyway (HND-023). With the handoff sent and not acknowledged, it asks "Mark Sullivan hasn't acknowledged yet", since they're responsible until then (HND-024), with **View handoff** (or **Stay signed in**, when the handoff is already on screen) and **Sign out anyway**. Nothing is asked once everyone who takes over has acknowledged, or with no patients to hand off. ~~Signed out, the app shows "You're signed out" with **Sign in**.~~ ✅ **Resolved:** signed out, the Sign in page shows, saying "You're signed out." ([sign-in.md](sign-in.md), "SGN-022 — Signing out").
 
-- ℹ️ Authentication is simulated in the prototype (Requirements Specification §4): Sign in comes straight back.
+- Someone with no shift (a specialist, an Operations Lead, a Client Administrator) is never asked.
+- ℹ️ Authentication is simulated in the prototype (Requirements Specification §4).
 
 ## 5. States
 
@@ -189,7 +201,7 @@ Signs the user out. On shift, it asks first: "You're still on shift. Hand off yo
 - A real menu (Radix DropdownMenu): arrow keys move through the items, → or Enter opens a submenu, ← or Escape closes it, Escape closes the menu and returns focus to the name.
 - Workspaces, status, theme and Monitoring view are radio items, Alert sounds a checkbox item, each announced with its state.
 - Icons are decorative; each item's text names it. The status dot is backed by the status's word.
-- My shift's hospitals and call queues are labeled groups of text, not menu items.
+- My shift's hospitals and call queues are menu items in labeled groups, each read with its count ("Chadron Memorial, 24 upcoming shifts"); text in the same groups where there's nothing to open. What Call queues means is read with its group; its tooltip shows on hover only, because a menu's arrow keys stop at its items alone.
 - Keyboard shortcuts opens on "?", never while typing in a field (UX-09).
 
 ## 7. Motion
@@ -200,7 +212,7 @@ The menu and its submenus open as every DropdownMenu does (MOTION.md "Menus/drop
 
 | ID | Criterion |
 |---|---|
-| ACM-AC-01 | Clicking the user's name opens the menu: the user, their role and status, then Workspace (with three workspaces), Status, My shift, Start handoff, Preferences, Profile & credentials, Keyboard shortcuts and Sign out (ACM-001). |
+| ACM-AC-01 | Clicking the user's name opens the menu: the user, their role and status, then Workspace (with two workspaces or more), Status, My shift, Start handoff, Preferences, Profile & credentials, Keyboard shortcuts and Sign out (ACM-001). |
 | ACM-AC-02 | Picking Administration closes the menu, shows Administration's Sidebar and lands on Operations; picking Clinical lands on Monitoring (ACM-010). |
 | ACM-AC-03 | A user with one workspace sees no Workspace group (ACM-010). |
 | ACM-AC-04 | Picking Away in Status shows "Away" on the Status row and in the header line, and turns the dot on both avatars amber (ACM-001, ACM-020). |
@@ -208,7 +220,8 @@ The menu and its submenus open as every DropdownMenu does (MOTION.md "Menus/drop
 | ACM-AC-06 | Start handoff opens the handoff page, in a new tab, with the user's patients, sickest first, and Ask Intercept Live doesn't open (ACM-031). |
 | ACM-AC-07 | Setting Monitoring to Minimal view opens Monitoring in Minimal view; turning Alert sounds off stops the alert toasts' ping (ACM-040). |
 | ACM-AC-08 | "?" outside a text field opens Keyboard shortcuts; Escape closes it (ACM-051). |
-| ACM-AC-09 | Sign out on shift asks to hand off first; Sign out anyway shows "You're signed out" (ACM-060). |
+| ACM-AC-09 | Sign out on shift asks to hand off first; × or Escape closes it and stays signed in; Sign out anyway leads to the Sign in page, which says "You're signed out." (ACM-060). |
+| ACM-AC-10 | Each hospital and call queue in My shift shows the user's upcoming shifts there; picking one, from any workspace, opens Schedule › My shifts on those shifts, which says the same number (ACM-030). |
 
 ## 9. Dependencies
 
@@ -230,6 +243,7 @@ The menu and its submenus open as every DropdownMenu does (MOTION.md "Menus/drop
 | ACM-OD-05 | 🙋 The workspace switch's keyboard shortcut | Product | Left Nav Spec asks for one |
 | ACM-OD-06 | 🙋 Do preferences persist across sessions and devices? | Product | Same question as MON-015's view settings |
 | ACM-OD-07 | 🙋 Can a user pick a status during In camera or On a call, or only after? | Product | The prototype lets them |
+| ACM-OD-08 | 🙋 Which call queues Intercept has in TeleCloud, and whether they're split by hospital, by type of call, or both | Intercept (Operations Lead, Support Coordinator) | ACM-030; Spec §6.13. Decides whether My shift and Schedule need the list at all; also PRD Schedule SCH-OD-10 and PRD System Administration SYA-062 |
 
 ### Settled
 

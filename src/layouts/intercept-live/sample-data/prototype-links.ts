@@ -10,7 +10,9 @@ import {
 } from "../intercept-live";
 import { locationStateKeys, parseLocationList, type LocationState } from "../location-state";
 import { resetEscalations } from "../escalation/escalation-store";
+import { resetMarketplaceRequests } from "../marketplace/marketplace-requests";
 import { resetProcessedAgreements } from "../marketplace/processed-agreements";
+import { resetScheduleChanges } from "../schedule/schedule-shifts";
 import { resetOrderDecisions } from "../patient-details/order-decisions";
 import { resetShiftHandoffs } from "../shift-handoff/shift-handoff-store";
 import type { ScenarioId } from "./use-sample-live-feed";
@@ -112,7 +114,10 @@ function resetPrototype() {
 // `?page=handoff&back=patients`. A handoff the clinician received adds `from`, who sent it. The workspace on screen
 // (the account menu's) comes first (Dec 21, 2026, user's call): `?workspace=marketplace&page=requests`. A Sidebar page
 // opens in its own workspace whatever the link says; `workspace` decides only for a page outside the sidebars (Profile).
-const locationParams = ["workspace", "page", "back", "from", "patient", "alert", "consult", ...locationStateKeys] as const;
+// Signed in as anyone but the story's user (PRD Sign in SGN-032), `user` says who, first: `?user=ryan-cooper&workspace=
+// marketplace&page=requests`; a specialist's or a hospital administrator's app has no workspace, and its own pages and
+// views: `?user=thomas-garrison&page=my+bookings`.
+const locationParams = ["user", "workspace", "page", "back", "from", "patient", "alert", "consult", ...locationStateKeys] as const;
 
 /**
  * Clears the prototype's place from the story frame's address (not Storybook UI's): the page, patient, alert, tab,
@@ -127,6 +132,8 @@ function clearPrototypeLocation({ onlyInTests = false } = {}) {
 		resetShiftHandoffs();
 		resetEscalations();
 		resetProcessedAgreements();
+		resetMarketplaceRequests();
+		resetScheduleChanges();
 	}
 	const url = new URL(window.location.href);
 	for (const name of locationParams) url.searchParams.delete(name);
@@ -195,6 +202,8 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 		}
 		const call = consult === "1" || consult === "true" || parseLocationList(state.alertPanels).includes("video");
 		return {
+			accountId: readParam("user"),
+			ownAppPage: requested,
 			workspace,
 			page: page ?? fallback.page,
 			patient: patient ? { id: patient } : fallback.patient,
@@ -206,6 +215,7 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 	const fallbackPage = fallback.page;
 	const onLocationChange = React.useCallback(
 		({
+			accountId,
 			workspace,
 			page,
 			patientId,
@@ -214,8 +224,9 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 			handoffFrom,
 			state,
 		}: {
-			workspace: InterceptLiveWorkspace;
-			page: InterceptLivePage;
+			accountId?: string;
+			workspace?: InterceptLiveWorkspace;
+			page?: string;
 			patientId?: string;
 			alert?: { patientId: string; consult?: boolean };
 			handoff?: boolean;
@@ -234,9 +245,10 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 				// Written afresh in one order each time (workspace, page, patient, alert, then the rest), after the story's own.
 				const url = new URL(target.location.href);
 				for (const name of locationParams) url.searchParams.delete(name);
-				url.searchParams.set("workspace", workspace.toLowerCase());
-				url.searchParams.set("page", handoff ? handoffPage : page.toLowerCase());
-				if (handoff && page !== fallbackPage) url.searchParams.set("back", page.toLowerCase());
+				if (accountId) url.searchParams.set("user", accountId);
+				if (workspace) url.searchParams.set("workspace", workspace.toLowerCase());
+				if (page) url.searchParams.set("page", handoff ? handoffPage : page.toLowerCase());
+				if (page && handoff && page !== fallbackPage) url.searchParams.set("back", page.toLowerCase());
 				if (handoffFrom) url.searchParams.set("from", handoffFrom);
 				if (patientId) url.searchParams.set("patient", patientId);
 				if (alert) url.searchParams.set("alert", alert.patientId);
@@ -256,31 +268,39 @@ function usePrototypeLocation(pages: readonly InterceptLivePage[], fallback: { p
 	// The handoff opens in a tab of its own (PRD Shift handoff HND-013), which shows the story alone, never Storybook's UI.
 	const locationHref = React.useCallback(
 		({
+			accountId,
 			workspace,
 			page,
 			patientId,
 			handoff,
 			handoffFrom,
+			state,
 		}: {
-			workspace: InterceptLiveWorkspace;
-			page: InterceptLivePage;
+			accountId?: string;
+			workspace?: InterceptLiveWorkspace;
+			page: string;
 			patientId?: string;
 			handoff?: boolean;
 			handoffFrom?: string;
+			state?: LocationState;
 		}) => {
 			const windows = storyWindows();
 			const url = new URL(windows[handoff ? 0 : windows.length - 1].location.href);
 			for (const name of locationParams) url.searchParams.delete(name);
-			url.searchParams.set("workspace", workspace.toLowerCase());
+			if (accountId) url.searchParams.set("user", accountId);
+			if (workspace) url.searchParams.set("workspace", workspace.toLowerCase());
 			url.searchParams.set("page", handoff ? handoffPage : page.toLowerCase());
 			if (handoff && page !== fallbackPage) url.searchParams.set("back", page.toLowerCase());
 			if (handoffFrom) url.searchParams.set("from", handoffFrom);
 			if (patientId) url.searchParams.set("patient", patientId);
+			for (const [key, value] of Object.entries(state ?? {})) if (value) url.searchParams.set(key, value);
 			return url.href;
 		},
 		[fallbackPage],
 	);
 	return {
+		defaultAccountId: initial.accountId,
+		defaultOwnAppPage: initial.ownAppPage,
 		defaultWorkspace: initial.workspace,
 		defaultPage: initial.page,
 		defaultPatient: initial.patient,

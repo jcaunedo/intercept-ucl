@@ -6,9 +6,9 @@ status: proposed — confirm with Intercept
 <!--
 Created: Dec 11, 2026
 Created by: Julio Caunedo
-Last updated: Dec 16, 2026
-Latest update: Start handoff and Review handoff open the handoff page in a new browser tab, not a separate window (HND-013, HND-OD-12), and Ask {first name} brings the app's tab forward.
-Recent updates: Earlier on Dec 16, the handoff page was built and its open points settled: a full page with no Sidebar (HND-012), the outgoing clinician responsible until it's acknowledged (HND-024), each patient to whoever takes them (HND-025), what's new since it was sent (HND-034) and the receiver's own summary (HND-035). It's also the start-of-shift briefing, and **Start handoff** is in the app header as well as the account menu. Alert toasts don't show over it, and it has its own address (HND-012).
+Last updated: Dec 29, 2026
+Latest update: Signing out before the handoff is acknowledged offers View handoff beside Sign out anyway, and × to stay signed in (HND-024).
+Recent updates: Earlier on Dec 29, 2026, Close moved to the right of the handoff page's header, beside Send handoff or Acknowledge handoff, and the full Intercept Live logo came to open it (HND-012). On Dec 16, 2026, Start handoff and Review handoff came to open the page in a new browser tab (HND-013). The same day, the handoff page was built and its open points settled: a full page with no Sidebar (HND-012), the outgoing clinician responsible until it's acknowledged (HND-024), each patient to whoever takes them (HND-025), what's new since it was sent (HND-034) and the receiver's own summary (HND-035). It's also the start-of-shift briefing, and **Start handoff** is in the app header as well as the account menu. Alert toasts don't show over it, and it has its own address (HND-012).
 Scope: The shift handoff in Intercept Live's Clinical workspace: the outgoing clinician's handoff, drafted from the shift, reviewed and sent; the incoming clinician receiving and acknowledging it; what moves to their Inbox. Built in the prototype, except the alert for a handoff nobody acknowledges (HND-033).
 Purpose: Gives the handoff one home and defines it (DU-31), so sending, acknowledging and escalating follow one rule and the open decisions are settled first.
 -->
@@ -23,7 +23,7 @@ Purpose: Gives the handoff one home and defines it (DU-31), so sending, acknowle
 **Source:** `src/layouts/intercept-live/shift-handoff/` (`shift-handoff.tsx`: the page; `shift-handoff-data.ts`: what a handoff holds, from the live data; `shift-handoff-store.ts`: each clinician's handoff, sent, opened and acknowledged; `handoff-window.ts`: the handoff's tab; `handoff-notices.tsx`: the notices), `src/layouts/intercept-live/intercept-live.tsx` (opens it), `src/layouts/intercept-live/account-dialogs.tsx` (signing out on shift), `src/layouts/intercept-live/inbox/handoff-inbox-items.ts` (handed-over items in the Inbox). In Storybook: Layouts/Intercept Live/Shift handoff  
 **Figma:** none yet  
 **Status:** Built in the prototype, except HND-033; not designed in Figma. Every open decision below is listed in §12  
-**Last updated:** December 16, 2026
+**Last updated:** Dec 29, 2026
 
 ---
 
@@ -122,7 +122,7 @@ The handoff opens as a full page, ~~in a panel over the current page,~~ the same
 
 ### HND-012 — The page's frame
 
-✅ **Resolved:** the page stands apart from the workspace. It has no Sidebar, hospital bar or app header; a simple header of its own has a way out: **Close** in its own tab (HND-013), or the page it goes back to ("← Monitoring") when it opens in place. Leaving keeps the handoff as it was. ~~Alert toasts still show over it, every severity, since the clinician is on shift until it ends.~~
+✅ **Resolved:** the page stands apart from the workspace. It has no Sidebar, hospital bar or app header; a simple header of its own starts with the Intercept Live logo and has a way out: **Close** in its own tab (HND-013), on the right between how far along it is and Send handoff or Acknowledge handoff, or the page it goes back to ("← Monitoring"), on the left, when it opens in place. Leaving keeps the handoff as it was. ~~Alert toasts still show over it, every severity, since the clinician is on shift until it ends.~~
 
 ✅ **Resolved:** no toast shows over the page, so nothing interrupts the handoff. Alert toasts wait, silent, as on a patient's page, and come back when the clinician leaves it. With the handoff in its own tab, they keep showing in the app's (HND-013). A hospital's incoming video consult call is the one exception, as everywhere in the app: it rings until it's answered or declined.
 
@@ -182,7 +182,7 @@ Signing out on shift asks to hand off first (ACM-060). **Sign out anyway** doesn
 ✅ **Resolved:** the outgoing clinician is responsible for their patients until the incoming clinician acknowledges the handoff. Sending doesn't hand over responsibility, acknowledging does, and both sides are told so: "You're responsible for your patients until Mark Sullivan acknowledges." and "Joanna Smith is responsible for them until you acknowledge."
 
 - Once it's sent, the page becomes the end of the shift: "Handoff sent to {name}", who has it and whether they acknowledged it, **View handoff** and **Sign out**. Acknowledged, it says "{name} has your patients".
-- Signing out while it isn't acknowledged asks first: "Mark Sullivan hasn't acknowledged yet", with **Stay signed in** and **Sign out anyway**.
+- Signing out while it isn't acknowledged asks first: "Mark Sullivan hasn't acknowledged yet", with **View handoff** (or **Stay signed in**, when the handoff is already on screen), **Sign out anyway**, and **×** to stay signed in ([account-menu.md](account-menu.md), "ACM-060 — Sign out").
 
 ⚠️ **Assumption:** to confirm with Intercept's clinical team (HND-OD-10), with what happens between the outgoing clinician signing out anyway and the acknowledgment.
 

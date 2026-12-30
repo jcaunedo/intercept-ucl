@@ -10,7 +10,7 @@ import type { ServiceAgreement } from "../contracts-panel";
 const DAY = 24 * 60 * 60_000;
 const inDays = (days: number) => new Date(Date.now() + days * DAY).toISOString();
 
-const added = "By Joanna Smith";
+const added = "By Ryan Cooper";
 
 /** By hospital: how long ago it started and when it ends, in days, and the specialists added after it started. */
 const terms: Record<string, { hospitalId: string; started: number; ends: number; addedLater?: Record<string, number> }> = {

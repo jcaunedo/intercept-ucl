@@ -98,6 +98,10 @@ type PatientNavigation = {
 	activeAlertsRequest: ActiveAlertsRequest | null;
 	/** Monitoring calls it once it has applied the request, so coming back later opens it as usual. */
 	clearActiveAlertsRequest: () => void;
+	/** The pending request to open Schedule on some of the clinician's shifts (the account menu's My shift, PRD Account menu ACM-030). */
+	scheduleRequest?: ScheduleRequest | null;
+	/** Schedule calls it once it has applied the request, so coming back later opens it as usual. */
+	clearScheduleRequest?: () => void;
 	/** Whether the canvas is scrolled, so the header and the patient header compact together. */
 	compact: boolean;
 	/** Whether a patient's details are open, so the page under them is hidden. */
@@ -126,6 +130,9 @@ type NewMessageRecipient = {
 /** A new message to start: its person and patient, either optional. `key` tells one request from the next. */
 type NewMessageRequest = { to?: NewMessageRecipient; patientId?: string; key: number };
 
+/** My shifts at one hospital, or in one call queue, to open Schedule on. `key` tells one click from the next. */
+type ScheduleRequest = { hospitalId?: string; callQueue?: string; key: number };
+
 /** A hospital tab's alert count, clicked: the hospital to open Monitoring on. `key` tells one click from the next. */
 type ActiveAlertsRequest = { hospitalId: string; key: number };
 
@@ -145,4 +152,5 @@ export {
 	type NewMessageRecipient,
 	type NewMessageRequest,
 	type PatientNavigation,
+	type ScheduleRequest,
 };

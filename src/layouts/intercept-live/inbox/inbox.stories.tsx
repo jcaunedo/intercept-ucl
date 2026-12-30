@@ -65,6 +65,53 @@ export const Default: Story = {
 	},
 };
 
+/**
+ * Every heading sorts: a click sorts by the column, the second reverses it, the third goes back to Priority. The Sort menu
+ * and the headings always agree: Received's latest first is the menu's Newest, and a heading's own order shows in the
+ * menu while it's on. Done starts with the latest done.
+ */
+export const Sorting: Story = {
+	play: async ({ canvas, userEvent }) => {
+		const table = within(await toDo(canvas));
+		const header = (name: string) => table.getByRole("columnheader", { name: new RegExp(`${name}$`) });
+		const titles = () =>
+			table
+				.getAllByRole("row")
+				.slice(1)
+				.map((row) => within(within(row).getAllByRole("cell")[1]).getByRole("button").firstElementChild?.textContent ?? "");
+		const menu = canvas.getByRole("combobox", { name: "Sort" });
+		const byPriority = titles();
+		const alphabetical = [...byPriority].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+		await userEvent.click(table.getByRole("button", { name: "Item" }));
+		await expect(header("Item")).toHaveAttribute("aria-sort", "ascending");
+		await expect(titles()).toEqual(alphabetical);
+		await expect(menu).toHaveTextContent("Item");
+		await userEvent.click(table.getByRole("button", { name: "Item" }));
+		await expect(header("Item")).toHaveAttribute("aria-sort", "descending");
+		await expect(titles()[0]).toBe(alphabetical.at(-1));
+		await userEvent.click(table.getByRole("button", { name: "Item" }));
+		await expect(header("Item")).toHaveAttribute("aria-sort", "none");
+		await expect(titles()).toEqual(byPriority);
+		await expect(menu).toHaveTextContent("Priority");
+
+		// Newest in the menu is Received, latest first; the other way it's Oldest.
+		await userEvent.click(menu);
+		await userEvent.click(await screen.findByRole("option", { name: "Newest" }));
+		await waitFor(() => expect(header("Received")).toHaveAttribute("aria-sort", "descending"));
+		await userEvent.click(table.getByRole("button", { name: "Received" }));
+		await expect(header("Received")).toHaveAttribute("aria-sort", "ascending");
+		await expect(menu).toHaveTextContent("Oldest");
+		await userEvent.click(table.getByRole("button", { name: "Received" }));
+		await expect(menu).toHaveTextContent("Priority");
+		await expect(titles()).toEqual(byPriority);
+
+		await userEvent.click(canvas.getByRole("tab", { name: "Done" }));
+		const done = within(await canvas.findByRole("table", { name: "Done" }));
+		await expect(done.getByRole("columnheader", { name: "Done" })).toHaveAttribute("aria-sort", "descending");
+	},
+};
+
 /** Acknowledging an alert here acknowledges it everywhere: the layout gets the action, and the row moves to Done. */
 export const AcknowledgeAnAlert: Story = {
 	play: async ({ canvas, userEvent, args }) => {

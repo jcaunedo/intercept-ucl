@@ -484,10 +484,9 @@ function MonitoringPanel({
 	const { filters, setFilters, apply: holdFilters } = usePatientFilters<PanelMonitoringPatient>();
 	// The filter bar's search: name, MRN, unit, room or bed.
 	const [query, setQuery] = React.useState("");
-	// Remembered across pages and patient details (`useSortBy`).
-	const [sortBy, setSortBy, sortReversed, setSortReversed] = useSortBy("monitoring", "name");
-	// A List column header: its sort, or the same sort backwards when it's already the sort.
-	const sortByColumn = (order: SortOrderId) => (order === sortBy ? setSortReversed(!sortReversed) : setSortBy(order));
+	// Remembered across pages and patient details (`useSortBy`). A List column header sorts by it, then backwards, then
+	// back to Last name.
+	const [sortBy, setSortBy, sortReversed, sortByColumn] = useSortBy("monitoring", "name");
 	const [density, setDensity] = React.useState<PanelDensity>("comfortable");
 	// Where the board's header row sticks: under the sticky filter bar, which reports it as its height changes.
 	const [boardTop, setBoardTop] = React.useState(0);

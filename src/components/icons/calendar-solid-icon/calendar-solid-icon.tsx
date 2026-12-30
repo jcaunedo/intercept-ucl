@@ -4,7 +4,7 @@ import * as React from "react";
  * Solid calendar icon: the Active-state counterpart of lucide's `calendar` in a SidebarMenuButton. Fills with
  * `currentColor`, so it takes the item's color.
  *
- * Figma: [archielabs.ds › calendar-solid](https://www.figma.com/design/w8YHn6HqwgvKEyFOYkDFmW/archielabs.ds?node-id=6372-10269)
+ * Figma: [intercept.ds › calendar-solid](https://www.figma.com/design/dl8m89yfeRZ5uMXnEvdgpY/intercept.ds?node-id=1933-93)
  */
 function CalendarSolidIcon(props: React.SVGProps<SVGSVGElement>) {
 	return (

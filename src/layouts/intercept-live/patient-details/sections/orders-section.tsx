@@ -18,13 +18,14 @@ import { SectionCard } from "@/components/cards/section-card";
 import { Badge, type BadgeProps } from "@/components/data-display/badge";
 import { GridSection } from "@/components/data-display/grid-section";
 import { SourceLabel } from "@/components/data-display/source-label";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
+import { Table, TableBody, TableCaption, TableCell, TableHeader, TableRow, TableSortHead } from "@/components/data-display/table";
 import { NoData } from "@/components/feedback/no-data";
 import { FilterBar, FilterBarChip, FilterBarFilters } from "@/components/forms/filter-bar";
 import { Label } from "@/components/forms/label";
 import { SearchInput } from "@/components/forms/search-input";
 import { Textarea } from "@/components/forms/textarea";
 import { useCurrentMinute } from "@/lib/hooks/use-current-minute";
+import { useTableSort, type SortKey } from "@/lib/hooks/use-table-sort";
 import { formatRelativeDate } from "@/lib/relative-date";
 import { cn } from "@/lib/utils";
 
@@ -555,13 +556,30 @@ function AddressedRow({
 
 const ruled = "border-l border-border";
 
-const orderColumns: { label: string; span?: number }[] = [
-	{ label: "Order" },
-	{ label: "Status" },
-	{ label: "Details", span: 2 },
-	{ label: "Ordered by" },
-	{ label: "Ordered" },
+type OrderColumn = "name" | "status" | "details" | "by" | "at";
+
+const orderColumns: { id: OrderColumn; label: string; span?: number }[] = [
+	{ id: "name", label: "Order" },
+	{ id: "status", label: "Status" },
+	{ id: "details", label: "Details", span: 2 },
+	{ id: "by", label: "Ordered by" },
+	{ id: "at", label: "Ordered" },
 ];
+
+/** The order Status sorts in: what isn't under way yet first. Any other word the EMR has comes after, A–Z. */
+const orderStatusOrder = ["Pending", "Scheduled", "Collected", "Active"];
+
+const orderKeys: Record<OrderColumn, (order: ActiveOrder) => SortKey> = {
+	name: (order) => order.name,
+	status: (order) => {
+		const place = orderStatusOrder.indexOf(order.status);
+		return [place === -1 ? orderStatusOrder.length : place, order.status];
+	},
+	details: (order) => order.details,
+	// By last name, as every list of people; "James Turner, co-signed by Joanna Smith" is James Turner's.
+	by: (order) => [order.orderedBy.split(",")[0].trim().split(" ").at(-1), order.orderedBy],
+	at: (order) => Date.parse(order.orderedAt),
+};
 
 const COLUMNS = orderColumns.reduce((total, column) => total + (column.span ?? 1), 0);
 
@@ -578,10 +596,11 @@ function ActiveOrders({ orders, now }: { orders: PatientOrders; now: number | nu
 	const [query, setQuery] = React.useState("");
 	// Back to All when the picked type's last order leaves the record, as its chip goes with it.
 	const type = groups.some((group) => group.type === picked) ? picked : "all";
-	// A type the search emptied is left out, so the result reads as one list.
+	const { sortHead, sortRows } = useTableSort<OrderColumn>({ first: { at: "descending" } });
+	// A type the search emptied is left out, so the result reads as one list. A sort runs inside each type.
 	const shown = groups
 		.filter((group) => type === "all" || group.type === type)
-		.map((group) => ({ ...group, orders: group.orders.filter((order) => matchesSearch(query, order.name, order.details)) }))
+		.map((group) => ({ ...group, orders: sortRows(group.orders.filter((order) => matchesSearch(query, order.name, order.details)), orderKeys) }))
 		.filter((group) => group.orders.length);
 
 	return (
@@ -627,14 +646,15 @@ function ActiveOrders({ orders, now }: { orders: PatientOrders; now: number | nu
 					<TableHeader variant='flat'>
 						<TableRow className='hover:bg-transparent'>
 							{orderColumns.map((column, index) => (
-								<TableHead
-									key={column.label}
+								<TableSortHead
+									key={column.id}
+									{...sortHead(column.id)}
 									scope='col'
 									colSpan={column.span}
 									className={cn("font-medium", index === 0 ? "w-[30%] @5xl:w-75" : ruled)}
 								>
 									{column.label}
-								</TableHead>
+								</TableSortHead>
 							))}
 						</TableRow>
 					</TableHeader>
