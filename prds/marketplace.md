@@ -45,7 +45,7 @@ The workspace has three sides, each with its own Sidebar ([sidebar.md](sidebar.m
 1. System Specification (`documents/Intercept Live - Virtual Care OS - System Specifications.md`): §5.18 Marketplace (two transaction types, the Marketplace Curators, encounter-scoped patient-side participants, take-rate accounting and settlement), §3.10 Independent Clinician, §6.7 Eligibility Rules Engine, §6.24 Billing, §7.35 Stripe Connect, §9.2 (three workspaces).
 2. Requirements specification snapshot (`documents/specs/requirements-specification.md`): SC-07 (the specialist's own consult view), SC-08 (network view, read only), SC-09 (no pricing, booking, take rate or settlement shown; DEC-03).
 3. Left Nav Spec (`documents/Intercept Live — Left Nav Spec.md`): the Marketplace workspace's sides, items and landing pages; its "Preview" tag, which the product doesn't show (MKT-010); ⌘K's scope in Marketplace; the Marketplace's entry points in Clinical.
-4. Client meeting, December 2026 (`documents/meetings/Physician Marketplace Development.md`): the Marketplace explored now, its two stages, a specialist from another of the health system's hospitals, cross-state licensing.
+4. Client meeting, December 2026 (`documents/meetings/Dec 17 - Physician Marketplace Development.md`): the Marketplace explored now, its two stages, a specialist from another of the health system's hospitals, cross-state licensing.
 
 ### 1.2 What's in this PRD
 

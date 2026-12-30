@@ -41,7 +41,7 @@ The rule that holds it together: **nothing reaches the family that a clinician h
 2. Design update spec (`documents/specs/design-update-spec.md`): DU-26 (new component: family update; the family's phone screen can be a mock; Scenario 1).
 3. Client notes (`documents/slack-notes-from-client.md`), Idea 1, "Enhancing Family Engagement": a notification to the designated contact when the clinician starts an encounter, a video update that can loop in the bedside RN, and scheduling a follow-up; consent, authorized-contact verification and notification preferences.
 4. System Specification §5.3 and §5.18 (patient-side participants are encounter-scoped).
-5. Client meeting, December 2026 (`documents/meetings/Physician Marketplace Development.md`): the family joining rounds by video from a text message link; the update in plain language and in the family's own language.
+5. Client meeting, December 2026 (`documents/meetings/Dec 17 - Physician Marketplace Development.md`): the family joining rounds by video from a text message link; the update in plain language and in the family's own language.
 
 ## 2. Users and use cases
 

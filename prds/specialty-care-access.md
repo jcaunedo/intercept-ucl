@@ -70,7 +70,7 @@ The System Specification describes this at concept depth: the request, routing t
 4. Design update spec snapshot (`documents/specs/design-update-spec.md`): DU-27 (new layout: specialist consult), DU-15 (overflow offer), DU-21 (post-thrombolysis surveillance).
 5. InterceptLIVE Demo Use Cases (`documents/scenarios/`): Scenario 5 (Walter and Linda, surge night; Linda's stroke at Sidney ED).
 6. PRD Patient details (PDP-014), PRD Video consult, PRD Bedside camera, PRD Sidebar (NAV-022), PRD Patient details — Notes.
-7. Client meeting, December 2026 (`documents/meetings/Physician Marketplace Development.md`): the request form shown to Intercept's clinicians; an open request any eligible specialist can accept; the specialist's stats compared to a rating.
+7. Client meeting, December 2026 (`documents/meetings/Dec 17 - Physician Marketplace Development.md`): the request form shown to Intercept's clinicians; an open request any eligible specialist can accept; the specialist's stats compared to a rating.
 
 ---
 
